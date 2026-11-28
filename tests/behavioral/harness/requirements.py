@@ -220,9 +220,11 @@ def pointer_source() -> Requirement:
         return source is not None and source.is_available()
 
     return Requirement(
-        'the harness can capture the screen with and without the pointer',
+        'the harness can tell whether the pointer is drawn',
         a_backend_answers,
-        remedy='KDE: install spectacle. Elsewhere: no pointer backend yet',
+        remedy='KDE: install spectacle. GNOME: the running Kasual Helper extension '
+               'predates PointerState — tools/reinstall_gnome_extension.sh, then log '
+               'in again. Elsewhere: no pointer backend yet',
     )
 
 

@@ -1,81 +1,60 @@
 from __future__ import annotations
 
 import os
-import shutil
-import tempfile
 import time
-from collections.abc import Callable
 from typing import Protocol
-
-from PyQt6.QtCore import QRect
-from PyQt6.QtGui import QImage
 
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.virtual_mouse import VirtualMouse
 
-WHERE_THE_POINTER_STANDS = (0.5, 0.5)
-
-_AROUND_THE_POINTER = (-0.02, -0.02, 0.06, 0.08)
-_CONTENT_SETTLE_ATTEMPTS = 3
-
 
 class PointerSource(Protocol):
     def is_available(self) -> bool: ...
     def state(self) -> str: ...
-    def capture(self, path: str, with_pointer: bool) -> None: ...
+    def where_kd_stands(self) -> tuple[float, float]: ...
+    def drawn(self) -> bool | None: ...
+    def keep_evidence(self, kept: str) -> None: ...
+    def discard(self) -> None: ...
 
 
 def build_pointer_source() -> PointerSource | None:
     from infrastructure.linux.compositor import Compositor, detect_compositor
-    if detect_compositor() is not Compositor.KDE:
-        return None
-    from tests.behavioral.harness.sources.kde_pointer import SpectaclePointerSource
-    return SpectaclePointerSource()
-
-
-def _around_the_pointer(image: QImage) -> QImage:
-    x, y = WHERE_THE_POINTER_STANDS
-    left, top, width, height = _AROUND_THE_POINTER
-    return image.copy(QRect(
-        round((x + left) * image.width()), round((y + top) * image.height()),
-        round(width * image.width()), round(height * image.height())))
+    compositor = detect_compositor()
+    if compositor is Compositor.KDE:
+        from tests.behavioral.harness.sources.kde_pointer import SpectaclePointerSource
+        return SpectaclePointerSource()
+    if compositor is Compositor.GNOME:
+        from tests.behavioral.harness.sources.gnome_pointer import GnomePointerSource
+        return GnomePointerSource()
+    return None
 
 
 class PointerWatch:
     def __init__(self, source: PointerSource, artifacts: str) -> None:
         self._source = source
         self._artifacts = artifacts
-        self._captures = tempfile.mkdtemp(prefix='kd-pointer-')
         self.history: list[dict] = []
+
+    def place(self, mouse: VirtualMouse) -> None:
+        mouse.place(*self._source.where_kd_stands())
 
     def desktop_state(self) -> str:
         return self._source.state()
 
     def discard(self) -> None:
-        shutil.rmtree(self._captures, ignore_errors=True)
+        self._source.discard()
 
-    def keep_last_captures(self, label: str) -> str:
+    def keep_evidence(self, label: str) -> str:
         kept = os.path.join(self._artifacts, f'pointer-{label}-{time.strftime("%Y%m%d-%H%M%S")}')
-        shutil.copytree(self._captures, kept)
+        os.makedirs(kept)
+        self._source.keep_evidence(kept)
         return kept
 
     def drawn(self) -> bool | None:
-        for _ in range(_CONTENT_SETTLE_ATTEMPTS):
-            before = self._crop('before', with_pointer=False)
-            pointer = self._crop('pointer', with_pointer=True)
-            after = self._crop('after', with_pointer=False)
-            if before == after:
-                verdict = pointer != before
-                self.history.append({'at': time.time(), 'drawn': verdict})
-                return verdict
-        self.history.append({'at': time.time(), 'drawn': None})
-        return None
-
-    def _crop(self, name: str, with_pointer: bool) -> QImage:
-        path = os.path.join(self._captures, f'{name}.png')
-        self._source.capture(path, with_pointer)
-        return _around_the_pointer(QImage(path))
+        verdict = self._source.drawn()
+        self.history.append({'at': time.time(), 'drawn': verdict})
+        return verdict
 
 
 def _wait_for(watch: PointerWatch, drawn: bool, timeout_s: float, description: str) -> bool | None:
@@ -91,9 +70,9 @@ def _wait_for(watch: PointerWatch, drawn: bool, timeout_s: float, description: s
 
 
 def _fail(watch: PointerWatch, what: str, seen: bool | None, label: str, hint: str) -> None:
-    kept = watch.keep_last_captures(label)
+    kept = watch.keep_evidence(label)
     detail = 'the screen kept changing around the pointer' if seen is None else hint
-    report(what, 'FAIL', f'{detail}; {watch.desktop_state()}; captures: {kept}')
+    report(what, 'FAIL', f'{detail}; {watch.desktop_state()}; evidence: {kept}')
 
 
 def expect_drawn_while_moving(watch: PointerWatch, mouse: VirtualMouse, when: str) -> bool:
@@ -121,6 +100,6 @@ def expect_hidden_once_idle(watch: PointerWatch, where: str) -> None:
           f'still drawn after {timeouts.POINTER_HIDES:.0f}s — or the mouse was touched')
 
 
-def expect_the_capture_sees_the_pointer(watch: PointerWatch, mouse: VirtualMouse, where: str) -> None:
+def expect_the_watch_sees_the_pointer(watch: PointerWatch, mouse: VirtualMouse, where: str) -> None:
     if not expect_drawn_while_moving(watch, mouse, f'{where}, before anything hides it'):
-        raise ScenarioAborted('a capture that never shows the pointer proves nothing about hiding it')
+        raise ScenarioAborted('a watch that never sees the pointer proves nothing about hiding it')

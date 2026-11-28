@@ -27,6 +27,9 @@ const IFACE = `
       <arg type="s" direction="in" name="path"/>
       <arg type="s" direction="out" name="result"/>
     </method>
+    <method name="PointerState">
+      <arg type="s" direction="out" name="json"/>
+    </method>
     <method name="ListWindows">
       <arg type="s" direction="out" name="json"/>
     </method>
@@ -997,6 +1000,21 @@ class Helper {
             shown: tray.visible ? tray._notification?.title ?? null : null,
             queued: (tray._notificationQueue ?? []).map(({title}) => title),
         };
+    }
+
+    PointerState() {
+        const tracker = cursorTracker();
+        const [x, y] = global.get_pointer();
+        const [stageWidth, stageHeight] = global.stage.get_size();
+        const kasualMonitor = this._kasualMonitor();
+        const monitor = global.display.get_monitor_geometry(
+            kasualMonitor !== NO_MONITOR ? kasualMonitor : global.display.get_primary_monitor());
+        return JSON.stringify({
+            drawn: tracker.get_pointer_visible() && tracker.get_sprite() !== null,
+            at: [x, y],
+            stage: [stageWidth, stageHeight],
+            kasual_monitor: [monitor.x, monitor.y, monitor.width, monitor.height],
+        });
     }
 
     // The pixels Mutter actually holds for that window, past every status flag.

@@ -340,18 +340,22 @@ first draft of this suite "passed" through.
   Mouse or keyboard input hides popups with or without KD, so the run reads the
   session's idle time and fails rather than pass on input it did not expect. GNOME
   only: no other desktop has a popup backend yet.
-- **`pointer_hiding`** — a virtual pad, a virtual absolute mouse and screen captures.
-  With the pad connected the resting pointer must hide, and moving the mouse must bring
-  it back — over KD, and over the File Browser launched from its tile. Over its own
-  surfaces KD hides the pointer itself, on every desktop, so only the File Browser
-  proves the desktop's own hiding that KD switches on for the windows of other apps —
-  it is a plain Qt window that never hides the pointer by itself. Not any window will
-  do: Konsole, for one, hides an idle pointer on its own. What the eye sees is not evidence — in a virtual machine the viewer draws the
-  host's pointer over a guest that has hidden its own — so the run compares a capture
-  taken with the pointer against two taken without it, around the spot where the
-  virtual mouse put it. It first proves the capture sees a moving pointer at all, and
-  gives up otherwise. Failed steps keep their captures in `artifacts/`. KDE only
-  (Spectacle): no other desktop has a pointer backend yet.
+- **`pointer_hiding`** — a virtual pad, a virtual absolute mouse and a watch on whether
+  the desktop draws the pointer. With the pad connected the resting pointer must hide,
+  and moving the mouse must bring it back — over KD, and over the File Browser launched
+  from its tile. Over its own surfaces KD hides the pointer itself, on every desktop, so
+  only the File Browser proves the desktop's own hiding that KD switches on for the
+  windows of other apps — it is a plain Qt window that never hides the pointer by
+  itself. Not any window will do: Konsole, for one, hides an idle pointer on its own.
+  What the eye sees is not evidence — in a virtual machine the viewer draws the host's
+  pointer over a guest that has hidden its own. The mouse stands in the middle of the
+  monitor KD lives on; the middle of the whole desktop can fall on the seam of two
+  monitors. KDE compares a Spectacle capture taken with the pointer against two taken
+  without it, around that spot. GNOME asks the Kasual Helper extension (`PointerState`)
+  whether Mutter's cursor tracker shows a pointer image: on real hardware the cursor
+  lives on its own plane, which the Shell's screenshots leave out. The run first proves
+  the watch sees a moving pointer at all, and gives up otherwise. Failed steps keep
+  their evidence in `artifacts/`. No other desktop has a pointer backend yet.
 - **`steam_w3`** — the same walk through Steam's UI, but the game stops at the RED Launcher,
   which has to be *used*: a window that maps after KD has ceded and must still be
   reachable by the pad.
