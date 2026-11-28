@@ -242,6 +242,9 @@ Inside `harness/`:
   bundled browser's own test API (published only under `KD_TEST_API=1`, which it
   inherits from the KD that launched it) — where it is and what its cursor is on — so
   "I walked its folders" is a fact, not a guess at an unchanging window title.
+- **Steps against popups** — `popups.py`: the desktop's own notification popups, on
+  screen and queued, read through a `PopupSource`; `sources/gnome_popups.py` asks the
+  Kasual Helper extension.
 - **The run** — `session.py`: bring-up, teardown, artifact, exit code. A scenario
   body starts with KD already on the Home view and both sources of truth open, and
   may give up anywhere by raising `ScenarioAborted` — the teardown still runs.
@@ -329,6 +332,30 @@ first draft of this suite "passed" through.
   at once, with the settings still open, and keep it after B. The color is read from the
   tile's resolved Qt style, not from the catalog. It writes to the catalog, so it refuses
   to run unless KD was started on a throwaway config (`./tests_behav.sh prepare`).
+- **`notification_popups`** — real notifications, a pad and nothing else. With KD
+  minimized, an ordinary popup must leave on its own; over the Home view a critical one
+  must stay, and opening the notifications list must clear it together with the one
+  queued behind it, each listed exactly once. It minimizes KD for the ordinary popup
+  because GNOME holds those back while anything is fullscreen on its primary monitor.
+  Mouse or keyboard input hides popups with or without KD, so the run reads the
+  session's idle time and fails rather than pass on input it did not expect. GNOME
+  only: no other desktop has a popup backend yet.
+- **`pointer_hiding`** — a virtual pad, a virtual absolute mouse and a watch on whether
+  the desktop draws the pointer. With the pad connected the resting pointer must hide,
+  and moving the mouse must bring it back — over KD, and over the File Browser launched
+  from its tile. Over its own surfaces KD hides the pointer itself, on every desktop, so
+  only the File Browser proves the desktop's own hiding that KD switches on for the
+  windows of other apps — it is a plain Qt window that never hides the pointer by
+  itself. Not any window will do: Konsole, for one, hides an idle pointer on its own.
+  What the eye sees is not evidence — in a virtual machine the viewer draws the host's
+  pointer over a guest that has hidden its own. The mouse stands in the middle of the
+  monitor KD lives on; the middle of the whole desktop can fall on the seam of two
+  monitors. KDE compares a Spectacle capture taken with the pointer against two taken
+  without it, around that spot. GNOME asks the Kasual Helper extension (`PointerState`)
+  whether Mutter's cursor tracker shows a pointer image: on real hardware the cursor
+  lives on its own plane, which the Shell's screenshots leave out. The run first proves
+  the watch sees a moving pointer at all, and gives up otherwise. Failed steps keep
+  their evidence in `artifacts/`. No other desktop has a pointer backend yet.
 - **`steam_w3`** — the same walk through Steam's UI, but the game stops at the RED Launcher,
   which has to be *used*: a window that maps after KD has ceded and must still be
   reachable by the pad.

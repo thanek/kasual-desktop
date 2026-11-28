@@ -11,6 +11,7 @@ const TAG = '[kasual-helper]';
 const BUS_NAME = 'org.consoledesktop.GnomeHelper';
 const OBJECT_PATH = '/org/consoledesktop/GnomeHelper';
 const NAME_OWNED_WHILE_A_GAMEPAD_DRIVES = 'org.consoledesktop.KasualGamepad';
+const NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES = 'org.consoledesktop.KasualIdlePointer';
 
 const IFACE = `
 <node>
@@ -25,6 +26,9 @@ const IFACE = `
       <arg type="s" direction="in" name="title"/>
       <arg type="s" direction="in" name="path"/>
       <arg type="s" direction="out" name="result"/>
+    </method>
+    <method name="PointerState">
+      <arg type="s" direction="out" name="json"/>
     </method>
     <method name="ListWindows">
       <arg type="s" direction="out" name="json"/>
@@ -385,6 +389,7 @@ class Helper {
             });
         this._suppressReadyBannerForOwnWindows();
         this._expireBannersWhileAGamepadDrives();
+        this._hideIdlePointerWhileAsked();
         this._monitorsChangedId = Main.layoutManager.connect(
             'monitors-changed', () => this._recheckChromeOnceSettled());
         // A ceded Desktop's depth follows the focus (see _focusIsOrdinaryWindow).
@@ -410,6 +415,7 @@ class Helper {
         this._forgetChromeRechecks();
         this._restoreReadyBanner();
         this._letBannersWaitForInput();
+        this._keepPointerVisible();
         global.display.disconnect(this._focusId);
         for (const [win, ids] of this._windowSignals)
             for (const id of ids)
@@ -984,7 +990,31 @@ class Helper {
                     } : null,
                 };
             }),
+            banners: this._banners(),
         }, null, 1);
+    }
+
+    _banners() {
+        const tray = Main.messageTray;
+        return {
+            shown: tray.visible ? tray._notification?.title ?? null : null,
+            queued: (tray._notificationQueue ?? []).map(({title}) => title),
+        };
+    }
+
+    PointerState() {
+        const tracker = cursorTracker();
+        const [x, y] = global.get_pointer();
+        const [stageWidth, stageHeight] = global.stage.get_size();
+        const kasualMonitor = this._kasualMonitor();
+        const monitor = global.display.get_monitor_geometry(
+            kasualMonitor !== NO_MONITOR ? kasualMonitor : global.display.get_primary_monitor());
+        return JSON.stringify({
+            drawn: tracker.get_pointer_visible() && tracker.get_sprite() !== null,
+            at: [x, y],
+            stage: [stageWidth, stageHeight],
+            kasual_monitor: [monitor.x, monitor.y, monitor.width, monitor.height],
+        });
     }
 
     // The pixels Mutter actually holds for that window, past every status flag.
@@ -1253,6 +1283,19 @@ class Helper {
     _letBannersWaitForInput() {
         Main.messageTray.disconnect(this._bannerShownId);
         Gio.bus_unwatch_name(this._gamepadWatchId);
+        this._idlePointer.stop();
+    }
+
+    _hideIdlePointerWhileAsked() {
+        this._idlePointerWatchId = Gio.bus_watch_name_on_connection(
+            Gio.DBus.session, NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES,
+            Gio.BusNameWatcherFlags.NONE,
+            () => this._idlePointer.start(),
+            () => this._idlePointer.stop());
+    }
+
+    _keepPointerVisible() {
+        Gio.bus_unwatch_name(this._idlePointerWatchId);
         this._idlePointer.stop();
     }
 

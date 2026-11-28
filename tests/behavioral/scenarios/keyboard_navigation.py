@@ -70,13 +70,8 @@ def _body(session: Session) -> None:
 
     expect_the_keyboard_moves_the_cursor(kd, keyboard, windows, 'on the Home view')
 
-    shell.open_home_menu(kd, pad)
-    shell.pick_menu_action(kd, pad, shell.HIDE_DESKTOP)
-    shell.expect_minimized(kd)
-
-    shell.open_home_menu(kd, pad)
-    shell.pick_menu_action(kd, pad, shell.RETURN_TO_DESKTOP)
-    shell.expect_home_view_restored(kd)
+    shell.minimize_from_home_menu(kd, pad)
+    shell.return_from_home_menu(kd, pad)
     expect_the_keyboard_moves_the_cursor(
         kd, keyboard, windows, 'after being recalled from minimized')
 
