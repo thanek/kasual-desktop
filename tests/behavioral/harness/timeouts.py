@@ -25,4 +25,6 @@ NOTIFICATIONS   = 5.0     # the notifications list opening, or closing
 CEDE            = 15.0    # KD getting off the screen
 HOME_MENU       = 10.0    # the Home hold opening the menu over the game
 STILL_ON_SCREEN = 4.0     # the game watched for leaving the screen under the menu
+POINTER_SHOWS   = 15.0
+POINTER_HIDES   = 30.0
 EXIT            = 30.0    # a process, or KD, going away on the way out

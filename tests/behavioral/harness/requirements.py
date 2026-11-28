@@ -213,6 +213,19 @@ def popup_source() -> Requirement:
     )
 
 
+def pointer_source() -> Requirement:
+    def a_backend_answers(_kd: KDClient | None) -> bool:
+        from tests.behavioral.harness.pointer import build_pointer_source
+        source = build_pointer_source()
+        return source is not None and source.is_available()
+
+    return Requirement(
+        'the harness can capture the screen with and without the pointer',
+        a_backend_answers,
+        remedy='KDE: install spectacle. Elsewhere: no pointer backend yet',
+    )
+
+
 def steam_devtools_client() -> Requirement:
     """Two PyPI packages install a module called ``websocket`` and only
     ``websocket-client`` has the functions, so the import alone proves nothing."""

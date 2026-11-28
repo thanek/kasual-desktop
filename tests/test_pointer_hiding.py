@@ -11,7 +11,10 @@ from infrastructure.gnome.input.pointer_hiding import (
     NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES, GnomePointerHiding,
 )
 from infrastructure.kde.input import pointer_hiding as kde_pointer
-from infrastructure.kde.input.pointer_hiding import HIDE_CURSOR_EFFECT, KwinPointerHiding
+from infrastructure.kde.input.pointer_hiding import (
+    EFFECT_GROUP, ENABLED_BY_USER, HIDE_CURSOR_EFFECT, IDLE_SECONDS, INACTIVITY_DURATION,
+    PLUGINS_GROUP, SET_BY_KASUAL_DESKTOP, KwinPointerHiding,
+)
 from infrastructure.linux.compositor import Compositor, build_pointer_hiding
 from session import hide_idle_pointer_while_a_gamepad_drives
 
@@ -82,44 +85,108 @@ class FakeEffects:
         if method == "loadEffect":
             self.loaded = self.loadable
             return _reply(self.loadable)
-        self.loaded = False
+        if method == "unloadEffect":
+            self.loaded = False
         return _reply(None)
 
+    def changes(self):
+        return [c for c in self.calls if c != "isEffectLoaded"]
 
-@pytest.fixture
-def kwin():
-    def make(**state):
-        effects = FakeEffects(**state)
-        with patch.object(kde_pointer, "QDBusInterface", return_value=effects):
-            return KwinPointerHiding(), effects
-    return make
+
+class FakeKwinRc:
+    def __init__(self, **entries):
+        self.entries = {tuple(key.split(".")): value for key, value in entries.items()}
+
+    def read(self, group, key):
+        return self.entries.get((group, key), "")
+
+    def write(self, group, key, value):
+        self.entries[(group, key)] = value
+
+    def delete(self, group, key):
+        self.entries.pop((group, key), None)
+
+    def duration(self):
+        return self.read(EFFECT_GROUP, INACTIVITY_DURATION)
+
+    def mark(self):
+        return self.read(EFFECT_GROUP, SET_BY_KASUAL_DESKTOP)
+
+
+DURATION = f"{EFFECT_GROUP}.{INACTIVITY_DURATION}"
+MARK = f"{EFFECT_GROUP}.{SET_BY_KASUAL_DESKTOP}"
+ENABLED = f"{PLUGINS_GROUP}.{ENABLED_BY_USER}"
+
+
+def _kwin(effects=None, **entries):
+    effects, kwinrc = effects or FakeEffects(), FakeKwinRc(**entries)
+    return KwinPointerHiding(effects, kwinrc), effects, kwinrc
 
 
 class TestKwinPointerHiding:
-    def test_loads_the_effect_and_unloads_it_again(self, kwin):
-        pointer, effects = kwin()
+    def test_loads_the_effect_with_a_short_idle_time_and_takes_both_back(self):
+        pointer, effects, kwinrc = _kwin()
         pointer.hide_while_idle()
-        pointer.keep_visible()
-        assert effects.calls == ["isEffectLoaded", "loadEffect", "unloadEffect"]
-
-    def test_leaves_alone_an_effect_the_user_enabled(self, kwin):
-        pointer, effects = kwin(loaded=True)
-        pointer.hide_while_idle()
-        pointer.keep_visible()
-        assert effects.calls == ["isEffectLoaded"]
+        assert (kwinrc.duration(), kwinrc.mark()) == (IDLE_SECONDS, IDLE_SECONDS)
         assert effects.loaded
+        pointer.keep_visible()
+        assert kwinrc.entries == {}
+        assert not effects.loaded
 
-    def test_a_second_connect_does_not_ask_again(self, kwin):
-        pointer, effects = kwin()
+    def test_keeps_the_idle_time_the_user_chose(self):
+        pointer, _, kwinrc = _kwin(**{DURATION: "5"})
+        pointer.hide_while_idle()
+        pointer.keep_visible()
+        assert kwinrc.entries == {(EFFECT_GROUP, INACTIVITY_DURATION): "5"}
+
+    def test_leaves_loaded_an_effect_the_user_enabled_and_reconfigures_it(self):
+        pointer, effects, kwinrc = _kwin(FakeEffects(loaded=True))
+        pointer.hide_while_idle()
+        pointer.keep_visible()
+        assert effects.changes() == ["reconfigureEffect", "reconfigureEffect"]
+        assert effects.loaded
+        assert kwinrc.entries == {}
+
+    def test_a_second_connect_or_disconnect_changes_nothing(self):
+        pointer, effects, _ = _kwin()
         pointer.hide_while_idle()
         pointer.hide_while_idle()
-        assert effects.calls == ["isEffectLoaded", "loadEffect"]
+        pointer.keep_visible()
+        pointer.keep_visible()
+        assert effects.changes() == ["loadEffect", "reconfigureEffect", "unloadEffect"]
 
-    def test_an_effect_kwin_lacks_is_never_unloaded(self, kwin):
-        pointer, effects = kwin(loadable=False)
+    def test_an_effect_kwin_lacks_is_never_unloaded(self):
+        pointer, effects, _ = _kwin(FakeEffects(loadable=False))
         pointer.hide_while_idle()
         pointer.keep_visible()
         assert "unloadEffect" not in effects.calls
+
+
+class TestKwinCleanupAfterACrash:
+    def test_its_own_leftover_is_removed_at_start(self):
+        _, effects, kwinrc = _kwin(FakeEffects(loaded=True), **{DURATION: "1", MARK: "1"})
+        assert kwinrc.entries == {}
+        assert not effects.loaded
+
+    def test_its_own_leftover_is_not_mistaken_for_the_users_choice(self):
+        pointer, _, kwinrc = _kwin(**{DURATION: "1", MARK: "1"})
+        pointer.hide_while_idle()
+        pointer.keep_visible()
+        assert kwinrc.entries == {}
+
+    def test_a_value_the_user_changed_since_is_theirs(self):
+        _, _, kwinrc = _kwin(**{DURATION: "3", MARK: "1"})
+        assert kwinrc.entries == {(EFFECT_GROUP, INACTIVITY_DURATION): "3"}
+
+    def test_an_effect_the_user_enabled_stays_loaded(self):
+        _, effects, _ = _kwin(FakeEffects(loaded=True), **{DURATION: "1", MARK: "1", ENABLED: "true"})
+        assert effects.loaded
+        assert effects.changes() == ["reconfigureEffect"]
+
+    def test_nothing_is_touched_without_a_leftover(self):
+        _, effects, kwinrc = _kwin(FakeEffects(loaded=True), **{DURATION: "5"})
+        assert effects.changes() == []
+        assert kwinrc.duration() == "5"
 
 
 class TestBuilder:
@@ -127,7 +194,8 @@ class TestBuilder:
         assert isinstance(build_pointer_hiding(Compositor.GNOME), GnomePointerHiding)
 
     def test_kde_hides_through_kwin(self):
-        with patch.object(kde_pointer, "QDBusInterface"):
+        with patch.object(kde_pointer, "_kwin_effects"), \
+                patch.object(kde_pointer, "KconfigKwinRc", return_value=FakeKwinRc()):
             assert isinstance(build_pointer_hiding(Compositor.KDE), KwinPointerHiding)
 
     @pytest.mark.parametrize(

@@ -563,6 +563,18 @@ def expect_minimized(kd: KDClient) -> None:
     report('KD minimized', 'PASS', 'desktop, wallpaper, chrome and menu all off screen')
 
 
+def minimize_from_home_menu(kd: KDClient, pad: VirtualPad) -> None:
+    open_home_menu(kd, pad)
+    pick_menu_action(kd, pad, HIDE_DESKTOP)
+    expect_minimized(kd)
+
+
+def return_from_home_menu(kd: KDClient, pad: VirtualPad) -> None:
+    open_home_menu(kd, pad)
+    pick_menu_action(kd, pad, RETURN_TO_DESKTOP)
+    expect_home_view_restored(kd)
+
+
 def expect_home_view_restored(kd: KDClient) -> None:
     def home_view(s: dict) -> bool:
         return (s['desktop_visible'] and s['home_header_mapped']

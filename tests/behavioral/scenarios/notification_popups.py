@@ -13,18 +13,6 @@ CRITICAL_FIRST  = 'KD test: critical'
 CRITICAL_SECOND = 'KD test: critical in the queue'
 
 
-def _leave_the_screen_to_ordinary_popups(session: Session) -> None:
-    shell.open_home_menu(session.kd, session.pad)
-    shell.pick_menu_action(session.kd, session.pad, shell.HIDE_DESKTOP)
-    shell.expect_minimized(session.kd)
-
-
-def _come_back(session: Session) -> None:
-    shell.open_home_menu(session.kd, session.pad)
-    shell.pick_menu_action(session.kd, session.pad, shell.RETURN_TO_DESKTOP)
-    shell.expect_home_view_restored(session.kd)
-
-
 def _an_ordinary_popup_expires(popups: PopupSource, sent: SentNotifications) -> None:
     hands_off = HandsOff(popups)
     hands_off.await_idle()
@@ -48,10 +36,10 @@ def _body(session: Session) -> None:
     session.add_cleanup(sent.withdraw)
     session.record('popups', popups.history)
 
-    _leave_the_screen_to_ordinary_popups(session)
+    shell.minimize_from_home_menu(kd, pad)
     popup.expect_no_popup(popups, 'before the run')
     _an_ordinary_popup_expires(popups, sent)
-    _come_back(session)
+    shell.return_from_home_menu(kd, pad)
     _critical_popups_stay(popups, sent)
 
     shell.open_notifications(kd, pad)
