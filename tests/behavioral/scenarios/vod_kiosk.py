@@ -1,4 +1,5 @@
-"""Tile → Firefox in kiosk mode on a test page → the pad from Kasual Desktop walks it → Close."""
+"""Tile → Firefox in kiosk mode on a test page → the pad from Kasual Desktop walks it and types
+into its text field on the on-screen keyboard → Close."""
 
 from tests.behavioral.harness import kiosk_page, shell
 from tests.behavioral.harness import requirements as require
@@ -39,6 +40,8 @@ def _body(session: Session) -> None:
     kiosk_page.expect_the_pad_from_kasual_desktop(page, first_word)
     kiosk_page.walk_the_grid(page, session.pad)
     kiosk_page.press_the_focused_tile(page, session.pad)
+    kiosk_page.type_into_the_text_field(page, session.pad)
+    kiosk_page.close_the_keyboard(page, session.pad)
 
     _close_the_kiosk_from_the_home_menu(session, name)
     shell.expect_home_view_restored(session.kd)
@@ -46,7 +49,8 @@ def _body(session: Session) -> None:
 
 SCENARIO = Scenario(
     name='vod_kiosk',
-    title='open the VOD kiosk on a test page, walk it with the pad, and close it',
+    title='open the VOD kiosk on a test page, walk it with the pad, type into its text field on '
+          'the on-screen keyboard, and close it',
     body=_body,
     requires=(
         require.throwaway_config('the kiosk page tile and its Firefox profile live only in the seed'),

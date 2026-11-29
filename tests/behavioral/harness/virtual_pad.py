@@ -37,6 +37,7 @@ class PadProfile:
     south: int
     east: int
     north: int
+    west: int
     dpad: Directions
     stick: Directions | None
 
@@ -68,7 +69,7 @@ XBOX_360 = PadProfile(
             (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
         ],
     },
-    south=e.BTN_SOUTH, east=e.BTN_EAST, north=e.BTN_NORTH,
+    south=e.BTN_SOUTH, east=e.BTN_EAST, north=e.BTN_NORTH, west=e.BTN_WEST,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, -32768, 0, 32767),
 )
@@ -88,7 +89,7 @@ DUALSHOCK_4 = PadProfile(
             (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
         ],
     },
-    south=e.BTN_SOUTH, east=e.BTN_EAST, north=e.BTN_NORTH,
+    south=e.BTN_SOUTH, east=e.BTN_EAST, north=e.BTN_NORTH, west=e.BTN_WEST,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
 )
@@ -109,7 +110,7 @@ GENERIC_ANALOG = PadProfile(
     name='behavioral-test-generic-analog',
     vendor=0x0e8f, product=0x0003,
     capabilities=_GENERIC_USB_PAD_CAPABILITIES,
-    south=e.BTN_THUMB2, east=e.BTN_THUMB, north=e.BTN_JOYSTICK,
+    south=e.BTN_THUMB2, east=e.BTN_THUMB, north=e.BTN_JOYSTICK, west=e.BTN_TOP,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
 )
@@ -118,7 +119,7 @@ GENERIC_DIGITAL = PadProfile(
     name='behavioral-test-generic-digital',
     vendor=0x0e8f, product=0x0003,
     capabilities=_GENERIC_USB_PAD_CAPABILITIES,
-    south=e.BTN_THUMB2, east=e.BTN_THUMB, north=e.BTN_JOYSTICK,
+    south=e.BTN_THUMB2, east=e.BTN_THUMB, north=e.BTN_JOYSTICK, west=e.BTN_TOP,
     dpad=Directions(e.ABS_X, e.ABS_Y, 0, 127, 255),
     stick=None,
 )
@@ -179,8 +180,14 @@ class VirtualPad:
     def back(self) -> None:
         self.press(self.profile.east)
 
-    def tile_menu(self) -> None:
+    def north(self) -> None:
         self.press(self.profile.north)
+
+    def west(self) -> None:
+        self.press(self.profile.west)
+
+    def tile_menu(self) -> None:
+        self.north()
 
     def home(self) -> None:
         """A short press — KD keeps the *hold* for itself over an app that asked for

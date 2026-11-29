@@ -25,9 +25,20 @@
     border: 6px solid transparent;
     border-radius: 16px;
   }
-  button:focus {
+  button:focus, input:focus {
     border-color: #88c0d0;
     outline: none;
+  }
+  input {
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    height: 96px;
+    padding: 0 24px;
+    font: inherit;
+    color: #eceff4;
+    background: #3b4252;
+    border: 6px solid transparent;
+    border-radius: 16px;
   }
 </style>
 </head>
@@ -42,6 +53,7 @@
   <button id="tile-6">6</button>
   <button id="tile-7">7</button>
   <button id="tile-8">8</button>
+  <input id="field" type="text" autocomplete="off">
 </main>
 <script>
   const probe = document.documentElement.dataset;
@@ -65,6 +77,7 @@
   report({ event: "loaded" });
   addEventListener("focusin", ({ target }) => report({ event: "focus", id: target.id }));
   addEventListener("click", ({ target }) => report({ event: "click", id: target.id }));
+  addEventListener("input", ({ target }) => report({ event: "input", id: target.id, value: target.value }));
   new MutationObserver(() => report({ event: "kasual-desktop", feedsThePad: probe.kasualDesktopFeedsThePad === "true" }))
     .observe(document.documentElement, { attributeFilter: [FEEDS_THE_PAD] });
 </script>

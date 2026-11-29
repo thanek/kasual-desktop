@@ -30,6 +30,16 @@ _POLL_MS = 50
 
 FIRST_TILE = 'tile-0'
 WALK = (('right', 'tile-1'), ('down', 'tile-4'), ('left', 'tile-3'), ('up', 'tile-0'))
+TEXT_FIELD = 'field'
+TO_THE_TEXT_FIELD = (('down', 'tile-3'), ('down', 'tile-6'), ('down', TEXT_FIELD))
+PHRASE = 'test'
+TYPING_THE_PHRASE = (
+    (('right', 'right', 'right', 'right', 'confirm'), 't'),
+    (('left', 'left', 'confirm'), 'te'),
+    (('down', 'confirm'), 'tes'),
+    (('up', 'right', 'right', 'right', 'confirm'), PHRASE),
+)
+SPACE_THEN_DELETE = ((('north',), f'{PHRASE} '), (('west',), PHRASE))
 
 
 def _handler_reporting_to(events: list[dict]) -> type[BaseHTTPRequestHandler]:
@@ -70,6 +80,9 @@ class KioskPage:
     def stop(self) -> None:
         self._server.shutdown()
         self._server.server_close()
+
+    def latest(self) -> dict:
+        return self.events[self._cursor - 1]
 
     def wait_for(self, predicate: Callable[[dict], bool], timeout_s: float,
                  description: str) -> dict:
@@ -161,19 +174,30 @@ def _prove_the_pad_arrives(page: KioskPage, pad: VirtualPad) -> dict:
     raise ScenarioAborted('the page is not reading the pad')
 
 
-def _step(page: KioskPage, pad: VirtualPad, direction: str, expected: str, frames_before: int) -> dict:
+def _step(page: KioskPage, pad: VirtualPad, direction: str, expected: str, frames_before: int,
+          walk: str) -> dict:
     getattr(pad, direction)()
     try:
         focus = _next_focus(page, timeouts.TILE_FOCUS, f'{direction} to focus {expected!r}')
     except TimeoutError as exc:
-        report('walked the grid', 'FAIL', f'{direction} moved the focus nowhere')
+        report(walk, 'FAIL', f'{direction} moved the focus nowhere')
         raise ScenarioAborted('the page stopped reading the pad') from exc
     if focus['id'] != expected:
-        report('walked the grid', 'FAIL', f'{direction} focused {focus["id"]!r}, not {expected!r}')
+        report(walk, 'FAIL', f'{direction} focused {focus["id"]!r}, not {expected!r}')
         raise ScenarioAborted('the pad landed off its course')
     if focus['padFrames'] <= frames_before:
-        report('walked the grid', 'FAIL', f'{direction} moved the focus without a pad frame from Kasual Desktop')
+        report(walk, 'FAIL', f'{direction} moved the focus without a pad frame from Kasual Desktop')
         raise ScenarioAborted('the pad came another way than through Kasual Desktop')
+    return focus
+
+
+def _walk(page: KioskPage, pad: VirtualPad, start: dict, course: tuple, walk: str) -> dict:
+    focus = start
+    trail = [focus['id']]
+    for direction, expected in course:
+        focus = _step(page, pad, direction, expected, focus['padFrames'], walk)
+        trail.append(focus['id'])
+    report(walk, 'PASS', ' → '.join(trail))
     return focus
 
 
@@ -182,11 +206,7 @@ def walk_the_grid(page: KioskPage, pad: VirtualPad) -> None:
     if focus['id'] != FIRST_TILE:
         report('walked the grid', 'FAIL', f'the first press focused {focus["id"]!r}, not {FIRST_TILE!r}')
         raise ScenarioAborted('the pad landed off its course')
-    trail = [focus['id']]
-    for direction, expected in WALK:
-        focus = _step(page, pad, direction, expected, focus['padFrames'])
-        trail.append(focus['id'])
-    report('walked the grid', 'PASS', ' → '.join(trail))
+    _walk(page, pad, focus, WALK, 'walked the grid')
 
 
 def press_the_focused_tile(page: KioskPage, pad: VirtualPad) -> None:
@@ -198,6 +218,72 @@ def press_the_focused_tile(page: KioskPage, pad: VirtualPad) -> None:
         return
     status = 'PASS' if click['id'] == FIRST_TILE else 'FAIL'
     report('A pressed the focused tile', status, repr(click['id']))
+
+
+def _press(pad: VirtualPad, presses: tuple[str, ...]) -> None:
+    for press in presses:
+        getattr(pad, press)()
+
+
+def _next_input(page: KioskPage, expected: str) -> dict:
+    return page.wait_for(_is('input'), timeouts.TILE_FOCUS, f'the text field to read {expected!r}')
+
+
+def _type(page: KioskPage, pad: VirtualPad, typing: tuple, step: str, values: list[str]) -> None:
+    for presses, expected in typing:
+        _press(pad, presses)
+        try:
+            typed = _next_input(page, expected)
+        except TimeoutError as exc:
+            report(step, 'FAIL', f'{" ".join(presses)} left the field at {values[-1]!r}')
+            raise ScenarioAborted('the on-screen keyboard stopped typing') from exc
+        values.append(typed['value'])
+        if typed['id'] != TEXT_FIELD or typed['value'] != expected:
+            report(step, 'FAIL', f'{" ".join(presses)} made {typed["id"]!r} read '
+                                 f'{typed["value"]!r}, not {expected!r}')
+            raise ScenarioAborted('the on-screen keyboard typed off its course')
+    report(step, 'PASS', ' → '.join(repr(value) for value in values))
+
+
+def _open_the_keyboard(page: KioskPage, pad: VirtualPad) -> str:
+    presses, expected = TYPING_THE_PHRASE[0]
+    pad.confirm()
+    _press(pad, presses)
+    try:
+        typed = _next_input(page, expected)
+    except TimeoutError as exc:
+        report('A opened the on-screen keyboard', 'FAIL', 'nothing typed into the text field')
+        raise ScenarioAborted('no on-screen keyboard over the text field') from exc
+    if typed['value'] != expected:
+        report('A opened the on-screen keyboard', 'FAIL',
+               f'the first key typed {typed["value"]!r}, not {expected!r}')
+        raise ScenarioAborted('the on-screen keyboard typed off its course')
+    report('A opened the on-screen keyboard', 'PASS', f'the first key typed {expected!r}')
+    return typed['value']
+
+
+def type_into_the_text_field(page: KioskPage, pad: VirtualPad) -> None:
+    _walk(page, pad, page.latest(), TO_THE_TEXT_FIELD, 'walked to the text field')
+    first = _open_the_keyboard(page, pad)
+    _type(page, pad, TYPING_THE_PHRASE[1:], f'typed {PHRASE!r} on the on-screen keyboard', [first])
+    _type(page, pad, SPACE_THEN_DELETE, 'Y typed a space and X deleted it', [PHRASE])
+
+
+def close_the_keyboard(page: KioskPage, pad: VirtualPad) -> None:
+    field = page.latest()
+    pad.back()
+    pad.up()
+    try:
+        focus = _next_focus(page, timeouts.TILE_FOCUS, 'up to move the focus off the text field')
+    except TimeoutError:
+        report('B closed the on-screen keyboard', 'FAIL',
+               'up after B moved no focus — the keyboard took it')
+        return
+    if focus['padFrames'] <= field['padFrames']:
+        report('B closed the on-screen keyboard', 'FAIL',
+               'the focus moved without a pad frame from Kasual Desktop')
+        return
+    report('B closed the on-screen keyboard', 'PASS', f'up moved the focus to {focus["id"]!r}')
 
 
 def _kiosk_pids() -> list[int]:
