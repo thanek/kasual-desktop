@@ -32,10 +32,11 @@ class GnomePopupSource:
         except RuntimeError:
             return False
 
-    def shown(self) -> str | None:
-        return self._banners()['shown']
+    def on_screen(self) -> list[str]:
+        shown = self._banners()['shown']
+        return [shown] if shown else []
 
-    def queued(self) -> list[str]:
+    def waiting(self) -> list[str]:
         return self._banners()['queued']
 
     def keyboard_and_mouse_idle_s(self) -> float:

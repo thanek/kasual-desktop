@@ -349,6 +349,7 @@ def main() -> None:
             follow_kasual.setParent(app)
             follow_kasual.start()
             app.aboutToQuit.connect(follow_kasual.stop)
+            defer_start(app, notification_popups)
         elif COMPOSITOR is Compositor.COSMIC:
             from infrastructure.cosmic.wm.window_manager import CosmicWindowManager
             if isinstance(wm, CosmicWindowManager):

@@ -5,10 +5,13 @@ from __future__ import annotations
 import subprocess
 import time
 from collections.abc import Callable
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
+
+if TYPE_CHECKING:
+    from tests.behavioral.harness.window_source import WindowSource
 
 NORMAL   = 'normal'
 CRITICAL = 'critical'
@@ -22,36 +25,43 @@ class PopupSource(Protocol):
     history: list[dict]
 
     def is_available(self) -> bool: ...
-    def shown(self) -> str | None: ...
-    def queued(self) -> list[str]: ...
-    def keyboard_and_mouse_idle_s(self) -> float: ...
+    def on_screen(self) -> list[str]: ...
+    def waiting(self) -> list[str]: ...
+    def keyboard_and_mouse_idle_s(self) -> float | None: ...
 
 
-def build_popup_source() -> PopupSource | None:
+def build_popup_source(sent: SentNotifications, windows: WindowSource) -> PopupSource | None:
     from infrastructure.linux.compositor import Compositor, detect_compositor
-    if detect_compositor() is not Compositor.GNOME:
-        return None
-    from tests.behavioral.harness.sources.gnome_popups import GnomePopupSource
-    return GnomePopupSource()
+    compositor = detect_compositor()
+    if compositor is Compositor.KDE:
+        from tests.behavioral.harness.sources.plasma_popups import PlasmaPopupSource
+        return PlasmaPopupSource(sent, windows)
+    if compositor is Compositor.GNOME:
+        from tests.behavioral.harness.sources.gnome_popups import GnomePopupSource
+        return GnomePopupSource()
+    return None
 
 
 class SentNotifications:
     def __init__(self) -> None:
-        self._ids: list[str] = []
+        self._summaries: dict[int, str] = {}
+
+    def summaries(self) -> dict[int, str]:
+        return dict(self._summaries)
 
     def send(self, summary: str, urgency: str) -> None:
         sent = subprocess.run(
             ['notify-send', '--print-id', '--app-name=Kasual behavioral tests',
              f'--urgency={urgency}', summary, 'sent by the behavioral tests'],
             capture_output=True, text=True, check=True)
-        self._ids.append(sent.stdout.strip())
+        self._summaries[int(sent.stdout.strip())] = summary
 
     def withdraw(self) -> None:
-        for sent_id in self._ids:
+        for sent_id in self._summaries:
             subprocess.run(
                 ['gdbus', 'call', '--session', '--dest', 'org.freedesktop.Notifications',
                  '--object-path', '/org/freedesktop/Notifications', '--method',
-                 'org.freedesktop.Notifications.CloseNotification', sent_id],
+                 'org.freedesktop.Notifications.CloseNotification', str(sent_id)],
                 capture_output=True)
 
 
@@ -67,36 +77,39 @@ def _wait_until(condition: Callable[[], bool], timeout_s: float, description: st
 
 
 def expect_no_popup(popups: PopupSource, when: str) -> None:
-    def nothing_shown_or_queued() -> bool:
-        return popups.shown() is None and not popups.queued()
+    def nothing_shown_or_waiting() -> bool:
+        return not popups.on_screen() and not popups.waiting()
 
     what = f'no popup on screen or waiting {when}'
-    if _wait_until(nothing_shown_or_queued, timeouts.POPUP, what):
+    if _wait_until(nothing_shown_or_waiting, timeouts.POPUP, what):
         report(what, 'PASS')
         return
-    report(what, 'FAIL', f'shown: {popups.shown()!r}, queued: {popups.queued()}')
+    report(what, 'FAIL', _seen(popups))
     raise ScenarioAborted('popups are in the way')
 
 
 def expect_popup(popups: PopupSource, summary: str) -> None:
-    if _wait_until(lambda: popups.shown() == summary, timeouts.POPUP, f'{summary!r} popping up'):
+    if _wait_until(lambda: summary in popups.on_screen(), timeouts.POPUP,
+                   f'{summary!r} popping up'):
         report(f'{summary!r} popped up', 'PASS')
         return
-    report(f'{summary!r} popped up', 'FAIL',
-           f'shown: {popups.shown()!r}, queued: {popups.queued()} — is Do Not Disturb on?')
+    report(f'{summary!r} popped up', 'FAIL', f'{_seen(popups)} — is Do Not Disturb on?')
     raise ScenarioAborted(f'{summary!r} never popped up')
 
 
-def expect_popup_queued(popups: PopupSource, summary: str) -> None:
-    queued = _wait_until(lambda: summary in popups.queued(), timeouts.POPUP, f'{summary!r} queued')
-    report(f'{summary!r} waits its turn', 'PASS' if queued else 'FAIL',
-           '' if queued else f'queued: {popups.queued()}')
+def expect_popup_pending(popups: PopupSource, summary: str) -> None:
+    def pending() -> bool:
+        return summary in popups.on_screen() or summary in popups.waiting()
+
+    pends = _wait_until(pending, timeouts.POPUP, f'{summary!r} on screen or waiting')
+    report(f'{summary!r} is on screen or waits its turn', 'PASS' if pends else 'FAIL',
+           '' if pends else _seen(popups))
 
 
 def expect_popup_expires(popups: PopupSource, summary: str) -> None:
     what = f'{summary!r} left on its own'
     started = time.monotonic()
-    if not _wait_until(lambda: popups.shown() != summary, timeouts.POPUP_EXPIRES,
+    if not _wait_until(lambda: summary not in popups.on_screen(), timeouts.POPUP_EXPIRES,
                        f'{summary!r} to leave on its own'):
         report(what, 'FAIL', f'still on screen after {timeouts.POPUP_EXPIRES:.0f}s')
         return
@@ -106,20 +119,27 @@ def expect_popup_expires(popups: PopupSource, summary: str) -> None:
 def expect_popup_stays(popups: PopupSource, summary: str) -> None:
     what = f'{summary!r} stayed on screen'
     started = time.monotonic()
-    if _wait_until(lambda: popups.shown() != summary, timeouts.POPUP_STAYS,
+    if _wait_until(lambda: summary not in popups.on_screen(), timeouts.POPUP_STAYS,
                    f'{summary!r} staying on screen'):
         report(what, 'FAIL', f'gone after {time.monotonic() - started:.1f}s')
         return
     report(what, 'PASS', f'for {timeouts.POPUP_STAYS:.0f}s')
 
 
+def _seen(popups: PopupSource) -> str:
+    return f'on screen: {popups.on_screen()}, waiting: {popups.waiting()}'
+
+
 class HandsOff:
     def __init__(self, popups: PopupSource) -> None:
         self._popups = popups
-        self._since = 0.0
+        self._since: float | None = None
 
     def await_idle(self) -> None:
         what = 'the mouse and the keyboard are left alone'
+        if self._popups.keyboard_and_mouse_idle_s() is None:
+            report(what, 'INFO', 'not read: this desktop times its popups out on its own clock')
+            return
         if not _wait_until(self._idle_enough, timeouts.HANDS_OFF, f'{what} — hands off, please'):
             report(what, 'FAIL', 'they are in use — let go of them and run again')
             raise ScenarioAborted(what)
@@ -127,6 +147,8 @@ class HandsOff:
         report(what, 'PASS')
 
     def expect_kept(self) -> None:
+        if self._since is None:
+            return
         what = 'no input reached the desktop meanwhile'
         untouched_for = time.monotonic() - self._since
         if self._popups.keyboard_and_mouse_idle_s() + _IDLE_CLOCK_SLACK_S >= untouched_for:

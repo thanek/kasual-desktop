@@ -196,8 +196,9 @@ def window_source() -> Requirement:
 
 def popup_source() -> Requirement:
     def a_backend_answers(_kd: KDClient | None) -> bool:
-        from tests.behavioral.harness.popups import build_popup_source
-        source = build_popup_source()
+        from tests.behavioral.harness.popups import SentNotifications, build_popup_source
+        from tests.behavioral.harness.window_source import NullWindowSource
+        source = build_popup_source(SentNotifications(), NullWindowSource())
         return source is not None and source.is_available()
 
     return Requirement(
@@ -205,6 +206,7 @@ def popup_source() -> Requirement:
         a_backend_answers,
         remedy='GNOME: the running Kasual Helper extension predates this harness — '
                'tools/reinstall_gnome_extension.sh, then log in again. '
+               'KDE: Plasma is not the notification server. '
                'Elsewhere: no popup backend yet',
     )
 

@@ -338,6 +338,9 @@ def build_notification_popups(compositor: Compositor) -> "NotificationPopups":
     if compositor is Compositor.GNOME:
         from infrastructure.gnome.notifications.popups import GnomeNotificationPopups
         return GnomeNotificationPopups()
+    if compositor is Compositor.KDE:
+        from infrastructure.kde.notifications.popups import PlasmaNotificationPopups
+        return PlasmaNotificationPopups()
     from domain.notifications.popups import UncontrolledPopups
     return UncontrolledPopups()
 

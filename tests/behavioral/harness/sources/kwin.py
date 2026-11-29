@@ -47,6 +47,7 @@ _WATCH_SCRIPT = """\
                 desktop:       Boolean(c.desktopWindow),
                 dock:          Boolean(c.dock),
                 popup:         Boolean(c.popupWindow),
+                notification:  Boolean(c.notification || c.criticalNotification),
                 layer:         (c.layer !== undefined) ? Number(c.layer) : -1,
                 geometry:      [geo.x, geo.y, geo.width, geo.height]
             });

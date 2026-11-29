@@ -252,8 +252,9 @@ Inside `harness/`:
   inherits from the KD that launched it) — where it is and what its cursor is on — so
   "I walked its folders" is a fact, not a guess at an unchanging window title.
 - **Steps against popups** — `popups.py`: the desktop's own notification popups, on
-  screen and queued, read through a `PopupSource`; `sources/gnome_popups.py` asks the
-  Kasual Helper extension.
+  screen and waiting their turn, read through a `PopupSource`; `sources/gnome_popups.py`
+  asks the Kasual Helper extension, `sources/plasma_popups.py` takes the notifications
+  Plasma has not closed (`NotificationClosed`) while KWin maps a popup window for them.
 - **The run** — `session.py`: bring-up, teardown, artifact, exit code. A scenario
   body starts with KD already on the Home view and both sources of truth open, and
   may give up anywhere by raising `ScenarioAborted` — the teardown still runs.
@@ -341,11 +342,12 @@ first draft of this suite "passed" through.
 - **`notification_popups`** — real notifications, a pad and nothing else. With KD
   minimized, an ordinary popup must leave on its own; over the Home view a critical one
   must stay, and opening the notifications list must clear it together with the one
-  queued behind it, each listed exactly once. It minimizes KD for the ordinary popup
-  because GNOME holds those back while anything is fullscreen on its primary monitor.
-  Mouse or keyboard input hides popups with or without KD, so the run reads the
-  session's idle time and fails rather than pass on input it did not expect. GNOME
-  only: no other desktop has a popup backend yet.
+  sent after it (queued on GNOME, stacked on Plasma), each listed exactly once. It
+  minimizes KD for the ordinary popup because GNOME and Plasma both hold those back
+  while anything is fullscreen. On GNOME mouse or keyboard input hides popups with or
+  without KD, so the run reads the session's idle time and fails rather than pass on
+  input it did not expect; Plasma times its popups out on its own clock and offers no
+  idle time on Wayland, so there the step is only reported. GNOME and KDE only.
 - **`pointer_hiding`** — a virtual pad, a virtual absolute mouse and a watch on whether
   the desktop draws the pointer. With the pad connected the resting pointer must hide,
   and moving the mouse must bring it back — over KD, and over the File Browser launched

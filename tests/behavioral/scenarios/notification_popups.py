@@ -26,13 +26,14 @@ def _critical_popups_stay(popups: PopupSource, sent: SentNotifications) -> None:
     sent.send(CRITICAL_FIRST, CRITICAL)
     popup.expect_popup(popups, CRITICAL_FIRST)
     sent.send(CRITICAL_SECOND, CRITICAL)
-    popup.expect_popup_queued(popups, CRITICAL_SECOND)
+    popup.expect_popup_pending(popups, CRITICAL_SECOND)
     popup.expect_popup_stays(popups, CRITICAL_FIRST)
 
 
 def _body(session: Session) -> None:
     kd, pad = session.kd, session.pad
-    popups, sent = build_popup_source(), SentNotifications()
+    sent = SentNotifications()
+    popups = build_popup_source(sent, session.windows)
     session.add_cleanup(sent.withdraw)
     session.record('popups', popups.history)
 
