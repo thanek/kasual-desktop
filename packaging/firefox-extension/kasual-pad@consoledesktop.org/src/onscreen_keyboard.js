@@ -1,5 +1,5 @@
 {
-  const { Intent, Cue, KeyKind, Hints } = KasualPad;
+  const { Intent, Cue, KeyKind, Hints, element, ABOVE_EVERYTHING, BottomChrome } = KasualPad;
 
   const KEY_UNIT_PX = 64;
   const KEY_GAP_PX = 8;
@@ -11,11 +11,10 @@
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 108px;
       display: flex;
       justify-content: center;
       pointer-events: none;
-      z-index: 2147483647;
+      z-index: ${ABOVE_EVERYTHING};
       font: 22px system-ui, sans-serif;
     }
     .panel {
@@ -73,12 +72,6 @@
     [KeyKind.DONE]: () => browser.i18n.getMessage("done"),
   };
 
-  const element = (tag, className) => {
-    const node = document.createElement(tag);
-    node.className = className;
-    return node;
-  };
-
   const widthOf = (units) => units * KEY_UNIT_PX + (units - 1) * KEY_GAP_PX;
 
   const buildRows = () => KasualPad.KEYBOARD_ROWS.map(({ keys, offset }) => {
@@ -126,8 +119,7 @@
       this.#feedback = feedback;
       const panel = element("div", "panel");
       panel.append(this.#preview, ...this.#rows.map(({ rowNode }) => rowNode));
-      const style = element("style", "");
-      style.textContent = STYLE;
+      const style = element("style", "", STYLE);
       this.#host.attachShadow({ mode: "closed" }).append(style, panel);
     }
 
@@ -143,6 +135,7 @@
       this.#input = input;
       this.#diacritics = false;
       input.focus({ preventScroll: true });
+      this.#host.style.bottom = `${BottomChrome.aboveTheHintBar() / KasualPad.pageZoom()}px`;
       this.#render();
       KasualPad.keepInOverlayRoot(this.#host);
       this.#feedback.play(Cue.POPUP_OPEN);

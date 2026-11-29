@@ -9,12 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from PyQt6.QtCore import QCoreApplication, QSocketNotifier
 
-from kasual_kit.hint_bar_margin import kasual_desktop_bottom_margin
+from kasual_kit.hint_bar_geometry import kasual_desktop_bottom_margin
 from kasual_kit.kd_pad_source import KasualDesktopPadSource
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
 
-APP_ID = "vod"
+APP_ID = "kasual-vod"
 STDIN = 0
 READ_CHUNK = 65536
 

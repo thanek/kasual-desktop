@@ -15,7 +15,7 @@
     #readPads;
     #nextDispatchAt = new Map();
 
-    constructor(onIntent, onFrame, readPads = connectedPads) {
+    constructor(onIntent, onFrame, readPads) {
       this.#onIntent = onIntent;
       this.#onFrame = onFrame;
       this.#readPads = readPads;

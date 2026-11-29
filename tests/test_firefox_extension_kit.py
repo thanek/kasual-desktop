@@ -24,3 +24,9 @@ def test_buttons_are_named_by_position_as_the_extension_names_them():
 
 def test_the_script_defines_the_kit_on_the_extension_namespace():
     assert kasual_kit_js.kit_script().startswith("KasualPad.Kit = Object.freeze(")
+
+
+def test_the_hint_bar_keeps_the_size_kasual_desktop_gives_it():
+    from kasual_kit.hint_bar_geometry import BAR_HEIGHT, CARD_WIDTH, GLYPH_SIZE
+
+    assert kasual_kit_js.kit()["hintBar"] == {"width": CARD_WIDTH, "height": BAR_HEIGHT, "glyphSize": GLYPH_SIZE}

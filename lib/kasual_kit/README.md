@@ -25,7 +25,7 @@ through `PYTHONPATH`, so nothing leaks into the applications Kasual Desktop laun
 | `hints` | `Hints`: what a screen tells the player its pad does, buttons named by position (`A` is the bottom face button) |
 | `hint_bar` | `HintBarWidget`, the rounded bar drawn with the glyphs of the pad in hand; `BottomDock` floats it over an app window, as far from the bottom edge as Kasual Desktop keeps its own (`KD_HINT_BAR_MARGIN`, set for every app it launches) |
 | `glyphs` | `FACE_BUTTONS`, `SHOULDER_BUTTONS`, `glyph_text()`: how each family prints its buttons; the Firefox extension gets them through a generated `kasual_kit.js` |
-| `hint_bar_margin` | `kasual_desktop_bottom_margin()`: the margin from `KD_HINT_BAR_MARGIN`, without pulling in widgets |
+| `hint_bar_geometry` | The hint bar's size and `kasual_desktop_bottom_margin()`, the margin from `KD_HINT_BAR_MARGIN`, without pulling in widgets |
 | `palette` | The colours Kasual Desktop's chrome shares with its apps |
 | `key_presses` | Key presses an app makes to itself, as `QKeyEvent`s to its focused widget — no virtual keyboard, so nothing for the compositor or a key remapper to replay |
 | `screen` | Full screen on Kasual Desktop's display |

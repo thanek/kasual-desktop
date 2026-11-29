@@ -1,6 +1,10 @@
-"""How far from the bottom edge Kasual Desktop keeps its hint bar, as it tells the apps it launches."""
+"""The size of the hint bar, and how far from the bottom edge Kasual Desktop keeps it, as it tells the apps it launches."""
 
 import os
+
+CARD_WIDTH = 832
+BAR_HEIGHT = 60
+GLYPH_SIZE = 26
 
 HINT_BAR_MARGIN_ENV = "KD_HINT_BAR_MARGIN"
 _MARGIN_WITHOUT_KASUAL_DESKTOP = 10

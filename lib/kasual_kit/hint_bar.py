@@ -9,17 +9,14 @@ from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from kasual_kit.glyphs import FACE_BUTTONS, SHOULDER_BUTTONS, glyph_text
-from kasual_kit.hint_bar_margin import kasual_desktop_bottom_margin
+from kasual_kit.hint_bar_geometry import BAR_HEIGHT, CARD_WIDTH, GLYPH_SIZE, kasual_desktop_bottom_margin
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.palette import CHROME_BG, HINT_TEXT, SURFACE_HI
 
-CARD_WIDTH = 832
 SIDE_MARGIN = 16
 
-GLYPH_SIZE = 26
 ICON_PX    = 15
-BAR_HEIGHT = 60
 BAR_RADIUS = BAR_HEIGHT // 2
 
 _CLUSTER_GAP = 20

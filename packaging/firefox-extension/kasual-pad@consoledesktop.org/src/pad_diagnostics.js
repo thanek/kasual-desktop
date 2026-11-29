@@ -1,6 +1,5 @@
 {
   const TOGGLE_KEY = "F9";
-  const ABOVE_EVERYTHING = "2147483647";
 
   const createPanel = () => {
     const panel = document.createElement("pre");
@@ -10,7 +9,7 @@
       right: "16px",
       margin: "0",
       padding: "12px 16px",
-      zIndex: ABOVE_EVERYTHING,
+      zIndex: KasualPad.ABOVE_EVERYTHING,
       pointerEvents: "none",
       background: "rgba(0, 0, 0, 0.8)",
       color: "#0f0",

@@ -3,7 +3,8 @@
   const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
   const HOME_ICON_PATH = "M8 1 0 8h2v7h4.5v-4.5h3V15H14V8h2z";
 
-  const { faceButtons: FACE_BUTTONS, shoulderButtons: SHOULDER_BUTTONS, palette } = KasualPad.Kit;
+  const { faceButtons: FACE_BUTTONS, shoulderButtons: SHOULDER_BUTTONS, palette, hintBar: SIZE } = KasualPad.Kit;
+  const { element, ABOVE_EVERYTHING, BottomChrome } = KasualPad;
 
   const STYLE = `
     :host {
@@ -11,19 +12,18 @@
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 32px;
       display: flex;
       justify-content: center;
       pointer-events: none;
-      z-index: 2147483647;
+      z-index: ${ABOVE_EVERYTHING};
       font: 14px system-ui, sans-serif;
     }
     .bar {
       box-sizing: border-box;
-      min-width: 832px;
-      height: 60px;
+      min-width: ${SIZE.width}px;
+      height: ${SIZE.height}px;
       padding: 0 20px;
-      border-radius: 30px;
+      border-radius: ${SIZE.height / 2}px;
       background: ${palette.chromeBackground};
       display: flex;
       align-items: center;
@@ -39,29 +39,22 @@
     .label { color: ${palette.hintText}; white-space: nowrap; }
     .glyph {
       box-sizing: border-box;
-      min-width: 26px;
-      height: 26px;
-      border-radius: 13px;
+      min-width: ${SIZE.glyphSize}px;
+      height: ${SIZE.glyphSize}px;
+      border-radius: ${SIZE.glyphSize / 2}px;
       display: grid;
       place-items: center;
       color: white;
       font-weight: bold;
     }
     .letter { font-size: 14px; }
-    .shoulder { min-width: 38px; font-size: 12px; background: ${palette.surfaceHigh}; }
+    .shoulder { min-width: ${SIZE.glyphSize + 12}px; font-size: 12px; background: ${palette.surfaceHigh}; }
     .arrow { font-size: 18px; }
     .icon { background: ${palette.surfaceHigh}; }
   `;
 
   const DEFAULT_FAMILY = "xbox";
   const ARROWS = { up: "↑", down: "↓", left: "←", right: "→" };
-
-  const element = (tag, className, text = "") => {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-  };
 
   const homeIcon = () => {
     const svg = document.createElementNS(SVG_NAMESPACE, "svg");
@@ -120,24 +113,10 @@
       this.#lastActivityAt = now;
     }
 
-    stepAside() {
-      this.#bar.classList.add("away");
-    }
-
-    comeBack(now = performance.now()) {
-      this.#bar.classList.remove("away");
-      this.wake(now);
-    }
-
-    keepAboveTheBottomBy(margin) {
-      if (Number.isFinite(margin)) this.#host.style.bottom = `${margin}px`;
-    }
-
-    useFamily(family) {
-      const known = family in FACE_BUTTONS ? family : DEFAULT_FAMILY;
-      if (known === this.#family) return;
-      this.#family = known;
-      if (this.#shown) this.#draw(this.#shown);
+    followKasualDesktop({ holdsThePad, padFamily }) {
+      this.#useFamily(padFamily);
+      if (holdsThePad) this.#stepAside();
+      else this.#comeBack();
     }
 
     show(hints, now) {
@@ -145,7 +124,24 @@
       const dozing = hints.autoHide && now - this.#lastActivityAt > AUTO_HIDE_AFTER_MS;
       this.#bar.classList.toggle("dozing", dozing);
       this.#host.style.zoom = 1 / KasualPad.pageZoom();
+      this.#host.style.bottom = `${BottomChrome.hintBarBottom()}px`;
       KasualPad.keepInOverlayRoot(this.#host);
+    }
+
+    #stepAside() {
+      this.#bar.classList.add("away");
+    }
+
+    #comeBack(now = performance.now()) {
+      this.#bar.classList.remove("away");
+      this.wake(now);
+    }
+
+    #useFamily(family) {
+      const known = family in FACE_BUTTONS ? family : DEFAULT_FAMILY;
+      if (known === this.#family) return;
+      this.#family = known;
+      if (this.#shown) this.#draw(this.#shown);
     }
 
     #render(hints, now) {

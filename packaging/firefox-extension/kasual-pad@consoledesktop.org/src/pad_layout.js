@@ -6,24 +6,44 @@
   const TRIGGER_AXIS_PRESSED_ABOVE = 0;
   const TRIGGER_AXIS_AT_REST = -1;
 
+  const STANDARD_BUTTON_AS_FIREFOX_REPORTS_IT_ON_LINUX = Object.freeze({
+    SOUTH: 0,
+    EAST: 1,
+    NORTH: 2,
+    WEST: 3,
+    TL: 4,
+    TR: 5,
+    TL2: 6,
+    TR2: 7,
+    SELECT: 8,
+    START: 9,
+    DPAD_UP: 12,
+    DPAD_DOWN: 13,
+    DPAD_LEFT: 14,
+    DPAD_RIGHT: 15,
+  });
+  const STANDARD_AXIS = Object.freeze({ LEFT_X: 0, LEFT_Y: 1, RIGHT_X: 2, RIGHT_Y: 3 });
+
+  const Button = STANDARD_BUTTON_AS_FIREFOX_REPORTS_IT_ON_LINUX;
+
   const STANDARD_LAYOUT_AS_FIREFOX_REPORTS_IT_ON_LINUX = {
     buttons: [
-      [0, Intent.SELECT],
-      [1, Intent.CANCEL],
-      [2, Intent.ACTIONS],
-      [3, Intent.CLOSE],
-      [4, Intent.SECTION_PREV],
-      [5, Intent.SECTION_NEXT],
-      [6, Intent.VOLUME_DOWN],
-      [7, Intent.VOLUME_UP],
-      [12, Intent.UP],
-      [13, Intent.DOWN],
-      [14, Intent.LEFT],
-      [15, Intent.RIGHT],
+      [Button.SOUTH, Intent.SELECT],
+      [Button.EAST, Intent.CANCEL],
+      [Button.NORTH, Intent.ACTIONS],
+      [Button.WEST, Intent.CLOSE],
+      [Button.TL, Intent.SECTION_PREV],
+      [Button.TR, Intent.SECTION_NEXT],
+      [Button.TL2, Intent.VOLUME_DOWN],
+      [Button.TR2, Intent.VOLUME_UP],
+      [Button.DPAD_UP, Intent.UP],
+      [Button.DPAD_DOWN, Intent.DOWN],
+      [Button.DPAD_LEFT, Intent.LEFT],
+      [Button.DPAD_RIGHT, Intent.RIGHT],
     ],
     triggerAxes: [],
-    directionAxes: [{ x: 0, y: 1 }],
-    scrollAxis: 3,
+    directionAxes: [{ x: STANDARD_AXIS.LEFT_X, y: STANDARD_AXIS.LEFT_Y }],
+    scrollAxis: STANDARD_AXIS.RIGHT_Y,
   };
 
   const UNMAPPED_EVDEV_LAYOUT = {
@@ -66,6 +86,9 @@
     const tilt = pad.axes[layoutOf(pad).scrollAxis] ?? 0;
     return Math.abs(tilt) > STICK_DEAD_ZONE ? tilt : 0;
   };
+
+  KasualPad.STANDARD_BUTTON = STANDARD_BUTTON_AS_FIREFOX_REPORTS_IT_ON_LINUX;
+  KasualPad.STANDARD_AXIS = STANDARD_AXIS;
 
   KasualPad.scrollTilt = (pads) =>
     pads.map(scrollTiltOf).reduce((strongest, tilt) => (Math.abs(tilt) > Math.abs(strongest) ? tilt : strongest), 0);

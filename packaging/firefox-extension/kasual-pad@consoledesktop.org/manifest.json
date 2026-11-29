@@ -44,6 +44,7 @@
         "src/key_source.js",
         "src/stick_scroll.js",
         "src/overlay_root.js",
+        "src/bottom_chrome.js",
         "src/keyboard.js",
         "src/pointer.js",
         "src/stray_pointer_guard.js",

@@ -8,7 +8,7 @@ Anywhere else (an ordinary Firefox window, or without the bridge) the extension 
 
 ## Controls
 
-Intents carry the same names as the Kasual Desktop input vocabulary (`src/domain/input/vocabulary.py`), so the buttons keep their meaning across the system.
+Intents carry the same names as the navigation events in `lib/kasual_kit/navigation.py`, so the buttons keep their meaning across the system; `close` (X) is the extension's own.
 
 | Pad | Browsing | Watching | Player controls |
 |---|---|---|---|

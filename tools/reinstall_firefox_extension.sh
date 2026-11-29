@@ -3,22 +3,22 @@ set -euo pipefail
 
 cd "$(dirname "$0")"/..
 
-readonly EXTENSION_ID=kasual-pad@consoledesktop.org
-readonly FIREFOX_APP_ID="{ec8030f7-c20a-464f-9b0e-13a3a9e97384}"
-readonly SOURCE=packaging/firefox-extension/"$EXTENSION_ID"
-readonly TARGET=/usr/share/mozilla/extensions/"$FIREFOX_APP_ID"/"$EXTENSION_ID"
-readonly NATIVE_HOST=packaging/firefox-extension/org.consoledesktop.kasual_desktop.json
-readonly NATIVE_HOST_DIRS=(/usr/lib/mozilla/native-messaging-hosts /usr/lib64/mozilla/native-messaging-hosts)
+TREE="$(mktemp -d)"
+readonly TREE
+trap 'rm -rf "$TREE"' EXIT
 
 make --silent firefox-extension
-sudo mkdir -p "$TARGET"
-sudo rsync -a --delete --chown=root:root --chmod=D755,F644 --exclude='README.md' "$SOURCE"/ "$TARGET"/
+make --silent firefox-extension-tree DESTDIR="$TREE"
 
-echo "Rozszerzenie $EXTENSION_ID zainstalowane w $TARGET."
+for extension in "$TREE"/usr/share/mozilla/extensions/*/*/; do
+    target="/${extension#"$TREE"/}"
+    sudo mkdir -p "$target"
+    sudo rsync -a --delete --chown=root:root --chmod=D755,F644 "$extension" "$target"
+    echo "Rozszerzenie zainstalowane w $target."
+done
 
-for dir in "${NATIVE_HOST_DIRS[@]}"; do
-    sed "s|/usr/share/kasual-desktop|$PWD|" "$NATIVE_HOST" \
-        | sudo install -Dm644 /dev/stdin "$dir/$(basename "$NATIVE_HOST")"
+for host in "$TREE"/usr/lib*/mozilla/native-messaging-hosts/*.json; do
+    sed "s|/usr/share/kasual-desktop|$PWD|" "$host" | sudo install -Dm644 /dev/stdin "/${host#"$TREE"/}"
 done
 echo "Host native messaging wskazuje na $PWD/apps/vod/kasual_desktop_bridge.py."
 

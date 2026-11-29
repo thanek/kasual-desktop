@@ -71,7 +71,7 @@ class AppsChannel(QObject):
     def Attach(self, app_id: str, message: QDBusMessage) -> str:
         sender = message.service()
         pid = self._bus.interface().servicePid(sender).value()
-        tile_pid = self._tile_started(pid)
+        tile_pid = self._tile_of(pid)
         self._attached[sender] = tile_pid
         logger.info("App %s attached as %s (pid %s, tile pid %s)", app_id, sender, pid, tile_pid)
         return json.dumps({
@@ -80,7 +80,7 @@ class AppsChannel(QObject):
             "feeds_pad": tile_pid is not None,
         })
 
-    def _tile_started(self, pid: int) -> int | None:
+    def _tile_of(self, pid: int) -> int | None:
         tiles = set(self._tile_pids())
         return next((ancestor for ancestor in walk_parent_chain(pid, self._parent_of) if ancestor in tiles), None)
 

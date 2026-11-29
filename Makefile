@@ -5,6 +5,7 @@
 #   make arch    # -> dist/kasual-desktop-<version>-1-any.pkg.tar.zst
 #   make stage   # populate build/stage/ (what gets packaged)
 #   make firefox-extension  # copy the feedback cues and kasual_kit's glyphs into the Firefox extension
+#   make firefox-extension-tree DESTDIR=<dir>  # the installed Firefox extension and its native host, under <dir>
 #   make clean
 #
 # Version is derived from git tags; pyproject.toml is a fallback for tarball builds.
@@ -29,7 +30,7 @@ EXTROOT  := $(STAGE)/usr/share/gnome-shell/extensions/$(EXT_UUID)
 FIREFOX_EXT := packaging/firefox-extension/kasual-pad@consoledesktop.org
 FIREFOX_EXT_CUES := cursor select popup_open popup_close
 FIREFOX_APP_ID := {ec8030f7-c20a-464f-9b0e-13a3a9e97384}
-FIREFOX_EXTROOT := $(STAGE)/usr/share/mozilla/extensions/$(FIREFOX_APP_ID)/kasual-pad@consoledesktop.org
+FIREFOX_EXT_DIR := /usr/share/mozilla/extensions/$(FIREFOX_APP_ID)/kasual-pad@consoledesktop.org
 FIREFOX_KIT_JS := packaging/firefox-extension/kasual_kit_js.py
 FIREFOX_NATIVE_HOST := packaging/firefox-extension/org.consoledesktop.kasual_desktop.json
 FIREFOX_NATIVE_HOST_DIRS := /usr/lib/mozilla/native-messaging-hosts /usr/lib64/mozilla/native-messaging-hosts
@@ -44,7 +45,7 @@ RSYNC_EXCLUDES := \
 	--exclude='*.ts' \
 	--exclude='.gitignore'
 
-.PHONY: all deb rpm arch stage clean firefox-extension
+.PHONY: all deb rpm arch stage clean firefox-extension firefox-extension-tree
 
 all: deb rpm arch
 
@@ -69,11 +70,7 @@ stage:
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/metadata.json $(EXTROOT)/metadata.json
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/extension.js  $(EXTROOT)/extension.js
 	chmod +x $(APPROOT)/apps/*/*.sh $(APPROOT)/apps/vod/kasual_desktop_bridge.py
-	mkdir -p $(FIREFOX_EXTROOT)/sounds
-	rsync -a --exclude='sounds' --exclude='README.md' $(FIREFOX_EXT)/ $(FIREFOX_EXTROOT)/
-	install -m644 $(FIREFOX_EXT_CUES:%=sounds/%.wav) $(FIREFOX_EXTROOT)/sounds/
-	python3 $(FIREFOX_KIT_JS) $(FIREFOX_EXTROOT)/src/kasual_kit.js
-	for dir in $(FIREFOX_NATIVE_HOST_DIRS); do install -Dm644 $(FIREFOX_NATIVE_HOST) $(STAGE)$$dir/$(notdir $(FIREFOX_NATIVE_HOST)); done
+	$(MAKE) --no-print-directory firefox-extension-tree DESTDIR=$(STAGE)
 
 deb: stage
 	@mkdir -p dist
@@ -86,6 +83,13 @@ rpm: stage
 arch: stage
 	@mkdir -p dist
 	KASUAL_VERSION=$(VERSION) nfpm pkg -f nfpm.yaml -p archlinux -t dist/
+
+firefox-extension-tree:
+	mkdir -p $(DESTDIR)$(FIREFOX_EXT_DIR)/sounds
+	rsync -a --exclude='sounds' --exclude='README.md' $(FIREFOX_EXT)/ $(DESTDIR)$(FIREFOX_EXT_DIR)/
+	install -m644 $(FIREFOX_EXT_CUES:%=sounds/%.wav) $(DESTDIR)$(FIREFOX_EXT_DIR)/sounds/
+	python3 $(FIREFOX_KIT_JS) $(DESTDIR)$(FIREFOX_EXT_DIR)/src/kasual_kit.js
+	for dir in $(FIREFOX_NATIVE_HOST_DIRS); do install -Dm644 $(FIREFOX_NATIVE_HOST) $(DESTDIR)$$dir/$(notdir $(FIREFOX_NATIVE_HOST)); done
 
 firefox-extension:
 	install -d $(FIREFOX_EXT)/sounds

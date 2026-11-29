@@ -23,7 +23,7 @@ from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin
-from kasual_kit.hint_bar_margin import HINT_BAR_MARGIN_ENV
+from kasual_kit.hint_bar_geometry import HINT_BAR_MARGIN_ENV
 from version import test_api_enabled
 
 logger = logging.getLogger(__name__)

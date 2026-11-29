@@ -132,7 +132,7 @@ def test_a_process_kasual_desktop_did_not_start_is_not_fed(channel_for, bus):
 
 def test_a_helper_the_app_in_front_started_gets_the_pad_too(channel_for, bus):
     channel, queue = channel_for()
-    assert attach(channel, bus, HELPER_PID, name=":1.98", app_id="vod")["feeds_pad"] is True
+    assert attach(channel, bus, HELPER_PID, name=":1.98", app_id="kasual-vod")["feeds_pad"] is True
     queue(PadFrame(pressed=[PadButton.SOUTH]))
     assert sent_frames(bus, to=":1.98") == [PadFrame(pressed=[PadButton.SOUTH])]
     assert sent_frames(bus) == [PadFrame(pressed=[PadButton.SOUTH])]

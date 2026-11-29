@@ -68,8 +68,9 @@ class KasualDesktopPadSource(QObject):
         self._receive_attach_answer(reply.argumentAt(0))
 
     def _receive_attach_answer(self, answer_json: str) -> None:
-        self._receive_pad(answer_json)
-        fed = bool(json.loads(answer_json).get("feeds_pad", False))
+        answer = json.loads(answer_json)
+        self._announce_family(answer.get("pad_family"))
+        fed = bool(answer.get("feeds_pad", False))
         for handler in self._fed_handlers:
             handler(fed)
 
@@ -81,7 +82,9 @@ class KasualDesktopPadSource(QObject):
 
     @pyqtSlot(str)
     def _receive_pad(self, pad_json: str) -> None:
-        name = json.loads(pad_json).get("pad_family")
+        self._announce_family(json.loads(pad_json).get("pad_family"))
+
+    def _announce_family(self, name: str | None) -> None:
         if name not in PadFamily.__members__.values():
             return
         for handler in self._family_handlers:

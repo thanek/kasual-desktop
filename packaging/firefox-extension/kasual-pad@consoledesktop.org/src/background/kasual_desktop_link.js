@@ -1,6 +1,6 @@
 {
   const HOST = "org.consoledesktop.kasual_desktop";
-  const kasualDesktop = { holdsThePad: false, feedsThePad: false, padFamily: "xbox", hintBarMargin: null };
+  const kasualDesktop = { holdsThePad: false, feedsThePad: false, padFamily: null, hintBarMargin: null };
 
   const tellEveryTab = async (message) => {
     const tabs = await browser.tabs.query({});
