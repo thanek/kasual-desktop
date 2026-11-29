@@ -6,9 +6,9 @@ same navigation-event mapping, but the source events come from pygame
 
 Tests:
   - handler stack (push/pop, LIFO, top_handler, inject)
-  - button mapping: SOUTH→SELECT, EAST→CANCEL, NORTH→CLOSE, START alone→no-op
+  - button mapping: SOUTH→SELECT, EAST→CANCEL, WEST→CLOSE, START alone→no-op
   - START+SELECT held → BTN_MODE
-  - stick axis: threshold/hysteresis (_handle_stick_axis, _handle_axis)
+  - stick axis and triggers through _handle_axis (thresholds live in PadInterpreter)
   - D-pad via _handle_hat (pygame hat value tuple)
   - BTN_MODE recall trigger (CLICK vs HOLD_1S) — domain logic lives in
     RecallTrigger (covered by test_recall_trigger.py); here we verify the
@@ -35,8 +35,6 @@ from infrastructure.windows.input.gamepad_watcher import (
     AXIS_LT, AXIS_RT,
     BTN_EAST, BTN_MODE, BTN_NORTH, BTN_SELECT, BTN_SOUTH, BTN_START,
     BTN_TL, BTN_TR, BTN_WEST,
-    STICK_RESET, STICK_THRESHOLD,
-    TRIGGER_RESET, TRIGGER_THRESHOLD,
     WindowsGamepadWatcher,
 )
 from domain.input.vocabulary import Event, Trigger
@@ -62,7 +60,7 @@ def mock_watcher(qapp):
         gw = WindowsGamepadWatcher()
     yield gw
     gw._recall.cancel()
-    gw._repeat.clear()
+    gw._interpreter.reset()
 
 
 def _btn(button: int):
@@ -199,7 +197,7 @@ class TestButtonMapping:
         """BTN_START pressed while BTN_SELECT held → BTN_MODE (Home Overlay)."""
         fired = []
         mock_watcher.on_btn_mode(lambda: fired.append(True))
-        mock_watcher._held.add(BTN_SELECT)
+        mock_watcher._handle_button_down(BTN_SELECT)
         mock_watcher._handle_button_down(BTN_START)
         qapp.processEvents()
         assert fired == [True]
@@ -210,10 +208,14 @@ class TestButtonMapping:
         self._press(mock_watcher, BTN_START, qapp)
         assert fired == []
 
-    def test_button_up_discards_from_held(self, mock_watcher):
-        mock_watcher._held.add(BTN_SOUTH)
-        mock_watcher._handle_button_up(BTN_SOUTH)
-        assert BTN_SOUTH not in mock_watcher._held
+    def test_released_select_no_longer_makes_the_chord(self, mock_watcher, qapp):
+        fired = []
+        mock_watcher.on_btn_mode(lambda: fired.append(True))
+        mock_watcher._handle_button_down(BTN_SELECT)
+        mock_watcher._handle_button_up(BTN_SELECT)
+        mock_watcher._handle_button_down(BTN_START)
+        qapp.processEvents()
+        assert fired == []
 
 
 # ── Stick analogowy — threshold / hysteresis ──────────────────────────────────
@@ -225,7 +227,6 @@ class TestStickAxis:
         mock_watcher._handle_axis(0, 0.9)   # axis 0 = x
         qapp.processEvents()
         assert received == [Event.RIGHT]
-        assert mock_watcher._stick["x"] == Event.RIGHT
 
     def test_negative_x_emits_left(self, mock_watcher, qapp):
         received = []
@@ -258,24 +259,21 @@ class TestStickAxis:
         qapp.processEvents()
         assert received == [Event.RIGHT]
 
-    def test_reset_below_hysteresis(self, mock_watcher, qapp):
+    def test_recentering_lets_it_move_again(self, mock_watcher, qapp):
+        received = []
+        mock_watcher.push_handler(lambda e: received.append(e))
+        mock_watcher._handle_axis(0, 0.9)
+        mock_watcher._handle_axis(0, 0.05)
         mock_watcher._handle_axis(0, 0.9)
         qapp.processEvents()
-        received = []
-        mock_watcher.push_handler(lambda e: received.append(e))
-        mock_watcher._handle_axis(0, 0.05)   # below STICK_RESET
-        qapp.processEvents()
-        assert received == []   # reset doesn't emit, only clears state
-        assert mock_watcher._stick["x"] is None
+        assert received == [Event.RIGHT, Event.RIGHT]
 
-    def test_dead_zone_between_reset_and_threshold(self, mock_watcher, qapp):
-        # 0.3 is > STICK_RESET (0.1) but < STICK_THRESHOLD (0.5) → no event.
+    def test_light_tilt_does_nothing(self, mock_watcher, qapp):
         received = []
         mock_watcher.push_handler(lambda e: received.append(e))
-        mock_watcher._handle_axis(0, 0.3)
+        mock_watcher._handle_axis(0, 0.2)
         qapp.processEvents()
         assert received == []
-        assert mock_watcher._stick["x"] is None
 
     def test_axis_2_and_3_ignored(self, mock_watcher, qapp):
         received = []
@@ -289,16 +287,12 @@ class TestStickAxis:
 # ── Triggery analogowe (LT/RT → głośność) ─────────────────────────────────────
 
 class TestTriggerAxis:
-    """One VOLUME_* per pull past TRIGGER_THRESHOLD; latched in _trigger, no
-    auto-repeat. Mirrors the Linux ABS_Z/ABS_RZ trigger handling."""
-
     def test_lt_over_threshold_emits_volume_down(self, mock_watcher, qapp):
         received = []
         mock_watcher.push_handler(lambda e: received.append(e))
         mock_watcher._handle_axis(AXIS_LT, 0.9)
         qapp.processEvents()
         assert received == [Event.VOLUME_DOWN]
-        assert mock_watcher._trigger["lt"] == Event.VOLUME_DOWN
 
     def test_rt_over_threshold_emits_volume_up(self, mock_watcher, qapp):
         received = []
@@ -319,7 +313,7 @@ class TestTriggerAxis:
     def test_release_then_pull_refires(self, mock_watcher, qapp):
         mock_watcher._handle_axis(AXIS_LT, 0.9)
         qapp.processEvents()
-        mock_watcher._handle_axis(AXIS_LT, 0.0)    # below TRIGGER_RESET
+        mock_watcher._handle_axis(AXIS_LT, -1.0)
         qapp.processEvents()
         received = []
         mock_watcher.push_handler(lambda e: received.append(e))
@@ -327,13 +321,12 @@ class TestTriggerAxis:
         qapp.processEvents()
         assert received == [Event.VOLUME_DOWN]
 
-    def test_dead_zone_emits_nothing(self, mock_watcher, qapp):
+    def test_light_pull_does_nothing(self, mock_watcher, qapp):
         received = []
         mock_watcher.push_handler(lambda e: received.append(e))
-        mock_watcher._handle_axis(AXIS_LT, 0.3)   # > RESET, < THRESHOLD
+        mock_watcher._handle_axis(AXIS_LT, 0.3)
         qapp.processEvents()
         assert received == []
-        assert mock_watcher._trigger["lt"] is None
 
 
 # ── D-pad (hat) ───────────────────────────────────────────────────────────────
@@ -368,15 +361,24 @@ class TestHat:
         qapp.processEvents()
         assert received == [Event.UP]
 
-    def test_hat_center_clears_state(self, mock_watcher, qapp):
-        mock_watcher._handle_hat(0, (-1, 0))
-        qapp.processEvents()
+    def test_hat_center_lets_it_move_again(self, mock_watcher, qapp):
         received = []
         mock_watcher.push_handler(lambda e: received.append(e))
+        mock_watcher._handle_hat(0, (-1, 0))
         mock_watcher._handle_hat(0, (0, 0))
+        mock_watcher._handle_hat(0, (-1, 0))
         qapp.processEvents()
-        assert received == []   # center doesn't emit
-        assert mock_watcher._hat_state["x"] is None
+        assert received == [Event.LEFT, Event.LEFT]
+
+    def test_vertical_hat_leaves_a_held_stick_alone(self, mock_watcher, qapp):
+        received = []
+        mock_watcher.push_handler(lambda e: received.append(e))
+        mock_watcher._handle_axis(0, 0.9)
+        mock_watcher._handle_hat(0, (0, 1))
+        mock_watcher._handle_hat(0, (0, 0))
+        mock_watcher._handle_axis(0, 0.95)
+        qapp.processEvents()
+        assert received == [Event.RIGHT, Event.UP]
 
     def test_hat_nonzero_index_ignored(self, mock_watcher, qapp):
         received = []
@@ -501,7 +503,7 @@ class TestLifecycle:
             js.init.assert_called_once()
 
     def test_refresh_clears_repeat_and_recall(self, mock_watcher):
-        mock_watcher._repeat.press(Event.UP)
+        mock_watcher._handle_hat(0, (0, 1))
         mock_watcher.refresh()
         # No exception means the repeat/recall were cleared; their internal
         # state is domain-tested in test_direction_repeat / test_recall_trigger.

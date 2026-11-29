@@ -1,0 +1,26 @@
+"""The controls of a gamepad, independent of the platform that reports them."""
+
+from enum import Enum, auto
+
+
+class PadButton(Enum):
+    SOUTH  = auto()
+    EAST   = auto()
+    WEST   = auto()
+    NORTH  = auto()
+    TL     = auto()
+    TR     = auto()
+    TL2    = auto()
+    TR2    = auto()
+    START  = auto()
+    SELECT = auto()
+
+
+class PadAxis(Enum):
+    HORIZONTAL = auto()
+    VERTICAL   = auto()
+
+
+class PadTrigger(Enum):
+    LEFT  = auto()
+    RIGHT = auto()

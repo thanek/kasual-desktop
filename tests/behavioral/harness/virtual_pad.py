@@ -1,55 +1,144 @@
-"""Virtual gamepad for behavioral tests — an evdev UInput device shaped like an
-Xbox 360 pad, so it passes GamepadWatcher._is_gamepad (gamepad buttons, a hat,
-no KEY_A).
+"""Virtual gamepad for behavioral tests — an evdev UInput device shaped like one of
+the real pads Kasual Desktop has to read (an Xbox 360 pad by default).
 
 Steam never reads this device: KD grabs it exclusively and re-emits it as
 `kasual-vpad`, and that is the pad every launched application sees. (Steam does
-*notice* it, takes the X360 vendor/product ids at face value, and logs a
-`hid_read failure` when the hidraw node a real X360 pad would have is not there.
+*notice* it, takes the vendor/product ids at face value, and logs a
+`hid_read failure` when the hidraw node a real pad would have is not there.
 Harmless, but it is why those ids are not evidence of anything.)
 
 KD grabs whichever matching device it finds first, so physical pads must stay
 disconnected. It picks this one up on its device scan, whether it was already
-running or not. The name must stay distinct from KD's own re-emitter
+running or not. The names must stay distinct from KD's own re-emitter
 ("kasual-vpad").
 """
 
 import time
+from dataclasses import dataclass
 
 from evdev import AbsInfo, UInput, ecodes as e
 
-NAME = 'behavioral-test-pad'
 
-_STICK = AbsInfo(value=0, min=-32768, max=32767, fuzz=16, flat=128, resolution=0)
-_TRIGGER = AbsInfo(value=0, min=0, max=255, fuzz=0, flat=0, resolution=0)
-_HAT = AbsInfo(value=0, min=-1, max=1, fuzz=0, flat=0, resolution=0)
+@dataclass(frozen=True)
+class Directions:
+    x: int
+    y: int
+    low: int
+    rest: int
+    high: int
 
-_CAPABILITIES = {
+
+@dataclass(frozen=True)
+class PadProfile:
+    name: str
+    vendor: int
+    product: int
+    capabilities: dict
+    south: int
+    east: int
+    west: int
+    dpad: Directions
+    stick: Directions | None
+
+
+def _span(low: int, high: int, rest: int) -> AbsInfo:
+    return AbsInfo(value=rest, min=low, max=high, fuzz=0, flat=0, resolution=0)
+
+
+_HAT = _span(-1, 1, 0)
+_XBOX_STICK = AbsInfo(value=0, min=-32768, max=32767, fuzz=16, flat=128, resolution=0)
+_BYTE_STICK = _span(0, 255, 128)
+_BYTE_TRIGGER = _span(0, 255, 0)
+
+_POSITIONAL_FACE_BUTTONS = [e.BTN_SOUTH, e.BTN_EAST, e.BTN_NORTH, e.BTN_WEST]
+_HAT_DPAD = Directions(e.ABS_HAT0X, e.ABS_HAT0Y, -1, 0, 1)
+
+XBOX_360 = PadProfile(
+    name='behavioral-test-pad',
+    vendor=0x045e, product=0x028e,
+    capabilities={
+        e.EV_KEY: _POSITIONAL_FACE_BUTTONS + [
+            e.BTN_TL, e.BTN_TR, e.BTN_SELECT, e.BTN_START,
+            e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR,
+        ],
+        e.EV_ABS: [
+            (e.ABS_X, _XBOX_STICK), (e.ABS_Y, _XBOX_STICK),
+            (e.ABS_RX, _XBOX_STICK), (e.ABS_RY, _XBOX_STICK),
+            (e.ABS_Z, _BYTE_TRIGGER), (e.ABS_RZ, _BYTE_TRIGGER),
+            (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
+        ],
+    },
+    south=e.BTN_SOUTH, east=e.BTN_EAST, west=e.BTN_WEST,
+    dpad=_HAT_DPAD,
+    stick=Directions(e.ABS_X, e.ABS_Y, -32768, 0, 32767),
+)
+
+DUALSHOCK_4 = PadProfile(
+    name='behavioral-test-ds4',
+    vendor=0x054c, product=0x05c4,
+    capabilities={
+        e.EV_KEY: _POSITIONAL_FACE_BUTTONS + [
+            e.BTN_TL, e.BTN_TR, e.BTN_TL2, e.BTN_TR2, e.BTN_SELECT, e.BTN_START,
+            e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR,
+        ],
+        e.EV_ABS: [
+            (e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+            (e.ABS_RX, _BYTE_STICK), (e.ABS_RY, _BYTE_STICK),
+            (e.ABS_Z, _BYTE_TRIGGER), (e.ABS_RZ, _BYTE_TRIGGER),
+            (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
+        ],
+    },
+    south=e.BTN_SOUTH, east=e.BTN_EAST, west=e.BTN_WEST,
+    dpad=_HAT_DPAD,
+    stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
+)
+
+_GENERIC_USB_PAD_CAPABILITIES = {
     e.EV_KEY: [
-        e.BTN_SOUTH, e.BTN_EAST, e.BTN_NORTH, e.BTN_WEST,
-        e.BTN_TL, e.BTN_TR, e.BTN_SELECT, e.BTN_START,
-        e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR,
+        e.BTN_JOYSTICK, e.BTN_THUMB, e.BTN_THUMB2, e.BTN_TOP, e.BTN_TOP2, e.BTN_PINKIE,
+        e.BTN_BASE, e.BTN_BASE2, e.BTN_BASE3, e.BTN_BASE4, e.BTN_BASE5, e.BTN_BASE6,
     ],
     e.EV_ABS: [
-        (e.ABS_X, _STICK), (e.ABS_Y, _STICK),
-        (e.ABS_RX, _STICK), (e.ABS_RY, _STICK),
-        (e.ABS_Z, _TRIGGER), (e.ABS_RZ, _TRIGGER),
+        (e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+        (e.ABS_Z, _BYTE_STICK), (e.ABS_RZ, _BYTE_STICK),
         (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
     ],
 }
 
+GENERIC_ANALOG = PadProfile(
+    name='behavioral-test-generic-analog',
+    vendor=0x0e8f, product=0x0003,
+    capabilities=_GENERIC_USB_PAD_CAPABILITIES,
+    south=e.BTN_THUMB2, east=e.BTN_THUMB, west=e.BTN_TOP,
+    dpad=_HAT_DPAD,
+    stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
+)
+
+GENERIC_DIGITAL = PadProfile(
+    name='behavioral-test-generic-digital',
+    vendor=0x0e8f, product=0x0003,
+    capabilities=_GENERIC_USB_PAD_CAPABILITIES,
+    south=e.BTN_THUMB2, east=e.BTN_THUMB, west=e.BTN_TOP,
+    dpad=Directions(e.ABS_X, e.ABS_Y, 0, 127, 255),
+    stick=None,
+)
+
+NAMES = frozenset(p.name for p in (XBOX_360, DUALSHOCK_4, GENERIC_ANALOG, GENERIC_DIGITAL))
+
+_UDEV_SETTLE_S = 0.5
+
 
 class VirtualPad:
-    def __init__(self) -> None:
+    def __init__(self, profile: PadProfile = XBOX_360) -> None:
+        self.profile = profile
         self._ui = UInput(
-            _CAPABILITIES, name=NAME,
-            vendor=0x045e, product=0x028e, version=0x110,
+            profile.capabilities, name=profile.name,
+            vendor=profile.vendor, product=profile.product, version=0x110,
         )
         # Every press, for the artifact: "the press did nothing" is only a claim until
         # it can be lined up against what the app said before and after it.
         self.presses: list[dict] = []
-        # udev needs a beat to create the node before anyone can scan it
-        time.sleep(0.5)
+        time.sleep(_UDEV_SETTLE_S)
 
     def _record(self, what: str) -> None:
         self.presses.append({'at': time.time(), 'press': what})
@@ -57,7 +146,7 @@ class VirtualPad:
     @staticmethod
     def _name(code: int, table: dict) -> str:
         name = table.get(code, code)
-        return name[-1] if isinstance(name, list) else str(name)
+        return name[-1] if isinstance(name, (list, tuple)) else str(name)
 
     @property
     def device_path(self) -> str:
@@ -85,13 +174,13 @@ class VirtualPad:
         time.sleep(0.15)
 
     def confirm(self) -> None:
-        self.press(e.BTN_SOUTH)
+        self.press(self.profile.south)
 
     def back(self) -> None:
-        self.press(e.BTN_EAST)
+        self.press(self.profile.east)
 
     def tile_menu(self) -> None:
-        self.press(e.BTN_WEST)
+        self.press(self.profile.west)
 
     def home(self) -> None:
         """A short press — KD keeps the *hold* for itself over an app that asked for
@@ -101,25 +190,37 @@ class VirtualPad:
     def hold_home(self, seconds: float = 1.2) -> None:
         self.hold(e.BTN_MODE, seconds)
 
-    # ── d-pad (hat) ──────────────────────────────────────────────────────────
+    # ── d-pad and left stick ─────────────────────────────────────────────────
 
-    def _hat(self, axis: int, direction: int) -> None:
-        self._record(f'{self._name(axis, e.ABS)} {direction:+d}')
-        self._ui.write(e.EV_ABS, axis, direction)
+    def _nudge(self, axis: int, value: int, rest: int) -> None:
+        self._record(f'{self._name(axis, e.ABS)} {value}')
+        self._ui.write(e.EV_ABS, axis, value)
         self._ui.syn()
         time.sleep(0.08)
-        self._ui.write(e.EV_ABS, axis, 0)
+        self._ui.write(e.EV_ABS, axis, rest)
         self._ui.syn()
         time.sleep(0.15)
 
     def left(self) -> None:
-        self._hat(e.ABS_HAT0X, -1)
+        dpad = self.profile.dpad
+        self._nudge(dpad.x, dpad.low, dpad.rest)
 
     def right(self) -> None:
-        self._hat(e.ABS_HAT0X, 1)
+        dpad = self.profile.dpad
+        self._nudge(dpad.x, dpad.high, dpad.rest)
 
     def up(self) -> None:
-        self._hat(e.ABS_HAT0Y, -1)
+        dpad = self.profile.dpad
+        self._nudge(dpad.y, dpad.low, dpad.rest)
 
     def down(self) -> None:
-        self._hat(e.ABS_HAT0Y, 1)
+        dpad = self.profile.dpad
+        self._nudge(dpad.y, dpad.high, dpad.rest)
+
+    def stick_left(self) -> None:
+        stick = self.profile.stick
+        self._nudge(stick.x, stick.low, stick.rest)
+
+    def stick_right(self) -> None:
+        stick = self.profile.stick
+        self._nudge(stick.x, stick.high, stick.rest)

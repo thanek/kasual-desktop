@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from enum import Enum, auto
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
@@ -20,36 +19,10 @@ from domain.input.gamepad_events import (
 )
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
 
 logger = logging.getLogger(__name__)
-
-
-class PadButton(Enum):
-    """A physical gamepad button, independent of the platform key code.
-
-    Each adapter translates its raw code (evdev ``BTN_*`` / pygame button index)
-    into one of these, so the button→Event mapping lives once, in this base.
-    """
-
-    SOUTH  = auto()   # A
-    EAST   = auto()   # B
-    WEST   = auto()   # X
-    NORTH  = auto()   # Y
-    TL     = auto()   # LB
-    TR     = auto()   # RB
-    START  = auto()
-    SELECT = auto()
-
-
-class _AxisEdge(Enum):
-    """Result of classifying an analog axis sample against threshold+hysteresis."""
-
-    NONE    = auto()   # inside a dead zone — no state change
-    PRESS   = auto()   # crossed into a new active direction / trigger pull
-    RELEASE = auto()   # relaxed back below the reset threshold
 
 
 class BaseGamepadWatcher(
@@ -117,75 +90,6 @@ class BaseGamepadWatcher(
     def _on_disconnected_hop(self) -> None:
         self._connected = False
         self._disconnected_emitter.emit(GamepadDisconnected())
-
-    # ── Shared device translation (called from the background loop) ────────────
-
-    # BTN_MODE and the Start+Select chord are handled by _dispatch_button, not
-    # this table.
-    _BUTTON_EVENTS: dict[PadButton, str] = {
-        PadButton.SOUTH: Event.SELECT,
-        PadButton.EAST:  Event.CANCEL,
-        PadButton.WEST:  Event.CLOSE,
-        PadButton.NORTH: Event.ACTIONS,
-        PadButton.TL:    Event.SECTION_PREV,
-        PadButton.TR:    Event.SECTION_NEXT,
-    }
-
-    def _dispatch_button(self, button: PadButton, *, select_held: bool) -> None:
-        """Emit the navigation event for a pressed pad button.
-
-        Start+Select is the home-recall chord; Start alone is a no-op.
-        """
-        event = self._BUTTON_EVENTS.get(button)
-        if event is not None:
-            self._hop_nav(event)
-        elif button is PadButton.START and select_held:
-            self._hop_btn_mode()
-
-    @staticmethod
-    def _stick_transition(
-        value: float,
-        *,
-        threshold: float,
-        reset: float,
-        current: str | None,
-        neg_event: str,
-        pos_event: str,
-    ) -> tuple[_AxisEdge, str | None]:
-        """Classify a bipolar stick/analog-stick axis sample.
-
-        Shared by both adapters; the raw value scale differs (evdev ±32768 vs
-        pygame ±1.0) so the thresholds are injected. Returns the edge and, for a
-        PRESS, the direction Event that just became active.
-        """
-        if value < -threshold and current != neg_event:
-            return _AxisEdge.PRESS, neg_event
-        if value > threshold and current != pos_event:
-            return _AxisEdge.PRESS, pos_event
-        if abs(value) < reset:
-            return _AxisEdge.RELEASE, None
-        return _AxisEdge.NONE, None
-
-    @staticmethod
-    def _trigger_transition(
-        value: float,
-        *,
-        threshold: float,
-        reset: float,
-        current: str | None,
-        event: str,
-    ) -> tuple[_AxisEdge, str | None]:
-        """Classify a single-sided analog trigger (volume) sample.
-
-        One PRESS per pull past ``threshold``; the latch relaxes (RELEASE) only
-        once the value drops below ``reset``, so a held trigger fires exactly
-        once — the same hysteresis as the stick but for a discrete gesture.
-        """
-        if value > threshold and current != event:
-            return _AxisEdge.PRESS, event
-        if value < reset:
-            return _AxisEdge.RELEASE, None
-        return _AxisEdge.NONE, None
 
     # ── GamepadSignals port ────────────────────────────────────────────────────
 

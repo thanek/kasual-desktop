@@ -94,16 +94,11 @@ def not_running(process: str, description: str | None = None,
 
 
 def _physical_gamepads() -> list[str]:
-    """Every pad Kasual Desktop could grab instead of the virtual one — its own
-    re-emitter and the harness's test pad excluded."""
     from evdev import InputDevice, list_devices
 
-    from infrastructure.linux.input.gamepad_watcher import (
-        VIRTUAL_DEVICE_NAME, GamepadWatcher,
-    )
-    from tests.behavioral.harness.virtual_pad import NAME as TEST_PAD_NAME
+    from infrastructure.linux.input.gamepad_watcher import grabbable_layout
+    from tests.behavioral.harness.virtual_pad import NAMES as TEST_PAD_NAMES
 
-    ours = {VIRTUAL_DEVICE_NAME, TEST_PAD_NAME}
     found = []
     for path in list_devices():
         try:
@@ -111,7 +106,7 @@ def _physical_gamepads() -> list[str]:
         except OSError:
             continue
         try:
-            if GamepadWatcher._is_gamepad(device) and device.name not in ours:
+            if grabbable_layout(device) is not None and device.name not in TEST_PAD_NAMES:
                 found.append(device.name)
         finally:
             device.close()
