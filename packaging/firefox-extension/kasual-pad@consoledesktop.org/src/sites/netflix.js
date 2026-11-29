@@ -138,6 +138,7 @@
     #controlsWokenAt = 0;
     #controlsLastSeenAt = 0;
     #pointerNudge = POINTER_NUDGE_PX;
+    #searchInput = null;
 
     #watchingActions = {
       [Intent.SELECT]: () => KasualPad.pressKey(" "),
@@ -191,6 +192,7 @@
     diagnostics(focused) {
       if (this.#isPlayerOpen()) return [this.#describeControls()];
       return [
+        `search input: ${KasualPad.describeElement(this.#searchInput)}`,
         `modal: ${KasualPad.describeElement(KasualPad.topmostModal())}`,
         `floor: ${NetflixFloors.describeFloorOf(focused)}`,
       ];
@@ -213,14 +215,21 @@
       return Array.from(scope.querySelectorAll(selector)).find(KasualPad.isReachable) ?? null;
     }
 
+    letGoOf(element) {
+      if (element === this.#searchInput && element.value === "") dismiss(element);
+    }
+
     isSearchLauncher(element) {
       return element?.matches(Selector.SEARCH_LAUNCHER) === true;
     }
 
-    revealSearchInput() {
-      if (this.#isPlayerOpen() || KasualPad.topmostModal()) return Promise.resolve(null);
+    async revealSearchInput() {
+      if (this.#isPlayerOpen() || KasualPad.topmostModal()) return null;
+      if (this.#searchInputStillOpen()) return this.#searchInput;
       if (!visibleSearchInput()) document.querySelector(Selector.SEARCH_LAUNCHER)?.click();
-      return KasualPad.waitFor(() => visibleSearchInput() ?? focusedTextInput(), SEARCH_REVEAL_TIMEOUT_MS);
+      this.#searchInput = await KasualPad.waitFor(
+        () => visibleSearchInput() ?? focusedTextInput(), SEARCH_REVEAL_TIMEOUT_MS);
+      return this.#searchInput;
     }
 
     hints() {
@@ -235,6 +244,10 @@
 
     hoversOnFocus() {
       return this.#isPlayerOpen();
+    }
+
+    #searchInputStillOpen() {
+      return this.#searchInput?.isConnected === true && KasualPad.isReachable(this.#searchInput);
     }
 
     #isPlayerOpen() {

@@ -35,6 +35,8 @@ Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copi
 
 Through the Gamepad API, for the 8BitDo Ultimate, Firefox on Linux reports the top face button (Y) as standard index 2 and the left one (X) as 3, the reverse of the W3C layout. The extension follows what Firefox reports: index 2 is Actions (Y), index 3 is Close (X).
 
+The extension draws no focus ring of its own: Netflix's own focus styling marks the focused element.
+
 F9 on a keyboard toggles a diagnostics panel with the pad id, mapping, pressed button indices, axes and the resulting intents.
 
 ## Loading during development

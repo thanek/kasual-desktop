@@ -79,7 +79,6 @@
 
   KasualPad.SpatialFocus = class {
     #site;
-    #highlight;
     #feedback;
     #scope = document;
     #current = null;
@@ -87,9 +86,8 @@
     #pageFocusBeforeLeaving = { element: null, center: null };
     #dismissedScope = null;
 
-    constructor(site, highlight, feedback) {
+    constructor(site, feedback) {
       this.#site = site;
-      this.#highlight = highlight;
       this.#feedback = feedback;
     }
 
@@ -110,7 +108,7 @@
     diagnostics() {
       const candidateCount = this.#scope ? this.#candidates().length : 0;
       return [
-        `ring: ${KasualPad.describeElement(this.#current)}`,
+        `focus: ${KasualPad.describeElement(this.#current)}`,
         `scope: ${KasualPad.describeElement(this.#scope)} (${candidateCount} candidates)`,
       ];
     }
@@ -151,7 +149,6 @@
     pointAt(element) {
       this.#current = element;
       this.#lastKnownCenter = centerOfElement(element);
-      this.#highlight.follow(element);
     }
 
     activate() {
@@ -226,6 +223,8 @@
     }
 
     #focus(element, scroll) {
+      const leaving = document.activeElement;
+      if (leaving && leaving !== element) this.#site.letGoOf(leaving);
       element.focus({ preventScroll: true });
       if (scroll) keepComfortablyVisible(element);
       if (this.#site.hoversOnFocus()) KasualPad.hover(element);
@@ -236,7 +235,6 @@
       this.#current?.blur();
       this.#current = null;
       this.#lastKnownCenter = null;
-      this.#highlight.follow(null);
     }
   };
 }

@@ -50,7 +50,6 @@
         "src/viewport_fit.js",
         "src/sound_feedback.js",
         "src/candidates.js",
-        "src/focus_highlight.js",
         "src/spatial_focus.js",
         "src/hints.js",
         "src/hint_bar.js",

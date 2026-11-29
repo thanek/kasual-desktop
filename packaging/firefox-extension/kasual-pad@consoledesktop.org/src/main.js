@@ -4,7 +4,7 @@
 
   const site = new KasualPad.NetflixSite();
   const feedback = new KasualPad.SoundFeedback();
-  const focus = new KasualPad.SpatialFocus(site, new KasualPad.FocusHighlight(), feedback);
+  const focus = new KasualPad.SpatialFocus(site, feedback);
   const keyboard = new KasualPad.OnScreenKeyboard(feedback);
   const controller = new KasualPad.PadController(site, focus, keyboard, feedback);
   const hintBar = new KasualPad.HintBar();
