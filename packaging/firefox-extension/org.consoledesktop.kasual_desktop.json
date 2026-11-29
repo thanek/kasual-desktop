@@ -1,0 +1,7 @@
+{
+  "name": "org.consoledesktop.kasual_desktop",
+  "description": "Kasual Desktop's session bus, for the Kasual Desktop Pad extension",
+  "path": "/usr/share/kasual-desktop/apps/vod/kasual_desktop_bridge.py",
+  "type": "stdio",
+  "allowed_extensions": ["kasual-pad@consoledesktop.org"]
+}

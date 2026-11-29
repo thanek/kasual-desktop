@@ -8,6 +8,11 @@
   const keyboard = new KasualPad.OnScreenKeyboard(feedback);
   const controller = new KasualPad.PadController(site, focus, keyboard, feedback);
   const hintBar = new KasualPad.HintBar();
+  new KasualPad.KasualDesktopLink(({ holdsThePad, padFamily }) => {
+    hintBar.useFamily(padFamily);
+    if (holdsThePad) hintBar.stepAside();
+    else hintBar.comeBack();
+  }).start();
   const diagnostics = new KasualPad.PadDiagnostics(() => [
     ...focus.diagnostics(),
     ...site.diagnostics(focus.current),

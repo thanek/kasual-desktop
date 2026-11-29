@@ -3,6 +3,8 @@
   const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
   const HOME_ICON_PATH = "M8 1 0 8h2v7h4.5v-4.5h3V15H14V8h2z";
 
+  const SURFACE_HI = "#3b4252";
+
   const STYLE = `
     :host {
       all: initial;
@@ -29,6 +31,7 @@
       transition: opacity 300ms, transform 300ms;
     }
     .bar.dozing { opacity: 0; transform: translateY(16px); }
+    .bar.away { visibility: hidden; }
     .actions { margin-left: auto; display: flex; gap: 22px; }
     .hint, .glyphs { display: flex; align-items: center; }
     .hint { gap: 8px; }
@@ -45,18 +48,37 @@
       font-weight: bold;
     }
     .letter { font-size: 14px; }
-    .shoulder { min-width: 38px; font-size: 12px; background: #3b4252; }
+    .shoulder { min-width: 38px; font-size: 12px; background: ${SURFACE_HI}; }
     .arrow { font-size: 18px; }
-    .icon { background: #3b4252; }
+    .icon { background: ${SURFACE_HI}; }
   `;
 
-  const LETTER_COLORS = {
-    A: ["#3a9b35", "white"],
-    B: ["#cc3a3a", "white"],
-    X: ["#2f6fc0", "white"],
-    Y: ["#e0b00f", "black"],
+  const FACE_BUTTONS = {
+    xbox: {
+      A: ["A", "#3a9b35", "white"],
+      B: ["B", "#cc3a3a", "white"],
+      X: ["X", "#2f6fd1", "white"],
+      Y: ["Y", "#e0b00f", "black"],
+    },
+    playstation: {
+      A: ["✕", SURFACE_HI, "#8fb4f0"],
+      B: ["○", SURFACE_HI, "#f07a7a"],
+      X: ["□", SURFACE_HI, "#f09ad0"],
+      Y: ["△", SURFACE_HI, "#6fd3ae"],
+    },
+    nintendo: {
+      A: ["B", SURFACE_HI, "white"],
+      B: ["A", SURFACE_HI, "white"],
+      X: ["Y", SURFACE_HI, "white"],
+      Y: ["X", SURFACE_HI, "white"],
+    },
   };
-  const SHOULDERS = new Set(["LB", "RB", "LT", "RT"]);
+  const SHOULDER_BUTTONS = {
+    xbox: { LB: "LB", RB: "RB", LT: "LT", RT: "RT" },
+    playstation: { LB: "L1", RB: "R1", LT: "L2", RT: "R2" },
+    nintendo: { LB: "L", RB: "R", LT: "ZL", RT: "ZR" },
+  };
+  const DEFAULT_FAMILY = "xbox";
   const ARROWS = { up: "↑", down: "↓", left: "←", right: "→" };
 
   const element = (tag, className, text = "") => {
@@ -80,13 +102,16 @@
 
   const ICONS = { home: homeIcon };
 
-  const glyph = (name) => {
-    if (name in LETTER_COLORS) {
-      const disc = element("span", "glyph letter", name);
-      [disc.style.background, disc.style.color] = LETTER_COLORS[name];
+  const glyph = (name, family) => {
+    const face = FACE_BUTTONS[family][name];
+    if (face) {
+      const [text, background, color] = face;
+      const disc = element("span", "glyph letter", text);
+      [disc.style.background, disc.style.color] = [background, color];
       return disc;
     }
-    if (SHOULDERS.has(name)) return element("span", "glyph shoulder", name);
+    const shoulder = SHOULDER_BUTTONS[family][name];
+    if (shoulder) return element("span", "glyph shoulder", shoulder);
     if (name in ARROWS) return element("span", "glyph arrow", ARROWS[name]);
     const disc = element("span", "glyph icon");
     disc.append(ICONS[name]());
@@ -95,9 +120,9 @@
 
   const translated = (key) => browser.i18n.getMessage(key) || key;
 
-  const hint = (glyphNames, label) => {
+  const hint = (glyphNames, label, family) => {
     const glyphs = element("span", "glyphs");
-    glyphs.append(...glyphNames.map(glyph));
+    glyphs.append(...glyphNames.map((name) => glyph(name, family)));
     const row = element("span", "hint");
     row.append(glyphs, element("span", "label", translated(label)));
     return row;
@@ -107,6 +132,7 @@
     #host = element("div", "");
     #bar = element("div", "bar");
     #shown = null;
+    #family = DEFAULT_FAMILY;
     #lastActivityAt = 0;
 
     constructor() {
@@ -119,6 +145,22 @@
       this.#lastActivityAt = now;
     }
 
+    stepAside() {
+      this.#bar.classList.add("away");
+    }
+
+    comeBack(now = performance.now()) {
+      this.#bar.classList.remove("away");
+      this.wake(now);
+    }
+
+    useFamily(family) {
+      const known = family in FACE_BUTTONS ? family : DEFAULT_FAMILY;
+      if (known === this.#family) return;
+      this.#family = known;
+      if (this.#shown) this.#draw(this.#shown);
+    }
+
     show(hints, now) {
       if (hints !== this.#shown) this.#render(hints, now);
       const dozing = hints.autoHide && now - this.#lastActivityAt > AUTO_HIDE_AFTER_MS;
@@ -128,11 +170,16 @@
     }
 
     #render(hints, now) {
-      const actions = element("span", "actions");
-      actions.append(...hints.actions.map(({ button, label }) => hint([button], label)));
-      this.#bar.replaceChildren(...hints.clusters.map(({ glyphs, label }) => hint(glyphs, label)), actions);
+      this.#draw(hints);
       this.#shown = hints;
       this.wake(now);
+    }
+
+    #draw(hints) {
+      const family = this.#family;
+      const actions = element("span", "actions");
+      actions.append(...hints.actions.map(({ button, label }) => hint([button], label, family)));
+      this.#bar.replaceChildren(...hints.clusters.map(({ glyphs, label }) => hint(glyphs, label, family)), actions);
     }
   };
 }

@@ -10,12 +10,16 @@
       "strict_min_version": "128.0"
     }
   },
+  "permissions": [
+    "nativeMessaging"
+  ],
   "background": {
     "scripts": [
       "src/namespace.js",
       "src/cue.js",
       "src/background/sound_player.js",
-      "src/background/viewport_fitter.js"
+      "src/background/viewport_fitter.js",
+      "src/background/kasual_desktop_link.js"
     ]
   },
   "content_scripts": [
@@ -48,6 +52,7 @@
         "src/spatial_focus.js",
         "src/hints.js",
         "src/hint_bar.js",
+        "src/kasual_desktop_link.js",
         "src/text_entry.js",
         "src/onscreen_keyboard_layout.js",
         "src/onscreen_keyboard.js",

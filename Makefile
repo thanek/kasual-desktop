@@ -30,6 +30,8 @@ FIREFOX_EXT := packaging/firefox-extension/kasual-pad@consoledesktop.org
 FIREFOX_EXT_CUES := cursor select popup_open popup_close
 FIREFOX_APP_ID := {ec8030f7-c20a-464f-9b0e-13a3a9e97384}
 FIREFOX_EXTROOT := $(STAGE)/usr/share/mozilla/extensions/$(FIREFOX_APP_ID)/kasual-pad@consoledesktop.org
+FIREFOX_NATIVE_HOST := packaging/firefox-extension/org.consoledesktop.kasual_desktop.json
+FIREFOX_NATIVE_HOST_DIRS := /usr/lib/mozilla/native-messaging-hosts /usr/lib64/mozilla/native-messaging-hosts
 
 # What lands under /usr/share/kasual-desktop. Excludes test/dev cruft and the
 # source .ts translations (only compiled .qm ship).
@@ -65,10 +67,11 @@ stage:
 	# still has to `gnome-extensions enable $(EXT_UUID)`.
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/metadata.json $(EXTROOT)/metadata.json
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/extension.js  $(EXTROOT)/extension.js
-	chmod +x $(APPROOT)/apps/*/*.sh
+	chmod +x $(APPROOT)/apps/*/*.sh $(APPROOT)/apps/vod/kasual_desktop_bridge.py
 	mkdir -p $(FIREFOX_EXTROOT)/sounds
 	rsync -a --exclude='sounds' --exclude='README.md' $(FIREFOX_EXT)/ $(FIREFOX_EXTROOT)/
 	install -m644 $(FIREFOX_EXT_CUES:%=sounds/%.wav) $(FIREFOX_EXTROOT)/sounds/
+	for dir in $(FIREFOX_NATIVE_HOST_DIRS); do install -Dm644 $(FIREFOX_NATIVE_HOST) $(STAGE)$$dir/$(notdir $(FIREFOX_NATIVE_HOST)); done
 
 deb: stage
 	@mkdir -p dist

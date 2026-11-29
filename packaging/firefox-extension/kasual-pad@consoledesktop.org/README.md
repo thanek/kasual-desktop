@@ -27,6 +27,8 @@ Typing on a keyboard while it is open goes through it: the typed key lights up, 
 
 A hint bar styled after the Kasual Desktop one shows the buttons available on the current screen. While watching, it hides after a few seconds without input. Labels come from `_locales/`.
 
+While Kasual Desktop's own screens hold the pad (its Home menu over Netflix, say), the hint bar steps aside for Kasual Desktop's own. An extension cannot reach the session bus, so `apps/vod/kasual_desktop_bridge.py` listens for `PadHolder` there (see `lib/kasual_kit/README.md`) and passes it on over native messaging. Firefox starts the bridge from the `org.consoledesktop.kasual_desktop` host manifest: `make stage` puts it in `/usr/lib/mozilla/native-messaging-hosts/` and `/usr/lib64/mozilla/native-messaging-hosts/`, and `tools/reinstall_firefox_extension.sh` installs one that points at the repository. Without the bridge the hint bar simply stays.
+
 Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copies them from the repository's `sounds/` (Firefox does not serve symlinks leading out of an extension). The background script plays them, which keeps them clear of the page's CSP and autoplay policy.
 
 For the 8BitDo Ultimate, Firefox on Linux reports the top face button (Y) as standard index 2 and the left one (X) as 3, the reverse of the W3C layout. The extension follows what Firefox reports: index 2 is Actions (Y), index 3 is Close (X).
