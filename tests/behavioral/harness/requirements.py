@@ -10,11 +10,13 @@ YouTube session is logged in). Those are stated, never guessed at.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from tests.behavioral.harness import kd_client
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
@@ -149,10 +151,9 @@ def kd_test_api() -> Requirement:
     )
 
 
-def throwaway_config() -> Requirement:
+def throwaway_config(why: str = 'this scenario writes to the catalog') -> Requirement:
     return Requirement(
-        'Kasual Desktop runs on a throwaway config (KD_CONFIG_DIR) — this scenario '
-        'writes to the catalog',
+        f'Kasual Desktop runs on a throwaway config (KD_CONFIG_DIR) — {why}',
         lambda _kd: 'KD_CONFIG_DIR' in kd_client.running_environment(),
         remedy='start Kasual Desktop with: ./tests_behav.sh prepare',
     )
@@ -238,6 +239,55 @@ def steam_devtools_client() -> Requirement:
         the_real_client_is_installed,
         remedy='pip install websocket-client — and if the stub is in the way: '
                'pip uninstall websocket',
+    )
+
+
+_REPO = Path(__file__).resolve().parents[3]
+_PAD_EXTENSION = _REPO / 'packaging' / 'firefox-extension' / 'kasual-pad@consoledesktop.org'
+_INSTALLED_PAD_EXTENSION = Path(
+    '/usr/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}/kasual-pad@consoledesktop.org')
+_NOT_COPIED_BY_THE_INSTALL = ('README.md', 'sounds/', 'src/kasual_kit.js')
+_BRIDGE_MANIFESTS = tuple(
+    Path(lib) / 'mozilla' / 'native-messaging-hosts' / 'org.consoledesktop.kasual_desktop.json'
+    for lib in ('/usr/lib', '/usr/lib64'))
+_REPO_BRIDGE = str(_REPO / 'apps' / 'vod' / 'kasual_desktop_bridge.py')
+
+
+def _the_extension_matches_the_repo() -> bool:
+    for source in _PAD_EXTENSION.rglob('*'):
+        relative = source.relative_to(_PAD_EXTENSION).as_posix()
+        if source.is_dir() or relative.startswith(_NOT_COPIED_BY_THE_INSTALL):
+            continue
+        installed = _INSTALLED_PAD_EXTENSION / relative
+        if not installed.is_file() or installed.read_bytes() != source.read_bytes():
+            return False
+    return True
+
+
+def _the_bridge_is_the_repos() -> bool:
+    manifests = [path for path in _BRIDGE_MANIFESTS if path.is_file()]
+    return bool(manifests) and all(
+        json.loads(path.read_text())['path'] == _REPO_BRIDGE for path in manifests)
+
+
+def kasual_desktop_pad_installed() -> Requirement:
+    return Requirement(
+        'the Kasual Desktop Pad extension is installed from this repo, and Firefox '
+        'starts the repo\'s bridge',
+        lambda _kd: _the_extension_matches_the_repo() and _the_bridge_is_the_repos(),
+        remedy='tools/reinstall_firefox_extension.sh',
+    )
+
+
+def vod_kiosk_closed() -> Requirement:
+    def no_kiosk_running(_kd: KDClient | None) -> bool:
+        from tests.behavioral.harness.kiosk_page import kiosk_running
+        return not kiosk_running()
+
+    return Requirement(
+        'no VOD kiosk is open — the run closes whatever it finds of it on the way out',
+        no_kiosk_running,
+        remedy='close the Netflix tile and run again',
     )
 
 

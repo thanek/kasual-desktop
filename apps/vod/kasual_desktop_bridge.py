@@ -45,6 +45,10 @@ def pass_the_frame_on(frame: PadFrame) -> None:
     tell_the_extension({"padFrame": json.loads(frame.to_json())})
 
 
+def kasual_desktop_is_under_test() -> bool:
+    return os.environ.get("KD_TEST_API") == "1"
+
+
 def quit_when_the_extension_leaves(app: QCoreApplication) -> QSocketNotifier:
     notifier = QSocketNotifier(STDIN, QSocketNotifier.Type.Read, app)
 
@@ -64,6 +68,8 @@ def main() -> int:
     pad_source.on_fed(announce_whether_the_pad_comes)
     pad_source.on_frame(pass_the_frame_on)
     tell_the_extension({"hintBarMargin": kasual_desktop_bottom_margin()})
+    if kasual_desktop_is_under_test():
+        tell_the_extension({"testApi": True})
     pad_source.start()
     quit_when_the_extension_leaves(app)
     return app.exec()

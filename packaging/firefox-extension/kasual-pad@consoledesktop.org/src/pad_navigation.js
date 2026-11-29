@@ -1,8 +1,7 @@
-{
+KasualPad.navigateWithThePad = (site) => {
   KasualPad.ignoreStrayPointerHover();
   KasualPad.fitViewportToTvLayout();
 
-  const site = new KasualPad.NetflixSite();
   const feedback = new KasualPad.SoundFeedback();
   const focus = new KasualPad.SpatialFocus(site, feedback);
   const keyboard = new KasualPad.OnScreenKeyboard(feedback);
@@ -40,4 +39,4 @@
     },
     kasualDesktopPad.readPads,
   ).start();
-}
+};

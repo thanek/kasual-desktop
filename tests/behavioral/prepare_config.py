@@ -37,6 +37,7 @@ from domain.input.vocabulary import Trigger  # noqa: E402
 from domain.provisioning.candidate import CandidateApp  # noqa: E402
 from domain.provisioning.catalog import starter_candidates  # noqa: E402
 from domain.provisioning.ports import AppDiscovery  # noqa: E402
+from tests.behavioral.harness import kiosk_page  # noqa: E402
 
 
 class _SeedDiscovery(AppDiscovery):
@@ -71,9 +72,27 @@ def _the_witcher_3() -> CandidateApp:
     )
 
 
-def _seed_candidates() -> list[CandidateApp]:
+def _the_kiosk_page(config_dir: Path) -> CandidateApp:
+    return CandidateApp(
+        key=kiosk_page.TILE_ID,
+        app=App(
+            name='Kiosk test page',
+            command=f'{REPO_ROOT}/apps/vod/vod.sh',
+            args=(kiosk_page.URL,),
+            wm_class=kiosk_page.APP_ID,
+            icon='fa5s.globe',
+            color='#4c566a',
+            env={'XDG_DATA_HOME': str(config_dir / 'vod-data')},
+        ),
+        order=50,
+        default_selected=True,
+    )
+
+
+def _seed_candidates(config_dir: Path) -> list[CandidateApp]:
     candidates = starter_candidates(_SeedDiscovery(), str(REPO_ROOT))
     candidates.append(_the_witcher_3())
+    candidates.append(_the_kiosk_page(config_dir))
     return candidates
 
 
@@ -113,7 +132,7 @@ def main() -> int:
 
     if args.mode == 'seed':
         from infrastructure.common.catalog.app_config import DesktopAppProvisioning
-        DesktopAppProvisioning().provision(_seed_candidates())
+        DesktopAppProvisioning().provision(_seed_candidates(target))
         print(f'seeded {target} with the scenario tiles', file=sys.stderr)
     else:
         print(f'empty {target} — first launch will run onboarding', file=sys.stderr)

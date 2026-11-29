@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kasual Desktop kiosk test page</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: #1b1f27;
+    font: 32px sans-serif;
+  }
+  main {
+    display: grid;
+    grid-template-columns: repeat(3, 280px);
+    gap: 48px;
+  }
+  button {
+    height: 180px;
+    font: inherit;
+    color: #eceff4;
+    background: #3b4252;
+    border: 6px solid transparent;
+    border-radius: 16px;
+  }
+  button:focus {
+    border-color: #88c0d0;
+    outline: none;
+  }
+</style>
+</head>
+<body>
+<main>
+  <button id="tile-0">0</button>
+  <button id="tile-1">1</button>
+  <button id="tile-2">2</button>
+  <button id="tile-3">3</button>
+  <button id="tile-4">4</button>
+  <button id="tile-5">5</button>
+  <button id="tile-6">6</button>
+  <button id="tile-7">7</button>
+  <button id="tile-8">8</button>
+</main>
+<script>
+  const probe = document.documentElement.dataset;
+  const KIOSK = "(display-mode: fullscreen)";
+  const FEEDS_THE_PAD = "data-kasual-desktop-feeds-the-pad";
+  let sequence = 0;
+
+  const report = (event) => {
+    sequence += 1;
+    fetch("/report", {
+      method: "POST",
+      body: JSON.stringify({
+        ...event,
+        sequence,
+        kiosk: matchMedia(KIOSK).matches,
+        padFrames: Number(probe.kasualDesktopPadFrames ?? 0),
+      }),
+    });
+  };
+
+  report({ event: "loaded" });
+  addEventListener("focusin", ({ target }) => report({ event: "focus", id: target.id }));
+  addEventListener("click", ({ target }) => report({ event: "click", id: target.id }));
+  new MutationObserver(() => report({ event: "kasual-desktop", feedsThePad: probe.kasualDesktopFeedsThePad === "true" }))
+    .observe(document.documentElement, { attributeFilter: [FEEDS_THE_PAD] });
+</script>
+</body>
+</html>

@@ -15,8 +15,9 @@
   };
 
   const port = browser.runtime.connectNative(HOST);
-  port.onMessage.addListener(({ padFrame, ...change }) => {
-    if (padFrame) tellEveryTab({ padFrame });
+  port.onMessage.addListener(({ padFrame, testApi, ...change }) => {
+    if (testApi) KasualPad.serveTheTestPage();
+    else if (padFrame) tellEveryTab({ padFrame });
     else follow(change);
   });
   port.onDisconnect.addListener(({ error }) => {

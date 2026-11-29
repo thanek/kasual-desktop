@@ -29,3 +29,14 @@ def test_a_frame_goes_on_as_the_json_kasual_desktop_sent(capsysbinary):
     assert json.loads(message[4:]) == {
         "padFrame": {"pressed": ["WEST"], "released": [], "analogs": {"right_y": -0.5}},
     }
+
+
+def test_kasual_desktop_is_under_test_only_with_its_test_api_switched_on(monkeypatch):
+    from kasual_desktop_bridge import kasual_desktop_is_under_test
+
+    monkeypatch.setenv("KD_TEST_API", "1")
+    assert kasual_desktop_is_under_test()
+    monkeypatch.setenv("KD_TEST_API", "0")
+    assert not kasual_desktop_is_under_test()
+    monkeypatch.delenv("KD_TEST_API")
+    assert not kasual_desktop_is_under_test()

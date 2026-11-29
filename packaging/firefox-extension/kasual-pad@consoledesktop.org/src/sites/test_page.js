@@ -1,0 +1,81 @@
+{
+  const { Hints } = KasualPad;
+
+  const HINTS = Hints.screen({
+    clusters: [Hints.NAVIGATE, Hints.HOME_MENU],
+    actions: [Hints.action("A", "select")],
+  });
+
+  const NOT_HANDLED = false;
+
+  KasualPad.TestPageSite = class {
+    handle() {
+      return NOT_HANDLED;
+    }
+
+    tick() {}
+
+    focusScope() {
+      return document;
+    }
+
+    diagnostics() {
+      return [];
+    }
+
+    navigableIn(scope) {
+      return KasualPad.interactiveElementsIn(scope);
+    }
+
+    sameSection() {
+      return true;
+    }
+
+    landingFor(_from, to) {
+      return to;
+    }
+
+    primaryActionIn() {
+      return null;
+    }
+
+    letGoOf() {}
+
+    isSearchLauncher() {
+      return false;
+    }
+
+    async revealSearchInput() {
+      return null;
+    }
+
+    hints() {
+      return HINTS;
+    }
+
+    scrollsFreely() {
+      return true;
+    }
+
+    hoversOnFocus() {
+      return false;
+    }
+  };
+
+  const showThePageWhatKasualDesktopSends = () => {
+    const probe = document.documentElement.dataset;
+    let padFrames = 0;
+    new KasualPad.KasualDesktopLink({
+      onChange: ({ feedsThePad }) => {
+        probe.kasualDesktopFeedsThePad = feedsThePad;
+      },
+      onPadFrame: () => {
+        padFrames += 1;
+        probe.kasualDesktopPadFrames = padFrames;
+      },
+    }).start();
+  };
+
+  showThePageWhatKasualDesktopSends();
+  KasualPad.navigateWithThePad(new KasualPad.TestPageSite());
+}

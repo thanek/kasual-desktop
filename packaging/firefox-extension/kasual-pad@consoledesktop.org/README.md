@@ -37,6 +37,8 @@ Through the Gamepad API, for the 8BitDo Ultimate, Firefox on Linux reports the t
 
 The extension draws no focus ring of its own: Netflix's own focus styling marks the focused element.
 
+Under test (the bridge started with `KD_TEST_API=1`, which Kasual Desktop hands down to the apps it launches), the extension also takes pages on `http://127.0.0.1`: `src/background/test_page.js` registers the manifest's content scripts there with the site adapter swapped for `src/sites/test_page.js`, a plain page of focusable elements, and reloads the open ones. The behavioral scenario `vod_kiosk` drives the kiosk through it. Without the flag nothing is registered, so a local page in an ordinary Firefox stays untouched.
+
 F9 on a keyboard toggles a diagnostics panel with the pad id, mapping, pressed button indices, axes and the resulting intents.
 
 ## Loading during development

@@ -373,6 +373,17 @@ first draft of this suite "passed" through.
   about KD. The launcher outlives the game, so "the game closed" is judged by the game's
   own process and window, not by every `steam_app_292030` window.
 
+- **`vod_kiosk`** — the VOD kiosk (`apps/vod/vod.sh`, Firefox in kiosk mode with the Kasual
+  Desktop Pad extension) opened from a tile of the seed on a page the harness serves itself,
+  `tests/behavioral/harness/kiosk_page.html`, so no streaming service is involved. The page
+  reports back what happened to it: whether it is shown in kiosk mode, every focus and click,
+  and how many pad frames Kasual Desktop has sent the extension over the native messaging
+  bridge. The run asserts a fullscreen `kasual-vod` window, that Kasual Desktop feeds the pad
+  to it, a walk around the page's grid with every press read back and carried by a pad frame
+  (not by the Gamepad API, which Firefox also offers), A on the focused tile, and Close from
+  the Home menu. The extension serves the page only when the bridge says Kasual Desktop runs
+  with `KD_TEST_API=1`; the kiosk runs on a profile inside the throwaway config.
+
 A scenario that fails for a reason outside Kasual Desktop sets `ignored_because` on its
 `SCENARIO`: a full run skips it and says why, naming it still runs it. Currently none.
 

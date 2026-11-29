@@ -9,6 +9,7 @@ WINDOW_SOURCE   = 5.0     # the compositor accepting the hook and sending the fi
 TILE_FOCUS      = 3.0     # one pad press moving the focus
 TILE_SETTINGS   = 5.0     # the tile settings opening, closing, or repainting the tile
 APP_START       = 30.0    # a bundled app coming up, and its own test API answering
+KIOSK_START     = 60.0    # Firefox on a fresh profile, and its extension taking the test page
 STEAM_UI        = 120.0   # Steam starting up, up to its Big Picture page
 STEAM_INTRO     = 8.0     # Big Picture's intro animation, which swallows a press
 STEAM_PAGE      = 20.0    # a page of Steam's UI animating in, and settling its focus

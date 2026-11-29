@@ -305,3 +305,5 @@
     }
   };
 }
+
+KasualPad.navigateWithThePad(new KasualPad.NetflixSite());

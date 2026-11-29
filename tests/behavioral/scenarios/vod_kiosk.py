@@ -1,0 +1,59 @@
+"""Tile → Firefox in kiosk mode on a test page → the pad from Kasual Desktop walks it → Close."""
+
+from tests.behavioral.harness import kiosk_page, shell
+from tests.behavioral.harness import requirements as require
+from tests.behavioral.harness.kiosk_page import KioskPage
+from tests.behavioral.harness.session import Scenario, Session
+
+CARDS = (shell.RETURN_TO_APP, shell.CLOSE_APP, shell.RETURN_TO_DESKTOP)
+
+
+def _serve_the_test_page(session: Session) -> KioskPage:
+    page = KioskPage()
+    session.record('kiosk_page_events', page.events)
+    session.add_cleanup(page.stop)
+    return page
+
+
+def _open_the_kiosk_from_its_tile(session: Session) -> None:
+    session.add_cleanup(kiosk_page.shut_down_kiosk)
+    shell.launch_tile(session.kd, session.pad, kiosk_page.TILE_ID)
+    kiosk_page.expect_kiosk_window(session.windows)
+    shell.check_kd_ceded(session.kd)
+    shell.expect_foreground(session.kd, session.kd.tile_name(kiosk_page.TILE_ID))
+
+
+def _close_the_kiosk_from_the_home_menu(session: Session, name: str) -> None:
+    shell.open_home_menu(session.kd, session.pad)
+    shell.expect_menu_offers(session.kd, CARDS, focused=shell.RETURN_TO_APP)
+    shell.close_from_open_menu(session.kd, session.pad, about=name)
+    kiosk_page.expect_kiosk_gone(session.windows)
+
+
+def _body(session: Session) -> None:
+    name = session.kd.tile_name(kiosk_page.TILE_ID)
+    page = _serve_the_test_page(session)
+    _open_the_kiosk_from_its_tile(session)
+
+    first_word = kiosk_page.expect_the_extension(page)
+    kiosk_page.expect_the_pad_from_kasual_desktop(page, first_word)
+    kiosk_page.walk_the_grid(page, session.pad)
+    kiosk_page.press_the_focused_tile(page, session.pad)
+
+    _close_the_kiosk_from_the_home_menu(session, name)
+    shell.expect_home_view_restored(session.kd)
+
+
+SCENARIO = Scenario(
+    name='vod_kiosk',
+    title='open the VOD kiosk on a test page, walk it with the pad, and close it',
+    body=_body,
+    requires=(
+        require.throwaway_config('the kiosk page tile and its Firefox profile live only in the seed'),
+        require.window_source(),
+        require.command('firefox'),
+        require.kasual_desktop_pad_installed(),
+        require.vod_kiosk_closed(),
+        require.tile(kiosk_page.TILE_ID),
+    ),
+)
