@@ -4,10 +4,36 @@ set -euo pipefail
 readonly SERVICE_URL="${1:?usage: vod.sh <service url>}"
 readonly PROFILE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kasual-desktop/vod-profile"
 readonly WINDOW_NAME="kasual-vod"
+readonly LANGPACK_DIRS=(/usr/lib64/firefox/langpacks /usr/lib/firefox/langpacks)
+
+system_locale() {
+    local locale="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+    locale="${locale%%.*}"
+    echo "${locale/_/-}"
+}
+
+link_langpack() {
+    local extensions_dir="$PROFILE_DIR/extensions"
+    local locale dir language langpack
+    locale="$(system_locale)"
+    mkdir -p "$extensions_dir"
+    rm -f "$extensions_dir"/langpack-*@firefox.mozilla.org.xpi
+    for dir in "${LANGPACK_DIRS[@]}"; do
+        for language in "$locale" "${locale%%-*}"; do
+            langpack="langpack-${language}@firefox.mozilla.org.xpi"
+            if [[ -n "$language" && -f "$dir/$langpack" ]]; then
+                ln -s "$(readlink -f "$dir/$langpack")" "$extensions_dir/$langpack"
+                return
+            fi
+        done
+    done
+}
 
 mkdir -p "$PROFILE_DIR"
+link_langpack
 
 cat > "$PROFILE_DIR/user.js" <<'PREFS'
+user_pref("intl.locale.requested", "");
 user_pref("media.eme.enabled", true);
 user_pref("media.gmp-widevinecdm.enabled", true);
 user_pref("media.gmp-widevinecdm.visible", true);
