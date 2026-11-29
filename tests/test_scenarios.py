@@ -13,7 +13,7 @@ from domain.menu.entry import CLOSE, LAUNCH, RESTORE
 from domain.menu.cursor import MenuCursor
 from domain.menu.tile import lifecycle_menu
 from domain.shell.desktop_state import DesktopState
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.catalog.target import AppTarget
 
 

@@ -6,9 +6,9 @@ plain strings) and that the Home Overlay's zoned hint bars (§7.10) are wired wi
 the bumper/trigger glyphs the widget will render.
 """
 
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.navigation import hints
-from domain.navigation.hints import Button, ButtonHint, Direction
+from kasual_kit.hints import Button, ButtonHint, Direction
 
 
 # ── Vocabulary ──────────────────────────────────────────────────────────────

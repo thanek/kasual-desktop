@@ -50,9 +50,9 @@ class TestPadInTiles:
         nav.handle_pad("select")
         tilebar.select_current.assert_called_once()
 
-    def test_close_opens_tile_menu(self):
+    def test_actions_opens_tile_menu(self):
         nav, _, _, on_tile_menu, *_ = _make()
-        nav.handle_pad("close")
+        nav.handle_pad("actions")
         on_tile_menu.assert_called_once()
 
     def test_up_switches_to_topbar(self):
@@ -186,13 +186,13 @@ class TestHintBar:
         nav, _, topbar, *_ = _make(on_topbar_menu=on_topbar_menu)
         nav.handle_pad("up")            # into the top bar (index 0)
         nav.handle_pad("right")         # focus index 1
-        nav.handle_pad("close")         # X → open the focused button's dropdown
+        nav.handle_pad("actions")       # Y → open the focused button's dropdown
         on_topbar_menu.assert_called_once_with(1)
 
-    def test_close_on_tiles_does_not_open_topbar_menu(self):
+    def test_actions_on_tiles_does_not_open_topbar_menu(self):
         on_topbar_menu = MagicMock()
         nav, *_ = _make(on_topbar_menu=on_topbar_menu)
-        nav.handle_pad("close")         # in tiles → the tile popover, not this
+        nav.handle_pad("actions")       # in tiles → the tile popover, not this
         on_topbar_menu.assert_not_called()
 
     def test_returning_to_tiles_switches_hints_back(self):

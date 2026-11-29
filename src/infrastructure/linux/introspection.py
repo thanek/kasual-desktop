@@ -15,10 +15,10 @@ from PyQt6.QtDBus import QDBusConnection
 
 from domain.shell.introspection import ShellIntrospection
 from domain.system.hud import HudControl
+from kasual_kit.kasual_bus import SERVICE
 
 logger = logging.getLogger(__name__)
 
-_SVC  = 'org.consoledesktop.KasualDesktop'
 _PATH = '/Shell'
 
 
@@ -40,9 +40,9 @@ class ShellIntrospectionService(QObject):
         ok_obj = bus.registerObject(
             _PATH, self, QDBusConnection.RegisterOption.ExportAllSlots,
         )
-        ok_svc = bus.registerService(_SVC)
+        ok_svc = bus.registerService(SERVICE)
         if ok_obj and ok_svc:
-            logger.info('Test API published (%s %s)', _SVC, _PATH)
+            logger.info('Test API published (%s %s)', SERVICE, _PATH)
         else:
             logger.warning(
                 'Test API unavailable: registerObject=%s registerService=%s',

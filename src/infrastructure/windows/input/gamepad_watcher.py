@@ -18,23 +18,17 @@ import threading
 
 import pygame
 
-from domain.input.direction_repeat import DirectionRepeat
+from kasual_kit.pad_controls import PadAxis, PadButton, PadTrigger
+from kasual_kit.pad_interpreter import PadInterpreter
 from domain.input.recall import RecallTrigger
-from domain.input.vocabulary import Event, Trigger
-from infrastructure.common.input.gamepad_watcher_base import (
-    BaseGamepadWatcher, PadButton, _AxisEdge,
-)
+from domain.input.vocabulary import Trigger
+from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
 
 logger = logging.getLogger(__name__)
 
-STICK_THRESHOLD = 0.5
-STICK_RESET = 0.1
-
-# Triggers (LT/RT) are analog. SDL/XInput reports them on axes 4/5; resting value
-# differs by backend (−1.0 or 0.0), so RESET sits just above 0.0 to relax under
-# either convention, and one VOLUME event fires per pull past THRESHOLD.
-TRIGGER_THRESHOLD = 0.5
-TRIGGER_RESET = 0.1
+AXIS_LEFT_X = 0
+AXIS_LEFT_Y = 1
+# SDL/XInput triggers rest at -1.0 or 0.0 depending on the backend; both sit below the pull reset.
 AXIS_LT = 4
 AXIS_RT = 5
 
@@ -49,11 +43,8 @@ BTN_SELECT = 6   # Back / View
 BTN_START = 7    # Start / Menu
 BTN_MODE = 10    # Guide / Home
 
-HAT_CENTER = 0
-HAT_UP = 1
-HAT_RIGHT = 2
-HAT_DOWN = 3
-HAT_LEFT = 4
+DPAD_HAT = 0
+DPAD_CENTERED = (0, 0)
 
 
 class WindowsGamepadWatcher(BaseGamepadWatcher):
@@ -82,14 +73,10 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         pygame.joystick.init()
         pygame.display.init()
 
-        self._held = set()
-        self._stick = {"x": None, "y": None}
-        self._hat_state = {"x": None, "y": None}
-        self._trigger = {"lt": None, "rt": None}   # latched analog-trigger state
-        # Auto-fire: a held direction re-emits like a keyboard key-repeat. Pure
-        # timing policy lives in the domain; the loop polls due() each tick (the
-        # 60 fps tick is well under the repeat interval, so none are missed).
-        self._repeat = DirectionRepeat()
+        self._interpreter = PadInterpreter(
+            on_event=self._hop_nav, on_home_chord=self._hop_btn_mode,
+        )
+        self._dpad = DPAD_CENTERED
 
         self._thread = threading.Thread(target=self._loop, daemon=True, name="windows-gamepad-watcher")
         self._thread.start()
@@ -128,11 +115,9 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
                     if was_connected:
                         was_connected = False
                         self._joystick = None
-                        self._repeat.clear()
+                        self._dpad = DPAD_CENTERED
+                        self._interpreter.reset()
                         self._recall.cancel()
-                        self._stick = {"x": None, "y": None}
-                        self._hat_state = {"x": None, "y": None}
-                        self._trigger = {"lt": None, "rt": None}
                         self._hop_disconnected()
 
                 elif event.type == pygame.JOYBUTTONDOWN:
@@ -147,13 +132,8 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
                 elif event.type == pygame.JOYHATMOTION:
                     self._handle_hat(event.hat, event.value)
 
-            # Re-emit the held direction when its next auto-repeat is due.
-            repeated = self._repeat.due()
-            if repeated is not None:
-                self._hop_nav(repeated)
+            self._interpreter.emit_due_repeat()
 
-    # pygame button index → abstract PadButton (the button→Event mapping and the
-    # Start+Select chord live in BaseGamepadWatcher._dispatch_button).
     _PYGAME_TO_PAD_BUTTON = {
         BTN_SOUTH:  PadButton.SOUTH,
         BTN_EAST:   PadButton.EAST,
@@ -166,99 +146,44 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
     }
 
     def _handle_button_down(self, button: int):
-        self._held.add(button)
         logger.debug("Button down: %d", button)
-
         if button == BTN_MODE:
-            # CLICK / Kasual active → recall now; HOLD_1S app → arm the hold.
             self._recall.press(kasual_active=bool(self._stack), trigger=self._app_trigger)
             return
-
         pad_button = self._PYGAME_TO_PAD_BUTTON.get(button)
         if pad_button is not None:
-            self._dispatch_button(pad_button, select_held=BTN_SELECT in self._held)
+            self._interpreter.press(pad_button)
 
     def _handle_button_up(self, button: int):
-        self._held.discard(button)
         if button == BTN_MODE:
-            # Cancels a pending hold. The short-press "forward to the app" the
-            # return value reports is moot on Windows — the controller is
-            # cooperative, so the app already saw the guide press itself.
+            # The app saw the guide press itself: the controller is cooperative on Windows.
             self._recall.release(suppressed=bool(self._stack))
+            return
+        pad_button = self._PYGAME_TO_PAD_BUTTON.get(button)
+        if pad_button is not None:
+            self._interpreter.release(pad_button)
 
     def _handle_axis(self, axis: int, value: float):
-        if axis == 0:
-            self._handle_stick_axis("x", value, Event.LEFT, Event.RIGHT)
-        elif axis == 1:
-            self._handle_stick_axis("y", value, Event.UP, Event.DOWN)
+        if axis == AXIS_LEFT_X:
+            self._interpreter.tilt(PadAxis.HORIZONTAL, value)
+        elif axis == AXIS_LEFT_Y:
+            self._interpreter.tilt(PadAxis.VERTICAL, value)
         elif axis == AXIS_LT:
-            self._handle_trigger_axis("lt", value, Event.VOLUME_DOWN)
+            self._interpreter.pull(PadTrigger.LEFT, value)
         elif axis == AXIS_RT:
-            self._handle_trigger_axis("rt", value, Event.VOLUME_UP)
-
-    def _handle_stick_axis(self, axis: str, value: float, neg_event: str, pos_event: str):
-        edge, direction = self._stick_transition(
-            value, threshold=STICK_THRESHOLD, reset=STICK_RESET,
-            current=self._stick[axis], neg_event=neg_event, pos_event=pos_event,
-        )
-        if edge is _AxisEdge.PRESS:
-            self._stick[axis] = direction
-            self._hop_nav(direction)
-            self._repeat.press(direction)
-        elif edge is _AxisEdge.RELEASE:
-            if self._stick[axis] is not None:
-                self._repeat.release(self._stick[axis])
-            self._stick[axis] = None
-
-    def _handle_trigger_axis(self, key: str, value: float, event: str):
-        """Fire one volume event per trigger pull (no auto-repeat).
-
-        ``self._trigger[key]`` latches — see _trigger_transition for the
-        press-once / relax-below-reset hysteresis."""
-        edge, _ = self._trigger_transition(
-            value, threshold=TRIGGER_THRESHOLD, reset=TRIGGER_RESET,
-            current=self._trigger[key], event=event,
-        )
-        if edge is _AxisEdge.PRESS:
-            self._trigger[key] = event
-            self._hop_nav(event)
-        elif edge is _AxisEdge.RELEASE:
-            self._trigger[key] = None
+            self._interpreter.pull(PadTrigger.RIGHT, value)
+        self._interpreter.end_of_frame()
 
     def _handle_hat(self, hat: int, value: tuple[int, int]):
-        if hat != 0:
+        if hat != DPAD_HAT:
             return
-
-        x, y = value
-        logger.debug("Hat motion: hat=%d, x=%d, y=%d", hat, x, y)
-        new_x = None
-        new_y = None
-
-        if x == -1:
-            new_x = Event.LEFT
-        elif x == 1:
-            new_x = Event.RIGHT
-
-        if y == -1:
-            new_y = Event.DOWN
-        elif y == 1:
-            new_y = Event.UP
-
-        if new_x and self._hat_state["x"] != new_x:
-            self._hat_state["x"] = new_x
-            self._hop_nav(new_x)
-            self._repeat.press(new_x)
-        elif x == 0 and self._hat_state["x"] is not None:
-            self._repeat.release(self._hat_state["x"])
-            self._hat_state["x"] = None
-
-        if new_y and self._hat_state["y"] != new_y:
-            self._hat_state["y"] = new_y
-            self._hop_nav(new_y)
-            self._repeat.press(new_y)
-        elif y == 0 and self._hat_state["y"] is not None:
-            self._repeat.release(self._hat_state["y"])
-            self._hat_state["y"] = None
+        (x, y_up), (was_x, was_y_up) = value, self._dpad
+        self._dpad = value
+        if x != was_x:
+            self._interpreter.tilt(PadAxis.HORIZONTAL, x)
+        if y_up != was_y_up:
+            self._interpreter.tilt(PadAxis.VERTICAL, -y_up)
+        self._interpreter.end_of_frame()
 
     def set_app_btn_mode_trigger(self, trigger: str) -> None:
         """Set how BTN_MODE recalls the Kasual menu for the current foreground:
@@ -269,7 +194,7 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._app_trigger = trigger
 
     def refresh(self) -> None:
-        self._repeat.clear()
+        self._interpreter.reset()
         self._recall.cancel()
         pygame.joystick.quit()
         pygame.joystick.init()

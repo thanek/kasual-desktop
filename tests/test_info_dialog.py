@@ -49,10 +49,10 @@ class TestConfirm:
         dlg._handle_pad("cancel")
         assert called == [True]
 
-    def test_close_also_confirms(self, mock_gamepad):
+    def test_actions_also_confirms(self, mock_gamepad):
         called = []
         dlg = _make_dialog(mock_gamepad, on_confirmed=lambda: called.append(True))
-        dlg._handle_pad("close")
+        dlg._handle_pad("actions")
         assert called == [True]
 
 

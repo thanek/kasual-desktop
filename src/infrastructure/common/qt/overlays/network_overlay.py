@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.network import view
 from domain.network.control import NetworkControl
 from domain.network.status import NetworkStatus
@@ -103,7 +103,7 @@ class NetworkOverlay(BaseOverlay):
     def _handle_pad(self, event: str) -> None:
         if event == Event.SELECT:
             self._activate()
-        elif event in (Event.CANCEL, Event.CLOSE):
+        elif event in (Event.CANCEL, Event.ACTIONS):
             self._close()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

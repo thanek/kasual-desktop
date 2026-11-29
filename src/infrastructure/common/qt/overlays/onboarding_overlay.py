@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import ProvisioningView

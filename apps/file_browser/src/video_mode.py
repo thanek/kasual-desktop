@@ -31,6 +31,8 @@ from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import QFrame, QGraphicsScene, QGraphicsView, QVBoxLayout, QWidget
 
+from kasual_kit.hint_bar import BAR_HEIGHT, kasual_desktop_bottom_margin
+
 
 _ACCENT = QColor(136, 192, 208)
 _BAR_COLOR = QColor(0, 0, 0, 200)
@@ -85,6 +87,11 @@ def _paint_title(painter: QPainter, w: int, text: str) -> None:
     painter.drawText(QRect(x, y, box_w, box_h), Qt.AlignmentFlag.AlignCenter, text)
 
 
+def _controls_top(h: int) -> int:
+    above_the_hint_bar = BAR_HEIGHT + kasual_desktop_bottom_margin() + _TITLE_PAD_Y
+    return h - above_the_hint_bar - _BAR_H
+
+
 def _paint_controls(painter: QPainter, w: int, h: int,
                     player: QMediaPlayer, audio: QAudioOutput) -> None:
     muted = audio.isMuted()
@@ -94,7 +101,7 @@ def _paint_controls(painter: QPainter, w: int, h: int,
 
     box_w = w // 2
     box_x = (w - box_w) // 2
-    box_y = h - _BAR_H - _TITLE_PAD_Y
+    box_y = _controls_top(h)
 
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setBrush(_BAR_COLOR)
@@ -204,12 +211,14 @@ class _VideoView(QGraphicsView):
 
 class VideoMode(QWidget):
     _thumbnail_ready = pyqtSignal(bytes)
+    hints_wanted_changed = pyqtSignal(bool)
 
     def __init__(self, source: 'Path | str', is_audio: bool = False,
                  thumbnail: 'Path | str | None' = None):
         super().__init__()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        self._is_audio = is_audio
 
         self._audio = QAudioOutput(self)
         self._player = QMediaPlayer(self)
@@ -300,6 +309,11 @@ class VideoMode(QWidget):
     def set_listener(self, listener) -> None:
         pass
 
+    @property
+    def wants_hints(self) -> bool:
+        nothing_to_cover = self._is_audio
+        return nothing_to_cover or self._view._controls_visible
+
     def stop(self) -> None:
         self._player.stop()
 
@@ -345,11 +359,13 @@ class VideoMode(QWidget):
     def _show_controls(self) -> None:
         self._view._controls_visible = True
         self._view.viewport().update()
+        self.hints_wanted_changed.emit(self.wants_hints)
 
     def _hide_controls(self) -> None:
         self._hide_timer.stop()
         self._view._controls_visible = False
         self._view.viewport().update()
+        self.hints_wanted_changed.emit(self.wants_hints)
 
     def _on_media_status(self, status: QMediaPlayer.MediaStatus) -> None:
         if status == QMediaPlayer.MediaStatus.EndOfMedia:

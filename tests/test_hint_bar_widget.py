@@ -1,0 +1,101 @@
+"""HintBarWidget draws the glyphs of the pad in the player's hands."""
+
+import pytest
+from PyQt6.QtWidgets import QLabel
+
+from PyQt6.QtWidgets import QWidget
+
+from kasual_kit.hint_bar import BAR_HEIGHT, BottomDock, HintBarWidget
+from kasual_kit.hints import Button, ButtonHint, Direction, Hints
+from kasual_kit.pad_controls import PadFamily
+from kasual_kit.pygame_layout import family_from_name
+
+HINTS = Hints(
+    directions=(Direction.LEFT, Direction.RIGHT),
+    overlay=ButtonHint(Button.HOME, "Menu"),
+    actions=(ButtonHint(Button.A, "Open"), ButtonHint(Button.X, "Sort"), ButtonHint(Button.Y, "Home")),
+    bumpers=(ButtonHint(Button.LB, "File"), ButtonHint(Button.RB, "File")),
+)
+
+
+@pytest.fixture
+def bar(qapp):
+    widget = HintBarWidget(translate=lambda label: label.upper())
+    yield widget
+    widget.deleteLater()
+
+
+def texts(bar):
+    return [label.text() for label in bar.findChildren(QLabel)
+            if label.text() and label.isVisibleTo(bar)]
+
+
+@pytest.mark.parametrize("family, south, west, north, left_bumper", [
+    (PadFamily.XBOX, "A", "X", "Y", "LB"),
+    (PadFamily.PLAYSTATION, "✕", "□", "△", "L1"),
+    (PadFamily.NINTENDO, "B", "Y", "X", "L"),
+])
+def test_glyphs_follow_the_family(bar, family, south, west, north, left_bumper):
+    bar.use_family(family)
+    assert [bar.glyph_text(b) for b in (Button.A, Button.X, Button.Y, Button.LB)] == [
+        south, west, north, left_bumper]
+
+
+def test_switching_family_redraws_what_is_shown(bar):
+    bar.show_hints(HINTS)
+    bar.use_family(PadFamily.PLAYSTATION)
+    assert "✕" in texts(bar)
+    assert "A" not in texts(bar)
+
+
+def test_labels_go_through_the_translation(bar):
+    bar.show_hints(HINTS)
+    assert {"OPEN", "SORT", "HOME", "FILE", "MENU", "NAVIGATE"} <= set(texts(bar))
+
+
+def test_no_overlay_hint_is_fine(bar):
+    bar.show_hints(Hints(directions=(), overlay=None, actions=(ButtonHint(Button.B, "Close"),)))
+    assert "CLOSE" in texts(bar)
+
+
+@pytest.mark.parametrize("name, family", [
+    ("PS4 Controller", PadFamily.PLAYSTATION),
+    ("DualSense Wireless Controller", PadFamily.PLAYSTATION),
+    ("Nintendo Switch Pro Controller", PadFamily.NINTENDO),
+    ("Xbox Series X Controller", PadFamily.XBOX),
+    ("8BitDo Ultimate", PadFamily.XBOX),
+])
+def test_sdl_names_tell_the_family(name, family):
+    assert family_from_name(name) is family
+
+
+@pytest.mark.parametrize("margin_env, margin", [("32", 32), (None, 10), ("nonsense", 10)])
+def test_dock_keeps_kasual_desktops_distance_from_the_bottom(qapp, monkeypatch, margin_env, margin):
+    if margin_env is None:
+        monkeypatch.delenv("KD_HINT_BAR_MARGIN", raising=False)
+    else:
+        monkeypatch.setenv("KD_HINT_BAR_MARGIN", margin_env)
+    host = QWidget()
+    host.resize(1600, 900)
+    bar = HintBarWidget()
+    BottomDock(bar, host)
+    assert bar.geometry().bottom() + 1 == 900 - margin
+    assert bar.height() == BAR_HEIGHT
+    assert bar.geometry().center().x() in (799, 800)
+    host.deleteLater()
+
+
+TRIGGER_HINTS = Hints(directions=(), overlay=None, actions=(),
+                      triggers=(ButtonHint(Button.LT, "Zoom"), ButtonHint(Button.RT, "Zoom")))
+
+
+def test_trigger_pair_shares_one_label(bar):
+    bar.show_hints(TRIGGER_HINTS)
+    assert texts(bar) == ["LT", "RT", "ZOOM"]
+
+
+def test_a_bar_without_room_leaves_the_triggers_out(qapp):
+    narrow = HintBarWidget(shows_triggers=False)
+    narrow.show_hints(TRIGGER_HINTS)
+    assert texts(narrow) == []
+    narrow.deleteLater()

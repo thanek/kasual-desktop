@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 
 from domain.catalog.app import App
 from domain.catalog.window import Window
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.palette import TILE_COLORS
 from domain.notifications.notification import Notification
 from domain.system.actions import NOTIFICATIONS

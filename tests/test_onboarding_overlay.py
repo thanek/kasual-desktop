@@ -123,9 +123,9 @@ class TestConfirmOnly:
         assert overlay._handle_pad in mock_gamepad._stack
         assert overlay._closed is False
 
-    def test_close_does_not_close(self, mock_gamepad):
+    def test_actions_does_not_close(self, mock_gamepad):
         overlay = _present(mock_gamepad)
-        overlay._handle_pad("close")
+        overlay._handle_pad("actions")
         assert overlay._handle_pad in mock_gamepad._stack
 
     def test_outside_click_keeps_overlay_open(self, mock_gamepad):

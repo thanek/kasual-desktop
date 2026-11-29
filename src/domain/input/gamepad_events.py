@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from kasual_kit.pad_controls import PadFamily
+
 
 @dataclass(frozen=True)
 class BtnModePressed:
@@ -11,6 +13,8 @@ class BtnModePressed:
 @dataclass(frozen=True)
 class GamepadConnected:
     """A gamepad device was detected and grabbed."""
+
+    family: PadFamily = PadFamily.XBOX
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.cursor_base import Cursor
 from domain.shared.feedback import Feedback
 

@@ -4,8 +4,8 @@ The clock is a manually advanced fake so the initial delay and repeat interval
 are exercised deterministically, with no real sleeping.
 """
 
-from domain.input.direction_repeat import DirectionRepeat
-from domain.input.vocabulary import Event
+from kasual_kit.direction_repeat import DirectionRepeat
+from kasual_kit.navigation import Event
 
 
 class FakeClock:

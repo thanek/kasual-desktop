@@ -16,6 +16,8 @@ import threading
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+
 from PyQt6.QtCore import Qt, QPoint, QSize, QCoreApplication, QLocale, QObject, QTranslator, QT_TRANSLATE_NOOP, pyqtSignal
 from PyQt6.QtGui import QColor, QKeyEvent, QIcon, QPixmap
 from PyQt6.QtWidgets import (
@@ -30,19 +32,21 @@ import fa_icons
 import sound_player
 import ssdp
 from breadcrumb import BreadcrumbBar
-from gamepad import find_pad, PadListener
+from gamepad import BROWSE, MEDIA, drive_with_the_pad
 from image_mode import ImageMode
 from info_dialog import InfoDialog
 from info_mode import InfoMode
-from kasual_screen import show_fullscreen_where_kasual_is
+from kasual_kit.hint_bar import BottomDock, HintBarWidget, glyph_text
+from kasual_kit.hints import Button, Hints
+from kasual_kit.pad_controls import PadFamily
+from kasual_kit.screen import show_fullscreen_where_kasual_is
+import screen_hints
 from thumbnails import Thumbnailer, find_thumbnail, is_image
 from video_mode import VideoMode
 
 # ── Stałe ─────────────────────────────────────────────────────────────────────
 
 APP_ID = "kasual-file-browser"
-VIRTUAL_DEVICE_NAME = "kasual-vpad"
-PHYSICAL_DEVICE_NAME = "8BitDo Ultimate Wireless / Pro 2 Wired Controller"
 
 HOME = Path.home()
 _DLNA = object()  # sentinel for the "Network / DLNA" virtual location
@@ -269,6 +273,20 @@ def _run_server_icon(url: str, row: int, sig: _ServerIconSignal) -> None:
 
 # ── Main window ───────────────────────────────────────────────────────────────
 
+_FOCUS_HINTS = {
+    "main": screen_hints.FILES,
+    "sidebar": screen_hints.SIDEBAR,
+    "topbar": screen_hints.TOPBAR,
+    "sort_overlay": screen_hints.SORT_MENU,
+}
+
+_MEDIA_HINTS = {
+    ImageMode: screen_hints.IMAGE,
+    VideoMode: screen_hints.VIDEO,
+    InfoMode: screen_hints.INFO,
+}
+
+
 class FileBrowserWindow(QMainWindow):
 
     def __init__(self):
@@ -333,10 +351,42 @@ class FileBrowserWindow(QMainWindow):
         root.addWidget(self._build_statusbar())
 
         self._build_sort_overlay()
+        self._hint_bar = HintBarWidget(translate=screen_hints.translated)
+        BottomDock(self._hint_bar, self)
+        self._kasual_desktop_in_front = False
+        self._media_wants_hints = True
         self._apply_icon_mode()
         self._navigate(HOME, add_to_history=False)
         self._update_focus()
         self.setFocus()
+
+    # ── Hint bar ──────────────────────────────────────────────────────────
+
+    def show_glyphs_for(self, family: PadFamily) -> None:
+        self._hint_bar.use_family(family)
+        self._name_the_sort_button_for(family)
+
+    def _name_the_sort_button_for(self, family: PadFamily) -> None:
+        self._sort_btn.setToolTip(self.tr("Sort ({button})").format(button=glyph_text(Button.X, family)))
+
+    def step_aside_for_kasual_desktop(self, kasual_desktop_in_front: bool) -> None:
+        self._kasual_desktop_in_front = kasual_desktop_in_front
+        self._show_or_hide_the_hint_bar()
+
+    def _let_the_media_decide_on_hints(self, wanted: bool) -> None:
+        self._media_wants_hints = wanted
+        self._show_or_hide_the_hint_bar()
+
+    def _show_or_hide_the_hint_bar(self) -> None:
+        self._hint_bar.setVisible(self._media_wants_hints and not self._kasual_desktop_in_front)
+
+    def _refresh_hints(self) -> None:
+        self._hint_bar.show_hints(self._hints_for_what_is_on_screen())
+
+    def _hints_for_what_is_on_screen(self) -> Hints:
+        if self._media_mode is not None:
+            return _MEDIA_HINTS.get(type(self._media_mode), screen_hints.INFO)
+        return _FOCUS_HINTS[self._focus]
 
     # ── Top bar ───────────────────────────────────────────────────────────
 
@@ -398,7 +448,7 @@ class FileBrowserWindow(QMainWindow):
         self._sort_btn.setFixedSize(44, 44)
         self._sort_btn.setIcon(qta.icon("fa5s.sort", color="white"))
         self._sort_btn.setIconSize(QSize(18, 18))
-        self._sort_btn.setToolTip(self.tr("Sort (X)"))
+        self._name_the_sort_button_for(PadFamily.XBOX)
         self._sort_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._sort_btn.clicked.connect(self._show_sort_overlay)
         layout.addWidget(self._sort_btn)
@@ -710,6 +760,7 @@ class FileBrowserWindow(QMainWindow):
         self._sort_overlay.show()
         self._focus = "sort_overlay"
         self._refresh_topbar_style()
+        self._refresh_hints()
 
     def _hide_sort_overlay(self) -> None:
         self._sort_overlay.hide()
@@ -819,6 +870,7 @@ class FileBrowserWindow(QMainWindow):
             old = self._stack.widget(1)
             if isinstance(old, VideoMode):
                 old.stop()
+                old.hints_wanted_changed.disconnect(self._let_the_media_decide_on_hints)
             self._stack.removeWidget(old)
             old.deleteLater()
 
@@ -959,15 +1011,23 @@ class FileBrowserWindow(QMainWindow):
         if title:
             mode.show_title(title)
         if self._listener:
-            self._listener.set_mode('media')
+            self._listener.set_mode(MEDIA)
+        if isinstance(mode, VideoMode):
+            mode.hints_wanted_changed.connect(self._let_the_media_decide_on_hints)
+            self._let_the_media_decide_on_hints(mode.wants_hints)
+        else:
+            self._let_the_media_decide_on_hints(True)
+        self._refresh_hints()
 
     def _close_media(self) -> None:
         self._remove_media_widget()
         self._media_mode = None
         self._stack.setCurrentIndex(0)
         if self._listener:
-            self._listener.set_mode('browse')
+            self._listener.set_mode(BROWSE)
         self.setFocus()
+        self._let_the_media_decide_on_hints(True)
+        self._refresh_hints()
 
     def _media_navigate(self, delta: int) -> None:
         idx = self._media_file_idx
@@ -1232,6 +1292,7 @@ class FileBrowserWindow(QMainWindow):
     def _update_focus(self) -> None:
         self._refresh_topbar_style()
         self._refresh_sidebar_style()
+        self._refresh_hints()
 
         if self._focus == "main":
             if self._file_list.count() > 0:
@@ -1414,16 +1475,11 @@ def main() -> None:
         # bus keeps the name while the object path quietly disappears.
         BrowserIntrospectionService(window, parent=app)
 
-    def _start_pad():
-        try:
-            pad = find_pad([VIRTUAL_DEVICE_NAME, PHYSICAL_DEVICE_NAME])
-            listener = PadListener(pad, window=window)
-            listener.start()
-            window.set_listener(listener)
-        except RuntimeError as exc:
-            print(f"Warning: gamepad not found — {exc}", file=sys.stderr)
-
-    threading.Thread(target=_start_pad, daemon=True).start()
+    window.set_listener(drive_with_the_pad(
+        APP_ID, window,
+        on_family=window.show_glyphs_for,
+        on_kasual_desktop_in_front=window.step_aside_for_kasual_desktop,
+    ))
     sys.exit(app.exec())
 
 

@@ -16,6 +16,7 @@ import pytest
 from session import setup_logging
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
+_LIB = Path(__file__).resolve().parent.parent / "lib"
 
 
 @pytest.fixture
@@ -39,6 +40,7 @@ def test_a_segfault_writes_its_stack_into_the_log(tmp_path):
     script = textwrap.dedent(f"""
         import ctypes, sys
         sys.path.insert(0, {str(_SRC)!r})
+        sys.path.insert(0, {str(_LIB)!r})
         from pathlib import Path
         from session import setup_logging
         setup_logging(Path({str(tmp_path)!r}))

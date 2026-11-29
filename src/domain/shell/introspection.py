@@ -67,7 +67,7 @@ class HomeMenuSnapshot:
 
 @dataclass(frozen=True)
 class TileMenuSnapshot:
-    """The popover a tile opens on X. What it offers depends on the tile's state —
+    """The popover a tile opens on Y. What it offers depends on the tile's state —
     a running app can be restored or closed, a stopped one only launched."""
 
     open:  bool

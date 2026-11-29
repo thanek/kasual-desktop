@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import QApplication
 
 from domain.audio.output import AudioOutput
 from domain.catalog.target import AppTarget
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.entry import POWER, RETURN_TO_APP, RETURN_TO_DESKTOP
 from domain.system.actions import GAMEPAD_ACCESS, NETWORK
 from domain.system.brightness import Brightness
@@ -326,13 +326,13 @@ class TestDispatch:
         assert surface.is_expanded() is False
 
     def test_power_in_header_X_opens_chooser_and_keeps_menu(self, qapp):
-        # X on the header's Power (the tile-popover button) opens the chooser
+        # Y on the header's Power (the tile-popover button) opens the chooser
         # without running an action or collapsing the menu (it floats over it).
         surface, spy = _surface(qapp)
         surface.expand()
         content = surface._content
         self._focus_header_power(content)
-        content.handle_pad(Event.CLOSE)
+        content.handle_pad(Event.ACTIONS)
         assert spy.power_choosers == 1
         assert content._power.activated == 0
         assert spy.actions == []
@@ -516,13 +516,13 @@ class TestOnDemand:
         assert zone.items[zone.index].action == "hide_desktop"
 
     def test_x_on_non_power_card_hides_like_cancel(self, qapp):
-        # X (the tile-popover button) on anything but Power dismisses the overlay
+        # Y (the tile-popover button) on anything but Power dismisses the overlay
         # the same way B does — over an app it runs on_cancel and hides.
         cancelled = []
         surface, _ = _surface(qapp)
         self._show_over_app(surface, on_cancel=lambda: cancelled.append(1))
-        # Pre-focus is "Return to {app}" (not Power), so X dismisses.
-        surface._content.handle_pad(Event.CLOSE)
+        # Pre-focus is "Return to {app}" (not Power), so Y dismisses.
+        surface._content.handle_pad(Event.ACTIONS)
         assert cancelled == [1]
         assert surface.is_showing() is False
 

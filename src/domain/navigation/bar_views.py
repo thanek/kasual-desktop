@@ -5,7 +5,7 @@ from typing import Protocol
 
 from domain.catalog.app import App
 from domain.catalog.window import Window
-from domain.navigation.hints import Hints
+from kasual_kit.hints import Hints
 
 
 class TileFocusView(Protocol):

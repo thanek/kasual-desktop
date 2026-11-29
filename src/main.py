@@ -4,6 +4,8 @@ import signal
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+
 from infrastructure.linux.compositor import (
     CEDE_BY_SINKING, Compositor, build_autostart, build_desktop_surface,
     build_display_placement, build_notification_popups, build_pointer_hiding,
@@ -36,6 +38,7 @@ from session import (
 )
 from infrastructure.common.audio.feedback import SoundFeedback
 from infrastructure.common.single_instance import SingleInstanceGuard
+from infrastructure.linux.apps_channel import AppsChannel
 from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
 from infrastructure.common.qt.desktop import build_desktop
 from infrastructure.linux.qt.desktop.cede_depth import CedeDepthWatcher
@@ -379,6 +382,10 @@ def main() -> None:
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,
             power=power, hud=hud, sound=kasual_output,
         )
+
+        gamepad.on_connected(lambda event: desktop.show_glyphs_for(event.family))
+        AppsChannel(gamepad.on_app_frame, gamepad.on_connected, gamepad.on_pad_holder_changed,
+                    desktop.app_control.foreground_pid, parent=app)
 
         if test_api_enabled():
             from infrastructure.linux.introspection import ShellIntrospectionService

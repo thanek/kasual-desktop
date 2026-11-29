@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.ports import TileOrderStore
 from domain.navigation import hints
 from domain.navigation.bar_views import HintBarView, TileReorderView
@@ -55,7 +55,7 @@ class TileMover:
             self._swap_to(self._index - 1)
         elif event == Event.RIGHT:
             self._swap_to(self._index + 1)
-        elif event in (Event.SELECT, Event.CANCEL, Event.CLOSE, Event.MANAGE):
+        elif event in (Event.SELECT, Event.CANCEL, Event.ACTIONS, Event.MANAGE):
             self._finish()
 
     def cancel(self) -> None:

@@ -180,6 +180,13 @@ class TestLaunch:
             popen, _ = self._launch(am)
         assert popen.call_args.kwargs["env"]["KD_SCREEN"] == "HDMI-A-1"
 
+    def test_tells_launched_apps_how_far_up_its_hint_bar_sits(self, qapp):
+        am = _make_manager()
+        with patch("infrastructure.common.lifecycle.base_app_manager.home_chrome_edge_margin",
+                   return_value=32):
+            popen, _ = self._launch(am)
+        assert popen.call_args.kwargs["env"]["KD_HINT_BAR_MARGIN"] == "32"
+
     def test_args_converted_to_strings(self, qapp):
         am = _make_manager()
         popen, _ = self._launch(am, command="cmd", args=[1, 2, 3])

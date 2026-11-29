@@ -1,0 +1,52 @@
+"""The evdev capabilities of real pads, as pad_probe.py read them off the hardware."""
+
+from evdev import AbsInfo, ecodes as e
+
+
+def _span(low: int, high: int, rest: int = 0) -> AbsInfo:
+    return AbsInfo(value=rest, min=low, max=high, fuzz=0, flat=0, resolution=0)
+
+
+_XBOX_STICK = _span(-32768, 32767)
+_NINTENDO_STICK = _span(-32767, 32767)
+_BYTE_STICK = _span(0, 255, 128)
+_BYTE_TRIGGER = _span(0, 255)
+_HAT = _span(-1, 1)
+
+_HATS = [(e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT)]
+_FACE = [e.BTN_SOUTH, e.BTN_EAST, e.BTN_NORTH, e.BTN_WEST]
+
+XPAD_8BITDO_ULTIMATE = {
+    e.EV_KEY: _FACE + [e.BTN_TL, e.BTN_TR, e.BTN_SELECT, e.BTN_START, e.BTN_MODE,
+                       e.BTN_THUMBL, e.BTN_THUMBR],
+    e.EV_ABS: [(e.ABS_X, _XBOX_STICK), (e.ABS_Y, _XBOX_STICK),
+               (e.ABS_RX, _XBOX_STICK), (e.ABS_RY, _XBOX_STICK),
+               (e.ABS_Z, _BYTE_TRIGGER), (e.ABS_RZ, _BYTE_TRIGGER)] + _HATS,
+}
+
+DUALSHOCK_4 = {
+    e.EV_KEY: _FACE + [e.BTN_TL, e.BTN_TR, e.BTN_TL2, e.BTN_TR2, e.BTN_SELECT,
+                       e.BTN_START, e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR],
+    e.EV_ABS: [(e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+               (e.ABS_RX, _BYTE_STICK), (e.ABS_RY, _BYTE_STICK),
+               (e.ABS_Z, _BYTE_TRIGGER), (e.ABS_RZ, _BYTE_TRIGGER)] + _HATS,
+}
+
+PRO_CONTROLLER = {
+    e.EV_KEY: _FACE + [e.BTN_Z, e.BTN_TL, e.BTN_TR, e.BTN_TL2, e.BTN_TR2, e.BTN_SELECT,
+                       e.BTN_START, e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR],
+    e.EV_ABS: [(e.ABS_X, _NINTENDO_STICK), (e.ABS_Y, _NINTENDO_STICK),
+               (e.ABS_RX, _NINTENDO_STICK), (e.ABS_RY, _NINTENDO_STICK)] + _HATS,
+}
+
+GENERIC_USB_PAD = {
+    e.EV_KEY: [e.BTN_JOYSTICK, e.BTN_THUMB, e.BTN_THUMB2, e.BTN_TOP, e.BTN_TOP2,
+               e.BTN_PINKIE, e.BTN_BASE, e.BTN_BASE2, e.BTN_BASE3, e.BTN_BASE4,
+               e.BTN_BASE5, e.BTN_BASE6],
+    e.EV_ABS: [(e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+               (e.ABS_Z, _BYTE_STICK), (e.ABS_RZ, _BYTE_STICK)] + _HATS,
+}
+
+KEYBOARD_WITH_GAMEPAD_KEYS = {
+    e.EV_KEY: [e.KEY_A, e.KEY_ESC] + _FACE,
+}

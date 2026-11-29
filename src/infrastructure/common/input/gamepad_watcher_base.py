@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from enum import Enum, auto
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
@@ -20,36 +19,11 @@ from domain.input.gamepad_events import (
 )
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
+from kasual_kit.pad_controls import PadFamily
 from infrastructure.common.qt._meta import ProtocolQtMeta
 
 logger = logging.getLogger(__name__)
-
-
-class PadButton(Enum):
-    """A physical gamepad button, independent of the platform key code.
-
-    Each adapter translates its raw code (evdev ``BTN_*`` / pygame button index)
-    into one of these, so the button→Event mapping lives once, in this base.
-    """
-
-    SOUTH  = auto()   # A
-    EAST   = auto()   # B
-    WEST   = auto()   # X
-    NORTH  = auto()   # Y
-    TL     = auto()   # LB
-    TR     = auto()   # RB
-    START  = auto()
-    SELECT = auto()
-
-
-class _AxisEdge(Enum):
-    """Result of classifying an analog axis sample against threshold+hysteresis."""
-
-    NONE    = auto()   # inside a dead zone — no state change
-    PRESS   = auto()   # crossed into a new active direction / trigger pull
-    RELEASE = auto()   # relaxed back below the reset threshold
 
 
 class BaseGamepadWatcher(
@@ -64,18 +38,21 @@ class BaseGamepadWatcher(
 
     _nav_hop          = pyqtSignal(str)
     _btn_mode_hop     = pyqtSignal()
-    _connected_hop    = pyqtSignal()
+    _connected_hop    = pyqtSignal(object)
     _disconnected_hop = pyqtSignal()
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._stack = InputFocusStack()   # who receives navigation events (LIFO)
         self._connected = False   # replayed to late subscribers, see on_connected
+        self._family = PadFamily.XBOX
 
         self._btn_mode_emitter     = EventEmitter[BtnModePressed]()
         self._connected_emitter    = EventEmitter[GamepadConnected]()
         self._disconnected_emitter = EventEmitter[GamepadDisconnected]()
         self._activity_emitter     = EventEmitter[None]()
+        self._pad_holder_emitter   = EventEmitter[bool]()
+        self._kasual_desktop_holds_the_pad = False
 
         # Bound-method slots (not lambdas) so each fan-out runs on the GUI thread
         # and is individually testable.
@@ -92,8 +69,8 @@ class BaseGamepadWatcher(
     def _hop_btn_mode(self) -> None:
         self._btn_mode_hop.emit()
 
-    def _hop_connected(self) -> None:
-        self._connected_hop.emit()
+    def _hop_connected(self, family: PadFamily = PadFamily.XBOX) -> None:
+        self._connected_hop.emit(family)
 
     def _hop_disconnected(self) -> None:
         self._disconnected_hop.emit()
@@ -109,83 +86,15 @@ class BaseGamepadWatcher(
         self._activity_emitter.emit(None)
         self._btn_mode_emitter.emit(BtnModePressed())
 
-    def _on_connected_hop(self) -> None:
+    def _on_connected_hop(self, family: PadFamily = PadFamily.XBOX) -> None:
         self._connected = True
+        self._family = family
         self._activity_emitter.emit(None)
-        self._connected_emitter.emit(GamepadConnected())
+        self._connected_emitter.emit(GamepadConnected(family))
 
     def _on_disconnected_hop(self) -> None:
         self._connected = False
         self._disconnected_emitter.emit(GamepadDisconnected())
-
-    # ── Shared device translation (called from the background loop) ────────────
-
-    # BTN_MODE and the Start+Select chord are handled by _dispatch_button, not
-    # this table.
-    _BUTTON_EVENTS: dict[PadButton, str] = {
-        PadButton.SOUTH: Event.SELECT,
-        PadButton.EAST:  Event.CANCEL,
-        PadButton.WEST:  Event.CLOSE,
-        PadButton.NORTH: Event.ACTIONS,
-        PadButton.TL:    Event.SECTION_PREV,
-        PadButton.TR:    Event.SECTION_NEXT,
-    }
-
-    def _dispatch_button(self, button: PadButton, *, select_held: bool) -> None:
-        """Emit the navigation event for a pressed pad button.
-
-        Start+Select is the home-recall chord; Start alone is a no-op.
-        """
-        event = self._BUTTON_EVENTS.get(button)
-        if event is not None:
-            self._hop_nav(event)
-        elif button is PadButton.START and select_held:
-            self._hop_btn_mode()
-
-    @staticmethod
-    def _stick_transition(
-        value: float,
-        *,
-        threshold: float,
-        reset: float,
-        current: str | None,
-        neg_event: str,
-        pos_event: str,
-    ) -> tuple[_AxisEdge, str | None]:
-        """Classify a bipolar stick/analog-stick axis sample.
-
-        Shared by both adapters; the raw value scale differs (evdev ±32768 vs
-        pygame ±1.0) so the thresholds are injected. Returns the edge and, for a
-        PRESS, the direction Event that just became active.
-        """
-        if value < -threshold and current != neg_event:
-            return _AxisEdge.PRESS, neg_event
-        if value > threshold and current != pos_event:
-            return _AxisEdge.PRESS, pos_event
-        if abs(value) < reset:
-            return _AxisEdge.RELEASE, None
-        return _AxisEdge.NONE, None
-
-    @staticmethod
-    def _trigger_transition(
-        value: float,
-        *,
-        threshold: float,
-        reset: float,
-        current: str | None,
-        event: str,
-    ) -> tuple[_AxisEdge, str | None]:
-        """Classify a single-sided analog trigger (volume) sample.
-
-        One PRESS per pull past ``threshold``; the latch relaxes (RELEASE) only
-        once the value drops below ``reset``, so a held trigger fires exactly
-        once — the same hysteresis as the stick but for a discrete gesture.
-        """
-        if value > threshold and current != event:
-            return _AxisEdge.PRESS, event
-        if value < reset:
-            return _AxisEdge.RELEASE, None
-        return _AxisEdge.NONE, None
 
     # ── GamepadSignals port ────────────────────────────────────────────────────
 
@@ -201,7 +110,7 @@ class BaseGamepadWatcher(
         unsubscribe = self._connected_emitter.subscribe(handler)
         # A late subscriber missed the one-shot connected hop; replay it now.
         if self._connected:
-            QTimer.singleShot(0, lambda: handler(GamepadConnected()))
+            QTimer.singleShot(0, lambda: handler(GamepadConnected(self._family)))
         return unsubscribe
 
     def on_disconnected(
@@ -213,9 +122,20 @@ class BaseGamepadWatcher(
 
     def push_handler(self, handler: Callable[[str], None]) -> None:
         self._stack.push(handler)
+        self._announce_the_pad_holder()
 
     def pop_handler(self, handler: Callable[[str], None]) -> None:
         self._stack.pop(handler)
+        self._announce_the_pad_holder()
+
+    def on_pad_holder_changed(self, handler: Callable[[bool], None]) -> Unsubscribe:
+        return self._pad_holder_emitter.subscribe(handler)
+
+    def _announce_the_pad_holder(self) -> None:
+        holds_it = self._stack.suppressed
+        if holds_it != self._kasual_desktop_holds_the_pad:
+            self._kasual_desktop_holds_the_pad = holds_it
+            self._pad_holder_emitter.emit(holds_it)
 
     def inject(self, event: str) -> None:
         """Inject a navigation event (e.g. from keyboard) into the active handler."""

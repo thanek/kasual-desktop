@@ -5,9 +5,8 @@ Tests:
   - handler stack (push/pop, LIFO, dedup)
   - _suppress_uinput flag
   - _dispatch and inject
-  - _translate (EV_KEY and EV_ABS events)
-  - _handle_stick_axis (threshold, hysteresis, no repeats)
-  - _is_gamepad (device filtering)
+  - _translate (EV_KEY and EV_ABS events, per real pad layout)
+  - grabbable_layout and the preference between pads
 
 The _loop thread is always blocked by the mock_gamepad fixture,
 so no evdev or UInput hardware is needed. Skipped on Windows —
@@ -26,6 +25,10 @@ pytestmark = pytest.mark.skipif(
 
 from evdev import ecodes
 
+from kasual_kit.pad_controls import PadButton, PadFamily
+from kasual_kit.pad_frame import PadAnalog
+from real_pads import DUALSHOCK_4, GENERIC_USB_PAD, PRO_CONTROLLER, XPAD_8BITDO_ULTIMATE
+
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -37,6 +40,19 @@ def ev(ev_type, code, value):
 # ── Stos handlerów ─────────────────────────────────────────────────────────────
 # Pełna charakteryzacja stosu żyje w test_input_focus.py (InputFocusStack).
 # Tu sprawdzamy tylko, że publiczne API watchera deleguje do stosu.
+
+class TestPadHolder:
+    def test_kasual_desktop_taking_and_giving_back_the_pad_is_announced(self, mock_gamepad):
+        changes = []
+        mock_gamepad.on_pad_holder_changed(changes.append)
+        menu = lambda e: None
+        overlay = lambda e: None
+        mock_gamepad.push_handler(menu)
+        mock_gamepad.push_handler(overlay)
+        mock_gamepad.pop_handler(overlay)
+        mock_gamepad.pop_handler(menu)
+        assert changes == [True, False]
+
 
 class TestHandlerStack:
     def test_push_sets_suppress(self, mock_gamepad):
@@ -86,290 +102,230 @@ class TestDispatch:
         assert received == ["cancel"]
 
 
-# ── _translate — klawisze ─────────────────────────────────────────────────────
+# ── _translate: zdarzenia evdev prawdziwych padów ─────────────────────────────
 
-class TestTranslateKeys:
-    """
-    _translate dla EV_KEY:
-      - press (value=1) → emit nawigacyjny
-      - release (value=0) → tylko aktualizacja held, brak emisji
-    """
+def _on_pad(watcher, capabilities, driver):
+    from infrastructure.linux.input.pad_layout import pad_layout
+    watcher._layout = pad_layout(capabilities, driver)
+    return watcher
 
-    def _translate_with_handler(self, mock_gamepad, ev_obj):
-        """Pomocnik: push handler, wywołaj _translate, zwróć zebrane eventy."""
-        received = []
-        mock_gamepad.push_handler(lambda e: received.append(e))
-        held, stick, pending = set(), {"x": None, "y": None}, []
-        mock_gamepad._translate(ev_obj, held, stick, pending)
-        return received
 
-    def test_btn_south_emits_select(self, mock_gamepad):
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_SOUTH, 1)
-        )
-        assert result == ["select"]
+def _events_after(watcher, *events):
+    received = []
+    watcher.push_handler(lambda e: received.append(e))
+    for event in events:
+        watcher._translate(event)
+    watcher._finish_frame()
+    return received
 
-    def test_btn_east_emits_cancel(self, mock_gamepad):
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_EAST, 1)
-        )
-        assert result == ["cancel"]
 
-    def test_btn_west_emits_close(self, mock_gamepad):
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_WEST, 1)
-        )
-        assert result == ["close"]
+def key(code, value=1):
+    return ev(ecodes.EV_KEY, code, value)
 
-    def test_key_release_emits_nothing(self, mock_gamepad):
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_SOUTH, 0)
-        )
-        assert result == []
 
-    def test_held_tracks_pressed_keys(self, mock_gamepad):
-        held = set()
-        mock_gamepad._translate(ev(ecodes.EV_KEY, ecodes.BTN_SOUTH, 1), held, {"x": None, "y": None}, [])
-        assert ecodes.BTN_SOUTH in held
+def axis(code, value):
+    return ev(ecodes.EV_ABS, code, value)
 
-    def test_held_removes_released_keys(self, mock_gamepad):
-        held = {ecodes.BTN_SOUTH}
-        mock_gamepad._translate(ev(ecodes.EV_KEY, ecodes.BTN_SOUTH, 0), held, {"x": None, "y": None}, [])
-        assert ecodes.BTN_SOUTH not in held
 
-    def test_start_plus_select_emits_btn_mode(self, mock_gamepad):
-        """BTN_START wciśnięty gdy BTN_SELECT trzymany → zdarzenie BTN_MODE."""
+@pytest.fixture
+def ds4(mock_gamepad):
+    return _on_pad(mock_gamepad, DUALSHOCK_4, "playstation")
+
+
+@pytest.fixture
+def xpad(mock_gamepad):
+    return _on_pad(mock_gamepad, XPAD_8BITDO_ULTIMATE, "xpad")
+
+
+@pytest.fixture
+def pro_controller(mock_gamepad):
+    return _on_pad(mock_gamepad, PRO_CONTROLLER, "nintendo")
+
+
+@pytest.fixture
+def generic(mock_gamepad):
+    return _on_pad(mock_gamepad, GENERIC_USB_PAD, "pantherlord")
+
+
+class TestButtons:
+    @pytest.mark.parametrize("code, event", [
+        (ecodes.BTN_SOUTH, "select"),
+        (ecodes.BTN_EAST, "cancel"),
+        (ecodes.BTN_NORTH, "actions"),
+        (ecodes.BTN_TL, "section_prev"),
+        (ecodes.BTN_TR, "section_next"),
+    ])
+    def test_ds4(self, ds4, code, event):
+        assert _events_after(ds4, key(code)) == [event]
+
+    def test_release_emits_nothing(self, ds4):
+        assert _events_after(ds4, key(ecodes.BTN_SOUTH, 0)) == []
+
+    def test_unmapped_key_emits_nothing(self, ds4):
+        assert _events_after(ds4, key(ecodes.BTN_THUMBL)) == []
+
+    def test_select_then_start_recalls_home(self, ds4):
         fired = []
-        mock_gamepad.on_btn_mode(lambda: fired.append(True))
-        held = {ecodes.BTN_SELECT}
-        mock_gamepad._translate(ev(ecodes.EV_KEY, ecodes.BTN_START, 1), held, {"x": None, "y": None}, [])
+        ds4.on_btn_mode(lambda: fired.append(True))
+        _events_after(ds4, key(ecodes.BTN_SELECT), key(ecodes.BTN_START))
         assert fired == [True]
 
-    def test_btn_start_alone_is_a_noop(self, mock_gamepad):
-        """BTN_START bez BTN_SELECT → brak zdarzenia (Start sam to no-op; tylko
-        akord Start+Select przywołuje Home)."""
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_START, 1)
-        )
-        assert result == []
+    def test_xpad_top_button_opens_actions(self, xpad):
+        assert _events_after(xpad, key(ecodes.BTN_Y)) == ["actions"]
 
-    def test_btn_start_alone_does_not_emit_btn_mode(self, mock_gamepad):
+    def test_left_face_button_is_free(self, ds4):
+        assert _events_after(ds4, key(ecodes.BTN_WEST)) == []
+
+    def test_xpad_left_button_is_free(self, xpad):
+        assert _events_after(xpad, key(ecodes.BTN_X)) == []
+
+    @pytest.mark.parametrize("code, event", [
+        (ecodes.BTN_THUMB2, "select"),
+        (ecodes.BTN_THUMB, "cancel"),
+        (ecodes.BTN_JOYSTICK, "actions"),
+        (ecodes.BTN_BASE, "section_prev"),
+        (ecodes.BTN_BASE2, "section_next"),
+        (ecodes.BTN_TOP2, "volume_down"),
+        (ecodes.BTN_PINKIE, "volume_up"),
+    ])
+    def test_generic(self, generic, code, event):
+        assert _events_after(generic, key(code)) == [event]
+
+    def test_generic_select_then_start_recalls_home(self, generic):
         fired = []
-        mock_gamepad.on_btn_mode(lambda: fired.append(True))
-        self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_START, 1)
-        )
-        assert fired == []
+        generic.on_btn_mode(lambda: fired.append(True))
+        _events_after(generic, key(ecodes.BTN_BASE3), key(ecodes.BTN_BASE4))
+        assert fired == [True]
 
-    # ── UX buttons (§7.10) ──────────────────────────────────────────────
+    def test_pro_controller_digital_triggers_change_the_volume(self, pro_controller):
+        assert _events_after(pro_controller, key(ecodes.BTN_TL2)) == ["volume_down"]
+        assert _events_after(pro_controller, key(ecodes.BTN_TR2)) == ["volume_up"]
 
-    def test_btn_tl_emits_section_prev(self, mock_gamepad):
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_TL, 1)
-        )
-        assert result == ["section_prev"]
-
-    def test_btn_tr_emits_section_next(self, mock_gamepad):
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_TR, 1)
-        )
-        assert result == ["section_next"]
-
-    def test_btn_north_emits_actions(self, mock_gamepad):
-        """Y (BTN_NORTH) → ACTIONS: expands the Power dropdown / a tile's options."""
-        result = self._translate_with_handler(
-            mock_gamepad, ev(ecodes.EV_KEY, ecodes.BTN_NORTH, 1)
-        )
-        assert result == ["actions"]
+    def test_ds4_digital_triggers_do_not_double_the_analog_ones(self, ds4):
+        assert _events_after(ds4, key(ecodes.BTN_TR2)) == []
 
 
-# ── _translate — DPAD (EV_ABS HAT) ───────────────────────────────────────────
+class TestDirections:
+    @pytest.mark.parametrize("code, value, direction", [
+        (ecodes.ABS_HAT0Y, -1, "up"),
+        (ecodes.ABS_HAT0Y, 1, "down"),
+        (ecodes.ABS_HAT0X, -1, "left"),
+        (ecodes.ABS_HAT0X, 1, "right"),
+    ])
+    def test_hat(self, ds4, code, value, direction):
+        assert _events_after(ds4, axis(code, value)) == [direction]
 
-class TestTranslateDpad:
-    """
-    DPAD przez HAT0X/HAT0Y → dodaje do pending (emitowane w SYN).
-    """
+    @pytest.mark.parametrize("value, direction", [(0, "left"), (255, "right")])
+    def test_ds4_byte_stick(self, ds4, value, direction):
+        assert _events_after(ds4, axis(ecodes.ABS_X, value)) == [direction]
 
-    def _pending(self, mock_gamepad, ev_obj):
-        pending = []
-        mock_gamepad._translate(ev_obj, set(), {"x": None, "y": None}, pending)
-        return pending
+    def test_ds4_stick_at_rest_emits_nothing(self, ds4):
+        assert _events_after(ds4, axis(ecodes.ABS_X, 130)) == []
 
-    def test_hat_up(self, mock_gamepad):
-        assert self._pending(mock_gamepad, ev(ecodes.EV_ABS, ecodes.ABS_HAT0Y, -1)) == ["up"]
+    @pytest.mark.parametrize("value, direction", [(-32768, "up"), (32767, "down")])
+    def test_xbox_stick(self, xpad, value, direction):
+        assert _events_after(xpad, axis(ecodes.ABS_Y, value)) == [direction]
 
-    def test_hat_down(self, mock_gamepad):
-        assert self._pending(mock_gamepad, ev(ecodes.EV_ABS, ecodes.ABS_HAT0Y, 1)) == ["down"]
+    @pytest.mark.parametrize("code, value, direction", [
+        (ecodes.ABS_X, 0, "left"),
+        (ecodes.ABS_X, 255, "right"),
+        (ecodes.ABS_Y, 0, "up"),
+        (ecodes.ABS_Y, 255, "down"),
+    ])
+    def test_generic_digital_mode_dpad_on_the_stick_axes(self, generic, code, value, direction):
+        assert _events_after(generic, axis(code, value)) == [direction]
 
-    def test_hat_left(self, mock_gamepad):
-        assert self._pending(mock_gamepad, ev(ecodes.EV_ABS, ecodes.ABS_HAT0X, -1)) == ["left"]
+    def test_generic_digital_mode_dpad_release_lets_it_move_again(self, generic):
+        events = _events_after(generic, axis(ecodes.ABS_X, 255))
+        events += _events_after(generic, axis(ecodes.ABS_X, 127))
+        events += _events_after(generic, axis(ecodes.ABS_X, 255))
+        assert events == ["right", "right"]
 
-    def test_hat_right(self, mock_gamepad):
-        assert self._pending(mock_gamepad, ev(ecodes.EV_ABS, ecodes.ABS_HAT0X, 1)) == ["right"]
-
-    def test_hat_center_no_event(self, mock_gamepad):
-        assert self._pending(mock_gamepad, ev(ecodes.EV_ABS, ecodes.ABS_HAT0Y, 0)) == []
-
-    def test_hat_updates_stick_state(self, mock_gamepad):
-        stick = {"x": None, "y": None}
-        mock_gamepad._translate(ev(ecodes.EV_ABS, ecodes.ABS_HAT0Y, -1), set(), stick, [])
-        assert stick["y"] == "up"
-
-    def test_hat_center_clears_stick_state(self, mock_gamepad):
-        stick = {"x": None, "y": "up"}
-        mock_gamepad._translate(ev(ecodes.EV_ABS, ecodes.ABS_HAT0Y, 0), set(), stick, [])
-        assert stick["y"] is None
-
-
-# ── Triggery analogowe (ABS_Z / ABS_RZ → głośność) ────────────────────────────
-
-class TestTriggerAxis:
-    """Analogowe triggery: jeden VOLUME_* na pociągnięcie (próg + histereza),
-    bez auto-repeatu. Stan zatrzaskuje się w stick['z'/'rz']."""
-
-    from infrastructure.linux.input.gamepad_watcher import TRIGGER_THRESHOLD, TRIGGER_RESET
-
-    OVER  = 200   # > TRIGGER_THRESHOLD (150)
-    UNDER = 20    # < TRIGGER_RESET (50)
-    MID   = 100   # między RESET a THRESHOLD — strefa martwa
-
-    def _received(self, mock_gamepad, stick, ev_obj):
-        received = []
-        mock_gamepad.push_handler(lambda e: received.append(e))
-        mock_gamepad._translate(ev_obj, set(), stick, [])
-        return received
-
-    def test_left_trigger_over_threshold_emits_volume_down(self, mock_gamepad):
-        stick = {"x": None, "y": None, "z": None, "rz": None}
-        result = self._received(mock_gamepad, stick, ev(ecodes.EV_ABS, ecodes.ABS_Z, self.OVER))
-        assert result == ["volume_down"]
-        assert stick["z"] == "volume_down"
-
-    def test_right_trigger_over_threshold_emits_volume_up(self, mock_gamepad):
-        stick = {"x": None, "y": None, "z": None, "rz": None}
-        result = self._received(mock_gamepad, stick, ev(ecodes.EV_ABS, ecodes.ABS_RZ, self.OVER))
-        assert result == ["volume_up"]
-        assert stick["rz"] == "volume_up"
-
-    def test_held_trigger_does_not_refire(self, mock_gamepad):
-        stick = {"x": None, "y": None, "z": "volume_down", "rz": None}
-        result = self._received(mock_gamepad, stick, ev(ecodes.EV_ABS, ecodes.ABS_Z, self.OVER))
-        assert result == []   # już zatrzaśnięty — brak ponownej emisji
-
-    def test_release_below_reset_clears_latch(self, mock_gamepad):
-        stick = {"x": None, "y": None, "z": "volume_down", "rz": None}
-        self._received(mock_gamepad, stick, ev(ecodes.EV_ABS, ecodes.ABS_Z, self.UNDER))
-        assert stick["z"] is None
-
-    def test_release_then_pull_refires(self, mock_gamepad):
-        stick = {"x": None, "y": None, "z": "volume_down", "rz": None}
-        self._received(mock_gamepad, stick, ev(ecodes.EV_ABS, ecodes.ABS_Z, self.UNDER))
-        result = self._received(mock_gamepad, stick, ev(ecodes.EV_ABS, ecodes.ABS_Z, self.OVER))
-        assert result == ["volume_down"]
-
-    def test_dead_zone_emits_nothing(self, mock_gamepad):
-        stick = {"x": None, "y": None, "z": None, "rz": None}
-        result = self._received(mock_gamepad, stick, ev(ecodes.EV_ABS, ecodes.ABS_Z, self.MID))
-        assert result == []
-        assert stick["z"] is None
+    def test_right_stick_is_ignored(self, xpad):
+        assert _events_after(xpad, axis(ecodes.ABS_RX, 32767)) == []
 
 
-# ── _handle_stick_axis ────────────────────────────────────────────────────────
+class TestTriggers:
+    def test_ds4_left_trigger_turns_the_volume_down(self, ds4):
+        assert _events_after(ds4, axis(ecodes.ABS_Z, 200)) == ["volume_down"]
 
-class TestHandleStickAxis:
-    from infrastructure.linux.input.gamepad_watcher import STICK_THRESHOLD, STICK_RESET
+    def test_ds4_right_trigger_turns_the_volume_up(self, ds4):
+        assert _events_after(ds4, axis(ecodes.ABS_RZ, 200)) == ["volume_up"]
 
-    OVER  = 11000   # > STICK_THRESHOLD (10000)
-    UNDER = 5000    # < STICK_RESET (6000)
+    def test_light_pull_does_nothing(self, ds4):
+        assert _events_after(ds4, axis(ecodes.ABS_Z, 100)) == []
 
-    def test_positive_over_threshold_appends_pos(self, mock_gamepad):
-        stick, pending = {"x": None}, []
-        mock_gamepad._handle_stick_axis(self.OVER, "x", "left", "right", stick, pending)
-        assert pending == ["right"]
-        assert stick["x"] == "right"
-
-    def test_negative_over_threshold_appends_neg(self, mock_gamepad):
-        stick, pending = {"x": None}, []
-        mock_gamepad._handle_stick_axis(-self.OVER, "x", "left", "right", stick, pending)
-        assert pending == ["left"]
-        assert stick["x"] == "left"
-
-    def test_no_repeat_same_direction(self, mock_gamepad):
-        """Jeżeli oś już ma kierunek, ten sam kierunek nie dodaje kolejnego eventu."""
-        stick, pending = {"x": "right"}, []
-        mock_gamepad._handle_stick_axis(self.OVER, "x", "left", "right", stick, pending)
-        assert pending == []
-
-    def test_reset_below_hysteresis(self, mock_gamepad):
-        stick, pending = {"x": "right"}, []
-        mock_gamepad._handle_stick_axis(self.UNDER, "x", "left", "right", stick, pending)
-        assert stick["x"] is None
-        assert pending == []
-
-    def test_no_event_between_threshold_and_reset(self, mock_gamepad):
-        """Strefa martwa: wartość między STICK_RESET a STICK_THRESHOLD → nic."""
-        mid = 8000   # > STICK_RESET ale < STICK_THRESHOLD
-        stick, pending = {"x": None}, []
-        mock_gamepad._handle_stick_axis(mid, "x", "left", "right", stick, pending)
-        assert pending == []
-        assert stick["x"] is None
+    def test_generic_right_stick_does_not_change_the_volume(self, generic):
+        assert _events_after(generic, axis(ecodes.ABS_RZ, 255)) == []
 
 
-# ── _is_gamepad ───────────────────────────────────────────────────────────────
+# ── Ramki dla aplikacji na pierwszym planie ───────────────────────────────────
 
-class TestIsGamepad:
-    """Statyczna metoda filtrująca urządzenia."""
+def _frames_for_the_app(watcher, *events):
+    frames = []
+    watcher.on_app_frame(frames.append)
+    for event in events:
+        watcher._translate(event)
+    watcher._finish_frame()
+    return frames
 
-    from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
 
-    def _make_device(self, keys=None, abs_axes=None, has_key_a=False):
-        """Zbuduj mock urządzenia z podanymi capabilities."""
-        from unittest.mock import MagicMock
-        d = MagicMock()
-        caps = {}
-        if keys is not None:
-            if has_key_a:
-                keys = list(keys) + [ecodes.KEY_A]
-            caps[ecodes.EV_KEY] = keys
-        if abs_axes is not None:
-            caps[ecodes.EV_ABS] = abs_axes
-        d.capabilities.return_value = caps
-        return d
+class TestAppFrames:
+    def test_app_in_front_gets_the_frame(self, xpad):
+        frames = _frames_for_the_app(xpad, key(ecodes.BTN_Y), axis(ecodes.ABS_RX, 32767))
+        assert frames[0].pressed == [PadButton.NORTH]
+        assert frames[0].analogs[PadAnalog.RIGHT_X] == pytest.approx(1.0)
 
-    def test_recognizes_gamepad_with_buttons(self):
-        from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
-        d = self._make_device(keys=[ecodes.BTN_SOUTH, ecodes.BTN_EAST, ecodes.BTN_NORTH,
-                                     ecodes.BTN_WEST, ecodes.BTN_START, ecodes.BTN_SELECT])
-        assert GamepadWatcher._is_gamepad(d) is True
+    def test_kasual_desktop_in_front_keeps_the_frame(self, xpad):
+        xpad.push_handler(lambda e: None)
+        assert _frames_for_the_app(xpad, key(ecodes.BTN_SOUTH)) == []
 
-    def test_recognizes_gamepad_with_hat(self):
-        from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
-        d = self._make_device(keys=[ecodes.BTN_SOUTH], abs_axes=[ecodes.ABS_HAT0X, ecodes.ABS_HAT0Y])
-        assert GamepadWatcher._is_gamepad(d) is True
+    def test_left_face_button_reaches_the_app(self, ds4):
+        frames = _frames_for_the_app(ds4, key(ecodes.BTN_WEST))
+        assert frames[0].pressed == [PadButton.WEST]
 
-    def test_rejects_keyboard(self):
-        from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
-        d = self._make_device(keys=[ecodes.BTN_SOUTH, ecodes.BTN_EAST], has_key_a=True)
-        assert GamepadWatcher._is_gamepad(d) is False
+    def test_generic_right_stick_arrives_as_right_stick(self, generic):
+        frames = _frames_for_the_app(generic, axis(ecodes.ABS_Z, 255))
+        assert frames[0].analogs[PadAnalog.RIGHT_X] == pytest.approx(1.0)
 
-    def test_rejects_device_without_ev_key(self):
-        from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
-        d = self._make_device()   # brak EV_KEY
-        assert GamepadWatcher._is_gamepad(d) is False
+    def test_empty_frame_is_not_sent(self, ds4):
+        assert _frames_for_the_app(ds4, key(ecodes.BTN_THUMBL)) == []
 
-    def test_rejects_our_own_virtual_pad(self):
-        from infrastructure.linux.input.gamepad_watcher import GamepadWatcher, VIRTUAL_DEVICE_NAME
-        d = self._make_device(keys=[ecodes.BTN_SOUTH, ecodes.BTN_EAST, ecodes.BTN_NORTH,
-                                     ecodes.BTN_WEST, ecodes.BTN_START, ecodes.BTN_SELECT])
-        d.name = VIRTUAL_DEVICE_NAME
-        assert GamepadWatcher._is_gamepad(d) is False
 
-    def test_rejects_on_exception(self):
-        from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
-        from unittest.mock import MagicMock
-        d = MagicMock()
-        d.capabilities.side_effect = OSError("brak uprawnień")
-        assert GamepadWatcher._is_gamepad(d) is False
+# ── Wybór urządzenia do przejęcia ─────────────────────────────────────────────
+
+def _device(capabilities, name="pad", path="/dev/input/event99"):
+    from unittest.mock import MagicMock
+    device = MagicMock()
+    device.name = name
+    device.path = path
+    device.capabilities.return_value = capabilities
+    return device
+
+
+class TestGrabbableLayout:
+    def test_real_pad_is_grabbable(self):
+        from infrastructure.linux.input.gamepad_watcher import grabbable_layout
+        assert grabbable_layout(_device(DUALSHOCK_4)) is not None
+
+    def test_generic_pad_is_grabbable(self):
+        from infrastructure.linux.input.gamepad_watcher import grabbable_layout
+        assert grabbable_layout(_device(GENERIC_USB_PAD)) is not None
+
+    def test_our_own_virtual_pad_is_not(self):
+        from infrastructure.linux.input.gamepad_watcher import VIRTUAL_DEVICE_NAME, grabbable_layout
+        assert grabbable_layout(_device(DUALSHOCK_4, name=VIRTUAL_DEVICE_NAME)) is None
+
+    def test_real_gamepad_is_preferred_over_a_generic_one(self, mock_gamepad):
+        from unittest.mock import patch
+        devices = {"/dev/input/event1": _device(GENERIC_USB_PAD, "generic", "/dev/input/event1"),
+                   "/dev/input/event2": _device(DUALSHOCK_4, "ds4", "/dev/input/event2")}
+        with patch("infrastructure.linux.input.gamepad_watcher.list_devices",
+                   return_value=list(devices)), \
+             patch("infrastructure.linux.input.gamepad_watcher.InputDevice",
+                   side_effect=devices.get):
+            pads = mock_gamepad._pads_by_preference()
+        assert [device.name for device, _ in pads] == ["ds4", "generic"]
 
 
 # ── BTN_MODE — logika triggera ─────────────────────────────────────────────────
@@ -407,6 +363,13 @@ class TestConnectionStateReplay:
         assert got == []                 # replay jest odroczony (singleShot)
         qapp.processEvents()
         assert len(got) == 1             # dostarczony w następnym takcie pętli
+
+    def test_replay_keeps_the_pad_family(self, mock_gamepad, qapp):
+        mock_gamepad._on_connected_hop(PadFamily.PLAYSTATION)
+        got = []
+        mock_gamepad.on_connected(got.append)
+        qapp.processEvents()
+        assert got[0].family is PadFamily.PLAYSTATION
 
     def test_no_replay_when_never_connected(self, mock_gamepad, qapp):
         got = []

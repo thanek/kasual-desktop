@@ -6,7 +6,7 @@ from __future__ import annotations
 import abc
 from collections.abc import Callable
 
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.shared.feedback import Cue, Feedback
 
 
@@ -54,12 +54,12 @@ class Cursor(abc.ABC):
     @abc.abstractmethod
     def _destination(self, event: str) -> int | None:
         """The index a movement *event* leads to, or None when it is not a
-        movement (SELECT / CANCEL / CLOSE). Implemented per layout."""
+        movement (SELECT / CANCEL / ACTIONS). Implemented per layout."""
 
     def _handle_common(self, event: str) -> None:
         if event == Event.SELECT:
             self._on_activate(self._index)
-        elif event in (Event.CANCEL, Event.CLOSE):
+        elif event in (Event.CANCEL, Event.ACTIONS):
             self._on_dismiss()
 
     def _go_to(self, new: int) -> None:

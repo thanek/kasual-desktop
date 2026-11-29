@@ -7,58 +7,8 @@ so those calls must stay literal.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import StrEnum
-
 from domain.shared.i18n import translate
-
-
-class Direction(StrEnum):
-    """A directional input."""
-
-    UP    = "up"
-    DOWN  = "down"
-    LEFT  = "left"
-    RIGHT = "right"
-
-
-class Button(StrEnum):
-    """A gamepad button."""
-
-    A     = "a"
-    B     = "b"
-    Y     = "y"
-    START = "start"
-    HOME  = "home"
-    LB    = "lb"
-    RB    = "rb"
-    LT    = "lt"
-    RT    = "rt"
-
-
-@dataclass(frozen=True)
-class ButtonHint:
-    """One button paired with what it does on the current screen."""
-
-    button: Button
-    label:  str   # source string, re-translated at render
-
-
-@dataclass(frozen=True)
-class Hints:
-    """The hint bar for one screen."""
-
-    directions: tuple[Direction, ...]
-    overlay:    ButtonHint
-    actions:    tuple[ButtonHint, ...]
-    nav_label:  str = "Navigate"
-    bumpers:    tuple[ButtonHint, ...] = ()
-    triggers:   tuple[ButtonHint, ...] = ()
-    # A second directional cluster, so a screen whose two axes differ (slider:
-    # ↕ picks, ◄► adjusts) isn't misread under one shared label.
-    adjust:       tuple[Direction, ...] = ()
-    adjust_label: str = "Adjust"
-
+from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 
 _NAVIGATE = translate("HintBar", "Navigate")
 _ADJUST   = translate("HintBar", "Adjust")

@@ -10,7 +10,7 @@ horizontal events, so the shared dict stays the single source of truth.
 
 from PyQt6.QtCore import Qt
 
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 
 
 def nav_key_map() -> dict:

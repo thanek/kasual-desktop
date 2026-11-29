@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget
 
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.entry import LAUNCH, MOVE, SEPARATOR
 from domain.menu.item import MenuItem
 from infrastructure.common.qt.overlays.tile_popover import TilePopoverMenu

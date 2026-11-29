@@ -21,6 +21,7 @@ except ImportError:
 
 # Add the project root to the import path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 
 import pytest
 from PyQt6.QtCore import QCoreApplication, QEvent

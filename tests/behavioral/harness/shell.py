@@ -362,7 +362,7 @@ def open_tile_menu(kd: KDClient, pad: VirtualPad, tile_id: str) -> None:
         kd.wait_until(lambda s: s['tile_menu']['open'], timeouts.HOME_MENU,
                       f'the popover of the {tile_id!r} tile')
     except TimeoutError as exc:
-        report('tile menu open', 'FAIL', 'X pressed on the tile, no popover appeared')
+        report('tile menu open', 'FAIL', 'Y pressed on the tile, no popover appeared')
         raise ScenarioAborted('the tile popover never opened') from exc
     focused = _focused_tile_item(kd.snapshot())
     report('tile menu open', 'PASS',

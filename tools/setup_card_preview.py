@@ -26,6 +26,7 @@ from unittest.mock import MagicMock
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "lib"))
 
 from PyQt6.QtWidgets import QApplication                                # noqa: E402
 

@@ -8,7 +8,7 @@ from PyQt6.QtCore import Qt, QEvent, QPoint, QRect, QSize, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QWidget, QVBoxLayout, QPushButton, QApplication
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.menu.entry import SEPARATOR
 from domain.menu.item import MenuItem
@@ -139,8 +139,7 @@ class TilePopoverMenu(QWidget):
     # ── Gamepad handler ────────────────────────────────────────────────────
 
     def _handle_pad(self, event: str) -> None:
-        # X (CLOSE) opened this menu; Y (ACTIONS) also toggles it closed.
-        if event in (Event.CLOSE, Event.ACTIONS):
+        if event == Event.ACTIONS:
             self._dismiss()
             return
         self._cursor.handle_pad(event)
