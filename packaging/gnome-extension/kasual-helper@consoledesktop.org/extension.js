@@ -157,6 +157,10 @@ function showCursor(tracker) {
     else tracker.set_pointer_visible(true);
 }
 
+function hidingWouldUnfocusAnX11Window() {
+    return global.display.focus_window?.get_client_type() === Meta.WindowClientType.X11;
+}
+
 class IdlePointerHider {
     constructor() {
         this._tracker = null;
@@ -188,7 +192,7 @@ class IdlePointerHider {
 
     _poll() {
         const position = pointerPosition();
-        if (position !== this._lastPosition) {
+        if (position !== this._lastPosition || hidingWouldUnfocusAnX11Window()) {
             this._noteMoved(position);
             this._reveal();
         } else if (!this._hidden && nowMs() - this._stillSince >= POINTER_IDLE_MS) {
