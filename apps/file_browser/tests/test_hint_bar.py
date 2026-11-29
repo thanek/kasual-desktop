@@ -22,3 +22,50 @@ def test_bar_hides_under_kasual_desktop_and_comes_back(window):
     assert not window._hint_bar.isVisible()
     window.step_aside_for_kasual_desktop(False)
     assert window._hint_bar.isVisible()
+
+
+@pytest.fixture
+def video(window, tmp_path):
+    from video_mode import VideoMode
+    mode = VideoMode(tmp_path / "missing.mp4")
+    window._open_media_mode(mode, "missing.mp4")
+    return mode
+
+
+def test_playing_video_hides_the_bar_until_the_controls_show(window, video):
+    assert not window._hint_bar.isVisible()
+    video._show_controls()
+    assert window._hint_bar.isVisible()
+    video._hide_controls()
+    assert not window._hint_bar.isVisible()
+
+
+def test_audio_keeps_the_bar(window, tmp_path):
+    from video_mode import VideoMode
+    window._open_media_mode(VideoMode(tmp_path / "missing.mp3", is_audio=True), "missing.mp3")
+    assert window._hint_bar.isVisible()
+
+
+def test_closing_the_video_brings_the_bar_back(window, video):
+    window._close_media()
+    assert window._hint_bar.isVisible()
+
+
+def test_a_replaced_video_no_longer_steers_the_bar(window, video, tmp_path):
+    from image_mode import ImageMode
+    window._open_media_mode(ImageMode(tmp_path / "missing.png"), "missing.png")
+    video._hide_controls()
+    assert window._hint_bar.isVisible()
+
+
+def test_kasual_desktop_in_front_wins_over_the_controls(window, video):
+    video._show_controls()
+    window.step_aside_for_kasual_desktop(True)
+    assert not window._hint_bar.isVisible()
+
+
+def test_video_controls_sit_above_the_hint_bar(monkeypatch):
+    from kasual_kit.hint_bar import BAR_HEIGHT
+    from video_mode import _BAR_H, _controls_top
+    monkeypatch.setenv("KD_HINT_BAR_MARGIN", "32")
+    assert _controls_top(1080) + _BAR_H < 1080 - 32 - BAR_HEIGHT

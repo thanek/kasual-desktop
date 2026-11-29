@@ -30,6 +30,7 @@ from kasual_kit.pad_controls import PadFamily
 
 SURFACE_H  = BAR_HEIGHT + GNOME_PANEL_CLEARANCE
 _ANCHORS   = Anchor.BOTTOM | Anchor.LEFT | Anchor.RIGHT
+_NO_ROOM_FOR_TRIGGERS_NEXT_TO_THE_HOME_MENU_HINTS = False
 
 
 class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
@@ -51,7 +52,10 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         outer.setContentsMargins(16, 0, 16, home_chrome_edge_margin())
         outer.setSpacing(0)
 
-        self._bar = HintBarWidget(translate=lambda label: translate("HintBar", label))
+        self._bar = HintBarWidget(
+            translate=lambda label: translate("HintBar", label),
+            shows_triggers=_NO_ROOM_FOR_TRIGGERS_NEXT_TO_THE_HOME_MENU_HINTS,
+        )
         self._bar.setFixedWidth(CARD_WIDTH)
         outer.addStretch(1)   # absorbs any surplus surface height above the bar
         outer.addWidget(self._bar, alignment=Qt.AlignmentFlag.AlignHCenter)

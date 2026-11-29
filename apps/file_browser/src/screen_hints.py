@@ -35,10 +35,12 @@ TOPBAR = Hints(directions=_LEFT_RIGHT, nav_label=_NAVIGATE, overlay=_MENU,
 SORT_MENU = Hints(directions=_UP_DOWN, nav_label=_NAVIGATE, overlay=_MENU,
                   actions=(_SELECT, _BACK))
 
+_ZOOM = (ButtonHint(Button.LT, QT_TRANSLATE_NOOP("Hints", "Zoom")),
+         ButtonHint(Button.RT, QT_TRANSLATE_NOOP("Hints", "Zoom")))
+
 IMAGE = Hints(
-    directions=(), overlay=_MENU, bumpers=_FILE,
-    actions=(ButtonHint(Button.RT, QT_TRANSLATE_NOOP("Hints", "Zoom")),
-             ButtonHint(Button.X, QT_TRANSLATE_NOOP("Hints", "Rotate")), _CLOSE),
+    directions=(), overlay=_MENU, bumpers=_FILE, triggers=_ZOOM,
+    actions=(ButtonHint(Button.X, QT_TRANSLATE_NOOP("Hints", "Rotate")), _CLOSE),
 )
 
 VIDEO = Hints(

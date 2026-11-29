@@ -353,6 +353,8 @@ class FileBrowserWindow(QMainWindow):
         self._build_sort_overlay()
         self._hint_bar = HintBarWidget(translate=screen_hints.translated)
         BottomDock(self._hint_bar, self)
+        self._kasual_desktop_in_front = False
+        self._media_wants_hints = True
         self._apply_icon_mode()
         self._navigate(HOME, add_to_history=False)
         self._update_focus()
@@ -364,7 +366,15 @@ class FileBrowserWindow(QMainWindow):
         self._hint_bar.use_family(family)
 
     def step_aside_for_kasual_desktop(self, kasual_desktop_in_front: bool) -> None:
-        self._hint_bar.setVisible(not kasual_desktop_in_front)
+        self._kasual_desktop_in_front = kasual_desktop_in_front
+        self._show_or_hide_the_hint_bar()
+
+    def _let_the_media_decide_on_hints(self, wanted: bool) -> None:
+        self._media_wants_hints = wanted
+        self._show_or_hide_the_hint_bar()
+
+    def _show_or_hide_the_hint_bar(self) -> None:
+        self._hint_bar.setVisible(self._media_wants_hints and not self._kasual_desktop_in_front)
 
     def _refresh_hints(self) -> None:
         self._hint_bar.show_hints(self._hints_for_what_is_on_screen())
@@ -856,6 +866,7 @@ class FileBrowserWindow(QMainWindow):
             old = self._stack.widget(1)
             if isinstance(old, VideoMode):
                 old.stop()
+                old.hints_wanted_changed.disconnect(self._let_the_media_decide_on_hints)
             self._stack.removeWidget(old)
             old.deleteLater()
 
@@ -997,6 +1008,11 @@ class FileBrowserWindow(QMainWindow):
             mode.show_title(title)
         if self._listener:
             self._listener.set_mode(MEDIA)
+        if isinstance(mode, VideoMode):
+            mode.hints_wanted_changed.connect(self._let_the_media_decide_on_hints)
+            self._let_the_media_decide_on_hints(mode.wants_hints)
+        else:
+            self._let_the_media_decide_on_hints(True)
         self._refresh_hints()
 
     def _close_media(self) -> None:
@@ -1006,6 +1022,7 @@ class FileBrowserWindow(QMainWindow):
         if self._listener:
             self._listener.set_mode(BROWSE)
         self.setFocus()
+        self._let_the_media_decide_on_hints(True)
         self._refresh_hints()
 
     def _media_navigate(self, delta: int) -> None:

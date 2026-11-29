@@ -40,7 +40,7 @@
         <translation>Pobrane</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1041" />
+        <location filename="../src/file_browser.py" line="1044" />
         <location filename="../src/file_browser.py" line="80" />
         <source>Network</source>
         <translation>Sieć</translation>
@@ -53,108 +53,108 @@
         <translation>Przeglądarka plików</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="387" />
+        <location filename="../src/file_browser.py" line="390" />
         <source>Home (Y)</source>
         <translation>Katalog domowy (Y)</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="388" />
+        <location filename="../src/file_browser.py" line="391" />
         <source>Back (L1)</source>
         <translation>Wstecz (L1)</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="389" />
+        <location filename="../src/file_browser.py" line="392" />
         <source>Forward (R1)</source>
         <translation>Dalej (R1)</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="390" />
+        <location filename="../src/file_browser.py" line="393" />
         <source>Up (X)</source>
         <translation>Folder wyżej (X)</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="423" />
+        <location filename="../src/file_browser.py" line="426" />
         <source>Toggle view (list/icons)</source>
         <translation>Zmień widok (lista/ikony)</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="434" />
+        <location filename="../src/file_browser.py" line="437" />
         <source>Sort (X)</source>
         <translation>Sortuj (X)</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="653" />
+        <location filename="../src/file_browser.py" line="656" />
         <source>You don't have permission to open:
 {path}</source>
         <translation>Brak uprawnień do otwarcia:
 {path}</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="759" />
+        <location filename="../src/file_browser.py" line="762" />
         <source>Folders first</source>
         <translation>Najpierw foldery</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="793" />
+        <location filename="../src/file_browser.py" line="796" />
         <source>Cannot read this directory</source>
         <translation>Brak uprawnień do odczytu tego katalogu</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="867" />
+        <location filename="../src/file_browser.py" line="870" />
         <source>Loading...</source>
         <translation>Ładowanie...</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1054" />
+        <location filename="../src/file_browser.py" line="1057" />
         <source>DLNA  ·  Refreshing…</source>
         <translation>DLNA  ·  Odświeżanie…</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1057" />
-        <location filename="../src/file_browser.py" line="1056" />
+        <location filename="../src/file_browser.py" line="1060" />
+        <location filename="../src/file_browser.py" line="1059" />
         <source>Searching for DLNA servers...</source>
         <translation>Szukam serwerów DLNA...</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1087" />
+        <location filename="../src/file_browser.py" line="1090" />
         <source>DLNA  ·  {n} server(s) found</source>
         <translation>DLNA  ·  Znaleziono serwery: {n}</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1109" />
-        <location filename="../src/file_browser.py" line="1108" />
+        <location filename="../src/file_browser.py" line="1112" />
+        <location filename="../src/file_browser.py" line="1111" />
         <source>No DLNA servers found on your network</source>
         <translation>Nie znaleziono serwerów DLNA w Twojej sieci</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1160" />
-        <location filename="../src/file_browser.py" line="1159" />
+        <location filename="../src/file_browser.py" line="1163" />
+        <location filename="../src/file_browser.py" line="1162" />
         <source>Cannot connect to server</source>
         <translation>Nie można połączyć z serwerem</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1203" />
+        <location filename="../src/file_browser.py" line="1206" />
         <source>DLNA  ·  {n} item(s)</source>
         <translation>DLNA  ·  Elementów: {n}</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1238" />
-        <location filename="../src/file_browser.py" line="1203" />
+        <location filename="../src/file_browser.py" line="1241" />
+        <location filename="../src/file_browser.py" line="1206" />
         <source>Empty directory</source>
         <translation>Pusty katalog</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1251" />
+        <location filename="../src/file_browser.py" line="1254" />
         <source>Folder  ·  {name}</source>
         <translation>Folder  ·  {name}</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1255" />
+        <location filename="../src/file_browser.py" line="1258" />
         <source>unknown type</source>
         <translation>nieznany typ</translation>
     </message>
     <message>
-        <location filename="../src/file_browser.py" line="1259" />
+        <location filename="../src/file_browser.py" line="1262" />
         <source>File  ·  {name} ({type})  ·  {size}  ·  Modified: {mtime}</source>
         <translation>Plik  · {name} ({type})  ·  {size}  ·  Modyfikacja: {mtime}</translation>
     </message>
@@ -212,27 +212,28 @@
         <translation>Sortuj</translation>
     </message>
     <message>
-        <location filename="../src/screen_hints.py" line="40" />
+        <location filename="../src/screen_hints.py" line="39" />
+        <location filename="../src/screen_hints.py" line="38" />
         <source>Zoom</source>
-        <translation>Powiększ</translation>
+        <translation>Powiększenie</translation>
     </message>
     <message>
-        <location filename="../src/screen_hints.py" line="41" />
+        <location filename="../src/screen_hints.py" line="43" />
         <source>Rotate</source>
         <translation>Obróć</translation>
     </message>
     <message>
-        <location filename="../src/screen_hints.py" line="45" />
+        <location filename="../src/screen_hints.py" line="47" />
         <source>Seek</source>
         <translation>Przewiń</translation>
     </message>
     <message>
-        <location filename="../src/screen_hints.py" line="46" />
+        <location filename="../src/screen_hints.py" line="48" />
         <source>Play/Pause</source>
         <translation>Odtwórz/pauza</translation>
     </message>
     <message>
-        <location filename="../src/screen_hints.py" line="47" />
+        <location filename="../src/screen_hints.py" line="49" />
         <source>Mute</source>
         <translation>Wycisz</translation>
     </message>

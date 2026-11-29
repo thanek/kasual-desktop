@@ -72,9 +72,10 @@ def _as_written(text: str) -> str:
 
 class HintBarWidget(QWidget):
     def __init__(self, translate: Callable[[str], str] = _as_written,
-                 parent: QWidget | None = None) -> None:
+                 shows_triggers: bool = True, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._translate = translate
+        self._shows_triggers = shows_triggers
         self._family = PadFamily.XBOX
         self._hints: Hints | None = None
         self.setObjectName("hintbar")
@@ -117,6 +118,8 @@ class HintBarWidget(QWidget):
             self._add_cluster(self._directions(hints.adjust, hints.adjust_label))
         if hints.bumpers:
             self._add_cluster(self._pair(hints.bumpers))
+        if hints.triggers and self._shows_triggers:
+            self._add_cluster(self._pair(hints.triggers))
         if hints.overlay is not None:
             self._row.addWidget(self._hint(hints.overlay))
         self._row.addStretch(1)

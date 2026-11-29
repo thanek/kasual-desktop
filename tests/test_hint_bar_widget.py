@@ -83,3 +83,19 @@ def test_dock_keeps_kasual_desktops_distance_from_the_bottom(qapp, monkeypatch, 
     assert bar.height() == BAR_HEIGHT
     assert bar.geometry().center().x() in (799, 800)
     host.deleteLater()
+
+
+TRIGGER_HINTS = Hints(directions=(), overlay=None, actions=(),
+                      triggers=(ButtonHint(Button.LT, "Zoom"), ButtonHint(Button.RT, "Zoom")))
+
+
+def test_trigger_pair_shares_one_label(bar):
+    bar.show_hints(TRIGGER_HINTS)
+    assert texts(bar) == ["LT", "RT", "ZOOM"]
+
+
+def test_a_bar_without_room_leaves_the_triggers_out(qapp):
+    narrow = HintBarWidget(shows_triggers=False)
+    narrow.show_hints(TRIGGER_HINTS)
+    assert texts(narrow) == []
+    narrow.deleteLater()
