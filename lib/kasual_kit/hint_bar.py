@@ -66,6 +66,12 @@ _ICON_BUTTONS = {
 }
 
 
+def glyph_text(button: Button, family: PadFamily) -> str:
+    if button in _FACE_BUTTONS[family]:
+        return _FACE_BUTTONS[family][button][0]
+    return _SHOULDER_BUTTONS[family].get(button, "")
+
+
 def _as_written(text: str) -> str:
     return text
 
@@ -103,9 +109,7 @@ class HintBarWidget(QWidget):
         self._rebuild()
 
     def glyph_text(self, button: Button) -> str:
-        if button in _FACE_BUTTONS[self._family]:
-            return _FACE_BUTTONS[self._family][button][0]
-        return _SHOULDER_BUTTONS[self._family].get(button, "")
+        return glyph_text(button, self._family)
 
     def _rebuild(self) -> None:
         self._clear()

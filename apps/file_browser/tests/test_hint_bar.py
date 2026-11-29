@@ -69,3 +69,12 @@ def test_video_controls_sit_above_the_hint_bar(monkeypatch):
     from video_mode import _BAR_H, _controls_top
     monkeypatch.setenv("KD_HINT_BAR_MARGIN", "32")
     assert _controls_top(1080) + _BAR_H < 1080 - 32 - BAR_HEIGHT
+
+
+@pytest.mark.parametrize("family, glyph", [
+    ("xbox", "X"), ("playstation", "□"), ("nintendo", "Y"),
+])
+def test_sort_button_names_the_left_face_button_of_the_pad(window, family, glyph):
+    from kasual_kit.pad_controls import PadFamily
+    window.show_glyphs_for(PadFamily(family))
+    assert window._sort_btn.toolTip() == f"Sort ({glyph})"

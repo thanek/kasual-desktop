@@ -36,8 +36,8 @@ from gamepad import BROWSE, MEDIA, drive_with_the_pad
 from image_mode import ImageMode
 from info_dialog import InfoDialog
 from info_mode import InfoMode
-from kasual_kit.hint_bar import BottomDock, HintBarWidget
-from kasual_kit.hints import Hints
+from kasual_kit.hint_bar import BottomDock, HintBarWidget, glyph_text
+from kasual_kit.hints import Button, Hints
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.screen import show_fullscreen_where_kasual_is
 import screen_hints
@@ -364,6 +364,10 @@ class FileBrowserWindow(QMainWindow):
 
     def show_glyphs_for(self, family: PadFamily) -> None:
         self._hint_bar.use_family(family)
+        self._name_the_sort_button_for(family)
+
+    def _name_the_sort_button_for(self, family: PadFamily) -> None:
+        self._sort_btn.setToolTip(self.tr("Sort ({button})").format(button=glyph_text(Button.X, family)))
 
     def step_aside_for_kasual_desktop(self, kasual_desktop_in_front: bool) -> None:
         self._kasual_desktop_in_front = kasual_desktop_in_front
@@ -444,7 +448,7 @@ class FileBrowserWindow(QMainWindow):
         self._sort_btn.setFixedSize(44, 44)
         self._sort_btn.setIcon(qta.icon("fa5s.sort", color="white"))
         self._sort_btn.setIconSize(QSize(18, 18))
-        self._sort_btn.setToolTip(self.tr("Sort (X)"))
+        self._name_the_sort_button_for(PadFamily.XBOX)
         self._sort_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._sort_btn.clicked.connect(self._show_sort_overlay)
         layout.addWidget(self._sort_btn)
