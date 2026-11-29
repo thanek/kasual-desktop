@@ -53,13 +53,13 @@ class _SeedDiscovery(AppDiscovery):
         return []
 
 
-def _kingdom_come() -> CandidateApp:
+def _the_witcher_3() -> CandidateApp:
     return CandidateApp(
-        key='Kingdom Come Deliverance',
+        key='The Witcher 3',
         app=App(
-            name='Kingdom Come: Deliverance',
+            name='The Witcher 3: Wild Hunt',
             command='steam',
-            args=('steam://rungameid/379430',),
+            args=('steam://rungameid/292030',),
             icon_theme='steam',
             color='#155E75',
             recall_menu_trigger=Trigger.HOLD_1S,
@@ -73,7 +73,7 @@ def _kingdom_come() -> CandidateApp:
 
 def _seed_candidates() -> list[CandidateApp]:
     candidates = starter_candidates(_SeedDiscovery(), str(REPO_ROOT))
-    candidates.append(_kingdom_come())
+    candidates.append(_the_witcher_3())
     return candidates
 
 

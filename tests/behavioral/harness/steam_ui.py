@@ -33,14 +33,9 @@ ENDPOINT = 'http://localhost:8080'
 
 MAX_HOME_ROW = 20   # games on Big Picture's home row before the run gives up
 
-# There whenever Steam runs at all, Big Picture or no — so a page answering on the
-# debugger cannot mean Big Picture is up. Big Picture brings pages of its own.
-SHARED_CONTEXT = 'SharedJSContext'
+BIG_PICTURE_USER_AGENT = 'useragent=Valve%20Steam%20Gamepad'
 
-# Even among those, Steam answers while it is still logging in, and its loading
-# screens carry a handful of focusables where the UI proper carries hundreds — but a
-# drawn Big Picture home has been seen carrying thirteen, so the count is only one way
-# in. The other is a tile keyed by appid, which no loading screen has.
+# Big Picture's loading screens carry a handful of focusables, a drawn home as few as thirteen.
 UI_IS_UP = 20
 
 # Steam's UI is localised, and the button is read by its name.
@@ -188,9 +183,8 @@ class SteamUI:
         self._unreachable = None
         return pages
 
-    def _own_pages(self) -> list[dict]:
-        """Big Picture's pages: everything but the context Steam always has open."""
-        return [p for p in self._pages() if p.get('title') != SHARED_CONTEXT]
+    def _big_picture_pages(self) -> list[dict]:
+        return [p for p in self._pages() if BIG_PICTURE_USER_AGENT in p.get('url', '')]
 
     def _connection(self, page: dict) -> websocket.WebSocket:
         url = page['webSocketDebuggerUrl']
@@ -226,15 +220,9 @@ class SteamUI:
     # ── waiting for it ───────────────────────────────────────────────────────
 
     def connect(self, timeout_s: float = timeouts.STEAM_UI) -> None:
-        """Wait for a page of Big Picture's own to render something navigable.
-
-        Not for a count of focusables: how many a home page carries is a matter of
-        the build and of what is on the row, so a threshold only guesses at someone
-        else's DOM. That anything focusable exists is what says the pad can land.
-        """
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
-            if any(_is_up(self._probe(page)) for page in self._own_pages()):
+            if any(_is_up(self._probe(page)) for page in self._big_picture_pages()):
                 return
             _pump(1.0)
         raise SteamUnavailable(
@@ -251,6 +239,10 @@ class SteamUI:
                     'started with the CEF debug flag already in place?')
         if not pages:
             return 'the debugger answers, but Steam has no page open at all'
+        if not self._big_picture_pages():
+            titles = ', '.join(repr(page.get('title', '')) for page in pages)
+            return (f'Steam is up in its desktop UI, not in Big Picture — its pages: '
+                    f'{titles}')
         probed = sorted(((self._probe(page), page) for page in pages),
                         key=lambda pair: pair[0]['focusables'], reverse=True)
         seen = ', '.join(
@@ -302,8 +294,8 @@ class SteamUI:
     def where(self) -> str:
         """What the UI is showing, in its own words — for when a press went somewhere
         other than where the run believed."""
-        for page in self._own_pages():
-            if _is_up(self._probe(page)):   # the UI, not a menu or a loading screen
+        for page in self._big_picture_pages():
+            if _is_up(self._probe(page)):
                 return self._evaluate(page, _WHERE_JS) or '(no Steam UI)'
         return '(no Steam UI)'
 

@@ -14,6 +14,7 @@ from domain.catalog.window import Window
 
 def _make():
     wm = MagicMock()
+    wm.cached_windows.return_value = []
     am = MagicMock()
     am.running_pid.return_value = None
     app = App(name="Foo", command="/usr/bin/foo", id="foo")
@@ -46,6 +47,23 @@ class TestArmCancel:
         ds, _, _, _, _ = _make()
         ds.cancel()
         assert ds.is_armed is False
+
+
+class TestRearmOverAMappedWindow:
+    def test_a_window_already_up_counts_as_seen(self, qapp):
+        ds, wm, _, _, app = _make()
+        wm.cached_windows.return_value = [_win()]
+        ds.arm(app)
+        assert ds.has_seen_window is True
+
+    def test_the_window_closing_after_a_rearm_shows_the_desktop(self, qapp):
+        ds, wm, _, _, app = _make()
+        ds.arm(app)
+        ds._on_windows([_win()])
+        wm.cached_windows.return_value = [_win()]
+        ds.arm(app)
+        ds._on_windows([])
+        assert ds._confirm.isActive() is True
 
 
 class TestConfirm:

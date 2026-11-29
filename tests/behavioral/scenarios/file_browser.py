@@ -3,7 +3,7 @@
 The full life of a bundled app, and the one scenario where both ends of the pad's
 journey can be read: Kasual Desktop says the press left its hands, the browser says it
 arrived. Between them lies the exclusive grab and the `kasual-vpad` re-emitter, which
-`steam_kcd` proves against a foreign application and this one against our own.
+`steam_w3` proves against a foreign application and this one against our own.
 
 Closing goes through the Home menu, and closing is *asked about* — so the run reads the
 confirmation and which way it is aimed before answering it.

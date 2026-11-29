@@ -75,6 +75,7 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
         self._app = app
         self._seen_window = False
         self._unsub = self._wm.on_windows_updated(self._on_windows)
+        self._on_windows(self._wm.cached_windows())
 
     def cancel(self) -> None:
         """Tear the watcher down without showing the Desktop."""

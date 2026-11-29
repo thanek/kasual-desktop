@@ -14,7 +14,7 @@ Usage:
                                                     --display puts KD on the named
                                                     screen, e.g. DP-1
   tests_behav.sh run [ARGS...]                       run the scenarios; ARGS pass
-                                                    straight to run.py (a name,
+                                                    straight to run.py (names,
                                                     --list, ...)
 EOF
 }

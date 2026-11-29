@@ -24,9 +24,9 @@ window that declares itself fullscreen counts as holding the screen.
 The unit suite covers KD's logic (parsing, filtering, command building, factory
 wiring) and passes 1200+ tests. It does not cover what actually broke:
 
-- **KD's surfaces stacked against windows we do not own.** Kingdom Come's splash
-  and the Witcher 3's RED Launcher are ordinary, non-fullscreen windows that pop
-  up over Steam and disappear once the engine takes the screen. They forced the
+- **KD's surfaces stacked against windows we do not own.** The Witcher 3's RED
+  Launcher (and, before it, Kingdom Come's splash) is an ordinary, non-fullscreen
+  window that pops up over Steam and disappears once the engine takes the screen. They forced the
   ceding rework (`cede_depth`) on both GNOME and KDE.
 - **Whether a piece of KD is really on screen.** A widget that is "shown" is not
   necessarily the current page of a stack; a surface that is mapped is not
@@ -34,7 +34,7 @@ wiring) and passes 1200+ tests. It does not cover what actually broke:
 - **Whether the pad KD re-emits reaches the application in front.** KD grabs the
   physical pad exclusively and hands applications a `kasual-vpad` of its own making.
   Nothing about that is visible to a unit test, and a launch from a tile barely
-  exercises it — `steam_kcd` navigates the whole of Steam's UI with it.
+  exercises it — `steam_w3` navigates the whole of Steam's UI with it.
 - **The choreography end to end**, across three processes we only partly control.
 
 The point is to establish "X is on the screen right now" — including for windows
@@ -126,12 +126,12 @@ A *game* is a black box committing buffers, and the ceiling of inquiry there is 
 with `~/.local/share/Steam/.cef-enable-remote-debugging` in place before it starts, it
 speaks the Chrome DevTools Protocol on `localhost:8080` — a real DOM, with the focus
 in it. So the one foreign application we must *drive* is also the one that can be read
-back, and `steam_kcd` checks every pad press against what Steam says it did.
+back, and `steam_w3` checks every pad press against what Steam says it did.
 
 The structural signals available for the rest:
 
 - **Window identity and lifecycle**: a toplevel's `app_id` — Steam games get
-  `steam_app_<appid>` (KCD: `steam_app_379430`, W3: `steam_app_292030`) — plus
+  `steam_app_<appid>` (W3: `steam_app_292030`, its RED Launcher included) — plus
   title, geometry, fullscreen. Event sources: KWin scripting signals (KDE),
   wlr-foreign-toplevel-management (wlroots), Mutter/Clutter signals in the
   extension (GNOME).
@@ -144,13 +144,15 @@ The structural signals available for the rest:
   started the game, the game never mapped a window — has a different structural
   signature.
 
-One of the three game scenarios launches through its KD tile, whose `.desktop` runs
-`steam steam://rungameid/<appid>` — the shortest path, and the one a tile is for. The
-other two (`steam_kcd`, `steam_w3`) go through Steam's UI on purpose, because that is the
-only way to prove something no tile launch can: **that the pad Kasual Desktop re-emits
-actually reaches a foreign application in the foreground.** KD grabs the physical pad
-exclusively (`EVIOCGRAB`) and re-emits it as `kasual-vpad`; `kcd` hands the screen to a
-game and stays out of the way, so nothing there exercises that path at all.
+Every game scenario plays The Witcher 3, so one installed game covers the suite. Two of
+them (`w3`, `w3_cold`) launch through its KD tile, whose `.desktop` runs
+`steam steam://rungameid/292030` — the shortest path, and the one a tile is for. The
+third (`steam_w3`) goes through Steam's UI on purpose, because that is the only way to
+prove something no tile launch can: **that the pad Kasual Desktop re-emits actually
+reaches a foreign application in the foreground.** KD grabs the physical pad
+exclusively (`EVIOCGRAB`) and re-emits it as `kasual-vpad`; a tile launch hands the
+screen to a game and stays out of the way, so it exercises that path only as far as the
+launcher's Play button.
 
 Driving Big Picture blind would indeed be the most brittle step imaginable. Driving it
 with a read-back is not: Steam is asked after every press where its focus went, and a
@@ -179,13 +181,15 @@ That third point is not just elegance. Whether a *ceded but still mapped* Deskto
 covers a plain window turns out **not to be decidable from KD's state alone** on
 KWin: a focused fullscreen window belonging to the app (Steam's black launch
 screen) already outranks the TOP layer, so the answer depends on what else is in
-the stack. Where a window must be used, we assert that it could be.
+the stack. Where a window must be used, we assert that it could be. Where KD launched
+the game itself and Steam has no window of its own on the screen (`w3`, `w3_cold`), the
+structural assertion is decidable as well, and the run makes both.
 
 ## The harness
 
 ```
 tests/behavioral/
-  run.py         the entry point: a scenario name, or --list
+  run.py         the entry point: scenario names, or --list
   scenarios/     one module per scenario — nothing but the run itself
   harness/       everything the scenarios are made of
   harness/sources/  one window backend per compositor
@@ -234,6 +238,9 @@ Inside `harness/`:
 - **Steps against the game** — `game.py`: `SteamGame` — the windows of a
   `steam_app_<appid>`, the processes behind them, activating a launcher, and the
   way out. Building one registers its own shutdown with the session.
+- **The one game** — `witcher3.py`: The Witcher 3's appid, tile and name, and the way
+  past its RED Launcher that every game scenario shares; each passes its own verdict on
+  where KD is while the launcher is up.
 - **Steps against Steam's UI** — `steam_ui.py`: `SteamUI` reads Big Picture's focus
   over the DevTools Protocol, and `CefDebugging` puts the debug flag in place for the
   run and takes it away afterwards — an open debug port is not something to leave
@@ -267,28 +274,24 @@ A module in `scenarios/` exporting a `SCENARIO`: what it needs, and what it does
 The runner discovers it by import — there is no registry to edit.
 
 ```python
-TILE_ID = 'Kingdom Come Deliverance'
-APPID = '379430'
-
 def _body(session: Session) -> None:
-    game = SteamGame(session, APPID)
-    shell.launch_tile(session.kd, session.pad, TILE_ID)
-    if game.wait_plain_window('splash') is not None:
-        shell.check_kd_below(session.kd, 'splash')
+    game = SteamGame(session, witcher3.APPID)
+    shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
+    witcher3.get_past_the_launcher(session, game, shell.check_kd_below)
     window = game.wait_fullscreen()
     game.check_process(window)
     shell.check_kd_ceded(session.kd)
     shell.check_home_menu_over_game(session.kd, session.pad, game)
 
 SCENARIO = Scenario(
-    name='kcd',
-    title='launch Kingdom Come: Deliverance from its tile, recall the Home Menu over it',
+    name='w3',
+    title='launch The Witcher 3 from its tile, recall the Home Menu over it',
     body=_body,
     requires=(
         require.window_source(),
         require.command('steam'),
-        require.manual('Steam is logged in, and Kingdom Come: Deliverance is installed'),
-        require.tile(TILE_ID),
+        require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
+        require.tile(witcher3.TILE_ID),
     ),
 )
 ```
@@ -315,21 +318,18 @@ first draft of this suite "passed" through.
   that reads *both* ends of the pad's journey: KD says the press left its hands, the
   browser's own test API says it arrived. Closing goes through the Home menu's confirm,
   so the run reads the question and which way it is aimed before answering it.
-- **`kcd`** — tile → a warmed Steam → the splash → the game → the Home Menu over it,
-  where the in-game HUD toggle is exercised (the one place a game is already up to test
-  it against). Launched from the game's own tile. The warm-up starts Steam with
-  `MANGOHUD=1`, because it is the running client — not the `steam://` forwarder KD
-  spawns — that starts the game, and a game without the layer gets no toggle at all.
-- **`kcd_cold`** — the same tile, but with Steam **cold**: the `steam://rungameid` URL
-  opens Big Picture and drops the launch, so the run pushes the game through Steam's UI
-  with the pad, then asserts the game reaches the screen and the Home Menu comes back
-  over it as before.
-- **`steam_kcd`** — tile → Big Picture → Steam's own UI, walked with the pad → the
-  game → and back out through the Home Menu. Proves KD's re-emitted pad reaches a
-  foreign application, and then that a "Close" press ends what it names: the game,
-  whose window KD can only *ask* to go, and Steam, whose process group KD started and
-  owns. The one scenario that leaves the way a player does — everywhere else the
-  teardown's kill is the exit, and proves nothing about KD.
+- **`w3`** — the game's tile → a warmed Steam → the RED Launcher, with nothing of KD
+  above it, activated with the pad → the game → the Home Menu over it, where the in-game
+  HUD toggle is exercised (the one place a game is already up to test it against). The
+  warm-up starts Steam with `MANGOHUD=1`, because it is the running client — not the
+  `steam://` forwarder KD spawns — that starts the game, and a game without the layer
+  gets no toggle at all. The launcher starts the game in turn, and passes the variable
+  on.
+- **`w3_cold`** — the same tile, but with Steam **cold**: the `steam://rungameid` URL
+  brings Steam up in whichever UI it was last left in, and may drop the launch; only
+  then does the run need Big Picture, and pushes the game through it with the pad. Here KD launched the *game*, not Steam, and does not take Big
+  Picture for the app it waits for: it keeps the Home surface mapped below Steam and
+  must still get off the launcher once that maps.
 - **`running_tile`** — tile → File Browser → "Return to Home screen" with it still
   running → close it from the tile's own popover. The other way out of an app and the
   other way of ending one: `file_browser` never leaves the app, this one walks away and
@@ -362,13 +362,19 @@ first draft of this suite "passed" through.
   lives on its own plane, which the Shell's screenshots leave out. The run first proves
   the watch sees a moving pointer at all, and gives up otherwise. Failed steps keep
   their evidence in `artifacts/`. No other desktop has a pointer backend yet.
-- **`steam_w3`** — the same walk through Steam's UI, but the game stops at the RED Launcher,
-  which has to be *used*: a window that maps after KD has ceded and must still be
-  reachable by the pad.
+- **`steam_w3`** — the Steam tile → Big Picture → Steam's own UI, walked with the pad
+  and read back after every press → the RED Launcher, which has to be *used*: a window
+  that maps after KD has ceded and must still be reachable by the pad → the game → and
+  back out through the Home Menu. Steam reads its gamepad only while its own window
+  holds the focus, so the run also asserts that KD gave the focus away. Then a "Close"
+  press must end what it names: the game, whose window KD can only *ask* to go, and
+  Steam, whose process group KD started and owns. The one scenario that leaves the way a
+  player does — everywhere else the teardown's kill is the exit, and proves nothing
+  about KD. The launcher outlives the game, so "the game closed" is judged by the game's
+  own process and window, not by every `steam_app_292030` window.
 
 A scenario that fails for a reason outside Kasual Desktop sets `ignored_because` on its
-`SCENARIO`: a full run skips it and says why, naming it still runs it. Currently `kcd`
-and `kcd_cold`.
+`SCENARIO`: a full run skips it and says why, naming it still runs it. Currently none.
 
 ## Preconditions
 
@@ -399,18 +405,18 @@ Every scenario needs:
 the browser — the one that publishes the test API (an installed copy under `/usr/share`
 does not).
 
-`kcd` additionally needs:
+`w3` additionally needs:
 
-- Steam installed, **[!]** logged in, with the game installed.
-- A KD tile for the game (`TILE_ID` at the top of the scenario, matched against the
-  `.desktop` stem or the displayed name; on a miss the error lists the tiles that
-  exist).
+- Steam installed, **[!]** logged in, with The Witcher 3 installed.
+- A KD tile for the game (`witcher3.TILE_ID`, matched against the `.desktop` stem or
+  the displayed name; on a miss the error lists the tiles that exist). The seed brings
+  it.
 
-`kcd_cold` needs the same tile and game, but with Steam **not running** (the cold start
+`w3_cold` needs the same tile and game, but with Steam **not running** (the cold start
 is the whole point) and **[!]** the game among Big Picture's recent games — the row the
 push walks when the cold start drops the launch.
 
-`steam_kcd` and `steam_w3` need instead:
+`steam_w3` needs instead:
 
 - A KD tile for Steam, whose `.desktop` opens `steam://open/bigpicture` — the desktop
   UI is not pad-navigable, and this scenario is about the pad.
@@ -480,7 +486,8 @@ Then, in another terminal, `run` — its arguments pass straight to `run.py`:
 
 ```
 ./tests_behav.sh run                # all but the ignored ones, one after another
-./tests_behav.sh run kcd            # just this one, ignored or not
+./tests_behav.sh run w3             # just this one, ignored or not
+./tests_behav.sh run w3 w3_cold     # these, in this order, with a summary at the end
 ./tests_behav.sh run --list         # what there is and what it needs; runs nothing
 ```
 
@@ -518,12 +525,17 @@ a coda to this one.
   leaves it running, and next run it is still on screen, ready to be mistaken for
   a fresh one.
 
-And five paid for by `steam_kcd`, every one of them a press that vanished:
+And six paid for by the walk through Steam's UI (`steam_w3`), every one of them a
+press that vanished:
 
 - **Steam ignores the pad unless its own window has the keyboard focus.** A test run
   from a terminal leaves the focus in that terminal — but that is a fact about the rig,
   not about KD, and it is not papered over: the scenario asserts that Steam *got* the
-  focus, and a KD that fails to hand it over fails the run.
+  focus, and a KD that fails to hand it over fails the run. On GNOME the pointer counts
+  too: Big Picture takes its focus from the pointer being over its window, so a desktop
+  that hides an idle pointer over it (Mutter drops the pointer focus with it) leaves
+  Steam deaf to the pad. The Kasual Helper extension therefore never hides the pointer
+  while an X11 window holds the focus.
 - **Big Picture answers the debugger while it is still logging in.** Its loading screens
   are pages like any other, and a press that lands on them is gone. The UI proper is
   told apart by weight: a handful of `.Focusable` elements against some two hundred.
@@ -533,6 +545,11 @@ And five paid for by `steam_kcd`, every one of them a press that vanished:
   from "the Big Picture page" answers for a page that merely *had* it: a closed menu
   will happily report its last focused item forever. Ask `document.hasFocus()` which
   page holds it, and treat "nobody" as an answer rather than as a reason to guess.
+- **Steam's desktop UI answers the debugger too, tiles and all.** A cold start may come
+  up in it instead of Big Picture, and a count of focusables cannot tell the two apart.
+  Big Picture's page is recognised by its user agent in the page URL
+  (`useragent=Valve%20Steam%20Gamepad`; the desktop window says `Valve%20Steam%20Client`)
+  — the title is localised.
 - **The CSS class names are per-build hashes** (`WYgDg9NyCcMIVuMyZ_NBC`). What survives
   Steam's updates is `.Focusable`, `.gpfocus` and the ARIA labels — the accessibility
   layer, not the styling one.
@@ -540,7 +557,7 @@ And five paid for by `steam_kcd`, every one of them a press that vanished:
 ## Next steps
 
 - **Tiles the run brings with it.** A scenario depends on the operator's catalog — a
-  tile for `files`, for KCD, for Steam — and on which copy of a bundled app that tile
+  tile for `files`, for The Witcher 3, for Steam — and on which copy of a bundled app that tile
   happens to launch. Half the preconditions below are that dependency, and one of them
   has already cost a debugging session. Give Kasual Desktop an `--apps-dir` and the run
   can supply its own `.desktop` files, pointing at the repo's own builds: the tile
@@ -549,7 +566,7 @@ And five paid for by `steam_kcd`, every one of them a press that vanished:
   preferences with it.)
 - MangoHud FPS as proof the game actually renders; today a fullscreen window is
   taken as proof enough.
-- **Shader-processing progress, from the same channel `steam_kcd` reads.** Between the
+- **Shader-processing progress, from the same channel `steam_w3` reads.** Between the
   press of Play and the game's first frame the screen sits black for minutes, and a
   player cannot tell a shader rebuild from a hang. Steam knows which it is — it is in
   the DOM the scenario already talks to — so KD could say so. A test-only channel that
@@ -561,11 +578,12 @@ And five paid for by `steam_kcd`, every one of them a press that vanished:
   and the scenarios in `test_scenarios.md` would rewrite nearly 1:1:
 
   ```gherkin
-  Scenario: launching KCD from its tile and recalling the Home Menu
+  Scenario: launching The Witcher 3 from its tile and recalling the Home Menu
     Given KD is on the Home view                       # KD introspection
-    When I press A on the Kingdom Come tile            # uinput
-    Then a non-fullscreen steam_app_379430 toplevel appears   # watcher
-    And no KD surface is above the splash              # KD introspection
+    When I press A on The Witcher 3 tile               # uinput
+    Then a non-fullscreen steam_app_292030 toplevel appears   # watcher
+    And no KD surface is above the RED Launcher        # KD introspection
+    When I press A on the RED Launcher                 # uinput
     And the toplevel goes fullscreen within 60 s       # watcher
     And the game renders >0 FPS for 5 s                # MangoHud
     When I hold Home for 1.2 s                         # uinput

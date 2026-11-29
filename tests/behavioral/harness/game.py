@@ -30,10 +30,6 @@ if TYPE_CHECKING:
 
 HUD_ENV = {'MANGOHUD': '1'}
 
-KCD_OPENS_IN_A_WINDOW = (
-    'Kingdom Come opens in a window instead of fullscreen, without Kasual Desktop too')
-
-
 def process_environ(pid: int) -> dict[str, str] | None:
     """The environment *pid* was started with, or None when it cannot be read."""
     try:
@@ -107,14 +103,13 @@ class SteamGame:
 
     def wait_plain_window(self, what: str,
                           timeout_s: float | None = None) -> dict | None:
-        """A splash or a launcher: a plain, non-fullscreen toplevel of the game."""
         try:
             event = self._source.wait_for(
                 lambda e: bool(self._fresh(e['stack'], fullscreen=False)),
                 timeout_s or timeouts.LAUNCHER,
                 f'non-fullscreen game toplevel ({what})')
         except TimeoutError as exc:
-            report(f'{what} mapped', 'WARN', str(exc))
+            report(f'{what} mapped', 'FAIL', str(exc))
             return None
         window = self._fresh(event['stack'], fullscreen=False)[0]
         report(f'{what} mapped', 'PASS',
@@ -173,11 +168,14 @@ class SteamGame:
                f'minimized={window.get("minimized")} focused={window["focused"]} — '
                'did a KD surface take the focus from it?')
 
+    def _games_own(self, stack: list[dict]) -> list[dict]:
+        return [w for w in self._fresh(stack) if w['pid'] in self._pids]
+
     def expect_gone(self) -> None:
         self._source.catch_up()
-        if self._fresh(self._source.last_stack()):
+        if self._games_own(self._source.last_stack()):
             try:
-                self._source.wait_for(lambda e: not self._fresh(e['stack']),
+                self._source.wait_for(lambda e: not self._games_own(e['stack']),
                                       timeouts.GAME_EXIT, 'the game to close')
             except TimeoutError as exc:
                 report('the game closed when asked', 'FAIL', str(exc))
