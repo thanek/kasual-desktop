@@ -1,4 +1,5 @@
 from domain.shared.text import truncate  # noqa: F401 - re-exported: callers use styles.truncate
+from kasual_kit import palette
 
 COLOR_ACCENT    = "#88c0d0"
 COLOR_ACCENT_HI = "#9fd6e2"   # accent lifted for the mouse-hover echo
@@ -7,8 +8,8 @@ COLOR_TEXT      = "white"
 COLOR_TOPBAR    = "rgba(15, 17, 25, 210)"
 COLOR_RUNNING   = "#a3be8c"
 COLOR_CARD_BG   = "#2e3440"
-COLOR_CHROME_BG = "rgba(46, 52, 64, 204)"   # transparency test: 20%
-COLOR_SURFACE_HI = "#3b4252"
+COLOR_CHROME_BG = palette.CHROME_BG
+COLOR_SURFACE_HI = palette.SURFACE_HI
 COLOR_SEPARATOR = COLOR_SURFACE_HI
 COLOR_BTN_BG    = "#434c5e"
 COLOR_TRACK     = "#4c566a"                 # slider/scrollbar track; also the button hover fill

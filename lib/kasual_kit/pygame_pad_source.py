@@ -9,31 +9,9 @@ import pygame
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
-from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadAnalog, PadFrame
-
-PYGAME_BUTTONS: dict[int, PadButton] = {
-    0: PadButton.SOUTH,
-    1: PadButton.EAST,
-    2: PadButton.WEST,
-    3: PadButton.NORTH,
-    4: PadButton.TL,
-    5: PadButton.TR,
-    6: PadButton.SELECT,
-    7: PadButton.START,
-}
-
-PYGAME_STICKS: dict[int, PadAnalog] = {
-    0: PadAnalog.LEFT_X,
-    1: PadAnalog.LEFT_Y,
-    2: PadAnalog.RIGHT_X,
-    3: PadAnalog.RIGHT_Y,
-}
-
-PYGAME_TRIGGERS: dict[int, PadAnalog] = {
-    4: PadAnalog.LEFT_TRIGGER,
-    5: PadAnalog.RIGHT_TRIGGER,
-}
+from kasual_kit.pygame_layout import PYGAME_BUTTONS, PYGAME_STICKS, PYGAME_TRIGGERS, family_from_name
 
 _POLLS_PER_SECOND = 60
 _UNNOTICEABLE_MOTION = 0.01
@@ -46,18 +24,31 @@ pygame.display.init()
 
 class PygamePadSource(QObject):
     _frame_hop = pyqtSignal(object)
+    _family_hop = pyqtSignal(object)
 
     def __init__(self, window: QWidget) -> None:
         super().__init__(window)
         self._window = window
         self._handlers: list[Callable[[PadFrame], None]] = []
+        self._family_handlers: list[Callable[[PadFamily], None]] = []
         self._frame_hop.connect(self._deliver)
+        self._family_hop.connect(self._deliver_family)
 
     def on_frame(self, handler: Callable[[PadFrame], None]) -> None:
         self._handlers.append(handler)
 
+    def on_family(self, handler: Callable[[PadFamily], None]) -> None:
+        self._family_handlers.append(handler)
+
+    def on_kasual_desktop_in_front(self, handler: Callable[[bool], None]) -> None:
+        pass
+
     def start(self) -> None:
         threading.Thread(target=self._poll, daemon=True, name="pygame-pad").start()
+
+    def _deliver_family(self, family: PadFamily) -> None:
+        for handler in self._family_handlers:
+            handler(family)
 
     def _deliver(self, frame: PadFrame) -> None:
         for handler in self._handlers:
@@ -73,6 +64,8 @@ class PygamePadSource(QObject):
             pygame.event.pump()
             if joystick is None:
                 joystick = _first_joystick()
+                if joystick is not None:
+                    self._family_hop.emit(family_from_name(joystick.get_name()))
                 continue
             if not self._window.isActiveWindow():
                 continue

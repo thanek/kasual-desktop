@@ -9,7 +9,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="evdev pad layou
 
 from evdev import ecodes as e
 
-from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
 from infrastructure.linux.input.pad_layout import (
     AnalogAxis, AxisSpan, pad_layout, read_pad_layout,
@@ -141,3 +141,15 @@ class TestRecognition:
 
     def test_driver_is_kept_for_the_log(self):
         assert pad_layout(DUALSHOCK_4, "playstation").driver == "playstation"
+
+
+class TestFamily:
+    @pytest.mark.parametrize("capabilities, driver, family", [
+        (DUALSHOCK_4, "playstation", PadFamily.PLAYSTATION),
+        (PRO_CONTROLLER, "nintendo", PadFamily.NINTENDO),
+        (XPAD_8BITDO_ULTIMATE, "xpad", PadFamily.XBOX),
+        (GENERIC_USB_PAD, "pantherlord", PadFamily.PLAYSTATION),
+        (DUALSHOCK_4, "", PadFamily.XBOX),
+    ])
+    def test_family_follows_the_driver(self, capabilities, driver, family):
+        assert pad_layout(capabilities, driver).family is family

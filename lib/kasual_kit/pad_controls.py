@@ -1,6 +1,6 @@
 """The controls of a gamepad, independent of the platform that reports them."""
 
-from enum import Enum, auto
+from enum import Enum, StrEnum, auto
 
 
 class PadButton(Enum):
@@ -24,3 +24,9 @@ class PadAxis(Enum):
 class PadTrigger(Enum):
     LEFT  = auto()
     RIGHT = auto()
+
+
+class PadFamily(StrEnum):
+    XBOX        = "xbox"
+    PLAYSTATION = "playstation"
+    NINTENDO    = "nintendo"

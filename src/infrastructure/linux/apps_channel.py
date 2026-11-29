@@ -11,8 +11,12 @@ from PyQt6.QtCore import QObject, QTimer, pyqtClassInfo, pyqtSlot
 from PyQt6.QtDBus import QDBusConnection, QDBusMessage
 
 from domain.input.frame_batcher import FrameBatcher
+from domain.input.gamepad_events import GamepadConnected
 from domain.shared.event_emitter import Unsubscribe
-from kasual_kit.kasual_bus import APPS_INTERFACE, APPS_PATH, PAD_FRAME_SIGNAL, SERVICE
+from kasual_kit.kasual_bus import (
+    APPS_INTERFACE, APPS_PATH, PAD_CHANGED_SIGNAL, PAD_FRAME_SIGNAL, PAD_HOLDER_SIGNAL, SERVICE,
+)
+from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
 
 logger = logging.getLogger(__name__)
@@ -25,6 +29,8 @@ class AppsChannel(QObject):
     def __init__(
         self,
         on_app_frame: Callable[[Callable[[PadFrame], None]], Unsubscribe],
+        on_pad_connected: Callable[[Callable[[GamepadConnected], None]], Unsubscribe],
+        on_pad_holder_changed: Callable[[Callable[[bool], None]], Unsubscribe],
         foreground_pid: Callable[[], int | None],
         parent: QObject | None = None,
         now: Callable[[], float] = time.monotonic,
@@ -34,11 +40,16 @@ class AppsChannel(QObject):
         self._now = now
         self._bus = QDBusConnection.sessionBus()
         self._attached: dict[int, str] = {}
+        self._family = PadFamily.XBOX
         self._batcher = FrameBatcher()
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._send_due_motion)
-        self._unsubscribe = on_app_frame(self._queue)
+        self._unsubscriptions = [
+            on_app_frame(self._queue),
+            on_pad_connected(self._announce_pad),
+            on_pad_holder_changed(self._announce_the_pad_holder),
+        ]
         self._publish()
 
     def _publish(self) -> None:
@@ -57,7 +68,19 @@ class AppsChannel(QObject):
         pid = self._bus.interface().servicePid(sender).value()
         self._attached[pid] = sender
         logger.info("App %s attached as %s (pid %s)", app_id, sender, pid)
-        return json.dumps({"version": PROTOCOL_VERSION})
+        return json.dumps({"version": PROTOCOL_VERSION, "pad_family": self._family.value})
+
+    def _announce_pad(self, connected: GamepadConnected) -> None:
+        self._family = connected.family
+        self._broadcast(PAD_CHANGED_SIGNAL, {"pad_family": self._family.value})
+
+    def _announce_the_pad_holder(self, kasual_desktop_holds_it: bool) -> None:
+        self._broadcast(PAD_HOLDER_SIGNAL, {"kasual_desktop_holds_it": kasual_desktop_holds_it})
+
+    def _broadcast(self, signal: str, payload: dict) -> None:
+        message = QDBusMessage.createSignal(APPS_PATH, APPS_INTERFACE, signal)
+        message.setArguments([json.dumps(payload)])
+        self._bus.send(message)
 
     def _queue(self, frame: PadFrame) -> None:
         ready = self._batcher.add(frame, self._now())

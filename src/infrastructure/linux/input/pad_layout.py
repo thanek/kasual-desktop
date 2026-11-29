@@ -9,7 +9,7 @@ from pathlib import Path
 
 from evdev import AbsInfo, InputDevice, ecodes
 
-from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
 
 _POSITIONAL_BUTTONS: Mapping[int, PadButton] = {
@@ -47,6 +47,12 @@ _PS_STYLE_GENERIC_BUTTONS: Mapping[int, PadButton] = {
     ecodes.BTN_PINKIE:   PadButton.TR2,
     ecodes.BTN_BASE3:    PadButton.SELECT,
     ecodes.BTN_BASE4:    PadButton.START,
+}
+
+_FAMILY_OF_DRIVER: Mapping[str, PadFamily] = {
+    "playstation": PadFamily.PLAYSTATION,
+    "sony":        PadFamily.PLAYSTATION,
+    "nintendo":    PadFamily.NINTENDO,
 }
 
 _GENERIC_FACE_BUTTONS = frozenset({
@@ -105,6 +111,7 @@ class PadLayout:
     analogs: Mapping[int, AnalogAxis]
     driver: str = ""
     generic: bool = False
+    family: PadFamily = PadFamily.XBOX
 
 
 NO_PAD = PadLayout(buttons={}, analogs={})
@@ -131,11 +138,12 @@ def pad_layout(capabilities: Mapping[int, list], driver: str) -> PadLayout | Non
         has_analog_triggers = any(axis.control.is_trigger for axis in analogs.values())
         if not has_analog_triggers:
             buttons.update(_DIGITAL_TRIGGERS)
-        return PadLayout(buttons=buttons, analogs=analogs, driver=driver)
+        return PadLayout(buttons=buttons, analogs=analogs, driver=driver,
+                         family=_FAMILY_OF_DRIVER.get(driver, PadFamily.XBOX))
 
     if _GENERIC_FACE_BUTTONS <= keys:
         return PadLayout(buttons=_PS_STYLE_GENERIC_BUTTONS, analogs=analogs,
-                         driver=driver, generic=True)
+                         driver=driver, generic=True, family=PadFamily.PLAYSTATION)
     return None
 
 

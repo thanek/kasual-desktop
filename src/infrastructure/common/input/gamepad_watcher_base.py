@@ -20,6 +20,7 @@ from domain.input.gamepad_events import (
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.pad_control import PadControl
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
+from kasual_kit.pad_controls import PadFamily
 from infrastructure.common.qt._meta import ProtocolQtMeta
 
 logger = logging.getLogger(__name__)
@@ -37,18 +38,21 @@ class BaseGamepadWatcher(
 
     _nav_hop          = pyqtSignal(str)
     _btn_mode_hop     = pyqtSignal()
-    _connected_hop    = pyqtSignal()
+    _connected_hop    = pyqtSignal(object)
     _disconnected_hop = pyqtSignal()
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._stack = InputFocusStack()   # who receives navigation events (LIFO)
         self._connected = False   # replayed to late subscribers, see on_connected
+        self._family = PadFamily.XBOX
 
         self._btn_mode_emitter     = EventEmitter[BtnModePressed]()
         self._connected_emitter    = EventEmitter[GamepadConnected]()
         self._disconnected_emitter = EventEmitter[GamepadDisconnected]()
         self._activity_emitter     = EventEmitter[None]()
+        self._pad_holder_emitter   = EventEmitter[bool]()
+        self._kasual_desktop_holds_the_pad = False
 
         # Bound-method slots (not lambdas) so each fan-out runs on the GUI thread
         # and is individually testable.
@@ -65,8 +69,8 @@ class BaseGamepadWatcher(
     def _hop_btn_mode(self) -> None:
         self._btn_mode_hop.emit()
 
-    def _hop_connected(self) -> None:
-        self._connected_hop.emit()
+    def _hop_connected(self, family: PadFamily = PadFamily.XBOX) -> None:
+        self._connected_hop.emit(family)
 
     def _hop_disconnected(self) -> None:
         self._disconnected_hop.emit()
@@ -82,10 +86,11 @@ class BaseGamepadWatcher(
         self._activity_emitter.emit(None)
         self._btn_mode_emitter.emit(BtnModePressed())
 
-    def _on_connected_hop(self) -> None:
+    def _on_connected_hop(self, family: PadFamily = PadFamily.XBOX) -> None:
         self._connected = True
+        self._family = family
         self._activity_emitter.emit(None)
-        self._connected_emitter.emit(GamepadConnected())
+        self._connected_emitter.emit(GamepadConnected(family))
 
     def _on_disconnected_hop(self) -> None:
         self._connected = False
@@ -105,7 +110,7 @@ class BaseGamepadWatcher(
         unsubscribe = self._connected_emitter.subscribe(handler)
         # A late subscriber missed the one-shot connected hop; replay it now.
         if self._connected:
-            QTimer.singleShot(0, lambda: handler(GamepadConnected()))
+            QTimer.singleShot(0, lambda: handler(GamepadConnected(self._family)))
         return unsubscribe
 
     def on_disconnected(
@@ -117,9 +122,20 @@ class BaseGamepadWatcher(
 
     def push_handler(self, handler: Callable[[str], None]) -> None:
         self._stack.push(handler)
+        self._announce_the_pad_holder()
 
     def pop_handler(self, handler: Callable[[str], None]) -> None:
         self._stack.pop(handler)
+        self._announce_the_pad_holder()
+
+    def on_pad_holder_changed(self, handler: Callable[[bool], None]) -> Unsubscribe:
+        return self._pad_holder_emitter.subscribe(handler)
+
+    def _announce_the_pad_holder(self) -> None:
+        holds_it = self._stack.suppressed
+        if holds_it != self._kasual_desktop_holds_the_pad:
+            self._kasual_desktop_holds_the_pad = holds_it
+            self._pad_holder_emitter.emit(holds_it)
 
     def inject(self, event: str) -> None:
         """Inject a navigation event (e.g. from keyboard) into the active handler."""

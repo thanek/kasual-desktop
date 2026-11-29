@@ -8,7 +8,7 @@ the bumper/trigger glyphs the widget will render.
 
 from kasual_kit.navigation import Event
 from domain.navigation import hints
-from domain.navigation.hints import Button, ButtonHint, Direction
+from kasual_kit.hints import Button, ButtonHint, Direction
 
 
 # ── Vocabulary ──────────────────────────────────────────────────────────────

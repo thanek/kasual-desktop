@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(
 
 from evdev import ecodes
 
-from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
 from real_pads import DUALSHOCK_4, GENERIC_USB_PAD, PRO_CONTROLLER, XPAD_8BITDO_ULTIMATE
 
@@ -40,6 +40,19 @@ def ev(ev_type, code, value):
 # ── Stos handlerów ─────────────────────────────────────────────────────────────
 # Pełna charakteryzacja stosu żyje w test_input_focus.py (InputFocusStack).
 # Tu sprawdzamy tylko, że publiczne API watchera deleguje do stosu.
+
+class TestPadHolder:
+    def test_kasual_desktop_taking_and_giving_back_the_pad_is_announced(self, mock_gamepad):
+        changes = []
+        mock_gamepad.on_pad_holder_changed(changes.append)
+        menu = lambda e: None
+        overlay = lambda e: None
+        mock_gamepad.push_handler(menu)
+        mock_gamepad.push_handler(overlay)
+        mock_gamepad.pop_handler(overlay)
+        mock_gamepad.pop_handler(menu)
+        assert changes == [True, False]
+
 
 class TestHandlerStack:
     def test_push_sets_suppress(self, mock_gamepad):
@@ -350,6 +363,13 @@ class TestConnectionStateReplay:
         assert got == []                 # replay jest odroczony (singleShot)
         qapp.processEvents()
         assert len(got) == 1             # dostarczony w następnym takcie pętli
+
+    def test_replay_keeps_the_pad_family(self, mock_gamepad, qapp):
+        mock_gamepad._on_connected_hop(PadFamily.PLAYSTATION)
+        got = []
+        mock_gamepad.on_connected(got.append)
+        qapp.processEvents()
+        assert got[0].family is PadFamily.PLAYSTATION
 
     def test_no_replay_when_never_connected(self, mock_gamepad, qapp):
         got = []

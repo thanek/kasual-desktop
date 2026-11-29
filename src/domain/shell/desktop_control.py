@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Protocol
 
-from domain.navigation.hints import Hints
+from kasual_kit.hints import Hints
 from domain.shell.session_collaborators import SessionView
 
 

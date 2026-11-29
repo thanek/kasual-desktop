@@ -12,6 +12,7 @@ from domain.display.choices import screen_choices
 from domain.display.display import SYSTEM_DECIDES, Display
 from kasual_kit.navigation import Event
 from domain.navigation import hints
+from kasual_kit.hints import Button
 from domain.system.actions import CONFIGURATION, ActionDeps
 from domain.system.runner import ActionRunner
 
@@ -366,4 +367,4 @@ class TestSectionSwitching:
 
     def test_the_hint_bar_mentions_the_bumpers(self):
         assert [hint.button for hint in hints.CONFIGURATION.bumpers] == [
-            hints.Button.LB, hints.Button.RB]
+            Button.LB, Button.RB]

@@ -22,6 +22,8 @@ from domain.lifecycle.process_manager import ProcessManager
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.target_screen import target_screen
+from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin
+from kasual_kit.hint_bar import HINT_BAR_MARGIN_ENV
 from version import test_api_enabled
 
 logger = logging.getLogger(__name__)
@@ -108,6 +110,7 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
         screen = target_screen()
         if screen is not None:
             proc_env["KD_SCREEN"] = screen.name()
+        proc_env[HINT_BAR_MARGIN_ENV] = str(home_chrome_edge_margin())
         proc_env.update(env or {})
         return proc_env
 

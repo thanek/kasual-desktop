@@ -133,7 +133,7 @@ class GamepadWatcher(BaseGamepadWatcher):
                         self._refresh_requested = False
                     if not was_connected:
                         was_connected = True
-                        self._hop_connected()
+                        self._hop_connected(self._layout.family)
                     refresh_started_at = None
 
                 if not found and refresh_started_at is not None and was_connected:

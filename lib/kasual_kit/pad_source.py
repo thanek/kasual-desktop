@@ -8,11 +8,14 @@ from typing import Protocol
 
 from PyQt6.QtWidgets import QWidget
 
+from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
 
 
 class PadSource(Protocol):
     def on_frame(self, handler: Callable[[PadFrame], None]) -> None: ...
+    def on_family(self, handler: Callable[[PadFamily], None]) -> None: ...
+    def on_kasual_desktop_in_front(self, handler: Callable[[bool], None]) -> None: ...
     def start(self) -> None: ...
 
 

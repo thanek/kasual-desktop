@@ -36,7 +36,11 @@ from gamepad import BROWSE, MEDIA, drive_with_the_pad
 from image_mode import ImageMode
 from info_dialog import InfoDialog
 from info_mode import InfoMode
+from kasual_kit.hint_bar import BottomDock, HintBarWidget
+from kasual_kit.hints import Hints
+from kasual_kit.pad_controls import PadFamily
 from kasual_kit.screen import show_fullscreen_where_kasual_is
+import screen_hints
 from thumbnails import Thumbnailer, find_thumbnail, is_image
 from video_mode import VideoMode
 
@@ -269,6 +273,20 @@ def _run_server_icon(url: str, row: int, sig: _ServerIconSignal) -> None:
 
 # ── Main window ───────────────────────────────────────────────────────────────
 
+_FOCUS_HINTS = {
+    "main": screen_hints.FILES,
+    "sidebar": screen_hints.SIDEBAR,
+    "topbar": screen_hints.TOPBAR,
+    "sort_overlay": screen_hints.SORT_MENU,
+}
+
+_MEDIA_HINTS = {
+    ImageMode: screen_hints.IMAGE,
+    VideoMode: screen_hints.VIDEO,
+    InfoMode: screen_hints.INFO,
+}
+
+
 class FileBrowserWindow(QMainWindow):
 
     def __init__(self):
@@ -333,10 +351,28 @@ class FileBrowserWindow(QMainWindow):
         root.addWidget(self._build_statusbar())
 
         self._build_sort_overlay()
+        self._hint_bar = HintBarWidget(translate=screen_hints.translated)
+        BottomDock(self._hint_bar, self)
         self._apply_icon_mode()
         self._navigate(HOME, add_to_history=False)
         self._update_focus()
         self.setFocus()
+
+    # ── Hint bar ──────────────────────────────────────────────────────────
+
+    def show_glyphs_for(self, family: PadFamily) -> None:
+        self._hint_bar.use_family(family)
+
+    def step_aside_for_kasual_desktop(self, kasual_desktop_in_front: bool) -> None:
+        self._hint_bar.setVisible(not kasual_desktop_in_front)
+
+    def _refresh_hints(self) -> None:
+        self._hint_bar.show_hints(self._hints_for_what_is_on_screen())
+
+    def _hints_for_what_is_on_screen(self) -> Hints:
+        if self._media_mode is not None:
+            return _MEDIA_HINTS.get(type(self._media_mode), screen_hints.INFO)
+        return _FOCUS_HINTS[self._focus]
 
     # ── Top bar ───────────────────────────────────────────────────────────
 
@@ -710,6 +746,7 @@ class FileBrowserWindow(QMainWindow):
         self._sort_overlay.show()
         self._focus = "sort_overlay"
         self._refresh_topbar_style()
+        self._refresh_hints()
 
     def _hide_sort_overlay(self) -> None:
         self._sort_overlay.hide()
@@ -960,6 +997,7 @@ class FileBrowserWindow(QMainWindow):
             mode.show_title(title)
         if self._listener:
             self._listener.set_mode(MEDIA)
+        self._refresh_hints()
 
     def _close_media(self) -> None:
         self._remove_media_widget()
@@ -968,6 +1006,7 @@ class FileBrowserWindow(QMainWindow):
         if self._listener:
             self._listener.set_mode(BROWSE)
         self.setFocus()
+        self._refresh_hints()
 
     def _media_navigate(self, delta: int) -> None:
         idx = self._media_file_idx
@@ -1232,6 +1271,7 @@ class FileBrowserWindow(QMainWindow):
     def _update_focus(self) -> None:
         self._refresh_topbar_style()
         self._refresh_sidebar_style()
+        self._refresh_hints()
 
         if self._focus == "main":
             if self._file_list.count() > 0:
@@ -1414,7 +1454,11 @@ def main() -> None:
         # bus keeps the name while the object path quietly disappears.
         BrowserIntrospectionService(window, parent=app)
 
-    window.set_listener(drive_with_the_pad(APP_ID, window))
+    window.set_listener(drive_with_the_pad(
+        APP_ID, window,
+        on_family=window.show_glyphs_for,
+        on_kasual_desktop_in_front=window.step_aside_for_kasual_desktop,
+    ))
     sys.exit(app.exec())
 
 

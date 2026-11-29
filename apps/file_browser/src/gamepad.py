@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PyQt6.QtWidgets import QWidget
 
 from kasual_kit.key_presses import Key, press
 from kasual_kit.navigation import Event
 from kasual_kit.navigation_feed import DPAD_AND_LEFT_STICK, DPAD_ONLY, NavigationFeed
-from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog, PadFrame
 from kasual_kit.pad_source import pad_source_for
 
@@ -82,8 +84,12 @@ class PadListener:
             press(_WEST_KEY[self._mode], self._window)
 
 
-def drive_with_the_pad(app_id: str, window: QWidget) -> PadListener:
+def drive_with_the_pad(app_id: str, window: QWidget,
+                       on_family: Callable[[PadFamily], None],
+                       on_kasual_desktop_in_front: Callable[[bool], None]) -> PadListener:
     source = pad_source_for(app_id, window)
     listener = PadListener(NavigationFeed(source, parent=window), window)
+    source.on_family(on_family)
+    source.on_kasual_desktop_in_front(on_kasual_desktop_in_front)
     source.start()
     return listener

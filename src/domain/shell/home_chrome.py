@@ -9,7 +9,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from domain.navigation import hints as nav_hints
-from domain.navigation.hints import Hints
+from kasual_kit.hints import Hints
 from domain.network import view as network_view
 from domain.network.status import NetworkKind, NetworkStatus
 from domain.notifications.center import NotificationCenter

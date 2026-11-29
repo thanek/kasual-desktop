@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from domain.catalog.target import Target
-from domain.navigation.hints import Hints
+from kasual_kit.hints import Hints
 from domain.shared.event_emitter import Unsubscribe
 from domain.menu.item import MenuItem
 from domain.shell.session_collaborators import Dismissable
