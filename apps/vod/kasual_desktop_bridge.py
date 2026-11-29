@@ -9,8 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from PyQt6.QtCore import QCoreApplication, QSocketNotifier
 
+from kasual_kit.hint_bar_margin import kasual_desktop_bottom_margin
 from kasual_kit.kd_pad_source import KasualDesktopPadSource
 from kasual_kit.pad_controls import PadFamily
+from kasual_kit.pad_frame import PadFrame
 
 APP_ID = "vod"
 STDIN = 0
@@ -35,6 +37,14 @@ def announce_the_pad_family(family: PadFamily) -> None:
     tell_the_extension({"padFamily": family.value})
 
 
+def announce_whether_the_pad_comes(fed: bool) -> None:
+    tell_the_extension({"feedsThePad": fed})
+
+
+def pass_the_frame_on(frame: PadFrame) -> None:
+    tell_the_extension({"padFrame": json.loads(frame.to_json())})
+
+
 def quit_when_the_extension_leaves(app: QCoreApplication) -> QSocketNotifier:
     notifier = QSocketNotifier(STDIN, QSocketNotifier.Type.Read, app)
 
@@ -51,6 +61,9 @@ def main() -> int:
     pad_source = KasualDesktopPadSource(APP_ID, app)
     pad_source.on_kasual_desktop_in_front(announce_the_pad_holder)
     pad_source.on_family(announce_the_pad_family)
+    pad_source.on_fed(announce_whether_the_pad_comes)
+    pad_source.on_frame(pass_the_frame_on)
+    tell_the_extension({"hintBarMargin": kasual_desktop_bottom_margin()})
     pad_source.start()
     quit_when_the_extension_leaves(app)
     return app.exec()

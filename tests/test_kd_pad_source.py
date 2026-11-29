@@ -43,3 +43,19 @@ def test_holder_signal_says_whether_kasual_desktop_is_in_front(source):
     source._receive_holder('{"kasual_desktop_holds_it": true}')
     source._receive_holder('{"kasual_desktop_holds_it": false}')
     assert in_front == [True, False]
+
+
+def test_attach_answer_names_the_family_and_whether_the_pad_comes(source):
+    families, fed = [], []
+    source.on_family(families.append)
+    source.on_fed(fed.append)
+    source._receive_attach_answer('{"version": 1, "pad_family": "playstation", "feeds_pad": true}')
+    assert families == [PadFamily.PLAYSTATION]
+    assert fed == [True]
+
+
+def test_an_older_kasual_desktop_does_not_say_it_feeds_the_pad(source):
+    fed = []
+    source.on_fed(fed.append)
+    source._receive_attach_answer('{"version": 1, "pad_family": "xbox"}')
+    assert fed == [False]

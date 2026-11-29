@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable
 
 import qtawesome as qta
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
+from kasual_kit.glyphs import FACE_BUTTONS, SHOULDER_BUTTONS, glyph_text
+from kasual_kit.hint_bar_margin import kasual_desktop_bottom_margin
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.palette import CHROME_BG, HINT_TEXT, SURFACE_HI
 
 CARD_WIDTH = 832
 SIDE_MARGIN = 16
-HINT_BAR_MARGIN_ENV = "KD_HINT_BAR_MARGIN"
-_MARGIN_WITHOUT_KASUAL_DESKTOP = 10
 
 GLYPH_SIZE = 26
 ICON_PX    = 15
@@ -33,43 +32,10 @@ _ARROWS = {
     Direction.DOWN:  "fa5s.arrow-down",
 }
 
-_FACE_BUTTONS: dict[PadFamily, dict[Button, tuple[str, str, str]]] = {
-    PadFamily.XBOX: {
-        Button.A: ("A", "#3a9b35", "white"),
-        Button.B: ("B", "#cc3a3a", "white"),
-        Button.X: ("X", "#2f6fd1", "white"),
-        Button.Y: ("Y", "#e0b00f", "black"),
-    },
-    PadFamily.PLAYSTATION: {
-        Button.A: ("✕", SURFACE_HI, "#8fb4f0"),
-        Button.B: ("○", SURFACE_HI, "#f07a7a"),
-        Button.X: ("□", SURFACE_HI, "#f09ad0"),
-        Button.Y: ("△", SURFACE_HI, "#6fd3ae"),
-    },
-    PadFamily.NINTENDO: {
-        Button.A: ("B", SURFACE_HI, "white"),
-        Button.B: ("A", SURFACE_HI, "white"),
-        Button.X: ("Y", SURFACE_HI, "white"),
-        Button.Y: ("X", SURFACE_HI, "white"),
-    },
-}
-
-_SHOULDER_BUTTONS: dict[PadFamily, dict[Button, str]] = {
-    PadFamily.XBOX:        {Button.LB: "LB", Button.RB: "RB", Button.LT: "LT", Button.RT: "RT"},
-    PadFamily.PLAYSTATION: {Button.LB: "L1", Button.RB: "R1", Button.LT: "L2", Button.RT: "R2"},
-    PadFamily.NINTENDO:    {Button.LB: "L",  Button.RB: "R",  Button.LT: "ZL", Button.RT: "ZR"},
-}
-
 _ICON_BUTTONS = {
     Button.START: "fa5s.bars",
     Button.HOME:  "fa5s.home",
 }
-
-
-def glyph_text(button: Button, family: PadFamily) -> str:
-    if button in _FACE_BUTTONS[family]:
-        return _FACE_BUTTONS[family][button][0]
-    return _SHOULDER_BUTTONS[family].get(button, "")
 
 
 def _as_written(text: str) -> str:
@@ -165,10 +131,10 @@ class HintBarWidget(QWidget):
                        spacing=4, gap_before_last=4)
 
     def _button_glyph(self, button: Button) -> QLabel:
-        face = _FACE_BUTTONS[self._family].get(button)
+        face = FACE_BUTTONS[self._family].get(button)
         if face is not None:
             return _disc_letter(*face)
-        shoulder = _SHOULDER_BUTTONS[self._family].get(button)
+        shoulder = SHOULDER_BUTTONS[self._family].get(button)
         if shoulder is not None:
             return _pill(shoulder)
         return _disc_icon(_ICON_BUTTONS[button])
@@ -202,13 +168,6 @@ class BottomDock(QObject):
             self._host.height() - BAR_HEIGHT - kasual_desktop_bottom_margin(),
             width, BAR_HEIGHT,
         )
-
-
-def kasual_desktop_bottom_margin() -> int:
-    try:
-        return int(os.environ[HINT_BAR_MARGIN_ENV])
-    except (KeyError, ValueError):
-        return _MARGIN_WITHOUT_KASUAL_DESKTOP
 
 
 def _holder(widgets: list[QWidget], spacing: int, gap_before_last: int = 0) -> QWidget:

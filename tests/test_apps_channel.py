@@ -17,6 +17,9 @@ from kasual_kit.pad_frame import PadAnalog, PadFrame
 
 APP_PID = 4242
 APP_NAME = ":1.77"
+HELPER_PID = 5151
+STRANGER_PID = 6161
+PARENTS = {HELPER_PID: APP_PID, APP_PID: 1, STRANGER_PID: 1}
 
 
 class FakeClock:
@@ -54,20 +57,30 @@ def channel_for(qapp, bus, clock):
                 on_pad_connected=lambda handler: pad_listeners.append(handler),
                 on_pad_holder_changed=lambda handler: holder_listeners.append(handler),
                 foreground_pid=lambda: foreground_pid,
+                tile_pids=lambda: [APP_PID],
+                parent_of=PARENTS.get,
                 now=clock,
             )
-        channel._attached[APP_PID] = APP_NAME
+        channel._attached[APP_NAME] = APP_PID
         channel.pad_connected = pad_listeners[0]
         channel.pad_holder_changed = holder_listeners[0]
         return channel, subscribers[0]
     return build
 
 
-def sent_frames(bus):
+def attach(channel, bus, pid, name=":1.99", app_id="kasual-file-browser"):
+    message = MagicMock()
+    message.service.return_value = name
+    bus.interface.return_value.servicePid.return_value.value.return_value = pid
+    return json.loads(channel.Attach(app_id, message))
+
+
+def sent_frames(bus, to=APP_NAME):
     frames = []
     for call in bus.send.call_args_list:
         message = call.args[0]
-        assert message.service() == APP_NAME
+        if message.service() != to:
+            continue
         assert message.path() == APPS_PATH
         assert message.interface() == APPS_INTERFACE
         assert message.member() == PAD_FRAME_SIGNAL
@@ -105,14 +118,24 @@ def test_fast_motion_is_held_back_and_then_sent(channel_for, bus, clock, qapp):
     assert sent_frames(bus)[-1] == PadFrame(analogs={PadAnalog.RIGHT_X: 0.9})
 
 
-def test_attach_answers_the_protocol_version(channel_for, bus):
+def test_attach_answers_the_protocol_version_and_that_the_tile_gets_the_pad(channel_for, bus):
     channel, _ = channel_for()
-    message = MagicMock()
-    message.service.return_value = ":1.99"
-    bus.interface.return_value.servicePid.return_value.value.return_value = 777
-    reply = json.loads(channel.Attach("kasual-file-browser", message))
-    assert reply == {"version": 1, "pad_family": "xbox"}
-    assert channel._attached[777] == ":1.99"
+    assert attach(channel, bus, APP_PID) == {"version": 1, "pad_family": "xbox", "feeds_pad": True}
+
+
+def test_a_process_kasual_desktop_did_not_start_is_not_fed(channel_for, bus):
+    channel, queue = channel_for()
+    assert attach(channel, bus, STRANGER_PID, name=":1.98")["feeds_pad"] is False
+    queue(PadFrame(pressed=[PadButton.SOUTH]))
+    assert sent_frames(bus, to=":1.98") == []
+
+
+def test_a_helper_the_app_in_front_started_gets_the_pad_too(channel_for, bus):
+    channel, queue = channel_for()
+    assert attach(channel, bus, HELPER_PID, name=":1.98", app_id="vod")["feeds_pad"] is True
+    queue(PadFrame(pressed=[PadButton.SOUTH]))
+    assert sent_frames(bus, to=":1.98") == [PadFrame(pressed=[PadButton.SOUTH])]
+    assert sent_frames(bus) == [PadFrame(pressed=[PadButton.SOUTH])]
 
 
 def test_a_new_pad_is_announced_to_every_app(channel_for, bus):
@@ -127,10 +150,7 @@ def test_a_new_pad_is_announced_to_every_app(channel_for, bus):
 def test_attach_after_a_pad_names_its_family(channel_for, bus):
     channel, _ = channel_for()
     channel.pad_connected(GamepadConnected(PadFamily.NINTENDO))
-    message = MagicMock()
-    message.service.return_value = ":1.99"
-    bus.interface.return_value.servicePid.return_value.value.return_value = 777
-    assert json.loads(channel.Attach("kasual-youtube", message))["pad_family"] == "nintendo"
+    assert attach(channel, bus, APP_PID, app_id="kasual-youtube")["pad_family"] == "nintendo"
 
 
 def test_kasual_desktop_taking_the_pad_is_announced(channel_for, bus):

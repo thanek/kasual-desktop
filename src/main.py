@@ -385,7 +385,8 @@ def main() -> None:
 
         gamepad.on_connected(lambda event: desktop.show_glyphs_for(event.family))
         AppsChannel(gamepad.on_app_frame, gamepad.on_connected, gamepad.on_pad_holder_changed,
-                    desktop.app_control.foreground_pid, parent=app)
+                    desktop.app_control.foreground_pid, process_manager.all_running_pids, parent_pid,
+                    parent=app)
 
         if test_api_enabled():
             from infrastructure.linux.introspection import ShellIntrospectionService

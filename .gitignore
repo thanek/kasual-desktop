@@ -10,3 +10,4 @@ btn_mode_daemon
 apps/*/tools
 tests/behavioral/artifacts/
 packaging/firefox-extension/*/sounds/
+packaging/firefox-extension/*/src/kasual_kit.js

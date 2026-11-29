@@ -8,11 +8,23 @@
   const keyboard = new KasualPad.OnScreenKeyboard(feedback);
   const controller = new KasualPad.PadController(site, focus, keyboard, feedback);
   const hintBar = new KasualPad.HintBar();
-  new KasualPad.KasualDesktopLink(({ holdsThePad, padFamily }) => {
-    hintBar.useFamily(padFamily);
-    if (holdsThePad) hintBar.stepAside();
-    else hintBar.comeBack();
+  const kasualDesktopPad = new KasualPad.KasualDesktopPad();
+  let padFromKasualDesktop = false;
+  new KasualPad.KasualDesktopLink({
+    onChange: ({ holdsThePad, feedsThePad, padFamily, hintBarMargin }) => {
+      padFromKasualDesktop = feedsThePad;
+      hintBar.keepAboveTheBottomBy(hintBarMargin);
+      hintBar.useFamily(padFamily);
+      if (holdsThePad) {
+        kasualDesktopPad.forget();
+        hintBar.stepAside();
+      } else {
+        hintBar.comeBack();
+      }
+    },
+    onPadFrame: (frame) => kasualDesktopPad.follow(frame),
   }).start();
+  const readPads = () => (padFromKasualDesktop ? [kasualDesktopPad.asGamepad()] : KasualPad.connectedGamepads());
   const diagnostics = new KasualPad.PadDiagnostics(() => [
     ...focus.diagnostics(),
     ...site.diagnostics(focus.current),
@@ -34,5 +46,6 @@
       hintBar.show(controller.hints(), now);
       diagnostics.show(pads);
     },
+    readPads,
   ).start();
 }

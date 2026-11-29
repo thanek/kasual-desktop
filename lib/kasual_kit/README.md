@@ -24,6 +24,8 @@ through `PYTHONPATH`, so nothing leaks into the applications Kasual Desktop laun
 | `kasual_bus` | The bus names both sides address |
 | `hints` | `Hints`: what a screen tells the player its pad does, buttons named by position (`A` is the bottom face button) |
 | `hint_bar` | `HintBarWidget`, the rounded bar drawn with the glyphs of the pad in hand; `BottomDock` floats it over an app window, as far from the bottom edge as Kasual Desktop keeps its own (`KD_HINT_BAR_MARGIN`, set for every app it launches) |
+| `glyphs` | `FACE_BUTTONS`, `SHOULDER_BUTTONS`, `glyph_text()`: how each family prints its buttons; the Firefox extension gets them through a generated `kasual_kit.js` |
+| `hint_bar_margin` | `kasual_desktop_bottom_margin()`: the margin from `KD_HINT_BAR_MARGIN`, without pulling in widgets |
 | `palette` | The colours Kasual Desktop's chrome shares with its apps |
 | `key_presses` | Key presses an app makes to itself, as `QKeyEvent`s to its focused widget — no virtual keyboard, so nothing for the compositor or a key remapper to replay |
 | `screen` | Full screen on Kasual Desktop's display |
@@ -44,9 +46,13 @@ Service `org.consoledesktop.KasualDesktop`, object `/Apps`, interface
 `org.consoledesktop.KasualDesktop.Apps1`.
 
 - **`Attach(s app_id) → s`** — called by the app once it is ready, and again whenever
-  Kasual Desktop appears on the bus. Kasual Desktop ties the caller's bus name to its
-  process id, and from then on sends it the pad whenever that process is the app in
-  front. The reply is JSON: `{"version": 1, "pad_family": "playstation"}`.
+  Kasual Desktop appears on the bus. Kasual Desktop ties the caller's bus name to the
+  tile it belongs to: the tile's own process, or the one the caller descends from (a
+  helper an app starts, such as the bridge the Netflix kiosk's Firefox runs). From then
+  on it sends the caller the pad whenever that tile is the app in front. The reply is
+  JSON: `{"version": 1, "pad_family": "playstation", "feeds_pad": true}`; `feeds_pad`
+  is false for a process no tile started, which gets no frames at all. Kasual Desktop
+  before `feeds_pad` leaves it out.
 - **`PadChanged(s pad)`** — a signal to every app, sent whenever Kasual Desktop takes a
   new pad. The payload is JSON: `{"pad_family": "xbox"}`; the family is one of `xbox`,
   `playstation`, `nintendo`, and an app should ignore any other.
@@ -55,7 +61,7 @@ Service `org.consoledesktop.KasualDesktop`, object `/Apps`, interface
   The payload is JSON: `{"kasual_desktop_holds_it": true}`. While it is true, the app
   gets no frames and Kasual Desktop's own hint bar is on screen, so an app should hide
   its own.
-- **`PadFrame(s frame)`** — a signal targeted at the attached app in front, and only
+- **`PadFrame(s frame)`** — a signal targeted at every caller attached to the tile in front, and only
   while Kasual Desktop's own screens are not using the pad. The payload is JSON:
 
   ```json

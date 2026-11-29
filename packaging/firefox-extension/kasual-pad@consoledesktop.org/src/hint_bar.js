@@ -3,7 +3,7 @@
   const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
   const HOME_ICON_PATH = "M8 1 0 8h2v7h4.5v-4.5h3V15H14V8h2z";
 
-  const SURFACE_HI = "#3b4252";
+  const { faceButtons: FACE_BUTTONS, shoulderButtons: SHOULDER_BUTTONS, palette } = KasualPad.Kit;
 
   const STYLE = `
     :host {
@@ -24,7 +24,7 @@
       height: 60px;
       padding: 0 20px;
       border-radius: 30px;
-      background: rgba(46, 52, 64, 0.8);
+      background: ${palette.chromeBackground};
       display: flex;
       align-items: center;
       gap: 20px;
@@ -36,7 +36,7 @@
     .hint, .glyphs { display: flex; align-items: center; }
     .hint { gap: 8px; }
     .glyphs { gap: 4px; }
-    .label { color: #d8dee9; white-space: nowrap; }
+    .label { color: ${palette.hintText}; white-space: nowrap; }
     .glyph {
       box-sizing: border-box;
       min-width: 26px;
@@ -48,36 +48,11 @@
       font-weight: bold;
     }
     .letter { font-size: 14px; }
-    .shoulder { min-width: 38px; font-size: 12px; background: ${SURFACE_HI}; }
+    .shoulder { min-width: 38px; font-size: 12px; background: ${palette.surfaceHigh}; }
     .arrow { font-size: 18px; }
-    .icon { background: ${SURFACE_HI}; }
+    .icon { background: ${palette.surfaceHigh}; }
   `;
 
-  const FACE_BUTTONS = {
-    xbox: {
-      A: ["A", "#3a9b35", "white"],
-      B: ["B", "#cc3a3a", "white"],
-      X: ["X", "#2f6fd1", "white"],
-      Y: ["Y", "#e0b00f", "black"],
-    },
-    playstation: {
-      A: ["✕", SURFACE_HI, "#8fb4f0"],
-      B: ["○", SURFACE_HI, "#f07a7a"],
-      X: ["□", SURFACE_HI, "#f09ad0"],
-      Y: ["△", SURFACE_HI, "#6fd3ae"],
-    },
-    nintendo: {
-      A: ["B", SURFACE_HI, "white"],
-      B: ["A", SURFACE_HI, "white"],
-      X: ["Y", SURFACE_HI, "white"],
-      Y: ["X", SURFACE_HI, "white"],
-    },
-  };
-  const SHOULDER_BUTTONS = {
-    xbox: { LB: "LB", RB: "RB", LT: "LT", RT: "RT" },
-    playstation: { LB: "L1", RB: "R1", LT: "L2", RT: "R2" },
-    nintendo: { LB: "L", RB: "R", LT: "ZL", RT: "ZR" },
-  };
   const DEFAULT_FAMILY = "xbox";
   const ARROWS = { up: "↑", down: "↓", left: "←", right: "→" };
 
@@ -152,6 +127,10 @@
     comeBack(now = performance.now()) {
       this.#bar.classList.remove("away");
       this.wake(now);
+    }
+
+    keepAboveTheBottomBy(margin) {
+      if (Number.isFinite(margin)) this.#host.style.bottom = `${margin}px`;
     }
 
     useFamily(family) {

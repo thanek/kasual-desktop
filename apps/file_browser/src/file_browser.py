@@ -36,7 +36,8 @@ from gamepad import BROWSE, MEDIA, drive_with_the_pad
 from image_mode import ImageMode
 from info_dialog import InfoDialog
 from info_mode import InfoMode
-from kasual_kit.hint_bar import BottomDock, HintBarWidget, glyph_text
+from kasual_kit.glyphs import glyph_text
+from kasual_kit.hint_bar import BottomDock, HintBarWidget
 from kasual_kit.hints import Button, Hints
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.screen import show_fullscreen_where_kasual_is

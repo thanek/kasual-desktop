@@ -29,6 +29,7 @@ class KasualDesktopPadSource(QObject):
         self._handlers: list[Callable[[PadFrame], None]] = []
         self._family_handlers: list[Callable[[PadFamily], None]] = []
         self._in_front_handlers: list[Callable[[bool], None]] = []
+        self._fed_handlers: list[Callable[[bool], None]] = []
         self._kasual_desktop_appearing = QDBusServiceWatcher(
             SERVICE, self._bus, QDBusServiceWatcher.WatchModeFlag.WatchForRegistration, self,
         )
@@ -42,6 +43,9 @@ class KasualDesktopPadSource(QObject):
 
     def on_kasual_desktop_in_front(self, handler: Callable[[bool], None]) -> None:
         self._in_front_handlers.append(handler)
+
+    def on_fed(self, handler: Callable[[bool], None]) -> None:
+        self._fed_handlers.append(handler)
 
     def start(self) -> None:
         self._bus.connect(SERVICE, APPS_PATH, APPS_INTERFACE, PAD_FRAME_SIGNAL, self._receive)
@@ -61,7 +65,13 @@ class KasualDesktopPadSource(QObject):
         if reply.isError():
             logger.warning("Kasual Desktop did not take the pad attach: %s", reply.error().message())
             return
-        self._receive_pad(reply.argumentAt(0))
+        self._receive_attach_answer(reply.argumentAt(0))
+
+    def _receive_attach_answer(self, answer_json: str) -> None:
+        self._receive_pad(answer_json)
+        fed = bool(json.loads(answer_json).get("feeds_pad", False))
+        for handler in self._fed_handlers:
+            handler(fed)
 
     @pyqtSlot(str)
     def _receive_holder(self, holder_json: str) -> None:

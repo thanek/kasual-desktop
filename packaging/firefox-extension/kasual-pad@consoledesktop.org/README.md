@@ -2,7 +2,9 @@
 
 Gamepad navigation for streaming services opened by Kasual Desktop in a Firefox kiosk window. Only Netflix is supported so far.
 
-The extension reads the pad through the Gamepad API inside the page, so a page sees the pad only after the first button press. Netflix is a single-page app, so this matters only after a full page load.
+In the Netflix tile, the pad comes from Kasual Desktop over the bridge described below: buttons already named by position, whatever pad is in hand and however it is remapped in Kasual Desktop. `src/kasual_desktop_pad.js` hands it on in the shape of a standard-mapped Gamepad, so intents, auto-repeat, stick scrolling and the diagnostics panel read it as they read any pad.
+
+Anywhere else (an ordinary Firefox window, or without the bridge) the extension reads the pad through the Gamepad API inside the page, so a page sees the pad only after the first button press. Netflix is a single-page app, so this matters only after a full page load.
 
 ## Controls
 
@@ -25,19 +27,19 @@ The on-screen keyboard also opens when A is pressed on a text field. On it: A ty
 
 Typing on a keyboard while it is open goes through it: the typed key lights up, the text shows in its preview, Backspace deletes, Enter and Escape close it.
 
-A hint bar styled after the Kasual Desktop one shows the buttons available on the current screen. While watching, it hides after a few seconds without input. Labels come from `_locales/`.
+A hint bar styled after the Kasual Desktop one shows the buttons available on the current screen. While watching, it hides after a few seconds without input. Labels come from `_locales/`; the glyphs of the pad Kasual Desktop holds (✕ ○ □ △ on a DualShock) and the colours come from `lib/kasual_kit`, through the generated `src/kasual_kit.js`.
 
-While Kasual Desktop's own screens hold the pad (its Home menu over Netflix, say), the hint bar steps aside for Kasual Desktop's own. An extension cannot reach the session bus, so `apps/vod/kasual_desktop_bridge.py` listens for `PadHolder` there (see `lib/kasual_kit/README.md`) and passes it on over native messaging. Firefox starts the bridge from the `org.consoledesktop.kasual_desktop` host manifest: `make stage` puts it in `/usr/lib/mozilla/native-messaging-hosts/` and `/usr/lib64/mozilla/native-messaging-hosts/`, and `tools/reinstall_firefox_extension.sh` installs one that points at the repository. Without the bridge the hint bar simply stays.
+While Kasual Desktop's own screens hold the pad (its Home menu over Netflix, say), the hint bar steps aside for Kasual Desktop's own. An extension cannot reach the session bus, so `apps/vod/kasual_desktop_bridge.py` attaches to Kasual Desktop's apps channel there (see `lib/kasual_kit/README.md`) and passes on over native messaging who holds the pad, its family, the hint bar margin and, in the Netflix tile, the pad frames. Firefox starts the bridge from the `org.consoledesktop.kasual_desktop` host manifest: `make stage` puts it in `/usr/lib/mozilla/native-messaging-hosts/` and `/usr/lib64/mozilla/native-messaging-hosts/`, and `tools/reinstall_firefox_extension.sh` installs one that points at the repository. Without the bridge the hint bar simply stays.
 
 Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copies them from the repository's `sounds/` (Firefox does not serve symlinks leading out of an extension). The background script plays them, which keeps them clear of the page's CSP and autoplay policy.
 
-For the 8BitDo Ultimate, Firefox on Linux reports the top face button (Y) as standard index 2 and the left one (X) as 3, the reverse of the W3C layout. The extension follows what Firefox reports: index 2 is Actions (Y), index 3 is Close (X).
+Through the Gamepad API, for the 8BitDo Ultimate, Firefox on Linux reports the top face button (Y) as standard index 2 and the left one (X) as 3, the reverse of the W3C layout. The extension follows what Firefox reports: index 2 is Actions (Y), index 3 is Close (X).
 
 F9 on a keyboard toggles a diagnostics panel with the pad id, mapping, pressed button indices, axes and the resulting intents.
 
 ## Loading during development
 
-1. Copy the feedback cues once: `make firefox-extension`.
+1. Copy the feedback cues and generate `src/kasual_kit.js` (glyphs and colours from `lib/kasual_kit`) once: `make firefox-extension`. Run it again after changing `lib/kasual_kit/glyphs.py` or `palette.py`.
 2. Start the kiosk profile without `--kiosk`:
    `firefox --no-remote --profile ~/.cache/kd-vod-test https://www.netflix.com`
 3. Open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on…" and pick `manifest.json`.

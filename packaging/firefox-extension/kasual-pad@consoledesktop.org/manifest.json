@@ -34,11 +34,13 @@
       ],
       "js": [
         "src/namespace.js",
+        "src/kasual_kit.js",
         "src/tv_mode.js",
         "src/intent.js",
         "src/cue.js",
         "src/pad_layout.js",
         "src/gamepad_source.js",
+        "src/kasual_desktop_pad.js",
         "src/key_source.js",
         "src/stick_scroll.js",
         "src/overlay_root.js",

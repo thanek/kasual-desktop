@@ -7,14 +7,18 @@
 
   const activeIntentsOfAll = (pads) => new Set(pads.flatMap((pad) => Array.from(KasualPad.activeIntents(pad))));
 
+  KasualPad.connectedGamepads = connectedPads;
+
   KasualPad.GamepadSource = class {
     #onIntent;
     #onFrame;
+    #readPads;
     #nextDispatchAt = new Map();
 
-    constructor(onIntent, onFrame) {
+    constructor(onIntent, onFrame, readPads = connectedPads) {
       this.#onIntent = onIntent;
       this.#onFrame = onFrame;
+      this.#readPads = readPads;
     }
 
     start() {
@@ -22,7 +26,7 @@
     }
 
     #tick = (now) => {
-      const pads = connectedPads();
+      const pads = this.#readPads();
       this.#dispatchChanges(activeIntentsOfAll(pads), now);
       this.#onFrame(pads, now);
       requestAnimationFrame(this.#tick);

@@ -15,3 +15,17 @@ def test_a_native_message_is_its_length_in_native_byte_order_then_the_json():
 
     assert length == len(message) - 4
     assert json.loads(message[4:]) == {"holdsThePad": True}
+
+
+def test_a_frame_goes_on_as_the_json_kasual_desktop_sent(capsysbinary):
+    from kasual_kit.pad_controls import PadButton
+    from kasual_kit.pad_frame import PadAnalog, PadFrame
+
+    from kasual_desktop_bridge import pass_the_frame_on
+
+    pass_the_frame_on(PadFrame(pressed=[PadButton.WEST], analogs={PadAnalog.RIGHT_Y: -0.5}))
+
+    message = capsysbinary.readouterr().out
+    assert json.loads(message[4:]) == {
+        "padFrame": {"pressed": ["WEST"], "released": [], "analogs": {"right_y": -0.5}},
+    }

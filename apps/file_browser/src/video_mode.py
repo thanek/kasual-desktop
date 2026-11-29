@@ -31,7 +31,8 @@ from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import QFrame, QGraphicsScene, QGraphicsView, QVBoxLayout, QWidget
 
-from kasual_kit.hint_bar import BAR_HEIGHT, kasual_desktop_bottom_margin
+from kasual_kit.hint_bar import BAR_HEIGHT
+from kasual_kit.hint_bar_margin import kasual_desktop_bottom_margin
 
 
 _ACCENT = QColor(136, 192, 208)

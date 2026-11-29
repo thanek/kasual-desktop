@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from PyQt6.QtCore import QObject, QTimer, pyqtClassInfo, pyqtSlot
 from PyQt6.QtDBus import QDBusConnection, QDBusMessage
 
+from domain.catalog.window_rules import walk_parent_chain
 from domain.input.frame_batcher import FrameBatcher
 from domain.input.gamepad_events import GamepadConnected
 from domain.shared.event_emitter import Unsubscribe
@@ -32,14 +33,18 @@ class AppsChannel(QObject):
         on_pad_connected: Callable[[Callable[[GamepadConnected], None]], Unsubscribe],
         on_pad_holder_changed: Callable[[Callable[[bool], None]], Unsubscribe],
         foreground_pid: Callable[[], int | None],
+        tile_pids: Callable[[], Iterable[int]],
+        parent_of: Callable[[int], int | None],
         parent: QObject | None = None,
         now: Callable[[], float] = time.monotonic,
     ) -> None:
         super().__init__(parent)
         self._foreground_pid = foreground_pid
+        self._tile_pids = tile_pids
+        self._parent_of = parent_of
         self._now = now
         self._bus = QDBusConnection.sessionBus()
-        self._attached: dict[int, str] = {}
+        self._attached: dict[str, int | None] = {}
         self._family = PadFamily.XBOX
         self._batcher = FrameBatcher()
         self._timer = QTimer(self)
@@ -66,9 +71,18 @@ class AppsChannel(QObject):
     def Attach(self, app_id: str, message: QDBusMessage) -> str:
         sender = message.service()
         pid = self._bus.interface().servicePid(sender).value()
-        self._attached[pid] = sender
-        logger.info("App %s attached as %s (pid %s)", app_id, sender, pid)
-        return json.dumps({"version": PROTOCOL_VERSION, "pad_family": self._family.value})
+        tile_pid = self._tile_started(pid)
+        self._attached[sender] = tile_pid
+        logger.info("App %s attached as %s (pid %s, tile pid %s)", app_id, sender, pid, tile_pid)
+        return json.dumps({
+            "version": PROTOCOL_VERSION,
+            "pad_family": self._family.value,
+            "feeds_pad": tile_pid is not None,
+        })
+
+    def _tile_started(self, pid: int) -> int | None:
+        tiles = set(self._tile_pids())
+        return next((ancestor for ancestor in walk_parent_chain(pid, self._parent_of) if ancestor in tiles), None)
 
     def _announce_pad(self, connected: GamepadConnected) -> None:
         self._family = connected.family
@@ -97,9 +111,11 @@ class AppsChannel(QObject):
             self._send(ready)
 
     def _send(self, frame: PadFrame) -> None:
-        target = self._attached.get(self._foreground_pid())
-        if target is None:
+        in_front = self._foreground_pid()
+        if in_front is None:
             return
-        message = QDBusMessage.createTargetedSignal(target, APPS_PATH, APPS_INTERFACE, PAD_FRAME_SIGNAL)
-        message.setArguments([frame.to_json()])
-        self._bus.send(message)
+        for target, tile_pid in self._attached.items():
+            if tile_pid == in_front:
+                message = QDBusMessage.createTargetedSignal(target, APPS_PATH, APPS_INTERFACE, PAD_FRAME_SIGNAL)
+                message.setArguments([frame.to_json()])
+                self._bus.send(message)
