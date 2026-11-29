@@ -120,9 +120,9 @@ class TestActivateDismiss:
         cur.handle_pad("cancel")
         on_dismiss.assert_called_once()
 
-    def test_close_dismisses(self):
+    def test_actions_dismisses(self):
         cur, _, _, on_dismiss, _ = _make()
-        cur.handle_pad("close")
+        cur.handle_pad("actions")
         on_dismiss.assert_called_once()
 
 

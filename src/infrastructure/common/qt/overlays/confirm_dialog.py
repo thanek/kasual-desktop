@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import styles

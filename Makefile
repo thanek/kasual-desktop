@@ -44,7 +44,7 @@ stage:
 	@echo "==> Staging kasual-desktop $(VERSION)"
 	rm -rf $(STAGE)
 	mkdir -p $(APPROOT)
-	rsync -a $(RSYNC_EXCLUDES) src apps sounds locale fonts $(APPROOT)/
+	rsync -a $(RSYNC_EXCLUDES) src lib apps sounds locale fonts $(APPROOT)/
 	cp pyproject.toml $(APPROOT)/
 	printf '%s' "$(VERSION)" > $(APPROOT)/src/_version.txt
 	find $(APPROOT) -type d -exec chmod 0755 {} +

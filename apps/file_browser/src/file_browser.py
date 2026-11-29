@@ -16,6 +16,8 @@ import threading
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+
 from PyQt6.QtCore import Qt, QPoint, QSize, QCoreApplication, QLocale, QObject, QTranslator, QT_TRANSLATE_NOOP, pyqtSignal
 from PyQt6.QtGui import QColor, QKeyEvent, QIcon, QPixmap
 from PyQt6.QtWidgets import (
@@ -30,19 +32,17 @@ import fa_icons
 import sound_player
 import ssdp
 from breadcrumb import BreadcrumbBar
-from gamepad import find_pad, PadListener
+from gamepad import BROWSE, MEDIA, drive_with_the_pad
 from image_mode import ImageMode
 from info_dialog import InfoDialog
 from info_mode import InfoMode
-from kasual_screen import show_fullscreen_where_kasual_is
+from kasual_kit.screen import show_fullscreen_where_kasual_is
 from thumbnails import Thumbnailer, find_thumbnail, is_image
 from video_mode import VideoMode
 
 # ── Stałe ─────────────────────────────────────────────────────────────────────
 
 APP_ID = "kasual-file-browser"
-VIRTUAL_DEVICE_NAME = "kasual-vpad"
-PHYSICAL_DEVICE_NAME = "8BitDo Ultimate Wireless / Pro 2 Wired Controller"
 
 HOME = Path.home()
 _DLNA = object()  # sentinel for the "Network / DLNA" virtual location
@@ -959,14 +959,14 @@ class FileBrowserWindow(QMainWindow):
         if title:
             mode.show_title(title)
         if self._listener:
-            self._listener.set_mode('media')
+            self._listener.set_mode(MEDIA)
 
     def _close_media(self) -> None:
         self._remove_media_widget()
         self._media_mode = None
         self._stack.setCurrentIndex(0)
         if self._listener:
-            self._listener.set_mode('browse')
+            self._listener.set_mode(BROWSE)
         self.setFocus()
 
     def _media_navigate(self, delta: int) -> None:
@@ -1414,16 +1414,7 @@ def main() -> None:
         # bus keeps the name while the object path quietly disappears.
         BrowserIntrospectionService(window, parent=app)
 
-    def _start_pad():
-        try:
-            pad = find_pad([VIRTUAL_DEVICE_NAME, PHYSICAL_DEVICE_NAME])
-            listener = PadListener(pad, window=window)
-            listener.start()
-            window.set_listener(listener)
-        except RuntimeError as exc:
-            print(f"Warning: gamepad not found — {exc}", file=sys.stderr)
-
-    threading.Thread(target=_start_pad, daemon=True).start()
+    window.set_listener(drive_with_the_pad(APP_ID, window))
     sys.exit(app.exec())
 
 

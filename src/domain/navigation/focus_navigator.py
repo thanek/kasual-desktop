@@ -6,7 +6,7 @@ from collections.abc import Callable
 from enum import StrEnum
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.navigation import hints
 from domain.navigation.bar_views import HintBarView, TileFocusView, TopBarView
 from domain.shared.feedback import Cue, Feedback
@@ -62,7 +62,7 @@ class FocusNavigator:
                 self._moved()
             elif event == Event.SELECT:
                 self._tilebar.select_current()
-            elif event == Event.CLOSE:
+            elif event == Event.ACTIONS:
                 self._on_tile_menu()
             elif event == Event.ESCAPE_HOME and self._gamepad is not None:
                 self._gamepad.trigger_home()
@@ -79,7 +79,7 @@ class FocusNavigator:
                 self._moved()
             elif event == Event.SELECT:
                 self._topbar.trigger(self._topbar_index)
-            elif event == Event.CLOSE and self._on_topbar_menu is not None:
+            elif event == Event.ACTIONS and self._on_topbar_menu is not None:
                 self._on_topbar_menu(self._topbar_index)
 
     def render(self) -> None:

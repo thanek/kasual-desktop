@@ -3,10 +3,14 @@ import select
 import threading
 import time
 
-from PyQt6.QtCore import QObject
+from collections.abc import Callable
+
+from PyQt6.QtCore import QObject, pyqtSignal
 from evdev import InputDevice, InputEvent, UInput, ecodes, list_devices
 
-from domain.input.pad_interpreter import PadInterpreter
+from domain.shared.event_emitter import EventEmitter, Unsubscribe
+from kasual_kit.pad_frame import PadFrame, feed
+from kasual_kit.pad_interpreter import PadInterpreter
 from domain.input.recall import RecallTrigger
 from domain.input.vocabulary import Trigger
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
@@ -36,8 +40,13 @@ class GamepadWatcher(BaseGamepadWatcher):
     (not forwarded to the stack or virtual gamepad).
     """
 
+    _app_frame_hop = pyqtSignal(object)
+
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
+        self._app_frame_emitter = EventEmitter[PadFrame]()
+        self._app_frame_hop.connect(self._on_app_frame_hop)
+        self._frame = PadFrame()
         self._recall = RecallTrigger(on_recall=self._hop_btn_mode)
         self._interpreter = PadInterpreter(
             on_event=self._hop_nav, on_home_chord=self._hop_btn_mode,
@@ -52,6 +61,12 @@ class GamepadWatcher(BaseGamepadWatcher):
         threading.Thread(target=self._loop, daemon=True, name="gamepad-watcher").start()
 
     # ── PadControl extras (Linux-specific) ─────────────────────────────────────
+
+    def on_app_frame(self, handler: Callable[[PadFrame], None]) -> Unsubscribe:
+        return self._app_frame_emitter.subscribe(handler)
+
+    def _on_app_frame_hop(self, frame: PadFrame) -> None:
+        self._app_frame_emitter.emit(frame)
 
     def set_app_btn_mode_trigger(self, trigger: str) -> None:
         """Set the BTN_MODE recall trigger for the currently active app.
@@ -100,7 +115,7 @@ class GamepadWatcher(BaseGamepadWatcher):
         while True:
             # ── Search for gamepad ────────────────────────────────────────
             if device is None:
-                self._interpreter.reset()
+                self._forget_the_pad_state()
 
                 if uinput is not None:
                     try:
@@ -144,7 +159,7 @@ class GamepadWatcher(BaseGamepadWatcher):
                         if refresh_now:
                             logger.info("Gamepad refresh — closing %s and rescanning", device.path)
                             self._recall.cancel()
-                            self._interpreter.reset()
+                            self._forget_the_pad_state()
                             refresh_started_at = time.monotonic()
                             try:
                                 device.close()
@@ -163,7 +178,7 @@ class GamepadWatcher(BaseGamepadWatcher):
 
                         for ev in device.read():
                             if ev.type == ecodes.EV_SYN:
-                                self._interpreter.end_of_frame()
+                                self._finish_frame()
                                 if uinput:
                                     uinput.syn()
 
@@ -199,7 +214,7 @@ class GamepadWatcher(BaseGamepadWatcher):
 
                 except OSError:
                     self._recall.cancel()
-                    self._interpreter.reset()
+                    self._forget_the_pad_state()
                     logger.info("Gamepad disconnected")
                     device = None
                     with self._lock:
@@ -272,15 +287,24 @@ class GamepadWatcher(BaseGamepadWatcher):
         if button is None:
             return
         if ev.value == 1:
-            self._interpreter.press(button)
+            self._frame.pressed.append(button)
         elif ev.value == 0:
-            self._interpreter.release(button)
+            self._frame.released.append(button)
 
     def _translate_axis(self, ev: InputEvent) -> None:
-        direction = self._layout.directions.get(ev.code)
-        if direction is not None:
-            self._interpreter.tilt(direction.axis, direction.span.deflection(ev.value))
+        analog = self._layout.analogs.get(ev.code)
+        if analog is not None:
+            self._frame.analogs[analog.control] = analog.normalized(ev.value)
+
+    def _finish_frame(self) -> None:
+        frame, self._frame = self._frame, PadFrame()
+        if not frame:
             return
-        trigger = self._layout.triggers.get(ev.code)
-        if trigger is not None:
-            self._interpreter.pull(trigger.trigger, trigger.span.pull(ev.value))
+        feed(self._interpreter, frame)
+        app_owns_the_pad = not self._stack.suppressed
+        if app_owns_the_pad:
+            self._app_frame_hop.emit(frame)
+
+    def _forget_the_pad_state(self) -> None:
+        self._frame = PadFrame()
+        self._interpreter.reset()

@@ -1,6 +1,6 @@
 """The Sleep/Restart/Shut Down chooser popover — extracted from the Desktop.
 
-Shared by every Power-button entry point (header X/right-click, FocusNavigator's
+Shared by every Power-button entry point (header Y/right-click, FocusNavigator's
 topbar-menu key). A pick runs the action and, once confirmed, becomes the new
 default via :class:`PowerMenu`'s persist-only-on-confirm rule.
 """
@@ -50,7 +50,7 @@ class PowerPopoverController:
         self._popover: TilePopoverMenu | None = None
 
     def show_topbar(self, index: int) -> None:
-        """X on the Power button opens the chooser (a no-op on the other buttons)."""
+        """Y on the Power button opens the chooser (a no-op on the other buttons)."""
         if self._header.action_key_at(index) != POWER:
             return
         self.open_header_chooser()

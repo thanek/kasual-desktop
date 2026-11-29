@@ -341,8 +341,8 @@ class HomeHeader(QWidget):
             self._on_activate(_NAV_KEYS[index])
 
     def has_menu_at(self, index: int) -> bool:
-        """Whether the button at *index* opens a dropdown on X — only Power does
-        (A runs the current default; X opens the chooser), so the navigator
+        """Whether the button at *index* opens a dropdown on Y — only Power does
+        (A runs the current default; Y opens the chooser), so the navigator
         advertises "Options" there."""
         return self.action_key_at(index) == POWER
 

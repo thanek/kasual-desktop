@@ -11,7 +11,8 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event, Trigger
+from kasual_kit.navigation import Event
+from domain.input.vocabulary import Trigger
 from domain.menu.grid_cursor import GridCursor
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate

@@ -6,7 +6,7 @@ same navigation-event mapping, but the source events come from pygame
 
 Tests:
   - handler stack (push/pop, LIFO, top_handler, inject)
-  - button mapping: SOUTH→SELECT, EAST→CANCEL, WEST→CLOSE, START alone→no-op
+  - button mapping: SOUTH→SELECT, EAST→CANCEL, NORTH→ACTIONS, WEST free, START alone→no-op
   - START+SELECT held → BTN_MODE
   - stick axis and triggers through _handle_axis (thresholds live in PadInterpreter)
   - D-pad via _handle_hat (pygame hat value tuple)
@@ -37,7 +37,8 @@ from infrastructure.windows.input.gamepad_watcher import (
     BTN_TL, BTN_TR, BTN_WEST,
     WindowsGamepadWatcher,
 )
-from domain.input.vocabulary import Event, Trigger
+from kasual_kit.navigation import Event
+from domain.input.vocabulary import Trigger
 
 
 @pytest.fixture
@@ -163,11 +164,11 @@ class TestButtonMapping:
         self._press(mock_watcher, BTN_EAST, qapp)
         assert received == [Event.CANCEL]
 
-    def test_west_emits_close(self, mock_watcher, qapp):
+    def test_west_is_free(self, mock_watcher, qapp):
         received = []
         mock_watcher.push_handler(lambda e: received.append(e))
         self._press(mock_watcher, BTN_WEST, qapp)
-        assert received == [Event.CLOSE]
+        assert received == []
 
     def test_tl_emits_section_prev(self, mock_watcher, qapp):
         received = []

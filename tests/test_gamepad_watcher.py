@@ -25,6 +25,8 @@ pytestmark = pytest.mark.skipif(
 
 from evdev import ecodes
 
+from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_frame import PadAnalog
 from real_pads import DUALSHOCK_4, GENERIC_USB_PAD, PRO_CONTROLLER, XPAD_8BITDO_ULTIMATE
 
 
@@ -100,7 +102,7 @@ def _events_after(watcher, *events):
     watcher.push_handler(lambda e: received.append(e))
     for event in events:
         watcher._translate(event)
-    watcher._interpreter.end_of_frame()
+    watcher._finish_frame()
     return received
 
 
@@ -136,7 +138,6 @@ class TestButtons:
     @pytest.mark.parametrize("code, event", [
         (ecodes.BTN_SOUTH, "select"),
         (ecodes.BTN_EAST, "cancel"),
-        (ecodes.BTN_WEST, "close"),
         (ecodes.BTN_NORTH, "actions"),
         (ecodes.BTN_TL, "section_prev"),
         (ecodes.BTN_TR, "section_next"),
@@ -159,13 +160,15 @@ class TestButtons:
     def test_xpad_top_button_opens_actions(self, xpad):
         assert _events_after(xpad, key(ecodes.BTN_Y)) == ["actions"]
 
-    def test_xpad_left_button_closes(self, xpad):
-        assert _events_after(xpad, key(ecodes.BTN_X)) == ["close"]
+    def test_left_face_button_is_free(self, ds4):
+        assert _events_after(ds4, key(ecodes.BTN_WEST)) == []
+
+    def test_xpad_left_button_is_free(self, xpad):
+        assert _events_after(xpad, key(ecodes.BTN_X)) == []
 
     @pytest.mark.parametrize("code, event", [
         (ecodes.BTN_THUMB2, "select"),
         (ecodes.BTN_THUMB, "cancel"),
-        (ecodes.BTN_TOP, "close"),
         (ecodes.BTN_JOYSTICK, "actions"),
         (ecodes.BTN_BASE, "section_prev"),
         (ecodes.BTN_BASE2, "section_next"),
@@ -221,7 +224,8 @@ class TestDirections:
 
     def test_generic_digital_mode_dpad_release_lets_it_move_again(self, generic):
         events = _events_after(generic, axis(ecodes.ABS_X, 255))
-        events += _events_after(generic, axis(ecodes.ABS_X, 127), axis(ecodes.ABS_X, 255))
+        events += _events_after(generic, axis(ecodes.ABS_X, 127))
+        events += _events_after(generic, axis(ecodes.ABS_X, 255))
         assert events == ["right", "right"]
 
     def test_right_stick_is_ignored(self, xpad):
@@ -240,6 +244,39 @@ class TestTriggers:
 
     def test_generic_right_stick_does_not_change_the_volume(self, generic):
         assert _events_after(generic, axis(ecodes.ABS_RZ, 255)) == []
+
+
+# ── Ramki dla aplikacji na pierwszym planie ───────────────────────────────────
+
+def _frames_for_the_app(watcher, *events):
+    frames = []
+    watcher.on_app_frame(frames.append)
+    for event in events:
+        watcher._translate(event)
+    watcher._finish_frame()
+    return frames
+
+
+class TestAppFrames:
+    def test_app_in_front_gets_the_frame(self, xpad):
+        frames = _frames_for_the_app(xpad, key(ecodes.BTN_Y), axis(ecodes.ABS_RX, 32767))
+        assert frames[0].pressed == [PadButton.NORTH]
+        assert frames[0].analogs[PadAnalog.RIGHT_X] == pytest.approx(1.0)
+
+    def test_kasual_desktop_in_front_keeps_the_frame(self, xpad):
+        xpad.push_handler(lambda e: None)
+        assert _frames_for_the_app(xpad, key(ecodes.BTN_SOUTH)) == []
+
+    def test_left_face_button_reaches_the_app(self, ds4):
+        frames = _frames_for_the_app(ds4, key(ecodes.BTN_WEST))
+        assert frames[0].pressed == [PadButton.WEST]
+
+    def test_generic_right_stick_arrives_as_right_stick(self, generic):
+        frames = _frames_for_the_app(generic, axis(ecodes.ABS_Z, 255))
+        assert frames[0].analogs[PadAnalog.RIGHT_X] == pytest.approx(1.0)
+
+    def test_empty_frame_is_not_sent(self, ds4):
+        assert _frames_for_the_app(ds4, key(ecodes.BTN_THUMBL)) == []
 
 
 # ── Wybór urządzenia do przejęcia ─────────────────────────────────────────────

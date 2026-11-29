@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QWidget, QVBoxLayout, QApplication
 
 from domain.catalog.live_catalog import LiveCatalog
 from domain.shell.desktop_state import DesktopState
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from infrastructure.common.qt.overlays.info_dialog import InfoDialog
@@ -63,7 +63,7 @@ from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
 # shared (see nav_key_map); here we add the desktop-only shortcuts.
 _KEY_MAP = {
     **nav_key_map(),
-    Qt.Key.Key_Q:               Event.CLOSE,
+    Qt.Key.Key_Q:               Event.ACTIONS,
     Qt.Key.Key_BracketLeft:    Event.SECTION_PREV,   # LB
     Qt.Key.Key_BracketRight:   Event.SECTION_NEXT,   # RB
     Qt.Key.Key_Minus:          Event.VOLUME_DOWN,    # LT
@@ -636,7 +636,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         return self._chrome.try_toggle()
 
     def _show_topbar_power_menu(self, index: int) -> None:
-        """Delegate the top-bar Power chooser (X / right-click on Power) to the
+        """Delegate the top-bar Power chooser (Y / right-click on Power) to the
         collaborator. Wired as the FocusNavigator's on_topbar_menu; a no-op on
         the other header buttons and in builds without a power preference."""
         if self._power_popover is not None:

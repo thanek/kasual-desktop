@@ -56,7 +56,7 @@ def _expect_the_cursor_moves(kd: KDClient, pad: VirtualPad, control: str,
     report(what, 'PASS', f'tile {before} → {moved["focus"]["tile_index"]}')
 
 
-def _expect_west_opens_and_east_closes_the_tile_menu(kd: KDClient, pad: VirtualPad) -> None:
+def _expect_north_opens_and_east_closes_the_tile_menu(kd: KDClient, pad: VirtualPad) -> None:
     first_tile = kd.snapshot()['tiles'][0]['app_id']
     shell.open_tile_menu(kd, pad, first_tile)
     pad.back()
@@ -77,7 +77,7 @@ def _body(session: Session) -> None:
         if profile.stick is not None:
             _expect_the_cursor_moves(session.kd, pad, 'left stick',
                                      pad.stick_left, pad.stick_right)
-        _expect_west_opens_and_east_closes_the_tile_menu(session.kd, pad)
+        _expect_north_opens_and_east_closes_the_tile_menu(session.kd, pad)
 
 
 SCENARIO = Scenario(

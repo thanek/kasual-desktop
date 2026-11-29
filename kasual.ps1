@@ -14,8 +14,10 @@ if ($args[0] -eq '--provisioning' -or $args[0] -eq '--provision') {
 }
 
 # Clear Python __pycache__ directories
-Get-ChildItem -Path "$ProjectRoot\src" -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
-Get-ChildItem -Path "$ProjectRoot\src" -Recurse -Filter "*.pyc" | Remove-Item -Force
+foreach ($Tree in "src", "lib") {
+    Get-ChildItem -Path "$ProjectRoot\$Tree" -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+    Get-ChildItem -Path "$ProjectRoot\$Tree" -Recurse -Filter "*.pyc" | Remove-Item -Force
+}
 
 # Also clear venv cache
 Get-ChildItem -Path "$ProjectRoot\venv" -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force

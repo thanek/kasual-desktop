@@ -18,8 +18,8 @@ import threading
 
 import pygame
 
-from domain.input.pad_controls import PadAxis, PadButton, PadTrigger
-from domain.input.pad_interpreter import PadInterpreter
+from kasual_kit.pad_controls import PadAxis, PadButton, PadTrigger
+from kasual_kit.pad_interpreter import PadInterpreter
 from domain.input.recall import RecallTrigger
 from domain.input.vocabulary import Trigger
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher

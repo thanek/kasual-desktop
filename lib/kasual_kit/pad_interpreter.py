@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from domain.input.direction_repeat import DirectionRepeat
-from domain.input.pad_controls import PadAxis, PadButton, PadTrigger
-from domain.input.vocabulary import Event
+from kasual_kit.direction_repeat import DirectionRepeat
+from kasual_kit.pad_controls import PadAxis, PadButton, PadTrigger
+from kasual_kit.navigation import Event
 
 TILT_THRESHOLD = 0.3
 TILT_RESET     = 0.18
@@ -16,7 +16,6 @@ PULL_RESET     = 0.2
 _BUTTON_EVENTS: dict[PadButton, Event] = {
     PadButton.SOUTH: Event.SELECT,
     PadButton.EAST:  Event.CANCEL,
-    PadButton.WEST:  Event.CLOSE,
     PadButton.NORTH: Event.ACTIONS,
     PadButton.TL:    Event.SECTION_PREV,
     PadButton.TR:    Event.SECTION_NEXT,

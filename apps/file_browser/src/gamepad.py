@@ -1,175 +1,89 @@
-"""Gamepad input for File Browser — context-aware: browse mode and media mode.
+"""Gamepad input for File Browser: browse mode and media mode, each with its own keys."""
 
-Platform-dispatched: on Linux reads the virtual ``kasual-vpad`` evdev device and
-emits keyboard events via UInput; on Windows reads the controller via pygame and
-emits keyboard events via Win32 SendInput. The browse/media mode mapping is
-platform-agnostic (string button codes + Key constants from keyinput).
-"""
+from __future__ import annotations
 
-import threading
+from PyQt6.QtWidgets import QWidget
 
-from keyinput import Key, press
-from padbackend import (
-    ABS_HAT0X, ABS_HAT0Y, ABS_RY, ABS_RX, ABS_RZ, ABS_Y, ABS_Z,
-    BTN_EAST, BTN_NORTH, BTN_SOUTH, BTN_TL, BTN_TR, BTN_WEST,
-    PadListener as _PadListener, find_pad,
-)
+from kasual_kit.key_presses import Key, press
+from kasual_kit.navigation import Event
+from kasual_kit.navigation_feed import DPAD_AND_LEFT_STICK, DPAD_ONLY, NavigationFeed
+from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_frame import PadAnalog, PadFrame
+from kasual_kit.pad_source import pad_source_for
 
-_TRIGGER_THRESHOLD = 200   # evdev LT/RT raw value (0..255)
-_PG_TRIGGER_THRESHOLD = 0.3  # pygame LT/RT normalized (0..1)
-_REPEAT_DELAY = 0.35
-_REPEAT_INTERVAL = 0.08
-_IS_WINDOWS = __import__("sys").platform == "win32"
+BROWSE = "browse"
+MEDIA = "media"
+
+_DEAD_ZONE = 0.15
+
+_KEYS: dict[str, dict[Event, Key]] = {
+    BROWSE: {
+        Event.SELECT:       Key.ENTER,
+        Event.CANCEL:       Key.ESCAPE,
+        Event.ACTIONS:      Key.H,
+        Event.SECTION_PREV: Key.UP,
+        Event.SECTION_NEXT: Key.DOWN,
+        Event.VOLUME_DOWN:  Key.UP,
+        Event.VOLUME_UP:    Key.DOWN,
+        Event.LEFT:         Key.LEFT,
+        Event.RIGHT:        Key.RIGHT,
+        Event.UP:           Key.UP,
+        Event.DOWN:         Key.DOWN,
+    },
+    MEDIA: {
+        Event.SELECT:       Key.ENTER,
+        Event.CANCEL:       Key.ESCAPE,
+        Event.ACTIONS:      Key.H,
+        Event.SECTION_PREV: Key.PAGE_UP,
+        Event.SECTION_NEXT: Key.PAGE_DOWN,
+        Event.VOLUME_DOWN:  Key.MINUS,
+        Event.VOLUME_UP:    Key.EQUAL,
+        Event.LEFT:         Key.LEFT,
+        Event.RIGHT:        Key.RIGHT,
+    },
+}
+
+_WEST_KEY = {BROWSE: Key.S, MEDIA: Key.R}
+
+_STEERING = {BROWSE: DPAD_AND_LEFT_STICK, MEDIA: DPAD_ONLY}
 
 
-class PadListener(_PadListener):
-    """Context-aware gamepad translator — browse mode and media mode.
-
-    Browse mode:
-        A (BTN_SOUTH)  → Enter
-        B (BTN_EAST)   → Escape
-        Y (BTN_NORTH)  → H
-        X (BTN_WEST)   → S   (sort menu)
-        LB (BTN_TL)    → Up   (prev item)
-        RB (BTN_TR)    → Down (next item)
-        LT (ABS_Z)     → Up   (prev item)
-        RT (ABS_RZ)    → Down (next item)
-        D-pad          → arrows
-
-    Media mode:
-        B  (BTN_EAST)  → Escape    (exit / reset zoom)
-        LB (BTN_TL)    → Page Up   (prev file)
-        RB (BTN_TR)    → Page Down (next file)
-        X  (BTN_WEST)  → R         (rotate CW, image mode)
-        LT (ABS_Z)     → Minus     (zoom out, image mode)
-        RT (ABS_RZ)    → Equal     (zoom in, image mode)
-        Right stick    → pan       (.stick property, image mode)
-        Left stick Y   → zoom      (.left_y property, image mode)
-    """
-
-    def __init__(self, gamepad, window=None):
-        super().__init__(gamepad, window=window)
-        self._trigger_active = {ABS_Z: False, ABS_RZ: False}
-        self._repeat_stop: threading.Event | None = None
+class PadListener:
+    def __init__(self, navigation: NavigationFeed, window: QWidget) -> None:
+        self._navigation = navigation
+        self._window = window
+        self._mode = BROWSE
+        navigation.on_event(self._on_event)
+        navigation.on_frame(self._on_frame)
 
     def set_mode(self, mode: str) -> None:
-        super().set_mode(mode)
-        self._trigger_active = {ABS_Z: False, ABS_RZ: False}
-        self._stop_repeat()
+        self._mode = mode
+        self._navigation.steer_with(_STEERING[mode])
 
-    def _start_repeat(self, key) -> None:
-        self._stop_repeat()
-        stop = threading.Event()
-        self._repeat_stop = stop
+    @property
+    def stick(self) -> tuple[float, float]:
+        return (self._beyond_dead_zone(PadAnalog.RIGHT_X), self._beyond_dead_zone(PadAnalog.RIGHT_Y))
 
-        def _loop():
-            if stop.wait(timeout=_REPEAT_DELAY):
-                return
-            while not stop.is_set():
-                press(key)
-                stop.wait(timeout=_REPEAT_INTERVAL)
+    @property
+    def left_y(self) -> float:
+        return self._beyond_dead_zone(PadAnalog.LEFT_Y)
 
-        threading.Thread(target=_loop, daemon=True).start()
+    def _beyond_dead_zone(self, control: PadAnalog) -> float:
+        value = self._navigation.analog(control)
+        return value if abs(value) >= _DEAD_ZONE else 0.0
 
-    def _stop_repeat(self) -> None:
-        if self._repeat_stop is not None:
-            self._repeat_stop.set()
-            self._repeat_stop = None
+    def _on_event(self, event: Event) -> None:
+        key = _KEYS[self._mode].get(event)
+        if key is not None:
+            press(key, self._window)
 
-    # ── App-facing hooks ─────────────────────────────────────────────────────
+    def _on_frame(self, frame: PadFrame) -> None:
+        if PadButton.WEST in frame.pressed:
+            press(_WEST_KEY[self._mode], self._window)
 
-    def on_key(self, code: str) -> None:
-        if self._mode == "browse":
-            if   code == BTN_SOUTH: press(Key.KEY_ENTER)
-            elif code == BTN_EAST:  press(Key.KEY_ESC)
-            elif code == BTN_NORTH: press(Key.KEY_H)
-            elif code == BTN_WEST:  press(Key.KEY_S)
-            elif code == BTN_TL:    press(Key.KEY_UP)
-            elif code == BTN_TR:    press(Key.KEY_DOWN)
-        else:  # media mode
-            if   code == BTN_SOUTH: press(Key.KEY_ENTER)
-            elif code == BTN_EAST:  press(Key.KEY_ESC)
-            elif code == BTN_NORTH: press(Key.KEY_H)
-            elif code == BTN_WEST:  press(Key.KEY_R)
-            elif code == BTN_TL:    press(Key.KEY_PAGEUP)
-            elif code == BTN_TR:    press(Key.KEY_PAGEDOWN)
 
-    def on_axis(self, code: str, value, prev) -> None:
-        if self._mode == "browse":
-            self._on_axis_browse(code, value, prev)
-        else:
-            self._on_axis_media(code, value, prev)
-
-    def _on_axis_browse(self, code: str, value, prev) -> None:
-        if   code == ABS_HAT0X:
-            if self._hat_left(value):
-                press(Key.KEY_LEFT);  self._start_repeat(Key.KEY_LEFT)
-            elif self._hat_right(value):
-                press(Key.KEY_RIGHT); self._start_repeat(Key.KEY_RIGHT)
-            else:
-                self._stop_repeat()
-        elif code == ABS_HAT0Y:
-            if self._hat_up(value):
-                press(Key.KEY_UP);   self._start_repeat(Key.KEY_UP)
-            elif self._hat_down(value):
-                press(Key.KEY_DOWN); self._start_repeat(Key.KEY_DOWN)
-            else:
-                self._stop_repeat()
-        elif code == ABS_Z:
-            active = self._trigger_pressed(value)
-            if active and not self._trigger_active[ABS_Z]:
-                press(Key.KEY_UP)
-            self._trigger_active[ABS_Z] = active
-        elif code == ABS_RZ:
-            active = self._trigger_pressed(value)
-            if active and not self._trigger_active[ABS_RZ]:
-                press(Key.KEY_DOWN)
-            self._trigger_active[ABS_RZ] = active
-
-    def _on_axis_media(self, code: str, value, prev) -> None:
-        if   code == ABS_HAT0X:
-            if self._hat_left(value):
-                press(Key.KEY_LEFT);  self._start_repeat(Key.KEY_LEFT)
-            elif self._hat_right(value):
-                press(Key.KEY_RIGHT); self._start_repeat(Key.KEY_RIGHT)
-            else:
-                self._stop_repeat()
-        elif code == ABS_Z:
-            active = self._trigger_pressed(value)
-            if active and not self._trigger_active[ABS_Z]:
-                press(Key.KEY_MINUS)
-            self._trigger_active[ABS_Z] = active
-        elif code == ABS_RZ:
-            active = self._trigger_pressed(value)
-            if active and not self._trigger_active[ABS_RZ]:
-                press(Key.KEY_EQUAL)
-            self._trigger_active[ABS_RZ] = active
-
-    # ── Axis value interpretation (platform-normalised) ──────────────────────
-    # D-pad: evdev gives -1/0/1, pygame gives -1/0/1 — same convention.
-    # Triggers: evdev gives 0..255, pygame gives 0..1 (with sign flip on some
-    # drivers, hence the abs()). The thresholds are platform-specific.
-
-    @staticmethod
-    def _hat_left(value) -> bool:
-        return value < 0
-
-    @staticmethod
-    def _hat_right(value) -> bool:
-        return value > 0
-
-    @staticmethod
-    def _hat_up(value) -> bool:
-        return value < 0
-
-    @staticmethod
-    def _hat_down(value) -> bool:
-        return value > 0
-
-    @staticmethod
-    def _trigger_pressed(value) -> bool:
-        if _IS_WINDOWS:
-            # pygame XInput: triggers are -1 (rest) .. 1 (pressed).
-            return value > _PG_TRIGGER_THRESHOLD
-        # evdev: triggers are 0..255.
-        return value > _TRIGGER_THRESHOLD
+def drive_with_the_pad(app_id: str, window: QWidget) -> PadListener:
+    source = pad_source_for(app_id, window)
+    listener = PadListener(NavigationFeed(source, parent=window), window)
+    source.start()
+    return listener

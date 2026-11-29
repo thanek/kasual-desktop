@@ -9,9 +9,10 @@ pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="evdev pad layou
 
 from evdev import ecodes as e
 
-from domain.input.pad_controls import PadAxis, PadButton, PadTrigger
+from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_frame import PadAnalog
 from infrastructure.linux.input.pad_layout import (
-    AxisSpan, DirectionAxis, TriggerAxis, pad_layout, read_pad_layout,
+    AnalogAxis, AxisSpan, pad_layout, read_pad_layout,
 )
 from real_pads import (
     DUALSHOCK_4, GENERIC_USB_PAD, KEYBOARD_WITH_GAMEPAD_KEYS, PRO_CONTROLLER,
@@ -75,13 +76,15 @@ class TestButtons:
         assert not pad_layout(DUALSHOCK_4, "playstation").generic
 
 
+def _controls(layout):
+    return {code: axis.control for code, axis in layout.analogs.items()}
+
+
 class TestTriggers:
     def test_analog_triggers_when_the_pad_has_a_separate_right_stick(self):
         layout = pad_layout(DUALSHOCK_4, "playstation")
-        assert layout.triggers == {
-            e.ABS_Z: TriggerAxis(PadTrigger.LEFT, AxisSpan(0, 255)),
-            e.ABS_RZ: TriggerAxis(PadTrigger.RIGHT, AxisSpan(0, 255)),
-        }
+        assert layout.analogs[e.ABS_Z] == AnalogAxis(PadAnalog.LEFT_TRIGGER, AxisSpan(0, 255))
+        assert layout.analogs[e.ABS_RZ] == AnalogAxis(PadAnalog.RIGHT_TRIGGER, AxisSpan(0, 255))
 
     def test_analog_triggers_leave_the_digital_ones_unmapped(self):
         layout = pad_layout(DUALSHOCK_4, "playstation")
@@ -90,26 +93,38 @@ class TestTriggers:
 
     def test_digital_triggers_when_there_are_no_analog_ones(self):
         layout = pad_layout(PRO_CONTROLLER, "nintendo")
-        assert layout.triggers == {}
+        assert PadAnalog.LEFT_TRIGGER not in _controls(layout).values()
         assert layout.buttons[e.BTN_TL2] is PadButton.TL2
         assert layout.buttons[e.BTN_TR2] is PadButton.TR2
 
     def test_z_axes_of_a_generic_pad_are_its_right_stick(self):
         layout = pad_layout(GENERIC_USB_PAD, "pantherlord")
-        assert layout.triggers == {}
+        assert _controls(layout)[e.ABS_Z] is PadAnalog.RIGHT_X
+        assert _controls(layout)[e.ABS_RZ] is PadAnalog.RIGHT_Y
         assert layout.buttons[e.BTN_TOP2] is PadButton.TL2
         assert layout.buttons[e.BTN_PINKIE] is PadButton.TR2
 
 
-class TestDirections:
+class TestAnalogs:
     def test_spans_come_from_the_device(self):
         layout = pad_layout(DUALSHOCK_4, "playstation")
-        assert layout.directions[e.ABS_X] == DirectionAxis(PadAxis.HORIZONTAL, AxisSpan(0, 255))
-        assert layout.directions[e.ABS_HAT0Y] == DirectionAxis(PadAxis.VERTICAL, AxisSpan(-1, 1))
+        assert layout.analogs[e.ABS_X] == AnalogAxis(PadAnalog.LEFT_X, AxisSpan(0, 255))
+        assert layout.analogs[e.ABS_HAT0Y] == AnalogAxis(PadAnalog.DPAD_Y, AxisSpan(-1, 1))
 
-    def test_right_stick_is_not_a_direction(self):
-        layout = pad_layout(XPAD_8BITDO_ULTIMATE, "xpad")
-        assert e.ABS_RX not in layout.directions
+    def test_right_stick_has_its_own_controls(self):
+        controls = _controls(pad_layout(XPAD_8BITDO_ULTIMATE, "xpad"))
+        assert controls[e.ABS_RX] is PadAnalog.RIGHT_X
+        assert controls[e.ABS_RY] is PadAnalog.RIGHT_Y
+
+    def test_stick_normalizes_to_minus_one_one(self):
+        axis = pad_layout(DUALSHOCK_4, "playstation").analogs[e.ABS_X]
+        assert axis.normalized(0) == pytest.approx(-1.0)
+        assert axis.normalized(255) == pytest.approx(1.0)
+
+    def test_trigger_normalizes_to_zero_one(self):
+        axis = pad_layout(DUALSHOCK_4, "playstation").analogs[e.ABS_Z]
+        assert axis.normalized(0) == 0.0
+        assert axis.normalized(255) == 1.0
 
 
 class TestRecognition:

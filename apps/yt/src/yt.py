@@ -1,46 +1,43 @@
 import sys
-import threading
-import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+
 from PyQt6.QtWidgets import QApplication, QMainWindow
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage, QWebEngineScript
 
-from keyinput import Key, press
-from padbackend import (
-    ABS_HAT0X, ABS_HAT0Y, BTN_EAST, BTN_SOUTH, PadListener as _PadListener,
-    find_pad,
-)
 from adblocker import AdBlocker, JS_PATCH
-from kasual_screen import show_fullscreen_where_kasual_is
+from kasual_kit.key_presses import Key, press
+from kasual_kit.navigation import Event
+from kasual_kit.navigation_feed import NavigationFeed
+from kasual_kit.pad_source import pad_source_for
+from kasual_kit.screen import show_fullscreen_where_kasual_is
 
-# On Linux, Kasual grabs the physical gamepad and exposes a virtual
-# "kasual-vpad" device; the app reads from it because the physical pad is
-# exclusive-grabbed and BTN_MODE is filtered. On Windows the controller is
-# cooperative, so padbackend reads it directly via pygame.
 APP_ID = "kasual-youtube"
-VIRTUAL_DEVICE_NAME = "kasual-vpad"
-PHYSICAL_DEVICE_NAME = '8BitDo Ultimate Wireless / Pro 2 Wired Controller'
+
+_KEYS = {
+    Event.SELECT: Key.ENTER,
+    Event.CANCEL: Key.ESCAPE,
+    Event.LEFT:   Key.LEFT,
+    Event.RIGHT:  Key.RIGHT,
+    Event.UP:     Key.UP,
+    Event.DOWN:   Key.DOWN,
+}
 
 
-class PadListener(_PadListener):
-    """YouTube gamepad translator: A → Enter, B → Esc, D-pad → arrows."""
+def drive_with_the_pad(window: QMainWindow) -> None:
+    source = pad_source_for(APP_ID, window)
+    navigation = NavigationFeed(source, parent=window)
+    navigation.on_event(lambda event: _press_the_key_for(event, window))
+    source.start()
 
-    def on_key(self, code: str) -> None:
-        if   code == BTN_SOUTH: press(Key.KEY_ENTER)
-        elif code == BTN_EAST:  press(Key.KEY_ESC)
 
-    def on_axis(self, code: str, value, prev) -> None:
-        if   code == ABS_HAT0X:
-            if value < 0:
-                press(Key.KEY_LEFT)
-            elif value > 0:
-                press(Key.KEY_RIGHT)
-        elif code == ABS_HAT0Y:
-            if value < 0:
-                press(Key.KEY_UP)
-            elif value > 0:
-                press(Key.KEY_DOWN)
+def _press_the_key_for(event: Event, window: QMainWindow) -> None:
+    key = _KEYS.get(event)
+    if key is not None:
+        press(key, window)
 
 
 # ── Entrypoint ─────────────────────────────────────────────────────────────
@@ -79,15 +76,9 @@ def main() -> None:
     view.setUrl(QUrl("https://www.youtube.com/tv#"))
     window.setCentralWidget(view)
     show_fullscreen_where_kasual_is(window)
+    view.setFocus()
 
-    def _start_pad():
-        try:
-            gamepad = find_pad([VIRTUAL_DEVICE_NAME, PHYSICAL_DEVICE_NAME])
-            PadListener(gamepad, window=window).start()
-        except RuntimeError as exc:
-            print(f"Warning: gamepad not found — {exc}", file=sys.stderr)
-
-    threading.Thread(target=_start_pad, daemon=True).start()
+    drive_with_the_pad(window)
     sys.exit(app.exec())
 
 

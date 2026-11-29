@@ -10,7 +10,7 @@ from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
 from domain.display.display import SYSTEM_DECIDES, Display
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.navigation import hints
 from domain.system.actions import CONFIGURATION, ActionDeps
 from domain.system.runner import ActionRunner

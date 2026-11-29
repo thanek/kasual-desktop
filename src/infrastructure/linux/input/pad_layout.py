@@ -9,7 +9,8 @@ from pathlib import Path
 
 from evdev import AbsInfo, InputDevice, ecodes
 
-from domain.input.pad_controls import PadAxis, PadButton, PadTrigger
+from kasual_kit.pad_controls import PadButton
+from kasual_kit.pad_frame import PadAnalog
 
 _POSITIONAL_BUTTONS: Mapping[int, PadButton] = {
     ecodes.BTN_SOUTH:  PadButton.SOUTH,
@@ -52,17 +53,25 @@ _GENERIC_FACE_BUTTONS = frozenset({
     ecodes.BTN_JOYSTICK, ecodes.BTN_THUMB, ecodes.BTN_THUMB2, ecodes.BTN_TOP,
 })
 
-_DIRECTION_AXES: Mapping[int, PadAxis] = {
-    ecodes.ABS_X:     PadAxis.HORIZONTAL,
-    ecodes.ABS_HAT0X: PadAxis.HORIZONTAL,
-    ecodes.ABS_Y:     PadAxis.VERTICAL,
-    ecodes.ABS_HAT0Y: PadAxis.VERTICAL,
+_FIXED_ANALOGS: Mapping[int, PadAnalog] = {
+    ecodes.ABS_X:     PadAnalog.LEFT_X,
+    ecodes.ABS_Y:     PadAnalog.LEFT_Y,
+    ecodes.ABS_RX:    PadAnalog.RIGHT_X,
+    ecodes.ABS_RY:    PadAnalog.RIGHT_Y,
+    ecodes.ABS_HAT0X: PadAnalog.DPAD_X,
+    ecodes.ABS_HAT0Y: PadAnalog.DPAD_Y,
 }
 
-_TRIGGER_AXES: Mapping[int, PadTrigger] = {
-    ecodes.ABS_Z:  PadTrigger.LEFT,
-    ecodes.ABS_RZ: PadTrigger.RIGHT,
+_Z_AXES_AS_TRIGGERS: Mapping[int, PadAnalog] = {
+    ecodes.ABS_Z:  PadAnalog.LEFT_TRIGGER,
+    ecodes.ABS_RZ: PadAnalog.RIGHT_TRIGGER,
 }
+
+_Z_AXES_AS_RIGHT_STICK: Mapping[int, PadAnalog] = {
+    ecodes.ABS_Z:  PadAnalog.RIGHT_X,
+    ecodes.ABS_RZ: PadAnalog.RIGHT_Y,
+}
+
 _RIGHT_STICK_AXES = (ecodes.ABS_RX, ecodes.ABS_RY)
 
 
@@ -80,27 +89,25 @@ class AxisSpan:
 
 
 @dataclass(frozen=True)
-class DirectionAxis:
-    axis: PadAxis
+class AnalogAxis:
+    control: PadAnalog
     span: AxisSpan
 
-
-@dataclass(frozen=True)
-class TriggerAxis:
-    trigger: PadTrigger
-    span: AxisSpan
+    def normalized(self, value: int) -> float:
+        if self.control.is_trigger:
+            return self.span.pull(value)
+        return self.span.deflection(value)
 
 
 @dataclass(frozen=True)
 class PadLayout:
     buttons: Mapping[int, PadButton]
-    directions: Mapping[int, DirectionAxis]
-    triggers: Mapping[int, TriggerAxis]
+    analogs: Mapping[int, AnalogAxis]
     driver: str = ""
     generic: bool = False
 
 
-NO_PAD = PadLayout(buttons={}, directions={}, triggers={})
+NO_PAD = PadLayout(buttons={}, analogs={})
 
 
 def read_pad_layout(device: InputDevice) -> PadLayout | None:
@@ -115,22 +122,20 @@ def pad_layout(capabilities: Mapping[int, list], driver: str) -> PadLayout | Non
     if ecodes.KEY_A in keys:
         return None
     spans = _spans(capabilities.get(ecodes.EV_ABS, []))
-    triggers = _analog_triggers(spans)
-    directions = {code: DirectionAxis(axis, spans[code])
-                  for code, axis in _DIRECTION_AXES.items() if code in spans}
+    analogs = _analogs(spans)
 
     if keys & _POSITIONAL_BUTTONS.keys():
         buttons = dict(_POSITIONAL_BUTTONS)
         if driver in _DRIVERS_NAMING_X_AND_Y_BY_LABEL:
             buttons.update(_X_AND_Y_BACK_IN_PLACE)
-        if not triggers:
+        has_analog_triggers = any(axis.control.is_trigger for axis in analogs.values())
+        if not has_analog_triggers:
             buttons.update(_DIGITAL_TRIGGERS)
-        return PadLayout(buttons=buttons, directions=directions, triggers=triggers,
-                         driver=driver)
+        return PadLayout(buttons=buttons, analogs=analogs, driver=driver)
 
     if _GENERIC_FACE_BUTTONS <= keys:
-        return PadLayout(buttons=_PS_STYLE_GENERIC_BUTTONS, directions=directions,
-                         triggers=triggers, driver=driver, generic=True)
+        return PadLayout(buttons=_PS_STYLE_GENERIC_BUTTONS, analogs=analogs,
+                         driver=driver, generic=True)
     return None
 
 
@@ -139,13 +144,12 @@ def _spans(abs_capabilities: list[tuple[int, AbsInfo]]) -> dict[int, AxisSpan]:
             for code, info in abs_capabilities if info.max > info.min}
 
 
-def _analog_triggers(spans: Mapping[int, AxisSpan]) -> dict[int, TriggerAxis]:
+def _analogs(spans: Mapping[int, AxisSpan]) -> dict[int, AnalogAxis]:
     has_a_right_stick_of_its_own = all(code in spans for code in _RIGHT_STICK_AXES)
-    has_both_triggers = all(code in spans for code in _TRIGGER_AXES)
-    if has_a_right_stick_of_its_own and has_both_triggers:
-        return {code: TriggerAxis(trigger, spans[code])
-                for code, trigger in _TRIGGER_AXES.items()}
-    return {}
+    z_axes = _Z_AXES_AS_TRIGGERS if has_a_right_stick_of_its_own else _Z_AXES_AS_RIGHT_STICK
+    roles = {**_FIXED_ANALOGS, **z_axes}
+    return {code: AnalogAxis(control, spans[code])
+            for code, control in roles.items() if code in spans}
 
 
 def _driver_of(device: InputDevice) -> str:

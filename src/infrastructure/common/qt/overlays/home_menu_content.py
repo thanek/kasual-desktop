@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.audio.output import AudioOutputs, active_output_label
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.catalog.target import Target
 from domain.menu.entry import POWER, RETURN_TO_APP, RETURN_TO_DESKTOP
 from domain.menu.home import HomeSection, SectionKind, compose_home_sections
@@ -152,7 +152,7 @@ class _HudRow:
 class HomeMenuContent(QWidget):
     """The sectioned Home menu as an embeddable, surface-less widget.
 
-    The Power card is a split-button: ``A`` runs the current default, ``X`` expands
+    The Power card is a split-button: ``A`` runs the current default, ``Y`` expands
     the Sleep / Restart / Shut Down chooser (the same button that opens a tile's
     popover; picking one runs it and, once confirmed,
     makes it the new default — see :class:`domain.system.power_menu.PowerMenu`). The
@@ -202,7 +202,7 @@ class HomeMenuContent(QWidget):
         # Funnel back to the host so it can tear down/collapse its own surface when
         # an item is activated or B is pressed; defaults to a no-op until configure.
         self._request_hide: Callable[[], None] = lambda: None
-        # Opens the Power chooser (Sleep/Restart/Shut Down) when X is pressed on
+        # Opens the Power chooser (Sleep/Restart/Shut Down) when Y is pressed on
         # the header's Power button.
         self._on_power_chooser: Callable[[], None] | None = None
 
@@ -521,11 +521,10 @@ class HomeMenuContent(QWidget):
             self.cancel()
             return
         zone = self._zones[self._active] if self._zones else None
-        if event == Event.CLOSE:
-            # X opens the Power chooser when focused on Power — the same button that
-            # opens a tile's popover — otherwise it dismisses the menu like B.
-            if (zone is not None and zone.items
-                    and zone.items[zone.index].action == POWER):
+        if event == Event.ACTIONS:
+            focused_on_power = (zone is not None and zone.items
+                                and zone.items[zone.index].action == POWER)
+            if focused_on_power:
                 self._open_dropdown(zone.items[zone.index])
             else:
                 self.cancel()
@@ -651,7 +650,7 @@ class HomeMenuContent(QWidget):
     def _activate(self, item: MenuItem) -> None:
         if item.action == POWER:
             # A always runs the current default (header Power or in-grid split-
-            # button); X opens the chooser to change it. Hide first — the power
+            # button); Y opens the chooser to change it. Hide first — the power
             # action (and its confirm) supersedes the menu.
             self._feedback.play(Cue.SELECT)
             self._request_hide()
@@ -726,10 +725,10 @@ class HomeMenuContent(QWidget):
         self._render()
         self._open_dropdown(zone.items[index])
 
-    # ── Power chooser (X on the header's Power button) ────────────────────────
+    # ── Power chooser (Y on the header's Power button) ────────────────────────
 
     def _open_dropdown(self, item: MenuItem) -> None:
-        """X on Power opens the Sleep/Restart/Shut Down chooser; a no-op on any
+        """Y on Power opens the Sleep/Restart/Shut Down chooser; a no-op on any
         other item."""
         if item.action != POWER:
             return

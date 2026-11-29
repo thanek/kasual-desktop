@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import styles
 from .base_overlay import BaseOverlay
@@ -57,7 +57,7 @@ class InfoDialog(BaseOverlay):
         self._show()
 
     def _handle_pad(self, event: str) -> None:
-        if event in (Event.SELECT, Event.CANCEL, Event.CLOSE):
+        if event in (Event.SELECT, Event.CANCEL, Event.ACTIONS):
             self._confirm()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

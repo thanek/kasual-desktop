@@ -15,7 +15,7 @@ from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.shared.choice import Choice
 from domain.shared.feedback import Cue, Feedback

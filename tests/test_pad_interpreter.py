@@ -2,12 +2,12 @@
 
 import pytest
 
-from domain.input.direction_repeat import DirectionRepeat
-from domain.input.pad_controls import PadAxis, PadButton, PadTrigger
-from domain.input.pad_interpreter import (
+from kasual_kit.direction_repeat import DirectionRepeat
+from kasual_kit.pad_controls import PadAxis, PadButton, PadTrigger
+from kasual_kit.pad_interpreter import (
     PULL_RESET, PULL_THRESHOLD, TILT_RESET, TILT_THRESHOLD, PadInterpreter,
 )
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 
 FULL_TILT = 1.0
 BETWEEN_RESET_AND_THRESHOLD = (TILT_RESET + TILT_THRESHOLD) / 2
@@ -51,7 +51,6 @@ class TestButtons:
     @pytest.mark.parametrize("button, event", [
         (PadButton.SOUTH, Event.SELECT),
         (PadButton.EAST, Event.CANCEL),
-        (PadButton.WEST, Event.CLOSE),
         (PadButton.NORTH, Event.ACTIONS),
         (PadButton.TL, Event.SECTION_PREV),
         (PadButton.TR, Event.SECTION_NEXT),
@@ -61,6 +60,10 @@ class TestButtons:
     def test_press_emits_its_event(self, pad, button, event):
         pad.interpreter.press(button)
         assert pad.events == [event]
+
+    def test_west_is_free(self, pad):
+        pad.interpreter.press(PadButton.WEST)
+        assert pad.events == []
 
     def test_release_emits_nothing(self, pad):
         pad.interpreter.release(PadButton.SOUTH)

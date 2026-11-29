@@ -36,7 +36,7 @@ class PadProfile:
     capabilities: dict
     south: int
     east: int
-    west: int
+    north: int
     dpad: Directions
     stick: Directions | None
 
@@ -68,7 +68,7 @@ XBOX_360 = PadProfile(
             (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
         ],
     },
-    south=e.BTN_SOUTH, east=e.BTN_EAST, west=e.BTN_WEST,
+    south=e.BTN_SOUTH, east=e.BTN_EAST, north=e.BTN_NORTH,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, -32768, 0, 32767),
 )
@@ -88,7 +88,7 @@ DUALSHOCK_4 = PadProfile(
             (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
         ],
     },
-    south=e.BTN_SOUTH, east=e.BTN_EAST, west=e.BTN_WEST,
+    south=e.BTN_SOUTH, east=e.BTN_EAST, north=e.BTN_NORTH,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
 )
@@ -109,7 +109,7 @@ GENERIC_ANALOG = PadProfile(
     name='behavioral-test-generic-analog',
     vendor=0x0e8f, product=0x0003,
     capabilities=_GENERIC_USB_PAD_CAPABILITIES,
-    south=e.BTN_THUMB2, east=e.BTN_THUMB, west=e.BTN_TOP,
+    south=e.BTN_THUMB2, east=e.BTN_THUMB, north=e.BTN_JOYSTICK,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
 )
@@ -118,7 +118,7 @@ GENERIC_DIGITAL = PadProfile(
     name='behavioral-test-generic-digital',
     vendor=0x0e8f, product=0x0003,
     capabilities=_GENERIC_USB_PAD_CAPABILITIES,
-    south=e.BTN_THUMB2, east=e.BTN_THUMB, west=e.BTN_TOP,
+    south=e.BTN_THUMB2, east=e.BTN_THUMB, north=e.BTN_JOYSTICK,
     dpad=Directions(e.ABS_X, e.ABS_Y, 0, 127, 255),
     stick=None,
 )
@@ -180,7 +180,7 @@ class VirtualPad:
         self.press(self.profile.east)
 
     def tile_menu(self) -> None:
-        self.press(self.profile.west)
+        self.press(self.profile.north)
 
     def home(self) -> None:
         """A short press — KD keeps the *hold* for itself over an app that asked for

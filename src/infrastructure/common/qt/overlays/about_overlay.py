@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout
 import qtawesome as qta
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.layer_shell import Keyboard
@@ -91,7 +91,7 @@ class AboutOverlay(BaseOverlay):
         self._close()
 
     def _handle_pad(self, event: str) -> None:
-        if event in (Event.SELECT, Event.CANCEL, Event.CLOSE):
+        if event in (Event.SELECT, Event.CANCEL, Event.ACTIONS):
             self._close()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

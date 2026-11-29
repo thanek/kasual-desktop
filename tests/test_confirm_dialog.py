@@ -81,10 +81,10 @@ class TestPadCancelClose:
         dlg._handle_pad("cancel")
         assert called == [True]
 
-    def test_close_calls_on_cancelled(self, mock_gamepad):
+    def test_actions_calls_on_cancelled(self, mock_gamepad):
         called = []
         dlg = _make_dialog(mock_gamepad, on_cancelled=lambda: called.append(True))
-        dlg._handle_pad("close")
+        dlg._handle_pad("actions")
         assert called == [True]
 
     def test_cancel_does_not_call_on_confirmed(self, mock_gamepad):

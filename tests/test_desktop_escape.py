@@ -19,7 +19,7 @@ from unittest.mock import MagicMock
 from PyQt6.QtCore import Qt, QEvent
 
 from infrastructure.common.qt.desktop.desktop import Desktop
-from domain.input.vocabulary import Event
+from kasual_kit.navigation import Event
 
 
 def _key_event(key):

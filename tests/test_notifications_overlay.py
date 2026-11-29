@@ -115,5 +115,5 @@ class TestClosing:
         overlay = _make_overlay(mock_gamepad, _center())
         seen = []
         overlay.closed.connect(lambda: seen.append(True))
-        overlay._handle_pad("close")
+        overlay._handle_pad("actions")
         assert seen == [True]

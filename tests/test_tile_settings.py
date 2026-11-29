@@ -6,7 +6,8 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 import pytest
 
-from domain.input.vocabulary import Event, Trigger
+from kasual_kit.navigation import Event
+from domain.input.vocabulary import Trigger
 from infrastructure.common.qt.overlays.tile_settings import TileSettings, _Group
 
 COLORS = ["#aaaaaa", "#bbbbbb", "#cccccc", "#dddddd"]

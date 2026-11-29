@@ -17,9 +17,7 @@ import os
 import sys
 from pathlib import Path
 
-# No sys.path hack: like src/main.py, running ``python src/windows_main.py`` puts
-# src/ on sys.path[0], so the top-level ``infrastructure``/``domain``/``application``
-# imports resolve.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
 logger = logging.getLogger(__name__)
 
