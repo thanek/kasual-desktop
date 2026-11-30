@@ -138,9 +138,8 @@ function cursorTracker() {
     return global.backend?.get_cursor_tracker?.() ?? Meta.CursorTracker.get_for_display(global.display);
 }
 
-function pointerPosition() {
-    const [x, y] = global.get_pointer();
-    return `${x},${y}`;
+function coreIdleMonitor() {
+    return global.backend?.get_core_idle_monitor?.() ?? Meta.IdleMonitor.get_core();
 }
 
 function nowMs() {
@@ -164,17 +163,21 @@ function hidingWouldUnfocusAnX11Window() {
 class IdlePointerHider {
     constructor() {
         this._tracker = null;
+        this._idleMonitor = null;
         this._pollId = 0;
         this._hidden = false;
-        this._lastPosition = '';
-        this._stillSince = 0;
+        this._polledAt = 0;
+        this._activeSince = 0;
+        this._padActedSincePoll = false;
     }
 
     start() {
         if (this._tracker)
             return;
         this._tracker = cursorTracker();
-        this._noteMoved(pointerPosition());
+        this._idleMonitor = coreIdleMonitor();
+        this._polledAt = nowMs();
+        this._activeSince = this._polledAt;
         this._pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POINTER_POLL_MS, () => {
             this._poll();
             return GLib.SOURCE_CONTINUE;
@@ -188,22 +191,29 @@ class IdlePointerHider {
         this._pollId = 0;
         this._reveal();
         this._tracker = null;
+        this._idleMonitor = null;
+    }
+
+    attributeNextInputToThePad() {
+        this._padActedSincePoll = true;
     }
 
     _poll() {
-        const position = pointerPosition();
-        if (position !== this._lastPosition || hidingWouldUnfocusAnX11Window()) {
-            this._noteMoved(position);
+        const now = nowMs();
+        if (this._userActedSincePoll(now) || hidingWouldUnfocusAnX11Window()) {
+            this._activeSince = now;
             this._reveal();
-        } else if (!this._hidden && nowMs() - this._stillSince >= POINTER_IDLE_MS) {
+        } else if (!this._hidden && now - this._activeSince >= POINTER_IDLE_MS) {
             hideCursor(this._tracker);
             this._hidden = true;
         }
+        this._polledAt = now;
+        this._padActedSincePoll = false;
     }
 
-    _noteMoved(position) {
-        this._lastPosition = position;
-        this._stillSince = nowMs();
+    _userActedSincePoll(now) {
+        return !this._padActedSincePoll
+            && this._idleMonitor.get_idletime() < now - this._polledAt;
     }
 
     _reveal() {
@@ -1240,6 +1250,7 @@ class Helper {
             this._virtualPointer = defaultSeat().create_virtual_device(
                 Clutter.InputDeviceType.POINTER_DEVICE);
         }
+        this._idlePointer.attributeNextInputToThePad();
         this._virtualPointer.notify_relative_motion(Clutter.CURRENT_TIME, 0, 0);
     }
 
