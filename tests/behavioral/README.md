@@ -325,7 +325,8 @@ first draft of this suite "passed" through.
   warm-up starts Steam with `MANGOHUD=1`, because it is the running client — not the
   `steam://` forwarder KD spawns — that starts the game, and a game without the layer
   gets no toggle at all. The launcher starts the game in turn, and passes the variable
-  on.
+  on. On a machine without `~/.config/MangoHud/MangoHud.conf` the HUD is left
+  unchecked, and the run asserts instead that the menu offers no HUD slider.
 - **`w3_cold`** — the same tile, but with Steam **cold**: the `steam://rungameid` URL
   brings Steam up in whichever UI it was last left in, and may drop the launch; only
   then does the run need Big Picture, and pushes the game through it with the pad. Here KD launched the *game*, not Steam, and does not take Big

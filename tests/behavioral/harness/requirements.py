@@ -293,23 +293,6 @@ def vod_kiosk_closed() -> Requirement:
     )
 
 
-def mangohud_configured() -> Requirement:
-    """KD offers the HUD toggle only where a MangoHud config exists, so a scenario
-    asserting the card would otherwise fail against the machine, not against KD.
-    Whether the game carries the layer is the run's own to assert."""
-    def the_config_exists(_kd: KDClient | None) -> bool:
-        from infrastructure.linux.hud.mangohud import MangoHudControl
-        return MangoHudControl().is_available()
-
-    return Requirement(
-        'MangoHud is configured (~/.config/MangoHud/MangoHud.conf exists — KD offers '
-        'the HUD toggle only then)',
-        the_config_exists,
-        remedy='install MangoHud and create the config: '
-               'mkdir -p ~/.config/MangoHud && touch ~/.config/MangoHud/MangoHud.conf',
-    )
-
-
 def _running(compositor_name: str) -> bool:
     from infrastructure.linux.compositor import Compositor, detect_compositor
     return detect_compositor() is Compositor(compositor_name)

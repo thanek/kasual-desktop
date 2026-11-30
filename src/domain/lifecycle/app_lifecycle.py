@@ -70,6 +70,7 @@ class AppLifecycle(AppControl):
         self._launch_env    = launch_env
         self._pending_return: str | None = None
         self._awaited_launch: str | None = None
+        self._starting: str | None = None
 
     def _app_by_id(self, app_id: str) -> App | None:
         return next((a for a in self._apps if a.id == app_id), None)
@@ -105,6 +106,7 @@ class AppLifecycle(AppControl):
             return
         # Whatever is picked now supersedes a launch still waiting for its window.
         self._awaited_launch = None
+        self._starting = None
         self._foreground.set(target)
         if not isinstance(target, AppTarget):
             self.restore_app(target)
@@ -130,6 +132,7 @@ class AppLifecycle(AppControl):
                 self._transitions.hide.arm(app)
                 self._transitions.show.arm(app)
                 self._transitions.cede_depth.arm(app)
+                self._starting = app.id
 
     def dispatch_tile_action(self, item: MenuItem) -> None:
         if item.action in (LAUNCH, RESTORE):
@@ -273,6 +276,7 @@ class AppLifecycle(AppControl):
 
     def _return_from(self, app_id: str) -> None:
         self._pending_return = None
+        self._forget_launch(app_id)
         self._transitions.show.cancel()
         self._transitions.cede_depth.cancel()
         self._foreground.clear_if_app(app_id)
@@ -348,6 +352,25 @@ class AppLifecycle(AppControl):
         self._foreground.set(target)
         self.restore_app(target)
 
+    def check_launch_landed(self) -> None:
+        app = self._app_by_id(self._starting) if self._starting is not None else None
+        if app is not None and any(
+                w.matches_app(app) and w.holds_screen for w in self._wm.cached_windows()):
+            self._starting = None
+
+    def _forget_launch(self, app_id: str) -> None:
+        if self._starting == app_id:
+            self._starting = None
+        if self._awaited_launch == app_id:
+            self._awaited_launch = None
+
+    def _launch_still_starting(self) -> str | None:
+        target = self._foreground.current
+        if (isinstance(target, AppTarget) and target.app_id == self._starting
+                and self._app_manager.is_running(target.app_id)):
+            return target.app_id
+        return None
+
     def check_active_dyn_gone(self) -> None:
         """Show the Desktop if the active dynamic window was closed by its app."""
         ctx = self._foreground.current
@@ -370,8 +393,11 @@ class AppLifecycle(AppControl):
             return
         # A forwarder's on_app_finished already fired without clearing this, so
         # drop the stale foreground as we take the screen back.
+        starting = self._launch_still_starting()
         self._foreground.clear()
         self.reactivate_desktop()
+        if starting is not None:
+            self._awaited_launch = starting
 
     # ── Focus / Reactivation ────────────────────────────────────────────────
 

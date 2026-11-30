@@ -987,3 +987,78 @@ class TestAwaitedLaunch:
         c.lc.on_app_windows_gone()                  # the game is closed
         c.lc.check_awaited_launch()
         assert c.fg.is_idle()
+
+
+class TestLaunchThroughABootstrap:
+    def _launched_steam(self):
+        c = _make(apps=[_app(command="steam", id="steam")], visible=True)
+        c.am.is_running.return_value = False
+        c.am.launch.return_value = True
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.am.is_running.return_value = True
+        return c
+
+    def _verifier(self):
+        return Window(id="v1", title="Steam", pid=301, resource_class="steam")
+
+    def _big_picture(self):
+        return Window(id="bp", title="Steam Big Picture Mode", pid=303, active=True,
+                      fullscreen=True, resource_class="steam")
+
+    def _verifier_comes_and_goes(self, c):
+        c.wm.cached_windows.return_value = [self._verifier()]
+        c.lc.check_launch_landed()
+        c.wm.cached_windows.return_value = []
+        c.lc.check_launch_landed()
+        c.lc.on_app_windows_gone()
+
+    def test_the_desktop_returns_while_the_client_restarts(self):
+        c = self._launched_steam()
+        self._verifier_comes_and_goes(c)
+        assert c.view.is_visible() is True
+        assert c.fg.is_idle()
+
+    def test_cedes_to_big_picture_after_the_restart(self):
+        c = self._launched_steam()
+        self._verifier_comes_and_goes(c)
+        c.wm.cached_windows.return_value = [self._big_picture()]
+        c.lc.check_launch_landed()
+        c.lc.check_awaited_launch()
+        assert c.fg.current.app_id == "steam"
+        assert c.view.hidden == 1
+
+    def test_keeps_waiting_through_a_second_verification(self):
+        c = self._launched_steam()
+        self._verifier_comes_and_goes(c)
+        c.wm.cached_windows.return_value = [self._verifier()]
+        c.lc.check_awaited_launch()
+        self._verifier_comes_and_goes(c)
+        c.wm.cached_windows.return_value = [self._big_picture()]
+        c.lc.check_awaited_launch()
+        assert c.fg.current.app_id == "steam"
+
+    def test_closing_big_picture_is_not_a_restart(self):
+        c = self._launched_steam()
+        c.wm.cached_windows.return_value = [self._big_picture()]
+        c.lc.check_launch_landed()
+        c.wm.cached_windows.return_value = []
+        c.lc.on_app_windows_gone()
+        c.wm.cached_windows.return_value = [self._verifier()]
+        c.lc.check_awaited_launch()
+        assert c.fg.is_idle()
+
+    def test_an_app_that_exits_with_its_window_is_not_awaited(self):
+        c = self._launched_steam()
+        c.am.is_running.return_value = False
+        self._verifier_comes_and_goes(c)
+        c.wm.cached_windows.return_value = [self._verifier()]
+        c.lc.check_awaited_launch()
+        assert c.fg.is_idle()
+
+    def test_a_finished_client_is_no_longer_awaited(self):
+        c = self._launched_steam()
+        self._verifier_comes_and_goes(c)
+        c.lc.on_app_finished("steam")
+        c.wm.cached_windows.return_value = [self._verifier()]
+        c.lc.check_awaited_launch()
+        assert c.fg.is_idle()

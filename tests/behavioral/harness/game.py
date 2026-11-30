@@ -290,7 +290,12 @@ class SteamGame:
         _shut_down_steam()
 
 
-def warm_up_steam() -> None:
+def hud_configured() -> bool:
+    from infrastructure.linux.hud.mangohud import MangoHudControl
+    return MangoHudControl().is_available()
+
+
+def warm_up_steam(hud: bool) -> None:
     """Start Steam and wait for it to log in, so a tile's steam://rungameid runs the game.
 
     A cold Steam started by that URL comes up in Big Picture and swallows the request;
@@ -306,12 +311,12 @@ def warm_up_steam() -> None:
     """
     already_running = not _steam_gone()
     logon = _ConnectionLog(running=already_running)
-    if already_running:
+    if already_running and hud:
         _check_client_carries_hud()
-    else:
+    elif not already_running:
         subprocess.Popen(['steam', '-silent'], stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True,
-                         env={**os.environ, **HUD_ENV})
+                         env={**os.environ, **(HUD_ENV if hud else {})})
     deadline = time.monotonic() + timeouts.STEAM_UI
     with progress.waiting('Steam warming up in the background', timeouts.STEAM_UI) as bar:
         while time.monotonic() < deadline:
