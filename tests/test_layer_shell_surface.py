@@ -86,6 +86,12 @@ class TestExclusiveKeyboardInFront:
         surface.drop_below()
         assert calls["keyboard"][-1] == Keyboard.NONE
 
+    def test_hiding_lets_the_keyboard_go(self, qapp, monkeypatch):
+        surface, _, calls = _make(qapp, monkeypatch, keyboard_in_front=Keyboard.EXCLUSIVE)
+        surface.show_fullscreen()
+        surface.hide()
+        assert calls["keyboard"][-1] == Keyboard.NONE
+
     def test_returning_takes_it_exclusively_again(self, qapp, monkeypatch):
         surface, _, calls = _make(qapp, monkeypatch, keyboard_in_front=Keyboard.EXCLUSIVE)
         surface.show_fullscreen()

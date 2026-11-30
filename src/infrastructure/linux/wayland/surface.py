@@ -80,6 +80,8 @@ class LayerShellSurface:
     def hide(self) -> None:
         self._in_front = False
         self._sunk     = False
+        if self._layered:
+            set_keyboard(self._widget, Keyboard.NONE)
         self._hiding.hide()
 
     def drop_below(self) -> None:
