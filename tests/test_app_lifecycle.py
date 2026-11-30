@@ -92,7 +92,8 @@ def _steam_game_app(appid="292030", trigger=Trigger.CLICK, id="witcher3"):
                args=(f"steam://rungameid/{appid}",), recall_menu_trigger=trigger)
 
 
-def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=None):
+def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=None,
+          launch_refusal=None):
     view = FakeView(visible=visible)
     gamepad = MagicMock()
     gamepad.top_handler.return_value = None
@@ -137,6 +138,7 @@ def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=N
         inspector=inspector,
         is_paused=lambda: paused,
         launch_env=launch_env if launch_env is not None else (lambda _app: {}),
+        launch_refusal=launch_refusal if launch_refusal is not None else (lambda _app: None),
     )
     return SimpleNamespace(
         lc=lc, view=view, gamepad=gamepad, wm=wm, am=app_manager,
@@ -1106,3 +1108,35 @@ class TestGameAfterItsLauncher:
         c.wm.cached_windows.return_value = [self._launcher()]
         c.lc.check_awaited_launch()
         assert c.fg.is_idle()
+
+
+class TestLaunchRefusal:
+    def _refusing(self):
+        c = _make(launch_refusal=lambda _app: "not here", visible=True)
+        c.am.is_running.return_value = False
+        c.am.launch.return_value = True
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="app0", name="App"))
+        return c
+
+    def test_a_refused_app_is_not_launched(self):
+        c = self._refusing()
+        c.am.launch.assert_not_called()
+
+    def test_the_refusal_is_shown(self):
+        c = self._refusing()
+        assert c.view.errors == ["not here"]
+
+    def test_nothing_is_left_in_front(self):
+        c = self._refusing()
+        assert c.fg.is_idle()
+
+    def test_the_desktop_keeps_the_pad(self):
+        c = self._refusing()
+        c.gamepad.pop_handler.assert_not_called()
+
+    def test_an_app_that_is_not_refused_launches(self):
+        c = _make(launch_refusal=lambda _app: None)
+        c.am.is_running.return_value = False
+        c.am.launch.return_value = True
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="app0", name="App"))
+        c.am.launch.assert_called_once()

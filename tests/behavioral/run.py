@@ -52,6 +52,8 @@ def _print_list(scenarios: dict[str, Scenario]) -> None:
             print(f'  IGNORED: {scenario.ignored_because}')
         if scenario.not_implemented_on:
             print(f'  SKIPPED on: {", ".join(sorted(scenario.not_implemented_on))}')
+        if scenario.unsupported_when is not None:
+            print('  SKIPPED where this machine is unsupported')
         for requirement in requirements.BASE + scenario.requires:
             mark = ' ' if requirement.verify else '!'
             print(f'  [{mark}] {requirement.description}')
@@ -73,9 +75,9 @@ def _run(chosen: list[Scenario], left_out: list[tuple[str, Scenario, str]]) -> i
 def _left_out(scenario: Scenario) -> tuple[str, Scenario, str] | None:
     if scenario.ignored_because:
         return 'IGNORED', scenario, scenario.ignored_because
-    not_here = scenario.not_implemented_here()
-    if not_here:
-        return 'SKIPPED', scenario, not_here
+    skipped = scenario.skipped_because()
+    if skipped:
+        return 'SKIPPED', scenario, skipped
     return None
 
 

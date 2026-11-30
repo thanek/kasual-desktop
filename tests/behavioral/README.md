@@ -401,7 +401,10 @@ A scenario whose feature Kasual Desktop does not implement on some desktops yet 
 them in `not_implemented_on` (compositor names, as `detect_compositor()` reports them): a
 full run on one of them reports it as `SKIPPED`, which fails nothing, and naming it still
 runs it — the way to work on the feature. `notification_popups` and `pointer_hiding`
-skip COSMIC.
+skip COSMIC. A scenario can also name a machine it does not support at all in
+`unsupported_when`, a check that returns why: `vod_kiosk` skips where Firefox is a snap
+(Ubuntu's default), which Kasual Desktop refuses to run VOD with — it shows the user why
+instead of launching the tile.
 
 ## Preconditions
 

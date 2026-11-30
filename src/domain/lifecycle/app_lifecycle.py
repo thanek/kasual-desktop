@@ -51,6 +51,7 @@ class AppLifecycle(AppControl):
         inspector: ForegroundInspector,
         is_paused: Callable[[], bool] = lambda: False,
         launch_env: Callable[[App], Mapping[str, str]] = lambda _app: {},
+        launch_refusal: Callable[[App], str | None] = lambda _app: None,
     ):
         self._view          = view
         self._gamepad       = gamepad
@@ -68,6 +69,7 @@ class AppLifecycle(AppControl):
         self._inspector     = inspector
         self._is_paused     = is_paused
         self._launch_env    = launch_env
+        self._launch_refusal = launch_refusal
         self._pending_return: str | None = None
         self._awaited_launch: str | None = None
         self._starting: str | None = None
@@ -117,6 +119,12 @@ class AppLifecycle(AppControl):
             logger.info("Restoring application %s", target.app_id)
             self.restore_app(target)
         else:
+            refusal = self._launch_refusal(self._apps[idx])
+            if refusal is not None:
+                logger.info("Not launching %s: %s", target.app_id, refusal)
+                self._foreground.clear_if_app(target.app_id)
+                self._view.show_error(refusal)
+                return
             logger.info("Launching application %s", target.app_id)
             self._feedback.play(Cue.SELECT)
             # So other apps' virtual pads don't interfere.

@@ -81,6 +81,9 @@ from infrastructure.linux.display.screensaver import (
 from infrastructure.common.qt.scheduler import QtScheduler
 from infrastructure.linux.hud.mangohud import MangoHudControl
 from domain.system.hud import hud_launch_env
+from domain.lifecycle.launch_refusal import vod_needs_packaged_firefox
+from domain.lifecycle.prompts import LocalizedPrompts
+from infrastructure.linux.firefox import firefox_is_a_snap
 from infrastructure.linux.notifications.notifications import FreedesktopNotificationMonitor
 from infrastructure.linux.notifications.notifier import FreedesktopNotifier
 from infrastructure.linux.network.network_manager import NMNetworkControl, NMNetworkMonitor
@@ -331,6 +334,7 @@ def main() -> None:
             setup_view=gamepad_access_view,
             power_preference=power_preference,
             launch_env=lambda app: hud_launch_env(hud, app),
+            launch_refusal=vod_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
             deferred_hide_factory=lambda wm_, pm_, on_cede, on_hide:
                 DeferredHide(wm_, pm_, on_cede=on_cede, on_hide=on_hide,
                              always_cede=COMPOSITOR in CEDE_BY_SINKING),

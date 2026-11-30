@@ -12,6 +12,7 @@ class Prompts(Protocol):
     def close_confirm(self, name: str) -> str: ...
     def unpin_confirm(self, name: str) -> str: ...
     def launch_failed(self, error: str) -> str: ...
+    def vod_needs_packaged_firefox(self) -> str: ...
 
 
 class LocalizedPrompts(Prompts):
@@ -32,3 +33,10 @@ class LocalizedPrompts(Prompts):
         return translate(
             "Desktop", "Failed to launch application:\n{0}"
         ).format(error)
+
+    def vod_needs_packaged_firefox(self) -> str:
+        return translate(
+            "Desktop",
+            "VOD is not supported with Firefox installed as a snap.\n"
+            "Install Firefox from a system package to use it.",
+        )

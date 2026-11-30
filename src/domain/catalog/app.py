@@ -45,6 +45,10 @@ class App:
         return os.path.basename(self.command).lower()
 
     @property
+    def is_vod_kiosk(self) -> bool:
+        return self.command_basename == "vod.sh"
+
+    @property
     def steam_app_id(self) -> str | None:
         """The Steam AppID, if this is a `steam://rungameid/<id>` forwarder tile —
         every game shares the `steam` command, so the AppID tells them apart."""

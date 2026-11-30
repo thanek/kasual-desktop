@@ -97,6 +97,7 @@ def build_desktop(
     setup_view: QtSetupView | None = None,
     power_preference: PowerPreference | None = None,
     launch_env: 'Callable[[App], Mapping[str, str]] | None' = None,
+    launch_refusal: 'Callable[[App], str | None] | None' = None,
 ) -> Desktop:
     """Build a fully wired Desktop: the view widget plus its domain coordinators.
 
@@ -194,6 +195,7 @@ def build_desktop(
         inspector=inspector,
         is_paused=lambda: widget._state.paused,
         launch_env=launch_env or (lambda _app: {}),
+        launch_refusal=launch_refusal or (lambda _app: None),
     )
     # Coordinates show/pause/resume of the Desktop surface (the widget = view).
     desktop_coordinator = DesktopCoordinator(

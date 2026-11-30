@@ -58,6 +58,13 @@
         <translation>Nie udało się uruchomić aplikacji: {0}</translation>
     </message>
     <message>
+        <location filename="../src/domain/lifecycle/prompts.py" line="40" />
+        <source>VOD is not supported with Firefox installed as a snap.
+Install Firefox from a system package to use it.</source>
+        <translation>Funkcja VOD nie jest obsługiwana, gdy Firefox jest zainstalowany ze snapa.
+Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
+    </message>
+    <message>
         <location filename="../src/domain/menu/tile.py" line="37" />
         <source>Launch</source>
         <translation>Uruchom</translation>

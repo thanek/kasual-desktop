@@ -56,12 +56,13 @@ class Scenario:
     requires: tuple[Requirement, ...] = field(default_factory=tuple)
     ignored_because: str = ''
     not_implemented_on: frozenset[str] = frozenset()
+    unsupported_when: Callable[[], str] | None = None
 
-    def not_implemented_here(self) -> str:
+    def skipped_because(self) -> str:
         compositor = _compositor_name()
         if compositor in self.not_implemented_on:
             return f'Kasual Desktop does not implement this on {compositor} yet'
-        return ''
+        return self.unsupported_when() if self.unsupported_when is not None else ''
 
     def run(self) -> int:
         return Session(self).run()

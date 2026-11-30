@@ -1,6 +1,7 @@
 """Tile → Firefox in kiosk mode on a test page → the pad from Kasual Desktop walks it and types
 into its text field on the on-screen keyboard → Close."""
 
+from infrastructure.linux.firefox import firefox_is_a_snap
 from tests.behavioral.harness import kiosk_page, shell
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness.kiosk_page import KioskPage
@@ -47,11 +48,19 @@ def _body(session: Session) -> None:
     shell.expect_home_view_restored(session.kd)
 
 
+def _firefox_is_a_snap() -> str:
+    if firefox_is_a_snap():
+        return ('Firefox is a snap — Kasual Desktop does not support VOD with it, '
+                'and says so instead of launching the tile')
+    return ''
+
+
 SCENARIO = Scenario(
     name='vod_kiosk',
     title='open the VOD kiosk on a test page, walk it with the pad, type into its text field on '
           'the on-screen keyboard, and close it',
     body=_body,
+    unsupported_when=_firefox_is_a_snap,
     requires=(
         require.throwaway_config('the kiosk page tile and its Firefox profile live only in the seed'),
         require.window_source(),
