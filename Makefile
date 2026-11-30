@@ -24,6 +24,7 @@ ifeq ($(strip $(VERSION)),)
 VERSION := $(shell grep -oP 'version\s*=\s*"\K[^"]+' pyproject.toml)
 endif
 STAGE    := build/stage
+RPM_ONLY := build/stage-rpm
 APPROOT  := $(STAGE)/usr/share/kasual-desktop
 EXT_UUID := kasual-helper@consoledesktop.org
 EXTROOT  := $(STAGE)/usr/share/gnome-shell/extensions/$(EXT_UUID)
@@ -33,7 +34,9 @@ FIREFOX_APP_ID := {ec8030f7-c20a-464f-9b0e-13a3a9e97384}
 FIREFOX_EXT_DIR := /usr/share/mozilla/extensions/$(FIREFOX_APP_ID)/kasual-pad@consoledesktop.org
 FIREFOX_KIT_JS := packaging/firefox-extension/kasual_kit_js.py
 FIREFOX_NATIVE_HOST := packaging/firefox-extension/org.consoledesktop.kasual_desktop.json
-FIREFOX_NATIVE_HOST_DIRS := /usr/lib/mozilla/native-messaging-hosts /usr/lib64/mozilla/native-messaging-hosts
+FIREFOX_NATIVE_HOST_DIR := /usr/lib/mozilla/native-messaging-hosts
+FIREFOX_NATIVE_HOST_DIR_LIB64 := /usr/lib64/mozilla/native-messaging-hosts
+FIREFOX_NATIVE_HOST_DIRS := $(FIREFOX_NATIVE_HOST_DIR) $(FIREFOX_NATIVE_HOST_DIR_LIB64)
 
 # What lands under /usr/share/kasual-desktop. Excludes test/dev cruft and the
 # source .ts translations (only compiled .qm ship).
@@ -51,7 +54,7 @@ all: deb rpm arch
 
 stage:
 	@echo "==> Staging kasual-desktop $(VERSION)"
-	rm -rf $(STAGE)
+	rm -rf $(STAGE) $(RPM_ONLY)
 	mkdir -p $(APPROOT)
 	rsync -a $(RSYNC_EXCLUDES) src lib apps sounds locale fonts $(APPROOT)/
 	cp pyproject.toml $(APPROOT)/
@@ -70,7 +73,8 @@ stage:
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/metadata.json $(EXTROOT)/metadata.json
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/extension.js  $(EXTROOT)/extension.js
 	chmod +x $(APPROOT)/apps/*/*.sh $(APPROOT)/apps/vod/kasual_desktop_bridge.py
-	$(MAKE) --no-print-directory firefox-extension-tree DESTDIR=$(STAGE)
+	$(MAKE) --no-print-directory firefox-extension-tree DESTDIR=$(STAGE) FIREFOX_NATIVE_HOST_DIRS=$(FIREFOX_NATIVE_HOST_DIR)
+	install -Dm644 $(FIREFOX_NATIVE_HOST) $(RPM_ONLY)$(FIREFOX_NATIVE_HOST_DIR_LIB64)/$(notdir $(FIREFOX_NATIVE_HOST))
 
 deb: stage
 	@mkdir -p dist

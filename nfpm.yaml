@@ -24,6 +24,9 @@ contents:
   - src: ./build/stage/usr
     dst: /usr
     type: tree
+  - src: ./build/stage-rpm/usr/lib64/mozilla/native-messaging-hosts/org.consoledesktop.kasual_desktop.json
+    dst: /usr/lib64/mozilla/native-messaging-hosts/org.consoledesktop.kasual_desktop.json
+    packager: rpm
 
 # Reload udev after install/upgrade so the bundled gamepad access rules
 # (packaging/99-kasual-desktop.rules, packaging/61-kasual-desktop-sunshine.rules)
