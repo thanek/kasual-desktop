@@ -52,6 +52,8 @@ WLROOTS = frozenset({
 # unmap. Either way the Desktop must stay mapped.
 CEDE_BY_SINKING = WLROOTS | {Compositor.COSMIC}
 
+FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({Compositor.COSMIC})
+
 _RUN_AUTOSTART_ENTRIES = frozenset({
     Compositor.KDE, Compositor.GNOME, Compositor.COSMIC,
 })
@@ -300,8 +302,13 @@ def build_desktop_surface(compositor: Compositor | None = None) -> "DesktopSurfa
         if helper_present():
             from infrastructure.gnome.qt.surface import GnomeSurface
             return GnomeSurface()
+    from infrastructure.linux.wayland.layer_shell import Keyboard
     from infrastructure.linux.wayland.surface import LayerShellSurface
-    return LayerShellSurface(cede_to_bottom=compositor in CEDE_BY_SINKING)
+    return LayerShellSurface(
+        cede_to_bottom=compositor in CEDE_BY_SINKING,
+        keyboard_in_front=(Keyboard.EXCLUSIVE if compositor in FOCUS_ONLY_EXCLUSIVE_LAYERS
+                           else Keyboard.ON_DEMAND),
+    )
 
 
 def build_autostart(launcher: str, compositor: Compositor) -> "XdgAutostart | None":

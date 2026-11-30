@@ -43,13 +43,15 @@ class LayerShellSurface:
     to a plain hide.
     """
 
-    def __init__(self, *, cede_to_bottom: bool = False) -> None:
+    def __init__(self, *, cede_to_bottom: bool = False,
+                 keyboard_in_front: Keyboard = Keyboard.ON_DEMAND) -> None:
         self._widget: QWidget | None = None
         self._hiding: SurfaceHiding | None = None
         self._layered  = False
         self._in_front = False
         self._sunk     = False
         self._cede_to_bottom = cede_to_bottom
+        self._keyboard_in_front = keyboard_in_front
 
     def install(self, widget: QWidget) -> None:
         self._widget = widget
@@ -59,7 +61,7 @@ class LayerShellSurface:
             layer=Layer.TOP,
             anchors=Anchor.ALL,
             exclusive_zone=-1,
-            keyboard=Keyboard.ON_DEMAND,
+            keyboard=self._keyboard_in_front,
         )
         self._hiding = SurfaceHiding(widget, Anchor.ALL)
 
@@ -69,7 +71,7 @@ class LayerShellSurface:
             # Unconditional: the surface may have been sunk to BOTTOM under a
             # launcher, and a Desktop returning under the app's windows is no return.
             set_layer(self._widget, Layer.TOP)
-            set_keyboard(self._widget, Keyboard.ON_DEMAND)
+            set_keyboard(self._widget, self._keyboard_in_front)
         self._widget.showFullScreen()
         self._widget.update()
         self._in_front = True

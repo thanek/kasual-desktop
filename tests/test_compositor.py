@@ -247,6 +247,20 @@ class TestFactories:
         from infrastructure.linux.wayland.surface import LayerShellSurface
         assert isinstance(build_desktop_surface(), LayerShellSurface)
 
+    def test_cosmic_desktop_surface_takes_the_keyboard_exclusively(self, clean_env):
+        clean_env.setenv("XDG_CURRENT_DESKTOP", "COSMIC")
+        from infrastructure.linux.wayland.layer_shell import Keyboard
+        with patch("infrastructure.linux.wayland.surface.LayerShellSurface") as surface:
+            build_desktop_surface()
+        assert surface.call_args.kwargs["keyboard_in_front"] == Keyboard.EXCLUSIVE
+
+    def test_kde_desktop_surface_asks_for_the_keyboard_on_demand(self, clean_env):
+        clean_env.setenv("XDG_CURRENT_DESKTOP", "KDE")
+        from infrastructure.linux.wayland.layer_shell import Keyboard
+        with patch("infrastructure.linux.wayland.surface.LayerShellSurface") as surface:
+            build_desktop_surface()
+        assert surface.call_args.kwargs["keyboard_in_front"] == Keyboard.ON_DEMAND
+
     def test_desktop_surface_is_gnome_when_helper_present(self, clean_env):
         clean_env.setenv("XDG_CURRENT_DESKTOP", "GNOME")
         from infrastructure.gnome.qt.surface import GnomeSurface

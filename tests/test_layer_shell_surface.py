@@ -11,7 +11,8 @@ from infrastructure.linux.wayland.surface import LayerShellSurface
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 
 
-def _make(qapp, monkeypatch, layered=True, cede_to_bottom=False):
+def _make(qapp, monkeypatch, layered=True, cede_to_bottom=False,
+          keyboard_in_front=Keyboard.ON_DEMAND):
     calls = {"keyboard": []}
     monkeypatch.setattr(surface_mod, "make_layer_surface",
                         lambda *_a, **_k: layered)
@@ -21,7 +22,8 @@ def _make(qapp, monkeypatch, layered=True, cede_to_bottom=False):
         return True
 
     monkeypatch.setattr(surface_mod, "set_keyboard", fake_set_keyboard)
-    surface = LayerShellSurface(cede_to_bottom=cede_to_bottom)
+    surface = LayerShellSurface(cede_to_bottom=cede_to_bottom,
+                                keyboard_in_front=keyboard_in_front)
     widget = QWidget()
     surface.install(widget)
     return surface, widget, calls
@@ -70,6 +72,26 @@ class TestLayeredPath:
         surface, widget, calls = _make(qapp, monkeypatch)
         surface.drop_below()
         assert widget.isVisible() is False
+
+
+class TestExclusiveKeyboardInFront:
+    def test_show_fullscreen_takes_the_keyboard_exclusively(self, qapp, monkeypatch):
+        surface, _, calls = _make(qapp, monkeypatch, keyboard_in_front=Keyboard.EXCLUSIVE)
+        surface.show_fullscreen()
+        assert calls["keyboard"][-1] == Keyboard.EXCLUSIVE
+
+    def test_ceding_still_lets_the_keyboard_go(self, qapp, monkeypatch):
+        surface, _, calls = _make(qapp, monkeypatch, keyboard_in_front=Keyboard.EXCLUSIVE)
+        surface.show_fullscreen()
+        surface.drop_below()
+        assert calls["keyboard"][-1] == Keyboard.NONE
+
+    def test_returning_takes_it_exclusively_again(self, qapp, monkeypatch):
+        surface, _, calls = _make(qapp, monkeypatch, keyboard_in_front=Keyboard.EXCLUSIVE)
+        surface.show_fullscreen()
+        surface.drop_below()
+        surface.show_fullscreen()
+        assert calls["keyboard"][-1] == Keyboard.EXCLUSIVE
 
 
 class TestSunkState:
