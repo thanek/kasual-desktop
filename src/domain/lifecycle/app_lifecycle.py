@@ -366,9 +366,12 @@ class AppLifecycle(AppControl):
 
     def _launch_still_starting(self) -> str | None:
         target = self._foreground.current
-        if (isinstance(target, AppTarget) and target.app_id == self._starting
-                and self._app_manager.is_running(target.app_id)):
-            return target.app_id
+        if not isinstance(target, AppTarget) or target.app_id != self._starting:
+            return None
+        app = self._app_by_id(target.app_id)
+        if app is not None and (app.steam_app_id is not None
+                                or self._app_manager.is_running(app.id)):
+            return app.id
         return None
 
     def check_active_dyn_gone(self) -> None:

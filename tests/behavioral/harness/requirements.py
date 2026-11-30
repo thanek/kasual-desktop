@@ -226,6 +226,22 @@ def pointer_source() -> Requirement:
     )
 
 
+def steam_dir_writable() -> Requirement:
+    def the_dir_takes_the_debug_flag(_kd: KDClient | None) -> bool:
+        from tests.behavioral.harness.game import STEAM_DIR, claim_shared_steam
+        claim_shared_steam()
+        return STEAM_DIR.is_dir() and os.access(STEAM_DIR, os.W_OK)
+
+    return Requirement(
+        "Steam's own directory (~/.local/share/Steam) is writable — the run puts the "
+        'CEF debug flag there before Steam starts; a Steam shared between accounts '
+        '(kd-steam-claim) is claimed for this one first',
+        the_dir_takes_the_debug_flag,
+        remedy='start Steam once on this account and quit it; a shared Steam cannot be '
+               'claimed while it runs on another account — quit it there',
+    )
+
+
 def steam_devtools_client() -> Requirement:
     """Two PyPI packages install a module called ``websocket`` and only
     ``websocket-client`` has the functions, so the import alone proves nothing."""

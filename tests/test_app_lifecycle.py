@@ -1062,3 +1062,47 @@ class TestLaunchThroughABootstrap:
         c.wm.cached_windows.return_value = [self._verifier()]
         c.lc.check_awaited_launch()
         assert c.fg.is_idle()
+
+
+class TestGameAfterItsLauncher:
+    def _launched_game(self):
+        c = _make(apps=[_steam_game_app(appid="292030", id="witcher3")], visible=True)
+        c.am.is_running.return_value = False
+        c.am.launch.return_value = True
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="witcher3", name="Witcher 3"))
+        return c
+
+    def _launcher(self):
+        return Window(id="l1", title="REDlauncher", pid=500,
+                      resource_class="steam_app_292030")
+
+    def _game(self):
+        return Window(id="g1", title="The Witcher 3", pid=600, active=True,
+                      fullscreen=True, resource_class="steam_app_292030")
+
+    def _launcher_comes_and_goes(self, c):
+        c.wm.cached_windows.return_value = [self._launcher()]
+        c.lc.check_launch_landed()
+        c.wm.cached_windows.return_value = []
+        c.lc.check_launch_landed()
+        c.lc.on_app_windows_gone()
+
+    def test_cedes_to_the_game_after_the_launcher_closes(self):
+        c = self._launched_game()
+        self._launcher_comes_and_goes(c)
+        assert c.fg.is_idle()
+        c.wm.cached_windows.return_value = [self._game()]
+        c.lc.check_launch_landed()
+        c.lc.check_awaited_launch()
+        assert c.fg.current.app_id == "witcher3"
+        assert c.view.hidden == 1
+
+    def test_closing_the_game_is_not_a_launch(self):
+        c = self._launched_game()
+        c.wm.cached_windows.return_value = [self._game()]
+        c.lc.check_launch_landed()
+        c.wm.cached_windows.return_value = []
+        c.lc.on_app_windows_gone()
+        c.wm.cached_windows.return_value = [self._launcher()]
+        c.lc.check_awaited_launch()
+        assert c.fg.is_idle()

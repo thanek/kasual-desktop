@@ -2,7 +2,7 @@
 
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell, steam_ui, witcher3
-from tests.behavioral.harness.game import SteamGame, expect_steam_gone
+from tests.behavioral.harness.game import SteamGame
 from tests.behavioral.harness.session import Scenario, Session
 from tests.behavioral.harness.steam_ui import CefDebugging, SteamUI
 
@@ -38,15 +38,6 @@ def _ask_the_games_window_to_close(session: Session, game: SteamGame,
     shell.expect_home_view_restored(session.kd)
 
 
-def _close_the_steam_kd_started(session: Session) -> None:
-    shell.restore_tile(session.kd, session.pad, STEAM_TILE)
-    shell.open_home_menu(session.kd, session.pad, hold=True)
-    shell.close_from_open_menu(session.kd, session.pad,
-                               about=session.kd.tile_name(STEAM_TILE))
-    expect_steam_gone()
-    shell.expect_home_view_restored(session.kd)
-
-
 def _body(session: Session) -> None:
     _enable_cef_debugging_before_kd_starts_steam(session)
     game = SteamGame(session, witcher3.APPID)
@@ -61,19 +52,19 @@ def _body(session: Session) -> None:
     shell.check_home_menu_over_game(session.kd, session.pad, game)
 
     _ask_the_games_window_to_close(session, game, window)
-    _close_the_steam_kd_started(session)
 
 
 SCENARIO = Scenario(
     name='steam_w3',
     title='launch The Witcher 3 through Steam\'s own UI, driven by the pad KD re-emits, '
-          'past the RED Launcher; recall the Home Menu over it, then close the game and '
-          'Steam from the Home Menu',
+          'past the RED Launcher; recall the Home Menu over it, then close the game from '
+          'the Home Menu',
     body=_body,
     requires=(
         require.window_source(),
         require.command('steam'),
         require.steam_devtools_client(),
+        require.steam_dir_writable(),
         require.not_running(
             'steam',
             'Steam is not running (the run starts it, and only a Steam started '

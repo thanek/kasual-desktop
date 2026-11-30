@@ -20,12 +20,11 @@ import urllib.request
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
-
 import websocket
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
 from tests.behavioral.harness import timeouts
+from tests.behavioral.harness.game import STEAM_DIR
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.virtual_pad import VirtualPad
 
@@ -55,7 +54,7 @@ NOT_READY_LABELS = {
 }
 
 # Steam reads this at startup, and only then.
-CEF_FLAG = Path.home() / '.local' / 'share' / 'Steam' / '.cef-enable-remote-debugging'
+CEF_FLAG = STEAM_DIR / '.cef-enable-remote-debugging'
 
 _FOCUS_JS = """
 (function () {
@@ -389,6 +388,18 @@ def focus_game(steam: SteamUI, pad: VirtualPad, appid: str, name: str) -> None:
            f'focus never reached {name} (app {appid}); it sits on {steam.focused()} — is '
            'the game among the recent games on Big Picture\'s home page?')
     raise ScenarioAborted(f'could not focus app {appid} ({name}) in Steam')
+
+
+def expect_pad_moves_the_focus(steam: SteamUI, pad: VirtualPad) -> None:
+    start = steam.step(pad.down)
+    for move in (pad.right, pad.right, pad.left, pad.left, pad.left, pad.up):
+        landed = steam.step(move)
+        if landed.label and landed != start:
+            report('the pad reaches Steam', 'PASS', f'focus moved from {start} to {landed}')
+            return
+    report('the pad reaches Steam', 'FAIL',
+           f'the focus stayed on {steam.focused()} — {steam.where()!r}')
+    raise ScenarioAborted('the pad does not move the focus in Big Picture')
 
 
 def open_game_page(steam: SteamUI, pad: VirtualPad, name: str) -> None:

@@ -30,6 +30,7 @@ def _body(session: Session) -> None:
 
     cold_start_dropped_the_launch = not game.launched(timeouts.GAME_LAUNCH)
     if cold_start_dropped_the_launch:
+        game.expect_launch_dropped()
         _push_the_dropped_launch_through_big_picture(session)
     witcher3.get_past_the_launcher(session, game, shell.check_kd_below)
 
@@ -48,6 +49,7 @@ SCENARIO = Scenario(
         require.window_source(),
         require.command('steam'),
         require.steam_devtools_client(),
+        require.steam_dir_writable(),
         require.not_running(
             'steam',
             'Steam is not running (a cold start is the whole point, and only a Steam '

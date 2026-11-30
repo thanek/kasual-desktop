@@ -370,11 +370,15 @@ first draft of this suite "passed" through.
   that maps after KD has ceded and must still be reachable by the pad → the game → and
   back out through the Home Menu. Steam reads its gamepad only while its own window
   holds the focus, so the run also asserts that KD gave the focus away. Then a "Close"
-  press must end what it names: the game, whose window KD can only *ask* to go, and
-  Steam, whose process group KD started and owns. The one scenario that leaves the way a
-  player does — everywhere else the teardown's kill is the exit, and proves nothing
-  about KD. The launcher outlives the game, so "the game closed" is judged by the game's
-  own process and window, not by every `steam_app_292030` window.
+  press must end the game, whose window KD can only *ask* to go. The launcher outlives
+  the game, so "the game closed" is judged by the game's own process and window, not by
+  every `steam_app_292030` window. Closing Steam itself is `steam_bpm`'s.
+- **`steam_bpm`** — the Steam tile → Big Picture alone, no game: KD must get off the
+  screen entirely (desktop, header and hint bar), name Steam as what is in front, and
+  leave the pad to Steam, read back as a moved focus. The Home Menu held over Big
+  Picture offers Return, Close and Home; Return must leave nothing of KD over Steam
+  again, and Close must end Steam, whose process group KD started and owns, and bring
+  the Home view back. Needs only a logged-in Steam, not running, and a Steam tile.
 
 - **`vod_kiosk`** — the VOD kiosk (`apps/vod/vod.sh`, Firefox in kiosk mode with the Kasual
   Desktop Pad extension) opened from a tile of the seed on a page the harness serves itself,

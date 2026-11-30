@@ -16,6 +16,7 @@ import signal
 import subprocess
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
@@ -29,6 +30,9 @@ if TYPE_CHECKING:
 
 
 HUD_ENV = {'MANGOHUD': '1'}
+
+STEAM_DIR = Path.home() / '.local' / 'share' / 'Steam'
+SHARED_STEAM_CLAIM = '/usr/local/sbin/kd-steam-claim'
 
 def process_environ(pid: int) -> dict[str, str] | None:
     """The environment *pid* was started with, or None when it cannot be read."""
@@ -64,6 +68,7 @@ class _GoneForGood:
 
 class SteamGame:
     def __init__(self, session: Session, appid: str) -> None:
+        self.appid = appid
         self.app_id = f'steam_app_{appid}'
         self._source = session.windows
         self._pad = session.pad
@@ -75,7 +80,17 @@ class SteamGame:
         if self._stale:
             report('no leftover game windows', 'WARN',
                    f'{len(self._stale)} window(s) from an earlier run — ignoring them')
+        self._end_a_leftover_launch()
         session.add_cleanup(self.shut_down)
+
+    def _end_a_leftover_launch(self) -> None:
+        leftover = _launch_tree(self.appid)
+        if not leftover:
+            return
+        left = _terminate_all(leftover)
+        report('no leftover game processes', 'WARN',
+               f'{len(leftover)} process(es) of an earlier launch — '
+               f'{"closed" if not left else f"still running: {sorted(left)}"}')
 
     # ── the game's windows ───────────────────────────────────────────────────
 
@@ -101,17 +116,31 @@ class SteamGame:
         except TimeoutError:
             return False
 
+    def expect_launch_dropped(self) -> None:
+        running = _pids_matching(f'/reaper SteamLaunch AppId={self.appid} ')
+        if running:
+            report('the cold start dropped the launch', 'FAIL',
+                   f'it did not: Steam runs the game (pid {running[0]}), which has drawn no '
+                   f'window — read the game\'s own logs (for The Witcher 3: REDlauncher.log '
+                   f'in the Proton prefix)')
+            raise ScenarioAborted('the game runs without a window')
+        report('the cold start dropped the launch', 'INFO',
+               f'Steam runs nothing for app {self.appid}')
+
+    def _plain_with_pid(self, stack: list[dict]) -> list[dict]:
+        return [w for w in self._fresh(stack, fullscreen=False) if w['pid']]
+
     def wait_plain_window(self, what: str,
                           timeout_s: float | None = None) -> dict | None:
         try:
             event = self._source.wait_for(
-                lambda e: bool(self._fresh(e['stack'], fullscreen=False)),
+                lambda e: bool(self._plain_with_pid(e['stack'])),
                 timeout_s or timeouts.LAUNCHER,
                 f'non-fullscreen game toplevel ({what})')
         except TimeoutError as exc:
             report(f'{what} mapped', 'FAIL', str(exc))
             return None
-        window = self._fresh(event['stack'], fullscreen=False)[0]
+        window = self._plain_with_pid(event['stack'])[0]
         report(f'{what} mapped', 'PASS',
                f'"{window["title"]}" ({window["app_id"]})')
         return window
@@ -287,7 +316,24 @@ class SteamGame:
             closed = _terminate(pid)
             print(f'  game process (pid {pid}) '
                   f'{"closed" if closed else "still running"}', flush=True)
-        _shut_down_steam()
+        self._end_the_launch()
+        shut_down_steam()
+
+    def _end_the_launch(self) -> None:
+        tree = _launch_tree(self.appid)
+        if not tree:
+            return
+        left = _terminate_all(tree)
+        print(f'  launch of app {self.appid}: {len(tree)} process(es) '
+              f'{"closed" if not left else f"closed, still running: {sorted(left)}"}',
+              flush=True)
+
+
+def claim_shared_steam() -> None:
+    shared = STEAM_DIR.is_symlink() and os.access(SHARED_STEAM_CLAIM, os.X_OK)
+    if shared and not os.access(STEAM_DIR, os.W_OK):
+        subprocess.run(['sudo', '-n', SHARED_STEAM_CLAIM], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=False)
 
 
 def hud_configured() -> bool:
@@ -396,6 +442,62 @@ def _await_exit(is_gone: Callable[[], bool], timeout_s: float) -> bool:
     return is_gone()
 
 
+def _launch_tree(appid: str) -> set[int]:
+    roots = set(_pids_matching(f'/reaper SteamLaunch AppId={appid} ')) - _own_ancestry()
+    children: dict[int, list[int]] = {}
+    for entry in os.listdir('/proc'):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f'/proc/{entry}/stat') as stat:
+                parent = int(stat.read().rsplit(')', 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
+            continue
+        children.setdefault(parent, []).append(int(entry))
+    tree, pending = set(), list(roots)
+    while pending:
+        pid = pending.pop()
+        if pid not in tree:
+            tree.add(pid)
+            pending.extend(children.get(pid, ()))
+    return tree
+
+
+def _running(pid: int) -> bool:
+    try:
+        with open(f'/proc/{pid}/stat') as stat:
+            return stat.read().rsplit(')', 1)[1].split()[0] != 'Z'
+    except (OSError, IndexError):
+        return False
+
+
+def _own_ancestry() -> set[int]:
+    ancestry, pid = set(), os.getpid()
+    while pid > 1 and pid not in ancestry:
+        ancestry.add(pid)
+        try:
+            with open(f'/proc/{pid}/stat') as stat:
+                pid = int(stat.read().rsplit(')', 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
+            break
+    return ancestry
+
+
+def _terminate_all(pids: set[int]) -> set[int]:
+    def alive() -> set[int]:
+        return {pid for pid in pids if _running(pid)}
+
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for pid in alive():
+            try:
+                os.kill(pid, sig)
+            except ProcessLookupError:
+                pass
+        if _await_exit(lambda: not alive(), timeouts.EXIT):
+            return set()
+    return alive()
+
+
 def _terminate(pid: int) -> bool:
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
@@ -415,7 +517,7 @@ def _steam_gone() -> bool:
     return not any(_pids_of(name) for name in STEAM_PROCESSES)
 
 
-def _shut_down_steam() -> None:
+def shut_down_steam() -> None:
     """`steam -shutdown` on a dead Steam starts one: /usr/bin/steam execs the client
     whatever the argument."""
     if _steam_gone():
@@ -431,6 +533,11 @@ def _shut_down_steam() -> None:
         for pid in _pids_of(name):
             _terminate(pid)
     print(f'  steam {"killed" if _steam_gone() else "still running"}', flush=True)
+
+
+def _pids_matching(command_line: str) -> list[int]:
+    found = subprocess.run(['pgrep', '-f', command_line], capture_output=True, text=True)
+    return [int(line) for line in found.stdout.split()]
 
 
 def _pids_of(process: str) -> list[int]:
