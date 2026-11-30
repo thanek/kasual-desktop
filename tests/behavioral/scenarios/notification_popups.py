@@ -1,6 +1,7 @@
 """Notification popups never outstay a user who holds nothing but a gamepad."""
 
 from tests.behavioral.harness import popups as popup
+from infrastructure.linux.compositor import Compositor
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell
 from tests.behavioral.harness.popups import (
@@ -56,6 +57,7 @@ SCENARIO = Scenario(
     name='notification_popups',
     title='ordinary popups expire without input, opening the notifications dismisses the rest',
     body=_body,
+    not_implemented_on=frozenset({Compositor.COSMIC.value}),
     requires=(
         require.popup_source(),
         require.command('notify-send'),

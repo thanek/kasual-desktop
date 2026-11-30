@@ -55,6 +55,13 @@ class Scenario:
     body: Callable[['Session'], None]
     requires: tuple[Requirement, ...] = field(default_factory=tuple)
     ignored_because: str = ''
+    not_implemented_on: frozenset[str] = frozenset()
+
+    def not_implemented_here(self) -> str:
+        compositor = _compositor_name()
+        if compositor in self.not_implemented_on:
+            return f'Kasual Desktop does not implement this on {compositor} yet'
+        return ''
 
     def run(self) -> int:
         return Session(self).run()

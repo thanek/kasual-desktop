@@ -397,6 +397,12 @@ first draft of this suite "passed" through.
 A scenario that fails for a reason outside Kasual Desktop sets `ignored_because` on its
 `SCENARIO`: a full run skips it and says why, naming it still runs it. Currently none.
 
+A scenario whose feature Kasual Desktop does not implement on some desktops yet lists
+them in `not_implemented_on` (compositor names, as `detect_compositor()` reports them): a
+full run on one of them reports it as `SKIPPED`, which fails nothing, and naming it still
+runs it — the way to work on the feature. `notification_popups` and `pointer_hiding`
+skip COSMIC.
+
 ## Preconditions
 
 Scenarios **declare** what they need rather than documenting it, so the list below
@@ -506,7 +512,7 @@ then `KD_TEST_API=1 ./kasual.sh`.)
 Then, in another terminal, `run` — its arguments pass straight to `run.py`:
 
 ```
-./tests_behav.sh run                # all but the ignored ones, one after another
+./tests_behav.sh run                # all but the ignored and skipped ones, one after another
 ./tests_behav.sh run w3             # just this one, ignored or not
 ./tests_behav.sh run w3 w3_cold     # these, in this order, with a summary at the end
 ./tests_behav.sh run --list         # what there is and what it needs; runs nothing

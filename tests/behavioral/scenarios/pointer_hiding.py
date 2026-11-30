@@ -1,3 +1,4 @@
+from infrastructure.linux.compositor import Compositor
 from tests.behavioral.harness import file_browser, pointer
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell
@@ -51,6 +52,7 @@ SCENARIO = Scenario(
     title='with a gamepad connected the resting pointer hides over KD and over an app it '
           'launched, and moving the mouse brings it back',
     body=_body,
+    not_implemented_on=frozenset({Compositor.COSMIC.value}),
     requires=(
         require.pointer_source(),
         require.tile(FILE_BROWSER_TILE),

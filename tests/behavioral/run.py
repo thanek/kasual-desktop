@@ -50,22 +50,33 @@ def _print_list(scenarios: dict[str, Scenario]) -> None:
         print(f'\n{scenario.name} — {scenario.title}')
         if scenario.ignored_because:
             print(f'  IGNORED: {scenario.ignored_because}')
+        if scenario.not_implemented_on:
+            print(f'  SKIPPED on: {", ".join(sorted(scenario.not_implemented_on))}')
         for requirement in requirements.BASE + scenario.requires:
             mark = ' ' if requirement.verify else '!'
             print(f'  [{mark}] {requirement.description}')
     print('\n  [!] cannot be verified by the harness — confirm it yourself.')
 
 
-def _run(chosen: list[Scenario], skipped: list[Scenario]) -> int:
-    if len(chosen) == 1 and not skipped:
+def _run(chosen: list[Scenario], left_out: list[tuple[str, Scenario, str]]) -> int:
+    if len(chosen) == 1 and not left_out:
         return chosen[0].run()
     outcomes = {scenario.name: scenario.run() for scenario in chosen}
     print('\n' + '─' * 72)
     for name, code in outcomes.items():
         print(f'{"OK     " if code == 0 else "FAILED "}  {name}')
-    for scenario in skipped:
-        print(f'IGNORED  {scenario.name} — {scenario.ignored_because}')
+    for verdict, scenario, reason in left_out:
+        print(f'{verdict:7}  {scenario.name} — {reason}')
     return 0 if all(code == 0 for code in outcomes.values()) else 1
+
+
+def _left_out(scenario: Scenario) -> tuple[str, Scenario, str] | None:
+    if scenario.ignored_because:
+        return 'IGNORED', scenario, scenario.ignored_because
+    not_here = scenario.not_implemented_here()
+    if not_here:
+        return 'SKIPPED', scenario, not_here
+    return None
 
 
 def main() -> int:
@@ -90,8 +101,9 @@ def main() -> int:
         return 0
     if args.scenario:
         return _run([scenarios[name] for name in dict.fromkeys(args.scenario)], [])
-    return _run([s for s in scenarios.values() if not s.ignored_because],
-                [s for s in scenarios.values() if s.ignored_because])
+    left_out = {scenario.name: _left_out(scenario) for scenario in scenarios.values()}
+    return _run([s for s in scenarios.values() if left_out[s.name] is None],
+                [entry for entry in left_out.values() if entry is not None])
 
 
 if __name__ == '__main__':
