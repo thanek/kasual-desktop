@@ -1,4 +1,4 @@
-# Kasual Desktop on Raspberry Pi OS (labwc / wayfire) — implementation plan
+# Kasual Desktop on Raspberry Pi OS (labwc / wayfire) - implementation plan
 
 ## Context
 
@@ -7,17 +7,17 @@ compositor with no IPC CLI in the manner of `swaymsg` / `hyprctl`. KD lands ther
 in `Compositor.UNKNOWN` → `NullWindowManager`: it starts and renders, but sees no
 windows, switches no applications and minimizes nothing on the way back to Home
 (README, the "Other wlroots (e.g. labwc) | Partial" row). Older Raspberry Pi OS
-releases use wayfire — the same gap.
+releases use wayfire - the same gap.
 
 The only channel through which labwc and wayfire hand out the window list and
 accept commands (`activate`, `close`, `set_minimized`) is the Wayland protocol
-**`zwlr_foreign_toplevel_management_v1`** — the same one the `wf-panel-pi`
+**`zwlr_foreign_toplevel_management_v1`** - the same one the `wf-panel-pi`
 taskbar is built on. No Debian/Raspberry Pi OS package ships Python bindings or a
 CLI for it (`pywayland`, `wlrctl`, `lswt` are all absent from the repos), and KD
 deliberately has no pip dependencies. So the backend speaks the raw Wayland
 protocol over its own socket, alongside Qt's connection.
 
-The code is written blind — no hardware — so every piece has to be testable
+The code is written blind - no hardware - so every piece has to be testable
 without a compositor: the protocol codec as pure functions, the client against a
 `socketpair()`, the window mapping against a fake proxy.
 
@@ -27,12 +27,12 @@ behavioral scenario ready to run once the hardware is at hand.
 
 ## An accepted limitation: the window PID
 
-`zwlr_foreign_toplevel_management_v1` carries no PID — it gives `app_id` and a
+`zwlr_foreign_toplevel_management_v1` carries no PID - it gives `app_id` and a
 title. `Window.pid` drives a fair amount of KD (`external_windows`,
 `is_game_pid`, icons, `minimize_windows_for_pids`). The answer: resolve the PID
 heuristically from `/proc` by `app_id` (`comm`, the basename of `exe`,
 `cmdline[0]`, and the reverse-DNS variant `org.gnome.Nautilus` → `nautilus`),
-plus — for the operations that work on a process tree — match `app_id` against
+plus - for the operations that work on a process tree - match `app_id` against
 the process names inside the launched application's subtree (`expand_pid_tree`
 from `infrastructure/linux/proc.py`). Where nothing can be decided, `pid=0`: the
 window shows up on the bar as a dynamic tile and nothing breaks.
@@ -41,13 +41,13 @@ window shows up on the bar as a dynamic tile and nothing breaks.
 
 ### 1. A generic Wayland client (DE-independent)
 
-`src/infrastructure/linux/wayland/wire.py` (new) — the wire codec as pure
+`src/infrastructure/linux/wayland/wire.py` (new) - the wire codec as pure
 functions: `encode_request(object_id, opcode, args)`, `iter_messages(buf)`
 (returns complete messages plus the remaining buffer), and decoders for the
 `uint/int/fixed/string/array/object/new_id` argument types with the 4-byte
-padding rule. No I/O — fully covered by tests.
+padding rule. No I/O - fully covered by tests.
 
-`src/infrastructure/linux/wayland/client.py` (new) — `WaylandClient(QObject)`:
+`src/infrastructure/linux/wayland/client.py` (new) - `WaylandClient(QObject)`:
 - connects to `$WAYLAND_SOCKET` (an fd) or `$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY`,
 - object-ID allocator, `object_id → handler` dispatch table,
 - `wl_display.get_registry` + `sync` → `roundtrip()` (blocking, startup only)
@@ -60,7 +60,7 @@ padding rule. No I/O — fully covered by tests.
 
 ### 2. The foreign-toplevel protocol proxy (wlroots)
 
-`src/infrastructure/wlroots/wayland/foreign_toplevel.py` (new) —
+`src/infrastructure/wlroots/wayland/foreign_toplevel.py` (new)  - 
 `ForeignToplevelManager`: binds `zwlr_foreign_toplevel_manager_v1` (plus
 `wl_seat`, which `activate` requires), accumulates `title`/`app_id`/`state` until
 `done`, drops the handle on `closed`, exposes `snapshot() -> list[ToplevelInfo]`
@@ -72,7 +72,7 @@ activated=2, fullscreen=3`) as named constants, with a comment pointing at
 
 ### 3. Resolving the PID
 
-`src/infrastructure/linux/wayland/pid_lookup.py` (new) — `AppIdPidResolver`: a
+`src/infrastructure/linux/wayland/pid_lookup.py` (new) - `AppIdPidResolver`: a
 `/proc` index built lazily (only while some `app_id` is unresolved), an
 `app_id → pid` cache invalidated once the process is gone, and matching in
 order: exact → prefix (`comm` is kernel-truncated to 15 chars) → substring; ties
@@ -81,13 +81,13 @@ a fake tree in `tmp_path`.
 
 ### 4. The WindowManager backend
 
-`src/infrastructure/wlroots/wm/base.py` (refactor) — split into
+`src/infrastructure/wlroots/wm/base.py` (refactor) - split into
 `PollingWindowManager` (cache, emitter, refresh, `_windows_for_pids`,
 `raise_self`) and `WlrootsWindowManager(PollingWindowManager)` carrying the
 `_run` / `_run_json` CLI helpers. Sway and Hyprland are left untouched (they
 import the same name).
 
-`src/infrastructure/wlroots/wm/foreign_toplevel.py` (new) —
+`src/infrastructure/wlroots/wm/foreign_toplevel.py` (new)  - 
 `ForeignToplevelWindowManager(PollingWindowManager)`: `_enum_windows()` maps the
 proxy snapshot onto `Window` (`id` = the object ID, `resource_class` = `app_id`,
 `active` from the `activated` state, `fullscreen` from the state, `pid` from the
@@ -114,12 +114,12 @@ whenever the PID could not be resolved.
   `StaticFileWallpaper`,
 - `build_desktop_surface`: `cede_to_bottom` for the whole of `WLROOTS`.
 
-`src/main.py` — `always_cede` computed from `WLROOTS` instead of the
+`src/main.py` - `always_cede` computed from `WLROOTS` instead of the
 `(HYPRLAND, SWAY)` pair.
 
 ### 6. The Raspberry Pi desktop wallpaper
 
-`src/infrastructure/linux/display/wallpaper.py` — `PcmanfmWallpaper`: glob
+`src/infrastructure/linux/display/wallpaper.py` - `PcmanfmWallpaper`: glob
 `~/.config/pcmanfm/*/desktop-items-*.conf`, then `/etc/xdg/pcmanfm/...`; read the
 `wallpaper=` key, skip it when `wallpaper_mode=color`; no hit → `None` (the chain
 falls through to `StaticFileWallpaper`).
@@ -131,7 +131,7 @@ falls through to `StaticFileWallpaper`).
   to the package description and a sentence about Raspberry Pi.
 - `README.md`: labwc and wayfire rows in the compositor table (Full, WM through
   `wlr-foreign-toplevel-management`, wallpaper from pcmanfm) replacing today's
-  "Other wlroots — Partial", plus a **Raspberry Pi OS** section covering
+  "Other wlroots - Partial", plus a **Raspberry Pi OS** section covering
   installation (`sudo apt install ...`), the current state, and the limitations:
   a heuristic window PID, no MangoHud on the Pi, QtWebEngine being heavy
   (YouTube/Netflix), no screensaver service to inhibit in the Raspberry Pi
@@ -139,45 +139,45 @@ falls through to `StaticFileWallpaper`).
 
 ### 8. Unit tests (no compositor)
 
-- `tests/test_wayland_wire.py` — codec round-trips, string/array padding, framing
+- `tests/test_wayland_wire.py` - codec round-trips, string/array padding, framing
   with a buffer cut mid-message.
-- `tests/test_wayland_client.py` — the client on a `socket.socketpair()`: a fake
+- `tests/test_wayland_client.py` - the client on a `socket.socketpair()`: a fake
   compositor sends `wl_registry.global`, the test asserts `globals`, `bind`, the
   reaction to `wl_display.error` and to a disconnect.
-- `tests/test_foreign_toplevel.py` — the proxy: `toplevel`/`title`/`app_id`/
+- `tests/test_foreign_toplevel.py` - the proxy: `toplevel`/`title`/`app_id`/
   `state`/`done`/`closed` → snapshot; the bytes emitted by `activate` / `close` /
   `set_minimized`.
-- `tests/test_foreign_toplevel_wm.py` — the mapping onto `Window`, operation
+- `tests/test_foreign_toplevel_wm.py` - the mapping onto `Window`, operation
   routing, event-driven refresh (against a fake proxy).
-- `tests/test_pid_lookup.py` — the resolver against a fake `/proc` in `tmp_path`.
-- `tests/test_compositor.py` — labwc/wayfire detection (including
+- `tests/test_pid_lookup.py` - the resolver against a fake `/proc` in `tmp_path`.
+- `tests/test_compositor.py` - labwc/wayfire detection (including
   `LXDE-pi-labwc`), backend selection, degradation to `NullWindowManager` with no
   global.
-- `tests/test_wallpaper_adapters.py` — parsing `desktop-items-*.conf`.
+- `tests/test_wallpaper_adapters.py` - parsing `desktop-items-*.conf`.
 
 ### 9. The behavioral suite
 
-`tests/behavioral/harness/sources/foreign_toplevel.py` (new) — a `WindowSource`
+`tests/behavioral/harness/sources/foreign_toplevel.py` (new) - a `WindowSource`
 on the same client (its own connection, events rather than polling);
 `window_source.py`: `_BACKENDS` += `labwc` / `wayfire`; `requirements.py`: a
 labwc/wayfire session requirement. The scenarios (`minimize.py`,
-`file_browser.py`) are compositor-neutral — once the source is wired they run on
+`file_browser.py`) are compositor-neutral - once the source is wired they run on
 the Pi unchanged. Noted in `tests/behavioral/PORTING.md`.
 
 ## Verification
 
 Without hardware:
-- `./test.sh` (or `pytest`) — the whole suite green, including the new test
+- `./test.sh` (or `pytest`) - the whole suite green, including the new test
   files.
 - Layering check: `infrastructure/linux/wayland/` imports nothing from
   `wlroots/`, `kde/`, `gnome/`; the domain imports none of them.
 - `tools/` gets a small spike script (`tools/spike_foreign_toplevel.py`, after
-  `tools/spike_layershell.py`) that prints the toplevel list — one command to run
+  `tools/spike_layershell.py`) that prints the toplevel list - one command to run
   on the Pi before starting all of KD.
 
 On the Raspberry Pi (once there is access):
 1. `sudo apt install` per the README, `./kasual.sh`.
-2. `python3 tools/spike_foreign_toplevel.py` — whether labwc advertises the
+2. `python3 tools/spike_foreign_toplevel.py` - whether labwc advertises the
    global at all and whether the open windows come with a sensible `app_id`.
 3. KD: the tile bar shows open windows; launching an app from a tile, returning
    to Home (the app is minimized), going back in (the app is restored and
