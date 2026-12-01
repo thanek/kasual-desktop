@@ -279,7 +279,8 @@ def kasual_desktop_pad_installed() -> Requirement:
         needs_kd=True,
         remedy='testing the repo: tools/reinstall_firefox_extension.sh; testing the '
                'package: tools/restore_packaged_extensions.sh firefox',
-        found=lambda: f'{_product_under_test().root} under test',
+        found=lambda: f'{_product_under_test().root} under test; '
+                      f'{extensions.firefox_extension_state()}',
     )
 
 

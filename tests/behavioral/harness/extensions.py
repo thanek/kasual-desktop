@@ -27,18 +27,25 @@ _OWNER_QUERY = {
     'pacman': lambda path: ['pacman', '-Qqo', path],
 }
 _VERIFY = {
-    'rpm': lambda package: ['rpm', '-V', package],
+    'rpm': lambda package: ['rpm', '-V', '--nomtime', '--nomode', '--nouser', '--nogroup', package],
     'dpkg': lambda package: ['dpkg', '--verify', package],
     'pacman': lambda package: ['pacman', '-Qkk', package],
 }
+_NFPM_ARCH_MTREE_NOISE = ('(Modification time mismatch)', '(Permissions mismatch)')
 
 
 def firefox_extension_is_from(product: Product) -> bool:
-    if not _bridge_manifests_point_at(product.bridge):
+    if _bridges() != [product.bridge]:
         return False
     if product.is_installed:
-        return _untouched_since_installed([_FIREFOX_INSTALLED, *_present(_BRIDGE_MANIFESTS)])
+        return not _changes_since_installed(_firefox_files())
     return _has_the_files_of(_FIREFOX_IN_REPO, _FIREFOX_INSTALLED, skipping=_FIREFOX_BUILT_AT_INSTALL)
+
+
+def firefox_extension_state() -> str:
+    changes = _changes_since_installed(_firefox_files()) or ['none']
+    return (f'Firefox starts the bridge {", ".join(map(str, _bridges())) or "from nowhere"}; '
+            f'changes to the package: {"; ".join(changes)}')
 
 
 def gnome_helper_is_from(product: Product) -> bool:
@@ -46,7 +53,7 @@ def gnome_helper_is_from(product: Product) -> bool:
     if loaded is None:
         return False
     if product.is_installed:
-        return loaded == _GNOME_FROM_PACKAGE and _untouched_since_installed([loaded])
+        return loaded == _GNOME_FROM_PACKAGE and not _changes_since_installed([loaded])
     return _has_the_files_of(_GNOME_IN_REPO, loaded)
 
 
@@ -62,14 +69,13 @@ def loaded_gnome_helper() -> Path | None:
     return Path(path) if path else None
 
 
-def _bridge_manifests_point_at(bridge: Path) -> bool:
-    manifests = _present(_BRIDGE_MANIFESTS)
-    return bool(manifests) and all(
-        Path(json.loads(manifest.read_text())['path']) == bridge for manifest in manifests)
+def _bridges() -> list[Path]:
+    manifests = [manifest for manifest in _BRIDGE_MANIFESTS if manifest.is_file()]
+    return sorted({Path(json.loads(manifest.read_text())['path']) for manifest in manifests})
 
 
-def _present(paths: tuple[Path, ...]) -> list[Path]:
-    return [path for path in paths if path.exists()]
+def _firefox_files() -> list[Path]:
+    return [_FIREFOX_INSTALLED, *(manifest for manifest in _BRIDGE_MANIFESTS if manifest.is_file())]
 
 
 def _has_the_files_of(source: Path, installed: Path, skipping: tuple[str, ...] = ()) -> bool:
@@ -83,17 +89,19 @@ def _has_the_files_of(source: Path, installed: Path, skipping: tuple[str, ...] =
     return True
 
 
-def _untouched_since_installed(paths: list[Path]) -> bool:
+def _changes_since_installed(paths: list[Path]) -> list[str]:
     manager = next((name for name in _OWNER_QUERY if shutil.which(name)), None)
     if manager is None:
-        return False
-    return all(_untouched(path, manager) for path in paths)
+        return ['no rpm, dpkg or pacman to verify the package with']
+    return [change for path in paths for change in _changes(path, manager)]
 
 
-def _untouched(path: Path, manager: str) -> bool:
+def _changes(path: Path, manager: str) -> list[str]:
     owner = subprocess.run(_OWNER_QUERY[manager](str(path)), capture_output=True, text=True)
     if owner.returncode != 0:
-        return False
+        return [f'{path} belongs to no package']
     package = owner.stdout.split(':')[0].split(',')[0].strip()
     verified = subprocess.run(_VERIFY[manager](package), capture_output=True, text=True)
-    return str(path) not in verified.stdout + verified.stderr
+    report = (verified.stdout + verified.stderr).splitlines()
+    return [line.strip() for line in report
+            if str(path) in line and not line.endswith(_NFPM_ARCH_MTREE_NOISE)]
