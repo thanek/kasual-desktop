@@ -59,6 +59,8 @@ _RUN_AUTOSTART_ENTRIES = frozenset({
 })
 _MAY_RUN_LXSESSION = frozenset({Compositor.LABWC, Compositor.WAYFIRE})
 
+_DAEMONS_KEEP_ORDINARY_POPUPS_OPEN_PAST_S = 5.0
+
 
 def _is_socket(path: str) -> bool:
     try:
@@ -345,9 +347,12 @@ def build_notification_popups(compositor: Compositor) -> "NotificationPopups":
     if compositor is Compositor.GNOME:
         from infrastructure.gnome.notifications.popups import GnomeNotificationPopups
         return GnomeNotificationPopups()
+    from infrastructure.linux.notifications.popups import FreedesktopNotificationPopups
     if compositor is Compositor.KDE:
-        from infrastructure.kde.notifications.popups import PlasmaNotificationPopups
-        return PlasmaNotificationPopups()
+        return FreedesktopNotificationPopups()
+    if compositor in WLROOTS:
+        return FreedesktopNotificationPopups(
+            closes_ordinary_after_s=_DAEMONS_KEEP_ORDINARY_POPUPS_OPEN_PAST_S)
     from domain.notifications.popups import UncontrolledPopups
     return UncontrolledPopups()
 

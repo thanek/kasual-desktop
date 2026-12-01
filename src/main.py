@@ -39,6 +39,7 @@ from session import (
 from infrastructure.common.audio.feedback import SoundFeedback
 from infrastructure.common.single_instance import SingleInstanceGuard
 from infrastructure.linux.apps_channel import AppsChannel
+from infrastructure.linux.notifications.popups import FreedesktopNotificationPopups
 from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
 from infrastructure.common.qt.desktop import build_desktop
 from infrastructure.linux.qt.desktop.cede_depth import CedeDepthWatcher
@@ -301,6 +302,8 @@ def main() -> None:
 
         notification_popups = build_notification_popups(COMPOSITOR)
         expire_popups_while_a_gamepad_drives(gamepad, notification_popups)
+        if isinstance(notification_popups, FreedesktopNotificationPopups):
+            defer_start(app, notification_popups)
 
         volume = PactlVolumeControl()
         audio_worker = AudioWorker()
@@ -353,7 +356,6 @@ def main() -> None:
             follow_kasual.setParent(app)
             follow_kasual.start()
             app.aboutToQuit.connect(follow_kasual.stop)
-            defer_start(app, notification_popups)
         elif COMPOSITOR is Compositor.COSMIC:
             from infrastructure.cosmic.wm.window_manager import CosmicWindowManager
             if isinstance(wm, CosmicWindowManager):

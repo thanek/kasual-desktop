@@ -207,6 +207,7 @@ def popup_source() -> Requirement:
         remedy='GNOME: the running Kasual Helper extension predates this harness — '
                'tools/reinstall_gnome_extension.sh, then log in again. '
                'KDE: Plasma is not the notification server. '
+               'Sway, Hyprland, labwc, Wayfire: run mako, dunst or swaync. '
                'Elsewhere: no popup backend yet',
     )
 

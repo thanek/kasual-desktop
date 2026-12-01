@@ -5,7 +5,7 @@ import time
 from PyQt6.QtCore import QCoreApplication, QEventLoop, QObject, pyqtSlot
 from PyQt6.QtDBus import QDBusConnection, QDBusMessage
 
-from infrastructure.kde.notifications.popups import INTERFACE, OBJECT_PATH, SERVICE
+from infrastructure.linux.notifications.popups import INTERFACE, OBJECT_PATH, SERVICE
 from tests.behavioral.harness.popups import SentNotifications
 from tests.behavioral.harness.window_source import WindowSource
 

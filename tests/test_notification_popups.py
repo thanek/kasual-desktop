@@ -12,9 +12,9 @@ from infrastructure.gnome.notifications import popups as gnome_popups
 from infrastructure.gnome.notifications.popups import (
     NAME_OWNED_WHILE_A_GAMEPAD_DRIVES, GnomeNotificationPopups,
 )
-from infrastructure.kde.notifications import popups as plasma_popups
-from infrastructure.kde.notifications.popups import OpenPopups, PlasmaNotificationPopups
-from infrastructure.linux.compositor import Compositor, build_notification_popups
+from infrastructure.linux.compositor import WLROOTS, Compositor, build_notification_popups
+from infrastructure.linux.notifications import popups as freedesktop_popups
+from infrastructure.linux.notifications.popups import FreedesktopNotificationPopups, OpenPopups
 from session import expire_popups_while_a_gamepad_drives
 
 
@@ -71,6 +71,11 @@ def _notify_call(sender, serial):
             "member=Notify")
 
 
+def _urgency(level):
+    return ["   array [", "      dict entry(", '         string "urgency"',
+            f"         variant             byte {level}", "      )", "   ]"]
+
+
 def _reply(destination, reply_serial, kind="method return"):
     return f"{kind} time=1.1 sender=:1.19 -> destination={destination} serial=900 reply_serial={reply_serial}"
 
@@ -87,8 +92,16 @@ def _read(open_popups, *lines):
     return open_popups.ids()
 
 
-class TestPlasmaOpenPopups:
-    def test_the_id_plasma_answers_a_notify_with_is_open(self):
+class Clock:
+    def __init__(self):
+        self.now = 100.0
+
+    def __call__(self):
+        return self.now
+
+
+class TestOpenPopups:
+    def test_the_id_the_daemon_answers_a_notify_with_is_open(self):
         assert _read(OpenPopups(),
                      _notify_call(":1.5", 9), '   string "Kasual"', "   uint32 0",
                      _reply(":1.5", 9), "   uint32 17") == [17]
@@ -114,23 +127,87 @@ class TestPlasmaOpenPopups:
                      '   string "refused"', _reply(":1.5", 9), "   uint32 5") == []
 
 
-class TestPlasmaPopups:
-    def test_plasma_expires_ordinary_popups_without_being_asked(self):
-        with patch.object(plasma_popups.QDBusConnection, "sessionBus") as bus:
-            PlasmaNotificationPopups().expire_without_keyboard_or_mouse()
-            PlasmaNotificationPopups().wait_for_keyboard_or_mouse()
-        bus.assert_not_called()
+class TestOrdinaryPopupsOpenFor:
+    def _open(self, clock, serial, notification_id, *hints):
+        open_popups = OpenPopups(clock)
+        _read(open_popups, _notify_call(":1.5", serial), *hints,
+              _reply(":1.5", serial), f"   uint32 {notification_id}")
+        return open_popups
 
-    def test_dismissal_closes_every_open_popup_without_blocking(self):
+    def test_an_ordinary_popup_is_due_once_open_long_enough(self):
+        clock = Clock()
+        open_popups = self._open(clock, 9, 17, *_urgency(1))
+        clock.now += 4.9
+        assert open_popups.ordinary_open_for(5.0) == []
+        clock.now += 0.1
+        assert open_popups.ordinary_open_for(5.0) == [17]
+
+    def test_a_popup_without_an_urgency_hint_is_ordinary(self):
+        clock = Clock()
+        open_popups = self._open(clock, 9, 17)
+        clock.now += 5.0
+        assert open_popups.ordinary_open_for(5.0) == [17]
+
+    def test_a_critical_popup_is_never_due(self):
+        clock = Clock()
+        open_popups = self._open(clock, 9, 17, *_urgency(2))
+        clock.now += 60.0
+        assert open_popups.ordinary_open_for(5.0) == []
+        assert open_popups.ids() == [17]
+
+    def test_a_body_that_reads_urgency_marks_nothing_critical(self):
+        clock = Clock()
+        open_popups = self._open(clock, 9, 17, '   string "urgency"', '   string "body"')
+        clock.now += 5.0
+        assert open_popups.ordinary_open_for(5.0) == [17]
+
+    def test_a_replacing_notify_restarts_the_clock(self):
+        clock = Clock()
+        open_popups = self._open(clock, 9, 17)
+        clock.now += 4.0
+        _read(open_popups, _notify_call(":1.5", 10), "   uint32 17",
+              _reply(":1.5", 10), "   uint32 17")
+        clock.now += 4.0
+        assert open_popups.ordinary_open_for(5.0) == []
+
+
+def _closed_ids(bus):
+    messages = [c.args[0] for c in bus.return_value.asyncCall.call_args_list]
+    assert {(m.service(), m.member()) for m in messages} <= {
+        (freedesktop_popups.SERVICE, "CloseNotification")}
+    return [m.arguments()[0] for m in messages]
+
+
+class TestFreedesktopPopups:
+    def test_a_daemon_that_expires_its_own_popups_is_left_to_it(self, qapp):
+        popups = FreedesktopNotificationPopups()
+        popups.expire_without_keyboard_or_mouse()
+        assert not popups._expiry.isActive()
+
+    def test_ordinary_popups_are_closed_only_while_a_gamepad_drives(self, qapp):
+        popups = FreedesktopNotificationPopups(closes_ordinary_after_s=5.0)
+        popups.expire_without_keyboard_or_mouse()
+        assert popups._expiry.isActive()
+        popups.wait_for_keyboard_or_mouse()
+        assert not popups._expiry.isActive()
+
+    def test_expiry_closes_the_ordinary_popups_that_are_due(self, qapp):
+        clock = Clock()
+        open_popups = OpenPopups(clock)
+        _read(open_popups, _notify_call(":1.5", 9), _reply(":1.5", 9), "   uint32 17",
+              _notify_call(":1.5", 10), *_urgency(2), _reply(":1.5", 10), "   uint32 18")
+        clock.now += 5.0
+        with patch.object(freedesktop_popups.QDBusConnection, "sessionBus") as bus:
+            FreedesktopNotificationPopups(open_popups, closes_ordinary_after_s=5.0)._close_expired()
+        assert _closed_ids(bus) == [17]
+
+    def test_dismissal_closes_every_open_popup_without_blocking(self, qapp):
         open_popups = OpenPopups()
         _read(open_popups, _notify_call(":1.5", 9), _reply(":1.5", 9), "   uint32 17",
-              _notify_call(":1.5", 10), _reply(":1.5", 10), "   uint32 18")
-        with patch.object(plasma_popups.QDBusConnection, "sessionBus") as bus:
-            PlasmaNotificationPopups(open_popups).dismiss_all()
-        messages = [c.args[0] for c in bus.return_value.asyncCall.call_args_list]
-        assert [(m.service(), m.member()) for m in messages] == [
-            (plasma_popups.SERVICE, "CloseNotification")] * 2
-        assert [m.arguments() for m in messages] == [[17], [18]]
+              _notify_call(":1.5", 10), *_urgency(2), _reply(":1.5", 10), "   uint32 18")
+        with patch.object(freedesktop_popups.QDBusConnection, "sessionBus") as bus:
+            FreedesktopNotificationPopups(open_popups).dismiss_all()
+        assert _closed_ids(bus) == [17, 18]
 
 
 class TestBuilder:
@@ -138,11 +215,17 @@ class TestBuilder:
         assert isinstance(
             build_notification_popups(Compositor.GNOME), GnomeNotificationPopups)
 
-    def test_plasma_controls_its_popups(self):
-        assert isinstance(
-            build_notification_popups(Compositor.KDE), PlasmaNotificationPopups)
+    def test_plasma_popups_are_closed_over_freedesktop_and_expire_by_themselves(self, qapp):
+        popups = build_notification_popups(Compositor.KDE)
+        assert isinstance(popups, FreedesktopNotificationPopups)
+        assert popups._closes_ordinary_after_s is None
 
-    @pytest.mark.parametrize(
-        "compositor", [c for c in Compositor if c not in (Compositor.GNOME, Compositor.KDE)])
+    @pytest.mark.parametrize("compositor", sorted(WLROOTS, key=lambda c: c.value))
+    def test_wlroots_daemons_get_their_ordinary_popups_closed(self, qapp, compositor):
+        popups = build_notification_popups(compositor)
+        assert isinstance(popups, FreedesktopNotificationPopups)
+        assert popups._closes_ordinary_after_s == 5.0
+
+    @pytest.mark.parametrize("compositor", [Compositor.COSMIC, Compositor.UNKNOWN])
     def test_the_others_do_not_yet(self, compositor):
         assert isinstance(build_notification_popups(compositor), UncontrolledPopups)

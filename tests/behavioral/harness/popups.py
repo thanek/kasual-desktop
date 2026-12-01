@@ -31,7 +31,7 @@ class PopupSource(Protocol):
 
 
 def build_popup_source(sent: SentNotifications, windows: WindowSource) -> PopupSource | None:
-    from infrastructure.linux.compositor import Compositor, detect_compositor
+    from infrastructure.linux.compositor import WLROOTS, Compositor, detect_compositor
     compositor = detect_compositor()
     if compositor is Compositor.KDE:
         from tests.behavioral.harness.sources.plasma_popups import PlasmaPopupSource
@@ -39,6 +39,9 @@ def build_popup_source(sent: SentNotifications, windows: WindowSource) -> PopupS
     if compositor is Compositor.GNOME:
         from tests.behavioral.harness.sources.gnome_popups import GnomePopupSource
         return GnomePopupSource()
+    if compositor in WLROOTS:
+        from tests.behavioral.harness.sources.daemon_popups import DaemonPopupSource
+        return DaemonPopupSource(sent)
     return None
 
 
