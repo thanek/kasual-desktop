@@ -5,7 +5,7 @@ and ``_run`` captures the emitted CLI commands, so no compositor is contacted.
 """
 
 import time
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -208,15 +208,27 @@ class TestHyprlandEnumWindows:
             assert wm._enum_windows() == []
 
 
-class TestHyprlandOps:
-    def _seed(self, wm, entries):
-        wm._cache = {
-            addr: Window(id=addr, title="", pid=pid, resource_class="x")
-            for addr, pid in entries
-        }
+def _seed(wm, entries):
+    wm._cache = {
+        addr: Window(id=addr, title="", pid=pid, resource_class="x")
+        for addr, pid in entries
+    }
 
+
+def _hyprland(speaks_lua):
+    wm = HyprlandWindowManager()
+    wm._speaks_lua = speaks_lua
+    return wm
+
+
+_LEGACY_SYNTAX_IN_LUA_MODE = (
+    'error: 3 [string "return hl.dispatch(focuswindow address:0x1)"]:1: '
+    "')' expected near 'address'")
+
+
+class TestHyprlandLegacyOps:
     def test_activate_focuses_and_fullscreens_when_windowed(self, qapp):
-        wm = HyprlandWindowManager()
+        wm = _hyprland(speaks_lua=False)
         with patch.object(wm, "_run_json", return_value=[{"address": "0x1", "fullscreen": 0}]), \
              patch.object(wm, "_run") as run:
             wm.activate_window("0x1")
@@ -225,28 +237,116 @@ class TestHyprlandOps:
              "dispatch focuswindow address:0x1 ; dispatch fullscreen 0"])
 
     def test_activate_only_focuses_when_already_fullscreen(self, qapp):
-        wm = HyprlandWindowManager()
+        wm = _hyprland(speaks_lua=False)
         with patch.object(wm, "_run_json", return_value=[{"address": "0x1", "fullscreen": 2}]), \
              patch.object(wm, "_run") as run:
             wm.activate_window("0x1")
-        run.assert_called_once_with(["hyprctl", "dispatch", "focuswindow", "address:0x1"])
+        run.assert_called_once_with(["hyprctl", "dispatch", "focuswindow address:0x1"])
 
     def test_close(self, qapp):
-        wm = HyprlandWindowManager()
+        wm = _hyprland(speaks_lua=False)
         with patch.object(wm, "_run") as run:
             wm.close_window("0x1")
-        run.assert_called_once_with(["hyprctl", "dispatch", "closewindow", "address:0x1"])
+        run.assert_called_once_with(["hyprctl", "dispatch", "closewindow address:0x1"])
 
     def test_minimize_maps_to_special_workspace(self, qapp):
-        wm = HyprlandWindowManager()
-        self._seed(wm, [("0x1", 1000), ("0x2", 2000)])
+        wm = _hyprland(speaks_lua=False)
+        _seed(wm, [("0x1", 1000), ("0x2", 2000)])
         with patch("infrastructure.linux.wm.base.expand_pid_tree",
                    return_value={1000}), \
              patch.object(wm, "_run") as run:
             wm.minimize_windows_for_pids({1000})
         run.assert_called_once_with(
-            ["hyprctl", "dispatch", "movetoworkspacesilent",
-             "special:kasual,address:0x1"])
+            ["hyprctl", "dispatch", "movetoworkspacesilent special:kasual,address:0x1"])
+
+
+class TestHyprlandLuaOps:
+    def test_activate_focuses_and_sets_fullscreen_without_asking_its_state(self, qapp):
+        wm = _hyprland(speaks_lua=True)
+        with patch.object(wm, "_run_json") as query, \
+             patch.object(wm, "_run_reply", return_value="ok\n\n\nok") as reply:
+            wm.activate_window("0x1")
+        query.assert_not_called()
+        reply.assert_called_once_with(
+            ["hyprctl", "--batch",
+             'dispatch hl.dsp.focus({ window = "address:0x1" }) ; '
+             'dispatch hl.dsp.window.fullscreen({ window = "address:0x1", action = "set" })'])
+
+    def test_close(self, qapp):
+        wm = _hyprland(speaks_lua=True)
+        with patch.object(wm, "_run_reply", return_value="ok") as reply:
+            wm.close_window("0x1")
+        reply.assert_called_once_with(
+            ["hyprctl", "dispatch", 'hl.dsp.window.close({ window = "address:0x1" })'])
+
+    def test_minimize_moves_to_special_workspace_without_following(self, qapp):
+        wm = _hyprland(speaks_lua=True)
+        _seed(wm, [("0x1", 1000)])
+        with patch("infrastructure.linux.wm.base.expand_pid_tree",
+                   return_value={1000}), \
+             patch.object(wm, "_run_reply", return_value="ok") as reply:
+            wm.minimize_windows_for_pids({1000})
+        reply.assert_called_once_with(
+            ["hyprctl", "dispatch",
+             'hl.dsp.window.move({ window = "address:0x1", '
+             'workspace = "special:kasual", follow = false })'])
+
+    def test_raise_focuses(self, qapp):
+        wm = _hyprland(speaks_lua=True)
+        _seed(wm, [("0x1", 1000)])
+        with patch.object(wm, "_run_reply", return_value="ok") as reply:
+            wm.raise_windows_for_pid_exact(1000)
+        reply.assert_called_once_with(
+            ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0x1" })'])
+
+
+class TestHyprlandDispatchSyntaxDetection:
+    @pytest.mark.parametrize("reply", [
+        "ok",
+        "warning: =[C]:-1: hl.focus: window not found",
+        "ok\n\n\nwarning: =[C]:-1: hl.window.fullscreen: no target",
+    ])
+    def test_lua_reply_settles_on_lua(self, qapp, reply):
+        wm = HyprlandWindowManager()
+        with patch.object(wm, "_run_reply", return_value=reply), \
+             patch.object(wm, "_run") as legacy:
+            wm.close_window("0x1")
+        legacy.assert_not_called()
+        assert wm._speaks_lua is True
+
+    @pytest.mark.parametrize("reply", ["Invalid dispatcher", _LEGACY_SYNTAX_IN_LUA_MODE])
+    def test_other_reply_falls_back_to_legacy_and_stays_there(self, qapp, reply):
+        wm = HyprlandWindowManager()
+        with patch.object(wm, "_run_reply", return_value=reply) as lua, \
+             patch.object(wm, "_run") as legacy:
+            wm.close_window("0x1")
+            wm.close_window("0x2")
+        lua.assert_called_once()
+        assert legacy.call_args_list == [
+            call(["hyprctl", "dispatch", "closewindow address:0x1"]),
+            call(["hyprctl", "dispatch", "closewindow address:0x2"]),
+        ]
+
+    def test_batch_of_oks_logs_no_warning(self, qapp, caplog):
+        wm = _hyprland(speaks_lua=True)
+        with patch.object(wm, "_run_reply", return_value="ok\n\n\nok"):
+            wm.activate_window("0x1")
+        assert "WARNING" not in [r.levelname for r in caplog.records]
+
+    def test_missed_target_logs_a_warning(self, qapp, caplog):
+        wm = _hyprland(speaks_lua=True)
+        with patch.object(wm, "_run_reply",
+                          return_value="warning: =[C]:-1: hl.focus: window not found"):
+            wm.close_window("0xdead")
+        assert "window not found" in caplog.text
+
+    def test_no_reply_decides_nothing(self, qapp):
+        wm = HyprlandWindowManager()
+        with patch.object(wm, "_run_reply", return_value=""), \
+             patch.object(wm, "_run") as legacy:
+            wm.close_window("0x1")
+        legacy.assert_called_once()
+        assert wm._speaks_lua is None
 
 
 # ── shared base machinery ────────────────────────────────────────────────────

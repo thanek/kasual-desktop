@@ -52,7 +52,7 @@ WLROOTS = frozenset({
 # unmap. Either way the Desktop must stay mapped.
 CEDE_BY_SINKING = WLROOTS | {Compositor.COSMIC}
 
-FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({Compositor.COSMIC})
+FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({Compositor.COSMIC, Compositor.SWAY})
 
 _RUN_AUTOSTART_ENTRIES = frozenset({
     Compositor.KDE, Compositor.GNOME, Compositor.COSMIC,

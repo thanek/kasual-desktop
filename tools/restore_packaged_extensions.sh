@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s nullglob
+export LC_ALL=C
 
 readonly GNOME_UUID=kasual-helper@consoledesktop.org
 readonly GNOME_LOCAL_COPY="${XDG_DATA_HOME:-$HOME/.local/share}"/gnome-shell/extensions/"$GNOME_UUID"
@@ -30,9 +31,9 @@ owning_package() {
 
 modified_files_of() {
     case "$(package_manager)" in
-        rpm) rpm -V "$1" || true ;;
+        rpm) rpm -V --nomtime --nomode --nouser --nogroup "$1" || true ;;
         dpkg) dpkg --verify "$1" || true ;;
-        pacman) pacman -Qkk "$1" 2>&1 | grep -v ' 0 altered files' || true ;;
+        pacman) pacman -Qkk "$1" 2>&1 | grep -v -e '(Modification time mismatch)$' -e '(Permissions mismatch)$' || true ;;
     esac
 }
 
