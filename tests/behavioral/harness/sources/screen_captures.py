@@ -29,22 +29,25 @@ class ScreenCaptures:
 
     def drawn(self) -> bool | None:
         for _ in range(_CONTENT_SETTLE_ATTEMPTS):
-            before = self._crop('before', with_pointer=False)
-            pointer = self._crop('pointer', with_pointer=True)
-            after = self._crop('after', with_pointer=False)
+            before = self.crop('before', with_pointer=False)
+            pointer = self.crop('pointer', with_pointer=True)
+            after = self.crop('after', with_pointer=False)
             if before == after:
                 return pointer != before
         return None
 
     def keep_evidence(self, kept: str) -> None:
-        if self._captures is not None:
-            shutil.copytree(self._captures, kept, dirs_exist_ok=True)
+        if self._captures is None:
+            return
+        os.makedirs(kept, exist_ok=True)
+        for name in os.listdir(self._captures):
+            shutil.copyfile(os.path.join(self._captures, name), os.path.join(kept, name))
 
     def discard(self) -> None:
         if self._captures is not None:
             shutil.rmtree(self._captures, ignore_errors=True)
 
-    def _crop(self, name: str, with_pointer: bool) -> QImage:
+    def crop(self, name: str, with_pointer: bool) -> QImage:
         if self._captures is None:
             self._captures = tempfile.mkdtemp(prefix='kd-pointer-')
         path = os.path.join(self._captures, f'{name}.png')

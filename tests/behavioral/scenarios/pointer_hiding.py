@@ -11,6 +11,7 @@ FILE_BROWSER_TILE = 'files'
 
 
 def _hides_and_comes_back(watch: PointerWatch, mouse: VirtualMouse, where: str) -> None:
+    watch.place(mouse)
     pointer.expect_the_watch_sees_the_pointer(watch, mouse, where)
     pointer.expect_hidden_once_idle(watch, where)
     pointer.expect_drawn_while_moving(watch, mouse, f'{where} again')
@@ -41,7 +42,6 @@ def _body(session: Session) -> None:
     session.record('pointer', watch.history)
     mouse = VirtualMouse()
     session.add_cleanup(mouse.close)
-    watch.place(mouse)
 
     _hides_and_comes_back(watch, mouse, 'over KD')
     _over_the_file_browser(session, watch, mouse)

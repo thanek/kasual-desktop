@@ -3,6 +3,7 @@ import subprocess
 from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
 from infrastructure.kde.input.pointer_hiding import HIDE_CURSOR_EFFECT
+from tests.behavioral.harness.virtual_mouse import VirtualMouse
 from tests.behavioral.harness.sources.screen_captures import (
     WHERE_THE_POINTER_STANDS, ScreenCaptures,
 )
@@ -31,8 +32,8 @@ class SpectaclePointerSource:
         loaded = 'loaded' if reply.arguments()[0] else 'NOT loaded'
         return f'KWin effect {HIDE_CURSOR_EFFECT} {loaded}'
 
-    def where_kd_stands(self) -> tuple[float, float]:
-        return WHERE_THE_POINTER_STANDS
+    def place(self, mouse: VirtualMouse) -> None:
+        mouse.place(*WHERE_THE_POINTER_STANDS)
 
     def drawn(self) -> bool | None:
         return self._captures.drawn()

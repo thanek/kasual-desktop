@@ -9,10 +9,13 @@ from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.virtual_mouse import VirtualMouse
 
 
+_WRITABLE_BY_EVERY_TEST_ACCOUNT = 0o777
+
+
 class PointerSource(Protocol):
     def is_available(self) -> bool: ...
     def state(self) -> str: ...
-    def where_kd_stands(self) -> tuple[float, float]: ...
+    def place(self, mouse: VirtualMouse) -> None: ...
     def drawn(self) -> bool | None: ...
     def keep_evidence(self, kept: str) -> None: ...
     def discard(self) -> None: ...
@@ -27,6 +30,9 @@ def build_pointer_source() -> PointerSource | None:
     if compositor is Compositor.GNOME:
         from tests.behavioral.harness.sources.gnome_pointer import GnomePointerSource
         return GnomePointerSource()
+    if compositor in (Compositor.SWAY, Compositor.HYPRLAND):
+        from tests.behavioral.harness.sources.grim_pointer import GrimPointerSource
+        return GrimPointerSource(compositor.value)
     return None
 
 
@@ -37,7 +43,7 @@ class PointerWatch:
         self.history: list[dict] = []
 
     def place(self, mouse: VirtualMouse) -> None:
-        mouse.place(*self._source.where_kd_stands())
+        self._source.place(mouse)
 
     def desktop_state(self) -> str:
         return self._source.state()
@@ -47,7 +53,7 @@ class PointerWatch:
 
     def keep_evidence(self, label: str) -> str:
         kept = os.path.join(self._artifacts, f'pointer-{label}-{time.strftime("%Y%m%d-%H%M%S")}')
-        os.makedirs(kept)
+        _make_writable_by_every_test_account(kept)
         self._source.keep_evidence(kept)
         return kept
 
@@ -55,6 +61,14 @@ class PointerWatch:
         verdict = self._source.drawn()
         self.history.append({'at': time.time(), 'drawn': verdict})
         return verdict
+
+
+def _make_writable_by_every_test_account(path: str) -> None:
+    previous = os.umask(0)
+    try:
+        os.makedirs(path, mode=_WRITABLE_BY_EVERY_TEST_ACCOUNT)
+    finally:
+        os.umask(previous)
 
 
 def _wait_for(watch: PointerWatch, drawn: bool, timeout_s: float, description: str) -> bool | None:

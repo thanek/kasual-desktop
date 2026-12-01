@@ -364,6 +364,9 @@ def build_pointer_hiding(compositor: Compositor) -> "PointerHiding":
     if compositor is Compositor.KDE:
         from infrastructure.kde.input.pointer_hiding import KwinPointerHiding
         return KwinPointerHiding()
+    if compositor is Compositor.SWAY:
+        from infrastructure.wlroots.input.sway_pointer_hiding import SwayPointerHiding
+        return SwayPointerHiding()
     from domain.input.pointer_hiding import UncontrolledPointer
     return UncontrolledPointer()
 

@@ -223,7 +223,7 @@ def pointer_source() -> Requirement:
         a_backend_answers,
         remedy='KDE: install spectacle. GNOME: the running Kasual Helper extension '
                'predates PointerState — tools/reinstall_gnome_extension.sh, then log '
-               'in again. Elsewhere: no pointer backend yet',
+               'in again. Sway, Hyprland: install grim. Elsewhere: no pointer backend yet',
     )
 
 

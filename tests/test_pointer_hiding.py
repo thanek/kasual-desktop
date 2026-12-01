@@ -16,6 +16,10 @@ from infrastructure.kde.input.pointer_hiding import (
     PLUGINS_GROUP, SET_BY_KASUAL_DESKTOP, KwinPointerHiding,
 )
 from infrastructure.linux.compositor import Compositor, build_pointer_hiding
+from infrastructure.wlroots.input import sway_pointer_hiding as sway_pointer
+from infrastructure.wlroots.input.sway_pointer_hiding import (
+    SwayPointerHiding, users_hide_cursor,
+)
 from session import hide_idle_pointer_while_a_gamepad_drives
 
 
@@ -198,8 +202,76 @@ class TestBuilder:
                 patch.object(kde_pointer, "KconfigKwinRc", return_value=FakeKwinRc()):
             assert isinstance(build_pointer_hiding(Compositor.KDE), KwinPointerHiding)
 
+    def test_sway_hides_through_its_seat(self):
+        with patch.object(sway_pointer, "SwaymsgIpc", return_value=FakeSway()):
+            assert isinstance(build_pointer_hiding(Compositor.SWAY), SwayPointerHiding)
+
     @pytest.mark.parametrize(
         "compositor",
-        [c for c in Compositor if c not in (Compositor.GNOME, Compositor.KDE)])
+        [c for c in Compositor if c not in (Compositor.GNOME, Compositor.KDE, Compositor.SWAY)])
     def test_the_others_leave_the_pointer_alone(self, compositor):
         assert isinstance(build_pointer_hiding(compositor), UncontrolledPointer)
+
+
+class FakeSway:
+    def __init__(self, config=""):
+        self.commands = []
+        self._config = config
+
+    def command(self, command):
+        self.commands.append(command)
+
+    def config(self):
+        return self._config
+
+
+def _files(**contents):
+    return lambda path: contents.get(path, "")
+
+
+class TestUsersHideCursor:
+    def test_reads_seat_settings_in_config_order(self):
+        config = "seat * hide_cursor 3000\nseat seat0 hide_cursor 500\n"
+        assert users_hide_cursor(config) == [("*", "3000"), ("seat0", "500")]
+
+    def test_skips_the_when_typing_switch(self):
+        assert users_hide_cursor("seat * hide_cursor when-typing enable\n") == []
+
+    def test_follows_includes_where_they_stand(self, tmp_path):
+        (tmp_path / "10-cursor.conf").write_text("x")
+        (tmp_path / "20-other.conf").write_text("x")
+        config = f"seat * hide_cursor 100\ninclude {tmp_path}/*\nseat seat0 hide_cursor 200\n"
+        read = _files(**{f"{tmp_path}/10-cursor.conf": "seat * hide_cursor 4000",
+                         f"{tmp_path}/20-other.conf": "bar { }"})
+        assert users_hide_cursor(config, read) == [
+            ("*", "100"), ("*", "4000"), ("seat0", "200")]
+
+    def test_an_include_of_itself_ends(self, tmp_path):
+        loop = tmp_path / "loop.conf"
+        loop.write_text("x")
+        read = _files(**{str(loop): f"seat * hide_cursor 7\ninclude {loop}"})
+        assert users_hide_cursor(f"include {loop}", read) == [("*", "7")]
+
+
+class TestSwayPointerHiding:
+    def test_starting_hands_the_pointer_back_to_the_users_config(self):
+        sway = FakeSway("seat seat0 hide_cursor 2500")
+        SwayPointerHiding(sway)
+        assert sway.commands == ["seat * hide_cursor 0", "seat seat0 hide_cursor 2500"]
+
+    def test_hides_the_idle_pointer_after_a_second(self):
+        sway = FakeSway()
+        hiding = SwayPointerHiding(sway)
+        sway.commands.clear()
+        hiding.hide_while_idle()
+        hiding.hide_while_idle()
+        assert sway.commands == ["seat * hide_cursor 1000"]
+
+    def test_keeping_it_visible_restores_the_users_setting(self):
+        sway = FakeSway("seat * hide_cursor 5000")
+        hiding = SwayPointerHiding(sway)
+        hiding.hide_while_idle()
+        sway.commands.clear()
+        hiding.keep_visible()
+        hiding.keep_visible()
+        assert sway.commands == ["seat * hide_cursor 0", "seat * hide_cursor 5000"]

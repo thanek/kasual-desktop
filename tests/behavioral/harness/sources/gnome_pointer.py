@@ -4,6 +4,7 @@ import os
 from PyQt6.QtDBus import QDBusConnection, QDBusMessage
 
 from infrastructure.gnome.input.pointer_hiding import NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES
+from tests.behavioral.harness.virtual_mouse import VirtualMouse
 
 _HELPER = ('org.consoledesktop.GnomeHelper', '/org/consoledesktop/GnomeHelper',
            'org.consoledesktop.GnomeHelper')
@@ -44,11 +45,11 @@ class GnomePointerSource:
         return (f'KD {"owns" if owned else "does NOT own"} '
                 f'{NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES}; the pointer stands at {x},{y}')
 
-    def where_kd_stands(self) -> tuple[float, float]:
+    def place(self, mouse: VirtualMouse) -> None:
         state = _pointer_state()
         stage_width, stage_height = state['stage']
         x, y, width, height = state['kasual_monitor']
-        return (x + width / 2) / stage_width, (y + height / 2) / stage_height
+        mouse.place((x + width / 2) / stage_width, (y + height / 2) / stage_height)
 
     def drawn(self) -> bool:
         state = _pointer_state()
