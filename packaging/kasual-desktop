@@ -4,6 +4,10 @@
 # system PyQt6.
 INSTALL_ROOT=/usr/share/kasual-desktop
 
+if [ "$1" = "--version" ]; then
+    exec python3 "$INSTALL_ROOT/src/main.py" --version
+fi
+
 # --provisioning: re-trigger first-run onboarding by removing the marker.
 if [ "$1" = "--provisioning" ]; then
     rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/kasual-desktop/.provisioned"

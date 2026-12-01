@@ -5,6 +5,10 @@
 # package ships an equivalent /usr/bin/kasual-desktop wrapper.
 cd "$(dirname "$0")"
 
+if [ "$1" = "--version" ]; then
+    exec python3 src/main.py --version
+fi
+
 # --provisioning: re-trigger first-run onboarding by removing the marker, so the
 # next launch shows the app picker again.
 if [ "$1" = "--provisioning" ]; then

@@ -6,6 +6,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
+if sys.argv[1:] == ["--version"]:
+    from version import get_version
+    print(f"Kasual Desktop {get_version()}")
+    sys.exit(0)
+
 from infrastructure.linux.compositor import (
     CEDE_BY_SINKING, Compositor, build_autostart, build_desktop_surface,
     build_display_placement, build_notification_popups, build_pointer_hiding,
