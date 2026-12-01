@@ -29,8 +29,15 @@ def source():
 
 
 @pytest.fixture
-def listener(qapp, source):
-    return PadListener(NavigationFeed(source), window=None)
+def navigation(qapp, source):
+    feed = NavigationFeed(source)
+    yield feed
+    feed.reset()
+
+
+@pytest.fixture
+def listener(navigation):
+    return PadListener(navigation, window=None)
 
 
 @pytest.fixture

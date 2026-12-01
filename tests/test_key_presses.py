@@ -2,7 +2,7 @@
 
 import pytest
 from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtWidgets import QLineEdit, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QLineEdit, QVBoxLayout, QWidget
 
 from kasual_kit.key_presses import Key, press
 
@@ -20,7 +20,13 @@ class KeyRecorder(QWidget):
 
 
 @pytest.fixture
-def window(qapp):
+def nothing_has_focus(monkeypatch):
+    monkeypatch.setattr(QApplication, "focusWidget", staticmethod(lambda: None))
+    monkeypatch.setattr(QApplication, "activeWindow", staticmethod(lambda: None))
+
+
+@pytest.fixture
+def window(qapp, nothing_has_focus):
     widget = KeyRecorder()
     yield widget
     widget.deleteLater()
