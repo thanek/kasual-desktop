@@ -28,6 +28,12 @@ class Requirement:
     needs_kd: bool = False
     remedy: str = 'precondition not met'
     only_warns: bool = False
+    found: Callable[[], str] | None = None
+
+    def what_to_do(self) -> str:
+        if self.found is None:
+            return self.remedy
+        return f'found {self.found()}; {self.remedy}'
 
 
 def command(name: str, description: str | None = None) -> Requirement:
@@ -273,6 +279,7 @@ def kasual_desktop_pad_installed() -> Requirement:
         needs_kd=True,
         remedy='testing the repo: tools/reinstall_firefox_extension.sh; testing the '
                'package: tools/restore_packaged_extensions.sh firefox',
+        found=lambda: f'{_product_under_test().root} under test',
     )
 
 
@@ -366,6 +373,8 @@ def gnome_helper_from_product() -> Requirement:
         needs_kd=True,
         remedy='testing the repo: tools/reinstall_gnome_extension.sh; testing the '
                'package: tools/restore_packaged_extensions.sh gnome — then log in again',
+        found=lambda: f'{_product_under_test().root} under test, GNOME Shell loaded '
+                      f'{extensions.loaded_gnome_helper()}',
     )
 
 
@@ -378,6 +387,8 @@ def product_matches_the_harness() -> Requirement:
         remedy='the installed package was built from another commit — rebuild it '
                '(tools/deploy.sh), or read the results with that in mind',
         only_warns=True,
+        found=lambda: f'{_product_under_test().version} under test, scenarios from '
+                      f'{product.repo_version()}',
     )
 
 
@@ -408,7 +419,7 @@ def check(requirements: Sequence[Requirement], kd: KDClient | None) -> None:
         if requirement.verify(kd):
             report(requirement.description, 'PASS')
         elif requirement.only_warns:
-            report(requirement.description, 'WARN', requirement.remedy)
+            report(requirement.description, 'WARN', requirement.what_to_do())
         else:
-            report(requirement.description, 'FAIL', requirement.remedy)
+            report(requirement.description, 'FAIL', requirement.what_to_do())
             raise ScenarioAborted(f'precondition not met: {requirement.description}')
