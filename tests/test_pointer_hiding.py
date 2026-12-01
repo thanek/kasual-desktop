@@ -16,7 +16,9 @@ from infrastructure.kde.input.pointer_hiding import (
     PLUGINS_GROUP, SET_BY_KASUAL_DESKTOP, KwinPointerHiding,
 )
 from infrastructure.linux.compositor import Compositor, build_pointer_hiding
+from infrastructure.wlroots.input import hyprland_pointer_hiding as hyprland_pointer
 from infrastructure.wlroots.input import sway_pointer_hiding as sway_pointer
+from infrastructure.wlroots.input.hyprland_pointer_hiding import HyprlandPointerHiding
 from infrastructure.wlroots.input.sway_pointer_hiding import (
     SwayPointerHiding, users_hide_cursor,
 )
@@ -206,9 +208,15 @@ class TestBuilder:
         with patch.object(sway_pointer, "SwaymsgIpc", return_value=FakeSway()):
             assert isinstance(build_pointer_hiding(Compositor.SWAY), SwayPointerHiding)
 
+    def test_hyprland_hides_through_its_cursor_timeout(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+        with patch.object(hyprland_pointer, "HyprctlCursor", return_value=FakeHyprlandCursor()):
+            assert isinstance(build_pointer_hiding(Compositor.HYPRLAND), HyprlandPointerHiding)
+
     @pytest.mark.parametrize(
         "compositor",
-        [c for c in Compositor if c not in (Compositor.GNOME, Compositor.KDE, Compositor.SWAY)])
+        [c for c in Compositor
+         if c not in (Compositor.GNOME, Compositor.KDE, Compositor.SWAY, Compositor.HYPRLAND)])
     def test_the_others_leave_the_pointer_alone(self, compositor):
         assert isinstance(build_pointer_hiding(compositor), UncontrolledPointer)
 
@@ -275,3 +283,46 @@ class TestSwayPointerHiding:
         hiding.keep_visible()
         hiding.keep_visible()
         assert sway.commands == ["seat * hide_cursor 0", "seat * hide_cursor 5000"]
+
+
+class FakeHyprlandCursor:
+    def __init__(self, timeout=0.0):
+        self.timeout = timeout
+        self.set_to = []
+
+    def inactive_timeout(self):
+        return self.timeout
+
+    def set_inactive_timeout(self, seconds):
+        self.set_to.append(seconds)
+        self.timeout = float(seconds)
+
+
+class TestHyprlandPointerHiding:
+    def test_hides_the_idle_pointer_after_a_second_and_gives_it_back(self, tmp_path):
+        cursor, marker = FakeHyprlandCursor(), tmp_path / "marker"
+        hiding = HyprlandPointerHiding(cursor, marker)
+        hiding.hide_while_idle()
+        hiding.hide_while_idle()
+        assert cursor.set_to == [1] and marker.exists()
+        hiding.keep_visible()
+        hiding.keep_visible()
+        assert cursor.set_to == [1, 0] and not marker.exists()
+
+    def test_a_timeout_of_the_users_own_is_left_alone(self, tmp_path):
+        cursor, marker = FakeHyprlandCursor(timeout=5.0), tmp_path / "marker"
+        hiding = HyprlandPointerHiding(cursor, marker)
+        hiding.hide_while_idle()
+        hiding.keep_visible()
+        assert cursor.set_to == [] and not marker.exists()
+
+    def test_starting_after_a_crash_gives_the_pointer_back(self, tmp_path):
+        cursor, marker = FakeHyprlandCursor(timeout=1.0), tmp_path / "marker"
+        marker.touch()
+        HyprlandPointerHiding(cursor, marker)
+        assert cursor.set_to == [0] and not marker.exists()
+
+    def test_starting_without_a_crash_touches_nothing(self, tmp_path):
+        cursor = FakeHyprlandCursor()
+        HyprlandPointerHiding(cursor, tmp_path / "marker")
+        assert cursor.set_to == []

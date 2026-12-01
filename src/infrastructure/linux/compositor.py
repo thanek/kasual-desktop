@@ -367,6 +367,9 @@ def build_pointer_hiding(compositor: Compositor) -> "PointerHiding":
     if compositor is Compositor.SWAY:
         from infrastructure.wlroots.input.sway_pointer_hiding import SwayPointerHiding
         return SwayPointerHiding()
+    if compositor is Compositor.HYPRLAND:
+        from infrastructure.wlroots.input.hyprland_pointer_hiding import HyprlandPointerHiding
+        return HyprlandPointerHiding()
     from domain.input.pointer_hiding import UncontrolledPointer
     return UncontrolledPointer()
 

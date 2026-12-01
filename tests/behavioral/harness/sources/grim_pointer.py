@@ -3,6 +3,7 @@
 import shutil
 import subprocess
 import time
+from collections.abc import Callable
 
 from PyQt6.QtGui import QImage
 
@@ -21,9 +22,19 @@ def _grim(path: str, with_pointer: bool) -> None:
     subprocess.run(['grim', *pointer, path], capture_output=True, check=True)
 
 
+def hyprland_cursor_timeout() -> str:
+    reply = subprocess.run(['hyprctl', 'getoption', 'cursor:inactive_timeout', '-j'],
+                           capture_output=True, text=True)
+    return f'Hyprland {reply.stdout.strip() or reply.stderr.strip()}'
+
+
+def sway_hides_unseen() -> str:
+    return 'Sway does not report whether it hides the pointer'
+
+
 class GrimPointerSource:
-    def __init__(self, compositor: str) -> None:
-        self._compositor = compositor
+    def __init__(self, describe: Callable[[], str]) -> None:
+        self._describe = describe
         self._captures = ScreenCaptures(_grim)
         self._without_pointer: QImage | None = None
 
@@ -31,7 +42,7 @@ class GrimPointerSource:
         return shutil.which('grim') is not None
 
     def state(self) -> str:
-        return f'{self._compositor} does not report whether it hides the pointer'
+        return self._describe()
 
     def place(self, mouse: VirtualMouse) -> None:
         mouse.place(*_PARKED_AWAY)
