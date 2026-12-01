@@ -8,6 +8,7 @@
     --empty   an unprovisioned directory (no marker) — for the onboarding flow
     --dir P   use P instead of a fresh temp directory
     --display D   put Kasual Desktop on the screen named D (DP-1, HDMI-1, ...)
+    --installed   the tiles launch the installed package's apps, not the repo's
 
 Only the ``export`` line goes to stdout, so the eval above is safe; everything
 else is on stderr.
@@ -38,6 +39,7 @@ from domain.provisioning.candidate import CandidateApp  # noqa: E402
 from domain.provisioning.catalog import starter_candidates  # noqa: E402
 from domain.provisioning.ports import AppDiscovery  # noqa: E402
 from tests.behavioral.harness import kiosk_page  # noqa: E402
+from tests.behavioral.harness.product import INSTALLED, REPO, Product  # noqa: E402
 
 
 class _SeedDiscovery(AppDiscovery):
@@ -72,12 +74,12 @@ def _the_witcher_3() -> CandidateApp:
     )
 
 
-def _the_kiosk_page(config_dir: Path) -> CandidateApp:
+def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
     return CandidateApp(
         key=kiosk_page.TILE_ID,
         app=App(
             name='Kiosk test page',
-            command=f'{REPO_ROOT}/apps/vod/vod.sh',
+            command=f'{product.root}/apps/vod/vod.sh',
             args=(kiosk_page.URL,),
             wm_class=kiosk_page.APP_ID,
             icon='fa5s.globe',
@@ -89,10 +91,10 @@ def _the_kiosk_page(config_dir: Path) -> CandidateApp:
     )
 
 
-def _seed_candidates(config_dir: Path) -> list[CandidateApp]:
-    candidates = starter_candidates(_SeedDiscovery(), str(REPO_ROOT))
+def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
+    candidates = starter_candidates(_SeedDiscovery(), str(product.root))
     candidates.append(_the_witcher_3())
-    candidates.append(_the_kiosk_page(config_dir))
+    candidates.append(_the_kiosk_page(config_dir, product))
     return candidates
 
 
@@ -122,8 +124,12 @@ def main() -> int:
     mode.add_argument('--empty', action='store_const', const='empty', dest='mode')
     parser.add_argument('--dir')
     parser.add_argument('--display', type=_connected_display)
+    parser.add_argument('--installed', action='store_const', const=INSTALLED,
+                        default=REPO, dest='product')
     parser.set_defaults(mode='seed')
     args = parser.parse_args()
+    if not args.product.root.is_dir():
+        parser.error(f'Kasual Desktop is not installed in {args.product.root}')
 
     target = Path(args.dir) if args.dir else Path(tempfile.mkdtemp(prefix='kasual-config-'))
     target.mkdir(parents=True, exist_ok=True)
@@ -132,7 +138,7 @@ def main() -> int:
 
     if args.mode == 'seed':
         from infrastructure.common.catalog.app_config import DesktopAppProvisioning
-        DesktopAppProvisioning().provision(_seed_candidates(target))
+        DesktopAppProvisioning().provision(_seed_candidates(target, args.product))
         print(f'seeded {target} with the scenario tiles', file=sys.stderr)
     else:
         print(f'empty {target} — first launch will run onboarding', file=sys.stderr)

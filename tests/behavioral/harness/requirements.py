@@ -10,15 +10,13 @@ YouTube session is logged in). Those are stated, never guessed at.
 
 from __future__ import annotations
 
-import json
 import os
 import shutil
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
-from tests.behavioral.harness import kd_client
+from tests.behavioral.harness import extensions, kd_client, product
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
 from tests.behavioral.harness.report import ScenarioAborted, report
 
@@ -29,6 +27,7 @@ class Requirement:
     verify: Callable[[KDClient | None], bool] | None = None
     needs_kd: bool = False
     remedy: str = 'precondition not met'
+    only_warns: bool = False
 
 
 def command(name: str, description: str | None = None) -> Requirement:
@@ -126,12 +125,15 @@ def no_physical_gamepad() -> Requirement:
     )
 
 
+_PREPARE = './tests_behav.sh prepare (the repo) or ./tests_behav.sh prepare --installed (the package)'
+
+
 def kd_running() -> Requirement:
     """Read from the single-instance lock, so this sees the packaged KD too."""
     return Requirement(
         'Kasual Desktop is running',
         lambda _kd: kd_client.running_pid() is not None,
-        remedy='start it with: KD_TEST_API=1 ./kasual.sh',
+        remedy=f'start it with: {_PREPARE}',
     )
 
 
@@ -146,8 +148,7 @@ def kd_test_api() -> Requirement:
         'its test API answers, and answers with what this harness reads',
         lambda _kd: kd_client.test_api_answers(),
         remedy='the running Kasual Desktop was started without the test API, or it '
-               'predates the API this harness expects — quit it and start: '
-               'KD_TEST_API=1 ./kasual.sh',
+               f'predates the API this harness expects — quit it and start: {_PREPARE}',
     )
 
 
@@ -155,7 +156,7 @@ def throwaway_config(why: str = 'this scenario writes to the catalog') -> Requir
     return Requirement(
         f'Kasual Desktop runs on a throwaway config (KD_CONFIG_DIR) — {why}',
         lambda _kd: 'KD_CONFIG_DIR' in kd_client.running_environment(),
-        remedy='start Kasual Desktop with: ./tests_behav.sh prepare',
+        remedy=f'start Kasual Desktop with: {_PREPARE}',
     )
 
 
@@ -260,40 +261,18 @@ def steam_devtools_client() -> Requirement:
     )
 
 
-_REPO = Path(__file__).resolve().parents[3]
-_PAD_EXTENSION = _REPO / 'packaging' / 'firefox-extension' / 'kasual-pad@consoledesktop.org'
-_INSTALLED_PAD_EXTENSION = Path(
-    '/usr/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}/kasual-pad@consoledesktop.org')
-_NOT_COPIED_BY_THE_INSTALL = ('README.md', 'sounds/', 'src/kasual_kit.js')
-_BRIDGE_MANIFESTS = tuple(
-    Path(lib) / 'mozilla' / 'native-messaging-hosts' / 'org.consoledesktop.kasual_desktop.json'
-    for lib in ('/usr/lib', '/usr/lib64'))
-_REPO_BRIDGE = str(_REPO / 'apps' / 'vod' / 'kasual_desktop_bridge.py')
-
-
-def _the_extension_matches_the_repo() -> bool:
-    for source in _PAD_EXTENSION.rglob('*'):
-        relative = source.relative_to(_PAD_EXTENSION).as_posix()
-        if source.is_dir() or relative.startswith(_NOT_COPIED_BY_THE_INSTALL):
-            continue
-        installed = _INSTALLED_PAD_EXTENSION / relative
-        if not installed.is_file() or installed.read_bytes() != source.read_bytes():
-            return False
-    return True
-
-
-def _the_bridge_is_the_repos() -> bool:
-    manifests = [path for path in _BRIDGE_MANIFESTS if path.is_file()]
-    return bool(manifests) and all(
-        json.loads(path.read_text())['path'] == _REPO_BRIDGE for path in manifests)
+def _product_under_test() -> product.Product:
+    return product.under_test() or product.REPO
 
 
 def kasual_desktop_pad_installed() -> Requirement:
     return Requirement(
-        'the Kasual Desktop Pad extension is installed from this repo, and Firefox '
-        'starts the repo\'s bridge',
-        lambda _kd: _the_extension_matches_the_repo() and _the_bridge_is_the_repos(),
-        remedy='tools/reinstall_firefox_extension.sh',
+        'the Kasual Desktop Pad extension and its bridge come from the Kasual Desktop '
+        'under test',
+        lambda _kd: extensions.firefox_extension_is_from(_product_under_test()),
+        needs_kd=True,
+        remedy='testing the repo: tools/reinstall_firefox_extension.sh; testing the '
+               'package: tools/restore_packaged_extensions.sh firefox',
     )
 
 
@@ -373,10 +352,41 @@ def compositor_ready() -> Requirement:
     )
 
 
+def gnome_helper_from_product() -> Requirement:
+    def loaded_from_the_product(_kd: KDClient | None) -> bool:
+        from infrastructure.linux.compositor import Compositor, detect_compositor
+        if detect_compositor() is not Compositor.GNOME:
+            return True
+        return extensions.gnome_helper_is_from(_product_under_test())
+
+    return Requirement(
+        'GNOME: the Kasual Helper extension GNOME Shell loaded comes from the Kasual '
+        'Desktop under test',
+        loaded_from_the_product,
+        needs_kd=True,
+        remedy='testing the repo: tools/reinstall_gnome_extension.sh; testing the '
+               'package: tools/restore_packaged_extensions.sh gnome — then log in again',
+    )
+
+
+def product_matches_the_harness() -> Requirement:
+    return Requirement(
+        'the Kasual Desktop under test is built from the commit these scenarios come '
+        'from',
+        lambda _kd: _product_under_test().version == product.repo_version(),
+        needs_kd=True,
+        remedy='the installed package was built from another commit — rebuild it '
+               '(tools/deploy.sh), or read the results with that in mind',
+        only_warns=True,
+    )
+
+
 BASE: tuple[Requirement, ...] = (
     kd_running(),
     kd_test_api(),
     compositor_ready(),
+    gnome_helper_from_product(),
+    product_matches_the_harness(),
     writable('/dev/uinput',
              '/dev/uinput is writable (the `input` group, or a udev rule)'),
     no_physical_gamepad(),
@@ -397,6 +407,8 @@ def check(requirements: Sequence[Requirement], kd: KDClient | None) -> None:
             continue
         if requirement.verify(kd):
             report(requirement.description, 'PASS')
+        elif requirement.only_warns:
+            report(requirement.description, 'WARN', requirement.remedy)
         else:
             report(requirement.description, 'FAIL', requirement.remedy)
             raise ScenarioAborted(f'precondition not met: {requirement.description}')

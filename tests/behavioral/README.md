@@ -500,7 +500,19 @@ screen, showing nothing:
 ```
 ./tests_behav.sh prepare           # --seed by default; --empty for the onboarding flow
 ./tests_behav.sh prepare --display DP-1     # on a named screen, else where the system puts it
+./tests_behav.sh prepare --installed        # the installed package instead of the repo
 ```
+
+`--installed` answers whether the package a user would get passes, not just the code
+in the repo. KD then starts from `/usr/bin/kasual-desktop`, the seed's tiles launch
+the apps under `/usr/share/kasual-desktop`, and the harness requires the Firefox and
+GNOME Shell extensions to be the package's own and unmodified, as the package
+manager verifies them — `tools/restore_packaged_extensions.sh` takes away the copies
+the reinstall tools left behind. Without the flag the same requirements ask for the repo's
+copies instead. The repo itself still supplies the scenarios and the harness, and a
+package built from another commit than theirs earns a WARN, not a failure. Which of
+the two a run tests is read from the running KD's own command line, so `run` takes
+no flag.
 
 The seed holds just the tiles the scenarios touch (plus YouTube), so they are
 present whatever the machine's own catalog looks like, and KD's writes land in the
@@ -510,7 +522,7 @@ interrupts a run: the session deliberately does *not* carry `MANGOHUD`, since th
 would load MangoHud into every app the scenarios launch (it aborts the bundled File
 Browser), and each scenario arms the HUD for its own game instead. (The steps are
 also runnable by hand: `prepare_config.py` prints the `export KD_CONFIG_DIR=…` line,
-then `KD_TEST_API=1 ./kasual.sh`.)
+then `KD_TEST_API=1 ./kasual.sh`, or `kasual-desktop` for the package.)
 
 Then, in another terminal, `run` — its arguments pass straight to `run.py`:
 

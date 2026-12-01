@@ -67,8 +67,5 @@ SCENARIO = Scenario(
     body=_body,
     requires=(
         require.tile(TILE_ID),
-        require.manual('the File Browser the tile launches is current — it is the one '
-                       'that has to publish the test API, so an installed copy under '
-                       '/usr/share must be refreshed from apps/ first'),
     ),
 )
