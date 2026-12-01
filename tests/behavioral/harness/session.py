@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from PyQt6.QtCore import QCoreApplication
 
-from tests.behavioral.harness import requirements, shell, timeouts
+from tests.behavioral.harness import product, requirements, shell, timeouts
 from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.report import (
     ScenarioAborted, report, reset, results, summary,
@@ -34,6 +34,12 @@ _app: QCoreApplication | None = None
 def _compositor_name() -> str:
     from infrastructure.linux.compositor import detect_compositor
     return detect_compositor().value
+
+
+def _describe(under_test: product.Product | None) -> str:
+    if under_test is None:
+        return 'not running'
+    return f'{under_test.version} from {under_test.root}'
 
 
 def _application() -> QCoreApplication:
@@ -99,6 +105,7 @@ class Session:
         except ScenarioAborted:
             return summary()
 
+        report('Kasual Desktop under test', 'INFO', _describe(product.under_test()))
         self.pad = VirtualPad()
         report('virtual pad created', 'PASS', self.pad.device_path)
         self.kd = KDClient()
@@ -137,6 +144,7 @@ class Session:
         with open(path, 'w') as f:
             json.dump({'scenario': self.scenario.name,
                        'compositor': _compositor_name(),
+                       'kasual_desktop': _describe(product.under_test()),
                        'results': results,
                        'presses': self.pad.presses,
                        'events': self.windows.events,

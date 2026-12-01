@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,13 +21,9 @@ class Product:
         return self.root == INSTALLED_ROOT
 
     @property
-    def bridge(self) -> Path:
-        return self.root / 'apps' / 'vod' / 'kasual_desktop_bridge.py'
-
-    @property
     def version(self) -> str:
         baked = self.root / 'src' / '_version.txt'
-        return baked.read_text().strip() if baked.is_file() else repo_version()
+        return baked.read_text().strip() if baked.is_file() else 'source checkout'
 
 
 REPO = Product(REPO_ROOT)
@@ -43,9 +38,3 @@ def under_test() -> Product | None:
     script = next(argument for argument in arguments if argument.endswith('main.py'))
     working_dir = os.readlink(f'/proc/{pid}/cwd')
     return Product(Path(working_dir, script).resolve().parents[1])
-
-
-def repo_version() -> str:
-    described = subprocess.run(['git', 'describe', '--tags'], cwd=REPO_ROOT,
-                               capture_output=True, text=True)
-    return described.stdout.strip().removeprefix('v')

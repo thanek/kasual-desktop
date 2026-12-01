@@ -504,15 +504,14 @@ screen, showing nothing:
 ```
 
 `--installed` answers whether the package a user would get passes, not just the code
-in the repo. KD then starts from `/usr/bin/kasual-desktop`, the seed's tiles launch
-the apps under `/usr/share/kasual-desktop`, and the harness requires the Firefox and
-GNOME Shell extensions to be the package's own and unmodified, as the package
-manager verifies them — `tools/restore_packaged_extensions.sh` takes away the copies
-the reinstall tools left behind. Without the flag the same requirements ask for the repo's
-copies instead. The repo itself still supplies the scenarios and the harness, and a
-package built from another commit than theirs earns a WARN, not a failure. Which of
-the two a run tests is read from the running KD's own command line, so `run` takes
-no flag.
+in the repo. KD then starts from `/usr/bin/kasual-desktop` and the seed's tiles launch
+the apps under `/usr/share/kasual-desktop`; the repo supplies only the scenarios and
+the harness. It is meant for a fresh system, so nothing checks where the extensions
+came from (`tools/restore_packaged_extensions.sh` removes the copies the reinstall
+tools leave behind). Every run states which Kasual Desktop it tested, its version and
+where it runs from, on screen and in the event log. Which of the two that is, is read
+from the running KD's own command line, so `run` takes no flag; testing the repo
+also requires the Firefox and GNOME Shell extensions to be the repo's.
 
 The seed holds just the tiles the scenarios touch (plus YouTube), so they are
 present whatever the machine's own catalog looks like, and KD's writes land in the

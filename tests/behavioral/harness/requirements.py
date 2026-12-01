@@ -27,13 +27,6 @@ class Requirement:
     verify: Callable[[KDClient | None], bool] | None = None
     needs_kd: bool = False
     remedy: str = 'precondition not met'
-    only_warns: bool = False
-    found: Callable[[], str] | None = None
-
-    def what_to_do(self) -> str:
-        if self.found is None:
-            return self.remedy
-        return f'found {self.found()}; {self.remedy}'
 
 
 def command(name: str, description: str | None = None) -> Requirement:
@@ -267,20 +260,18 @@ def steam_devtools_client() -> Requirement:
     )
 
 
-def _product_under_test() -> product.Product:
-    return product.under_test() or product.REPO
+def _testing_the_package() -> bool:
+    under_test = product.under_test()
+    return under_test is not None and under_test.is_installed
 
 
 def kasual_desktop_pad_installed() -> Requirement:
     return Requirement(
-        'the Kasual Desktop Pad extension and its bridge come from the Kasual Desktop '
-        'under test',
-        lambda _kd: extensions.firefox_extension_is_from(_product_under_test()),
+        'testing the repo: the Kasual Desktop Pad extension is installed from it, and '
+        'Firefox starts its bridge',
+        lambda _kd: _testing_the_package() or extensions.firefox_extension_is_the_repos(),
         needs_kd=True,
-        remedy='testing the repo: tools/reinstall_firefox_extension.sh; testing the '
-               'package: tools/restore_packaged_extensions.sh firefox',
-        found=lambda: f'{_product_under_test().root} under test; '
-                      f'{extensions.firefox_extension_state()}',
+        remedy='tools/reinstall_firefox_extension.sh',
     )
 
 
@@ -360,36 +351,19 @@ def compositor_ready() -> Requirement:
     )
 
 
-def gnome_helper_from_product() -> Requirement:
-    def loaded_from_the_product(_kd: KDClient | None) -> bool:
+def gnome_helper_from_the_repo() -> Requirement:
+    def loaded_from_the_repo(_kd: KDClient | None) -> bool:
         from infrastructure.linux.compositor import Compositor, detect_compositor
-        if detect_compositor() is not Compositor.GNOME:
+        if detect_compositor() is not Compositor.GNOME or _testing_the_package():
             return True
-        return extensions.gnome_helper_is_from(_product_under_test())
+        return extensions.gnome_helper_is_the_repos()
 
     return Requirement(
-        'GNOME: the Kasual Helper extension GNOME Shell loaded comes from the Kasual '
-        'Desktop under test',
-        loaded_from_the_product,
+        'testing the repo on GNOME: the Kasual Helper extension GNOME Shell loaded is '
+        'the repo\'s',
+        loaded_from_the_repo,
         needs_kd=True,
-        remedy='testing the repo: tools/reinstall_gnome_extension.sh; testing the '
-               'package: tools/restore_packaged_extensions.sh gnome — then log in again',
-        found=lambda: f'{_product_under_test().root} under test, GNOME Shell loaded '
-                      f'{extensions.loaded_gnome_helper()}',
-    )
-
-
-def product_matches_the_harness() -> Requirement:
-    return Requirement(
-        'the Kasual Desktop under test is built from the commit these scenarios come '
-        'from',
-        lambda _kd: _product_under_test().version == product.repo_version(),
-        needs_kd=True,
-        remedy='the installed package was built from another commit — rebuild it '
-               '(tools/deploy.sh), or read the results with that in mind',
-        only_warns=True,
-        found=lambda: f'{_product_under_test().version} under test, scenarios from '
-                      f'{product.repo_version()}',
+        remedy='tools/reinstall_gnome_extension.sh, then log in again',
     )
 
 
@@ -397,8 +371,7 @@ BASE: tuple[Requirement, ...] = (
     kd_running(),
     kd_test_api(),
     compositor_ready(),
-    gnome_helper_from_product(),
-    product_matches_the_harness(),
+    gnome_helper_from_the_repo(),
     writable('/dev/uinput',
              '/dev/uinput is writable (the `input` group, or a udev rule)'),
     no_physical_gamepad(),
@@ -419,8 +392,6 @@ def check(requirements: Sequence[Requirement], kd: KDClient | None) -> None:
             continue
         if requirement.verify(kd):
             report(requirement.description, 'PASS')
-        elif requirement.only_warns:
-            report(requirement.description, 'WARN', requirement.what_to_do())
         else:
-            report(requirement.description, 'FAIL', requirement.what_to_do())
+            report(requirement.description, 'FAIL', requirement.remedy)
             raise ScenarioAborted(f'precondition not met: {requirement.description}')
