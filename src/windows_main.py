@@ -51,6 +51,11 @@ def main():
     from infrastructure.common.qt.i18n import install_translations
     install_translations(app, str(Path(__file__).parent.parent / "locale"))
 
+    from infrastructure.common.catalog.preferences import DesktopThemePreference
+    from infrastructure.common.qt.ui import styles
+    from infrastructure.common.qt.ui.theme import theme_named
+    styles.use(theme_named(DesktopThemePreference().chosen()))
+
     from version import get_version
     version = get_version()
 

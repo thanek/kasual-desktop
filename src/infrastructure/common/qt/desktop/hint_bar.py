@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import QVBoxLayout, QWidget
 from domain.navigation.bar_views import HintBarView
 from domain.shared.i18n import translate
 from infrastructure.common.qt._meta import ProtocolQtMeta
+from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
@@ -24,7 +25,7 @@ from infrastructure.common.qt.ui.top_surface import (
     promote_overlay_surface, surface_sized_by_compositor,
 )
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
-from kasual_kit.hint_bar import BAR_HEIGHT, HintBarWidget
+from kasual_kit.hint_bar import BAR_HEIGHT, BAR_RADIUS, HintBarWidget
 from kasual_kit.hints import Hints
 from kasual_kit.pad_controls import PadFamily
 
@@ -55,10 +56,12 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         self._bar = HintBarWidget(
             translate=lambda label: translate("HintBar", label),
             shows_triggers=_NO_ROOM_FOR_TRIGGERS_NEXT_TO_THE_HOME_MENU_HINTS,
+            background=styles.colors().chrome,
         )
         self._bar.setFixedWidth(CARD_WIDTH)
         outer.addStretch(1)   # absorbs any surplus surface height above the bar
         outer.addWidget(self._bar, alignment=Qt.AlignmentFlag.AlignHCenter)
+        glass.frost(self, lambda: [glass.pane_over(self._bar, self, BAR_RADIUS)], watched=[self._bar])
 
     # ── Surface ──────────────────────────────────────────────────────────────
 

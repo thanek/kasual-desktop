@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 import qtawesome
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QPainter, QPen
+from PyQt6.QtGui import QFont, QFontMetrics, QKeyEvent, QPainter, QPen
 from PyQt6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
     QSizePolicy, QVBoxLayout, QWidget,
@@ -56,8 +56,6 @@ _NODE_LABEL_GAP = 10
 _NODE_LABEL_PX = 16
 _NODE_MARK_PX = 18
 _NODE_LABEL_SIDE_GAP = 8
-_AHEAD_RING = styles.COLOR_BTN_HI
-_AHEAD_TEXT = "#a7afbd"
 
 
 class _Confirmation(enum.Enum):
@@ -142,7 +140,7 @@ class _SetupDialog(BaseOverlay):
     @staticmethod
     def _build_title(text: str) -> QLabel:
         label = _wrapped(
-            f"font-size: 28px; color: {styles.COLOR_ACCENT}; font-weight: bold;"
+            f"font-size: 28px; color: {styles.colors().accent}; font-weight: bold;"
             " background: transparent;",
             text,
         )
@@ -155,7 +153,7 @@ class _SetupDialog(BaseOverlay):
 
     @staticmethod
     def _build_detail_label(*, muted: bool = False) -> QLabel:
-        color = styles.COLOR_TRACK if muted else styles.COLOR_TEXT
+        color = styles.colors().track if muted else styles.colors().text
         return _wrapped(
             f"font-size: 16px; color: {color}; background: transparent;"
             f" padding-left: {_INDENT_PX}px;")
@@ -229,7 +227,7 @@ class _SetupDialog(BaseOverlay):
     def _set_status(label: QLabel, text: str, *, met: bool) -> None:
         _set_text(
             label, f"{_DONE_MARK}  {text}" if met else f"{_PENDING_MARK}  {text}")
-        color = styles.COLOR_RUNNING if met else styles.COLOR_TEXT
+        color = styles.colors().running if met else styles.colors().text
         weight = "bold" if met else "normal"
         label.setStyleSheet(
             f"font-size: 20px; color: {color}; font-weight: {weight};"
@@ -355,7 +353,7 @@ class _SetupDialog(BaseOverlay):
     @staticmethod
     def _step_heading(number: int, status: StepStatus) -> QLabel:
         mark = _DONE_MARK if status.done else _PENDING_MARK
-        color = styles.COLOR_RUNNING if status.done else styles.COLOR_ACCENT
+        color = styles.colors().running if status.done else styles.colors().accent
         return _wrapped(
             f"font-size: 18px; font-weight: bold; color: {color};"
             " background: transparent;",
@@ -364,7 +362,7 @@ class _SetupDialog(BaseOverlay):
 
     def _add_step_details(self, layout: QVBoxLayout, status: StepStatus) -> None:
         layout.addWidget(_wrapped(
-            f"font-size: 16px; color: {styles.COLOR_TEXT}; background: transparent;",
+            f"font-size: 16px; color: {styles.colors().text}; background: transparent;",
             status.step.instruction,
         ))
         if status.step.command:
@@ -373,13 +371,13 @@ class _SetupDialog(BaseOverlay):
     def _command_field(self, command: str) -> QWidget:
         field = QWidget()
         field.setStyleSheet(
-            f"background-color: {styles.COLOR_BG_DARK}; border-radius: 8px;")
+            f"background-color: {styles.colors().backdrop}; border-radius: 8px;")
         row = QHBoxLayout(field)
         row.setContentsMargins(14, 6, 6, 6)
         row.setSpacing(8)
 
         label = _wrapped(
-            f"font-family: monospace; font-size: 16px; color: {styles.COLOR_ACCENT};"
+            f"font-family: monospace; font-size: 16px; color: {styles.colors().accent};"
             " background: transparent;",
             command,
         )
@@ -395,7 +393,7 @@ class _SetupDialog(BaseOverlay):
         copy.setToolTip(translate("Kasual Desktop", "Copy to clipboard"))
         copy.setStyleSheet(
             "QPushButton { background: transparent; border: none; }"
-            f"QPushButton:hover {{ background-color: {styles.COLOR_SURFACE_HI};"
+            f"QPushButton:hover {{ background-color: {styles.colors().surface_hi};"
             " border-radius: 6px; }"
             + styles.tooltip()
         )
@@ -406,14 +404,14 @@ class _SetupDialog(BaseOverlay):
 
     @staticmethod
     def _show_copy_idle(button: QPushButton) -> None:
-        button.setIcon(qtawesome.icon(_COPY_ICON, color=styles.COLOR_ACCENT))
+        button.setIcon(qtawesome.icon(_COPY_ICON, color=styles.colors().accent))
         button.setProperty("copied", False)
 
     def _copy(self, command: str, button: QPushButton) -> None:
         clipboard = QApplication.clipboard()
         if clipboard is not None:
             clipboard.setText(command)
-        button.setIcon(qtawesome.icon(_COPIED_ICON, color=styles.COLOR_RUNNING))
+        button.setIcon(qtawesome.icon(_COPIED_ICON, color=styles.colors().running))
         button.setProperty("copied", True)
         _later(_COPIED_FEEDBACK_MS, button, lambda: self._show_copy_idle(button))
 
@@ -566,9 +564,9 @@ class _Timeline(QWidget):
         for i in range(len(centers) - 1):
             done = self.steps[i].done and self.steps[i + 1].done
             reached = self.steps[i].done
-            color = styles.COLOR_RUNNING if done else (
-                styles.COLOR_ACCENT if reached else _AHEAD_RING)
-            painter.setPen(QPen(QColor(color), _CONNECTOR_PX))
+            color = styles.colors().running if done else (
+                styles.colors().accent if reached else styles.colors().button_hover)
+            painter.setPen(QPen(styles.qcolor(color), _CONNECTOR_PX))
             painter.drawLine(QPointF(centers[i] + _NODE_RADIUS, cy),
                              QPointF(centers[i + 1] - _NODE_RADIUS, cy))
         for i, (status, cx) in enumerate(zip(self.steps, centers)):
@@ -581,17 +579,17 @@ class _Timeline(QWidget):
     ) -> None:
         radius = _NODE_RADIUS - _NODE_RING_PX / 2
         if status.done:
-            painter.setPen(QPen(QColor(styles.COLOR_RUNNING), _NODE_RING_PX))
-            painter.setBrush(QColor(styles.COLOR_RUNNING))
-            mark, mark_color = _DONE_MARK, styles.COLOR_CARD_BG
+            painter.setPen(QPen(styles.qcolor(styles.colors().running), _NODE_RING_PX))
+            painter.setBrush(styles.qcolor(styles.colors().running))
+            mark, mark_color = _DONE_MARK, styles.colors().card
         else:
-            ring = (styles.COLOR_ACCENT if index == self._current
-                    else _AHEAD_RING)
-            painter.setPen(QPen(QColor(ring), _NODE_RING_PX))
-            painter.setBrush(QColor(styles.COLOR_CARD_BG))
+            ring = (styles.colors().accent if index == self._current
+                    else styles.colors().button_hover)
+            painter.setPen(QPen(styles.qcolor(ring), _NODE_RING_PX))
+            painter.setBrush(styles.qcolor(styles.colors().card))
             mark, mark_color = str(index + 1), ring
         painter.drawEllipse(center, radius, radius)
-        painter.setPen(QColor(mark_color))
+        painter.setPen(styles.qcolor(mark_color))
         painter.setFont(self._mark_font)
         box = QRectF(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius)
         painter.drawText(box, Qt.AlignmentFlag.AlignCenter, mark)
@@ -600,12 +598,12 @@ class _Timeline(QWidget):
         self, painter: QPainter, index: int, status: StepStatus, width: int
     ) -> None:
         if status.done:
-            color = styles.COLOR_RUNNING
+            color = styles.colors().running
         elif index == self._current:
-            color = styles.COLOR_ACCENT
+            color = styles.colors().accent
         else:
-            color = _AHEAD_TEXT
-        painter.setPen(QColor(color))
+            color = styles.colors().text_pending
+        painter.setPen(styles.qcolor(color))
         painter.setFont(
             self._current_font if index == self._current else self._label_font)
         painter.drawText(

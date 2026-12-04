@@ -6,6 +6,8 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {BackdropGlass} from './glass.js';
+
 const TAG = '[kasual-helper]';
 
 const BUS_NAME = 'org.consoledesktop.GnomeHelper';
@@ -76,6 +78,10 @@ const IFACE = `
       <arg type="s" name="json"/>
     </signal>
     <method name="SimulateUserActivity"/>
+    <method name="SetGlass">
+      <arg type="s" direction="in" name="title"/>
+      <arg type="s" direction="in" name="glassJson"/>
+    </method>
     <method name="DismissBanners"/>
   </interface>
 </node>`;
@@ -394,6 +400,7 @@ class Helper {
         this._realGetRunning = null;
         this._chromeSettleIds = [];
         this._idlePointer = new IdlePointerHider();
+        this._glass = new BackdropGlass(win => this._isOurs(win));
 
         this._hideFromAppLists();
         this._windowCreatedId = global.display.connect(
@@ -438,6 +445,7 @@ class Helper {
         this._showFromAppLists();
         this.ReclaimPrimaryMonitor();
         this._virtualPointer = null;
+        this._glass.destroy();
         this._appClass = null;
         this._sync();
         this._dbus.unexport();
@@ -1252,6 +1260,10 @@ class Helper {
         }
         this._idlePointer.attributeNextInputToThePad();
         this._virtualPointer.notify_relative_motion(Clutter.CURRENT_TIME, 0, 0);
+    }
+
+    SetGlass(title, glassJson) {
+        this._glass.cover(title, JSON.parse(glassJson));
     }
 
     DismissBanners() {

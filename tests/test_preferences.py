@@ -8,8 +8,9 @@ from domain.system.actions import SLEEP, RESTART, SHUTDOWN
 from domain.audio.output import AudioOutput
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopDisplayPreference,
-    DesktopOutputPreference, DesktopPowerPreference,
+    DesktopOutputPreference, DesktopPowerPreference, DesktopThemePreference,
 )
+from domain.appearance.theme import LIQUID_GLASS, SIMPLE
 
 
 @pytest.fixture
@@ -133,3 +134,16 @@ class TestBorrowedOutputMemory:
         DesktopBorrowedOutputMemory().remember_borrowed_from_system("usb:speaker")
         DesktopBorrowedOutputMemory().remember_borrowed_from_system(None)
         assert DesktopBorrowedOutputMemory().borrowed_from_system() is None
+
+
+class TestThemePreference:
+    def test_wears_simple_until_another_is_chosen(self, cfg):
+        assert DesktopThemePreference().chosen() == SIMPLE
+
+    def test_remembers_the_chosen_theme(self, cfg):
+        DesktopThemePreference().set_chosen(LIQUID_GLASS)
+        assert DesktopThemePreference().chosen() == LIQUID_GLASS
+
+    def test_an_unknown_theme_falls_back_to_simple(self, cfg):
+        (cfg / "preferences.json").write_text(json.dumps({"theme": "neon"}))
+        assert DesktopThemePreference().chosen() == SIMPLE

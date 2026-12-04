@@ -41,7 +41,7 @@ class InfoDialog(BaseOverlay):
         lbl = QLabel(message)
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet("font-size: 26px; color: white; background: transparent;")
+        lbl.setStyleSheet(styles.label(26))
         layout.addWidget(lbl)
 
         self._btn_ok = QPushButton("✔  " + self.tr("OK"))

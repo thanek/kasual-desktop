@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import QWidget
 
 from domain.input.pad_control import PadControl
 from domain.shared.feedback import Cue, Feedback
-from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.layer_shell import Layer, Anchor, Keyboard
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
@@ -60,11 +60,8 @@ class BaseOverlay(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setWindowTitle("Kasual Overlay")
-        # The dim backdrop is opt-out: dialogs whose hints live on the standalone
-        # hint bar (volume/brightness) pass dim=False so the card simply floats
-        # over the live screen, with nothing darkening it or the hint bar.
         self.setStyleSheet(
-            "background-color: rgba(0, 0, 0, 150);" if dim else "background: transparent;"
+            f"background-color: {styles.colors().overlay_dim};" if dim else "background: transparent;"
         )
         # keyboard defaults to NONE: taking keyboard interactivity deactivates a
         # fullscreen app underneath, revealing the DE panels it hides. An overlay
@@ -131,6 +128,8 @@ class BaseOverlay(QWidget):
         """Create the standard centred card and remember it for outside-click
         detection. Subclasses add their own inner layout to the returned widget."""
         self._card = styles.make_card(width)
+        glass.frost(self, lambda: [glass.pane_over(self._card, self, styles.shapes().card_radius)],
+                    watched=[self._card])
         return self._card
 
     def _dismiss(self, *, sound: Cue | None = None) -> bool:

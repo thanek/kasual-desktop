@@ -12,7 +12,7 @@ if sys.argv[1:] == ["--version"]:
     sys.exit(0)
 
 from infrastructure.linux.compositor import (
-    CEDE_BY_SINKING, Compositor, build_autostart, build_desktop_surface,
+    CEDE_BY_SINKING, Compositor, build_autostart, build_backdrop, build_desktop_surface,
     build_display_placement, build_notification_popups, build_pointer_hiding,
     build_primary_display, build_screensaver_waker,
     build_system_wallpaper, build_tray_icon_source, build_window_manager,
@@ -96,7 +96,7 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
-    DesktopOutputPreference, DesktopPowerPreference,
+    DesktopOutputPreference, DesktopPowerPreference, DesktopThemePreference,
 )
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
@@ -104,6 +104,9 @@ from infrastructure.common.qt.i18n import install_translations
 from infrastructure.linux.session_restart import ExecSessionRestart
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
+from domain.appearance.theme import ThemePreference, ThemeSelection
+from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui.theme import theme_named
 
 logger = logging.getLogger(__name__)
 
@@ -182,6 +185,13 @@ def _hud_gate(view) -> SetupGate | None:
     return SetupGate(readiness, view)
 
 
+def _wear_the_chosen_theme(preference: ThemePreference) -> None:
+    theme = theme_named(preference.chosen())
+    styles.use(theme)
+    if theme.glass is not None:
+        glass.use(build_backdrop(COMPOSITOR, theme.glass))
+
+
 def _gamepad_access_gate(view) -> SetupGate:
     """Reaching the pad through evdev needs device nodes a desktop session does
     not open by default, and Kasual Desktop cannot tell that apart from having
@@ -230,12 +240,13 @@ def main() -> None:
     app.aboutToQuit.connect(guard.release)
 
     install_bundled_fontawesome5()
+    theme_preference = DesktopThemePreference()
+    _wear_the_chosen_theme(theme_preference)
 
     session_restart = ExecSessionRestart(app)
-    display_selection = follow_chosen_display(app, build_display_placement(
-        AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart),
-        COMPOSITOR,
-    ))
+    relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
+    display_selection = follow_chosen_display(app, build_display_placement(relaunch, COMPOSITOR))
+    theme_selection = ThemeSelection(theme_preference, relaunch)
 
     gamepad = GamepadWatcher()
     screensaver_waker = build_screensaver_waker(COMPOSITOR)
@@ -331,6 +342,7 @@ def main() -> None:
             audio_outputs=audio_outputs,
             audio_output=kasual_output,
             autostart=autostart,
+            theme_selection=theme_selection,
             order_store=DesktopTileOrderStore(),
             settings_store=DesktopTileSettingsStore(),
             app_pinning=DesktopAppPinning(),

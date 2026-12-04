@@ -11,6 +11,7 @@ from kasual_kit.pad_controls import PadFamily
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from infrastructure.common.qt.overlays.info_dialog import InfoDialog
+from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 from infrastructure.common.qt.overlays.notifications_overlay import NotificationsOverlay
 from infrastructure.common.qt.overlays.network_overlay import NetworkOverlay
@@ -42,6 +43,7 @@ from domain.shell.introspection import (
     TileSettingsSnapshot, TileSnapshot,
 )
 from domain.shell.open_overlays import OpenOverlays
+from domain.appearance.theme import ThemeSelection
 from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
 from domain.shell.wallpaper import SystemWallpaper
@@ -89,6 +91,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         audio_output: OutputPicker,
         overlays: OpenOverlays,
         autostart: Autostart | None = None,
+        theme_selection: ThemeSelection | None = None,
         surface: DesktopSurface | None = None,
         parent_of: 'Callable[[int], int | None] | None' = None,
         app_adder: AppAdder | None = None,
@@ -107,6 +110,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._displays = displays
         self._audio_output = audio_output
         self._autostart = autostart
+        self._theme_selection = theme_selection
         # System-action overlays (volume/brightness/…) and the dialog/popover
         # handles (confirm, tile settings, tile popover) are tracked as a group
         # in this shared registry.
@@ -535,7 +539,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             y = (self.height() - scaled.height()) // 2
             painter.drawPixmap(x, y, scaled)
         else:
-            painter.fillRect(self.rect(), QColor("#0b140e"))
+            painter.fillRect(self.rect(), QColor(styles.colors().backdrop))
 
     def changeEvent(self, event) -> None:
         super().changeEvent(event)
@@ -656,7 +660,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def open_configuration_overlay(self) -> None:
         overlay = ConfigurationOverlay(
             self._gamepad, self._displays, self._audio_output, self._feedback,
-            autostart=self._autostart, parent=self, dim=False,
+            autostart=self._autostart, theme_selection=self._theme_selection,
+            parent=self, dim=False,
         )
         self._dialogs.present(overlay)
         self._hintbar.show_hints(home_hints.CONFIGURATION)

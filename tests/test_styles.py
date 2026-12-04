@@ -1,7 +1,7 @@
-"""Tests for ui.styles utility functions."""
+"""Tests for shortening labels to a maximum length."""
 
 import pytest
-from infrastructure.common.qt.ui.styles import truncate
+from domain.shared.text import truncate
 
 
 class TestTruncate:

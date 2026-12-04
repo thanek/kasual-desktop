@@ -9,6 +9,7 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon
 
 from infrastructure.common.bundled import bundled_dir
+from infrastructure.common.qt.ui import styles
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ def resolve_app_icon(app) -> QIcon | None:
             return themed
     if app.icon:
         try:
-            return qtawesome.icon(app.icon, color="white")
+            return qtawesome.icon(app.icon, color=styles.colors().text)
         except Exception as exc:
             logger.debug("qtawesome icon %r unavailable: %s", app.icon, exc)
     return shell_icon(app.command)

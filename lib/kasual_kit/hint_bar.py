@@ -41,7 +41,8 @@ def _as_written(text: str) -> str:
 
 class HintBarWidget(QWidget):
     def __init__(self, translate: Callable[[str], str] = _as_written,
-                 shows_triggers: bool = True, parent: QWidget | None = None) -> None:
+                 shows_triggers: bool = True, parent: QWidget | None = None,
+                 background: str = CHROME_BG) -> None:
         super().__init__(parent)
         self._translate = translate
         self._shows_triggers = shows_triggers
@@ -50,7 +51,7 @@ class HintBarWidget(QWidget):
         self.setObjectName("hintbar")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(BAR_HEIGHT)
-        self.setStyleSheet(f"#hintbar {{ background-color: {CHROME_BG}; border-radius: {BAR_RADIUS}px; }}")
+        self.setStyleSheet(f"#hintbar {{ background-color: {background}; border-radius: {BAR_RADIUS}px; }}")
         self._row = QHBoxLayout(self)
         self._row.setContentsMargins(20, 0, 20, 0)
         self._row.setSpacing(0)

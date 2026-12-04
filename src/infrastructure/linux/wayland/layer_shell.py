@@ -17,7 +17,7 @@ import logging
 import os
 
 from PyQt6 import sip
-from PyQt6.QtCore import QLibraryInfo, QT_VERSION_STR
+from PyQt6.QtCore import QLibraryInfo, QObject, QT_VERSION_STR
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QWidget
 
@@ -202,3 +202,13 @@ def set_size(widget: QWidget, width: int, height: int) -> bool:
     lib, ls_window = got
     lib._ls_size(ls_window, ctypes.byref(_QSize(width, height)))
     return True
+
+
+def set_scope(widget: QWidget, scope: str) -> bool:
+    """Name the surface's namespace, by which compositors match their layer rules;
+    it is sent as the surface is created, so call it before the first show."""
+    got = _ls_handle(widget)
+    if got is None:
+        return False
+    _, ls_window = got
+    return sip.wrapinstance(ls_window, QObject).setProperty("scope", scope)

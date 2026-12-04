@@ -61,22 +61,28 @@ class _MenuCard(HoverReporting, QPushButton):
     pass
 
 
-_SLIDER_QSS = f"""
-    QSlider {{ background: transparent; }}
-    QSlider::horizontal {{ min-height: 24px; }}
-    QSlider::groove:horizontal {{ height: 8px; border-radius: 4px; }}
-    QSlider::sub-page:horizontal {{ background: {styles.COLOR_ACCENT}; border-radius: 4px; }}
-    QSlider::add-page:horizontal  {{ background: {styles.COLOR_TRACK}; border-radius: 4px; }}
-    QSlider::handle:horizontal {{
-        width: 22px; height: 22px; margin: -7px 0; background: white; border-radius: 11px;
-    }}
-"""
+_SELECTED_QUICK_ROW_ALPHA = 40
+
+
+def _slider_style() -> str:
+    colors = styles.colors()
+    return f"""
+        QSlider {{ background: transparent; }}
+        QSlider::horizontal {{ min-height: 24px; }}
+        QSlider::groove:horizontal {{ height: 8px; border-radius: 4px; }}
+        QSlider::sub-page:horizontal {{ background: {colors.accent}; border-radius: 4px; }}
+        QSlider::add-page:horizontal  {{ background: {colors.track}; border-radius: 4px; }}
+        QSlider::handle:horizontal {{
+            width: 22px; height: 22px; margin: -7px 0; background: {colors.text}; border-radius: 11px;
+        }}
+    """
 
 
 def _quick_row_style(selected: bool) -> str:
-    if selected:
-        return f"background-color: rgba(136,192,208,40); border: 2px solid transparent; border-radius: {_QUICK_RADIUS}px;"
-    return f"background-color: transparent; border: 2px solid transparent; border-radius: {_QUICK_RADIUS}px;"
+    fill = (styles.with_alpha(styles.colors().accent, _SELECTED_QUICK_ROW_ALPHA)
+            if selected else "transparent")
+    return (f"background-color: {fill}; border: 2px solid transparent;"
+            f" border-radius: {_QUICK_RADIUS}px;")
 
 
 class _SliderRow(Protocol):
@@ -338,7 +344,7 @@ class HomeMenuContent(QWidget):
         slider.setPageStep(1)
         slider.setValue(value)
         slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        slider.setStyleSheet(_SLIDER_QSS)
+        slider.setStyleSheet(_slider_style())
         slider.valueChanged.connect(
             lambda raw, zi=zone_index, ci=row_i: self._on_slider(zi, ci, raw))
         return slider
@@ -348,7 +354,7 @@ class HomeMenuContent(QWidget):
         vlabel = QLabel(text)
         vlabel.setFixedWidth(52)
         vlabel.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        vlabel.setStyleSheet("color: white; font-size: 18px; background: transparent;")
+        vlabel.setStyleSheet(styles.label(18))
         return vlabel
 
     def _slider_row(self, zone_index: int, row_i: int, icon_name: str,
@@ -361,7 +367,7 @@ class HomeMenuContent(QWidget):
         rl.setContentsMargins(12, 8, 12, 8)
         rl.setSpacing(12)
         icon = QLabel()
-        icon.setPixmap(qta.icon(icon_name, color="white").pixmap(24, 24))
+        icon.setPixmap(qta.icon(icon_name, color=styles.colors().text).pixmap(24, 24))
         icon.setStyleSheet("background: transparent;")
         rl.addWidget(icon)
         if isinstance(middle, QVBoxLayout):
@@ -396,7 +402,7 @@ class HomeMenuContent(QWidget):
             card.setMinimumHeight(58)
             card.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             if item.icon:
-                card.setIcon(qta.icon(item.icon, color="white"))
+                card.setIcon(qta.icon(item.icon, color=styles.colors().text))
                 card.setIconSize(QSize(22, 22))
             card.setStyleSheet(styles.home_menu_item_normal())
             card.hovered.connect(lambda zi=zone_index, ci=idx: self._hover_item(zi, ci))
@@ -420,7 +426,7 @@ class HomeMenuContent(QWidget):
     @staticmethod
     def _caption(text: str = "") -> QLabel:
         caption = QLabel(text)
-        caption.setStyleSheet("color: #9aa0aa; font-size: 14px; background: transparent;")
+        caption.setStyleSheet(styles.label(14, styles.colors().text_caption))
         return caption
 
     def _output_name_caption(self) -> QLabel:

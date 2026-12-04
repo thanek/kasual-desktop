@@ -77,24 +77,19 @@ def _resolve_icon_pixmap(icon_hint: str | None, app_name: str, size: int) -> QPi
             pixmap = icon.pixmap(size, size)
             if not pixmap.isNull():
                 return pixmap
-    return qta.icon("fa5s.bell", color="#9aa0aa").pixmap(size, size)
+    return qta.icon("fa5s.bell", color=styles.colors().text_caption).pixmap(size, size)
 
-# Row background, scoped to #notifrow so the child labels (transparent) are
-# untouched. Selection just swaps the frame's background + border.
-_ROW_NORMAL = (
-    f"#notifrow {{ background-color: {styles.COLOR_CARD_BG}; border-radius: 8px;"
-    " border: 2px solid transparent; }"
-)
-# Unread (new since last viewed): lifted background + a left accent border, so
-# new notifications stand out from already-seen ones even when not selected.
-_ROW_UNREAD = (
-    f"#notifrow {{ background-color: {styles.COLOR_SURFACE_HI}; border-radius: 8px;"
-    f" border: 2px solid transparent; border-left: 4px solid {styles.COLOR_ACCENT}; }}"
-)
-_ROW_SELECTED = (
-    f"#notifrow {{ background-color: {styles.COLOR_BTN_BG}; border-radius: 8px;"
-    f" border: 2px solid {styles.COLOR_ACCENT}; }}"
-)
+def _row_style(*, selected: bool, unread: bool) -> str:
+    colors = styles.colors()
+    if selected:
+        background, border = colors.button, f"border: 2px solid {colors.accent};"
+    elif unread:
+        background = colors.surface_hi
+        border = f"border: 2px solid transparent; border-left: 4px solid {colors.accent};"
+    else:
+        background, border = colors.card, "border: 2px solid transparent;"
+    return (f"#notifrow {{ background-color: {background};"
+            f" border-radius: {styles.shapes().row_radius}px; {border} }}")
 
 
 class NotificationsOverlay(BaseOverlay):
@@ -142,10 +137,10 @@ class NotificationsOverlay(BaseOverlay):
         # Title
         title_row = QHBoxLayout()
         icon_lbl = QLabel()
-        icon_lbl.setPixmap(qta.icon("fa5s.bell", color="white").pixmap(28, 28))
+        icon_lbl.setPixmap(qta.icon("fa5s.bell", color=styles.colors().text).pixmap(28, 28))
         icon_lbl.setStyleSheet("background: transparent;")
         title = QLabel(translate("Kasual Desktop", "Recent notifications"))
-        title.setStyleSheet("font-size: 24px; color: white; background: transparent;")
+        title.setStyleSheet(styles.label(24))
         title_row.addWidget(icon_lbl)
         title_row.addWidget(title)
         title_row.addStretch()
@@ -210,7 +205,7 @@ class NotificationsOverlay(BaseOverlay):
         unread = self._is_unread(idx)
         row = QFrame()
         row.setObjectName("notifrow")
-        row.setStyleSheet(_ROW_UNREAD if unread else _ROW_NORMAL)
+        row.setStyleSheet(_row_style(selected=False, unread=unread))
         # Clicking a row selects it (mouse parity with the gamepad cursor).
         row.mousePressEvent = lambda _e, i=idx: self._cursor.hover(i)
 
@@ -234,23 +229,21 @@ class NotificationsOverlay(BaseOverlay):
         meta_row.setSpacing(8)
         if unread:
             dot = QLabel("●")
-            dot.setStyleSheet(f"font-size: 12px; color: {styles.COLOR_ACCENT}; background: transparent;")
+            dot.setStyleSheet(f"font-size: 12px; color: {styles.colors().accent}; background: transparent;")
             meta_row.addWidget(dot)
         meta = QLabel(f"{n.app_name}   ·   {relative_age(n.timestamp, now)}")
-        meta.setStyleSheet("font-size: 13px; color: #9aa0aa; background: transparent;")
+        meta.setStyleSheet(styles.label(13, styles.colors().text_caption))
         meta_row.addWidget(meta)
         meta_row.addStretch()
         v.addLayout(meta_row)
 
         title = QLabel(truncate(n.summary or n.app_name, 60))
-        title.setStyleSheet(
-            "font-size: 18px; color: white; font-weight: bold; background: transparent;"
-        )
+        title.setStyleSheet(styles.label(18, weight="bold"))
         v.addWidget(title)
 
         if n.body:
             body = QLabel(truncate(n.body, 80))
-            body.setStyleSheet("font-size: 15px; color: #cfd3da; background: transparent;")
+            body.setStyleSheet(styles.label(15, styles.colors().text_body))
             v.addWidget(body)
         return row
 
@@ -264,10 +257,7 @@ class NotificationsOverlay(BaseOverlay):
 
     def _render_selection(self, index: int) -> None:
         for i, row in enumerate(self._rows):
-            if i == index:
-                row.setStyleSheet(_ROW_SELECTED)
-            else:
-                row.setStyleSheet(_ROW_UNREAD if self._is_unread(i) else _ROW_NORMAL)
+            row.setStyleSheet(_row_style(selected=i == index, unread=self._is_unread(i)))
         if 0 <= index < len(self._rows):
             self._scroll.ensureWidgetVisible(self._rows[index])
 

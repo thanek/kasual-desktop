@@ -1,0 +1,7 @@
+{
+  "uuid": "kasual-glass-spike@consoledesktop.org",
+  "name": "Kasual Glass Spike",
+  "description": "Proof of concept: blurs what lies under the glass panes a Kasual Desktop window reports over D-Bus.",
+  "shell-version": ["51"],
+  "url": "https://github.com/thanek/kasual-desktop"
+}

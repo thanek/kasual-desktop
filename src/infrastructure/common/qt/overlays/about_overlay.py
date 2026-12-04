@@ -41,27 +41,27 @@ class AboutOverlay(BaseOverlay):
 
         icon = QLabel()
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon.setPixmap(qta.icon("fa5s.gamepad", color=styles.COLOR_ACCENT).pixmap(72, 72))
+        icon.setPixmap(qta.icon("fa5s.gamepad", color=styles.colors().accent).pixmap(72, 72))
         icon.setStyleSheet("background: transparent;")
         layout.addWidget(icon)
 
         title = QLabel("Kasual Desktop")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 28px; font-weight: bold; color: white; background: transparent;")
+        title.setStyleSheet(styles.label(28, weight="bold"))
         layout.addWidget(title)
 
         ver = QLabel(self.tr("Version {0}").format(version))
         ver.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        ver.setStyleSheet("font-size: 16px; color: #d8dee9; background: transparent;")
+        ver.setStyleSheet(styles.label(16, styles.colors().text_soft))
         layout.addWidget(ver)
 
         info = QLabel(
             f'<div style="line-height: 160%;">'
             f'{self.tr("Author")}: {_AUTHOR} &lt;<a href="mailto:{_AUTHOR_EMAIL}" '
-            f'style="color: {styles.COLOR_ACCENT};">{_AUTHOR_EMAIL}</a>&gt;<br>'
+            f'style="color: {styles.colors().accent};">{_AUTHOR_EMAIL}</a>&gt;<br>'
             f'{self.tr("License")}: <a href="{_LICENSE_URL}" '
-            f'style="color: {styles.COLOR_ACCENT};">{_LICENSE_NAME}</a><br>'
-            f'<a href="{_GITHUB_URL}" style="color: {styles.COLOR_ACCENT};">{_GITHUB_URL}</a>'
+            f'style="color: {styles.colors().accent};">{_LICENSE_NAME}</a><br>'
+            f'<a href="{_GITHUB_URL}" style="color: {styles.colors().accent};">{_GITHUB_URL}</a>'
             f'</div>'
         )
         info.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -69,7 +69,7 @@ class AboutOverlay(BaseOverlay):
         info.setOpenExternalLinks(True)
         info.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         info.setWordWrap(True)
-        info.setStyleSheet("font-size: 16px; color: #e5e9f0; background: transparent;")
+        info.setStyleSheet(styles.label(16, styles.colors().text_info))
         layout.addWidget(info)
 
         self._btn_close = QPushButton(self.tr("Close"))

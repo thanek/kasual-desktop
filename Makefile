@@ -72,6 +72,7 @@ stage:
 	# still has to `gnome-extensions enable $(EXT_UUID)`.
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/metadata.json $(EXTROOT)/metadata.json
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/extension.js  $(EXTROOT)/extension.js
+	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/glass.js      $(EXTROOT)/glass.js
 	chmod +x $(APPROOT)/apps/*/*.sh $(APPROOT)/apps/vod/kasual_desktop_bridge.py
 	$(MAKE) --no-print-directory firefox-extension-tree DESTDIR=$(STAGE) FIREFOX_NATIVE_HOST_DIRS=$(FIREFOX_NATIVE_HOST_DIR)
 	install -Dm644 $(FIREFOX_NATIVE_HOST) $(RPM_ONLY)$(FIREFOX_NATIVE_HOST_DIR_LIB64)/$(notdir $(FIREFOX_NATIVE_HOST))

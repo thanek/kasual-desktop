@@ -18,6 +18,9 @@ from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 
 logger = logging.getLogger(__name__)
 
+_CARD_OUTLINE_ALPHA = 18
+_SEPARATOR_ALPHA = 28
+
 
 class TilePopoverMenu(QWidget):
     """Small popover menu rendered as a child widget of Desktop, positioned above a tile."""
@@ -60,9 +63,9 @@ class TilePopoverMenu(QWidget):
 
         self._card = QWidget()
         self._card.setStyleSheet(
-            f"QWidget {{ background-color: {styles.COLOR_CARD_BG};"
+            f"QWidget {{ background-color: {styles.colors().card_solid};"
             " border-radius: 36px;"
-            " border: 1px solid rgba(255,255,255,18); }}"
+            f" border: 1px solid {styles.with_alpha(styles.colors().text, _CARD_OUTLINE_ALPHA)}; }}"
         )
         card_layout = QVBoxLayout(self._card)
         card_layout.setContentsMargins(8, 8, 8, 8)
@@ -91,7 +94,7 @@ class TilePopoverMenu(QWidget):
                 # sleep/restart/shut-down) show it beside the label; icon-less
                 # items (the tile menu) are unchanged.
                 if item.icon:
-                    row.setIcon(qta.icon(item.icon, color="white"))
+                    row.setIcon(qta.icon(item.icon, color=styles.colors().text))
                     row.setIconSize(QSize(20, 20))
                 row.clicked.connect(lambda checked=False, idx=i: self._on_btn_clicked(idx))
                 _bind_hover(row, i)
@@ -204,7 +207,8 @@ class TilePopoverMenu(QWidget):
         line = QFrame()
         line.setFrameShape(QFrame.Shape.HLine)
         line.setFixedHeight(1)
-        line.setStyleSheet("background-color: rgba(255,255,255,28); border: none;")
+        line.setStyleSheet(
+            f"background-color: {styles.with_alpha(styles.colors().text, _SEPARATOR_ALPHA)}; border: none;")
         return line
 
     def _render_selection(self, index: int) -> None:

@@ -41,28 +41,18 @@ _BTN     = 56
 _NAV_KEYS  = (CONFIGURATION, NETWORK, NOTIFICATIONS, POWER)
 _POWER_GLYPH = "fa5s.power-off"
 
-# The focused-button look — a light translucent fill behind a thin accent border.
-# The whole header wears it too (its resting background), so bar and buttons read
-# as one family.
-_FOCUS_FILL   = "rgba(136, 192, 208, 60)"
-_FOCUS_BORDER = styles.COLOR_ACCENT
+_FOCUS_FILL_ALPHA = 60
 
 _BADGE_SIZE     = 18
 _BADGE_GLYPH    = "fa5s.chevron-down"
-_BADGE_INK      = "white"
-_BADGE_INK_SEL  = styles.COLOR_BG_DARK
-# _FOCUS_FILL flattened onto the header: a translucent fill is invisible while
-# the button behind it is unselected.
-_BADGE_FILL     = "#43555f"
 
 # The grab handle: a wide-but-thin pull at the bottom of the pill (mouse path
 # into the menu). Its hit target is generous; only the centred bar is drawn.
 _HANDLE_W, _HANDLE_H         = 120, 16
 _HANDLE_BAR_W, _HANDLE_BAR_H = 88, 5
 _HANDLE_BOTTOM_INSET         = 5
-_HANDLE_IDLE    = QColor(255, 255, 255, 46)    # discreet at rest
-_HANDLE_HOVER   = QColor(159, 214, 226, 230)   # accent while the header is hovered
-_HANDLE_FOCUSED = QColor(_FOCUS_BORDER)        # accent while the Home menu it opens is visible
+_HANDLE_ALPHA_AT_REST        = 46
+_HANDLE_ALPHA_UNDER_POINTER  = 230
 
 
 class _GrabHandle(QWidget):
@@ -103,16 +93,19 @@ class _GrabHandle(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
-        if self._focused:
-            painter.setBrush(_HANDLE_FOCUSED)
-        elif self._prominent:
-            painter.setBrush(_HANDLE_HOVER)
-        else:
-            painter.setBrush(_HANDLE_IDLE)
+        painter.setBrush(self._bar_color())
         bar = QRectF((self.width() - _HANDLE_BAR_W) / 2,
                      (self.height() - _HANDLE_BAR_H) / 2,
                      _HANDLE_BAR_W, _HANDLE_BAR_H)
         painter.drawRoundedRect(bar, _HANDLE_BAR_H / 2, _HANDLE_BAR_H / 2)
+
+    def _bar_color(self) -> QColor:
+        colors = styles.colors()
+        if self._focused:
+            return styles.qcolor(colors.accent)
+        if self._prominent:
+            return styles.qcolor(colors.accent_hover, _HANDLE_ALPHA_UNDER_POINTER)
+        return styles.qcolor(colors.text, _HANDLE_ALPHA_AT_REST)
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
@@ -128,24 +121,25 @@ class _GrabHandle(QWidget):
 
 
 def _header_style(docked: bool) -> str:
-    bottom = 0 if docked else styles.PILL_RADIUS
+    bottom = 0 if docked else styles.shapes().pill_radius
     return "#homeheader {" + styles.pill_background(bottom=bottom) + "}"
 
 
 def _btn_style(selected: bool) -> str:
     if selected:
-        return (f"background-color: {_FOCUS_FILL}; border: 2px solid {_FOCUS_BORDER};"
-                f" border-radius: {_BTN // 2}px;")
+        accent = styles.colors().accent
+        return (f"background-color: {styles.with_alpha(accent, _FOCUS_FILL_ALPHA)};"
+                f" border: 2px solid {accent}; border-radius: {_BTN // 2}px;")
     return f"background: transparent; border: 2px solid transparent; border-radius: {_BTN // 2}px;"
 
 
 def _badge_style(selected: bool) -> str:
-    fill = _FOCUS_BORDER if selected else _BADGE_FILL
+    fill = styles.colors().accent if selected else styles.colors().badge
     return f"background-color: {fill}; border: none; border-radius: {_BADGE_SIZE // 2}px;"
 
 
 def _badge_pixmap(selected: bool) -> QPixmap:
-    ink = _BADGE_INK_SEL if selected else _BADGE_INK
+    ink = styles.colors().backdrop if selected else styles.colors().text
     return qta.icon(_BADGE_GLYPH, color=ink).pixmap(QSize(10, 10))
 
 
@@ -189,7 +183,7 @@ class HomeHeader(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(24, 0, 16, 0)
 
-        lbl_style = "font-size: 26px; color: white; background: transparent; border: none;"
+        lbl_style = styles.label(26) + " border: none;"
         self._date_lbl = QLabel()
         self._date_lbl.setStyleSheet(lbl_style)
         row.addWidget(self._date_lbl)
@@ -224,7 +218,7 @@ class HomeHeader(QWidget):
         self._notif_badge = QLabel(self._notif_btn)
         self._notif_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._notif_badge.setStyleSheet(
-            "background-color: #bf616a; color: white; font-size: 10px;"
+            f"background-color: {styles.colors().alert}; color: {styles.colors().text}; font-size: 10px;"
             " font-weight: bold; border: none; border-radius: 9px;")
         self._notif_badge.setFixedSize(18, 18)
         self._notif_badge.move(_BTN - 20, 2)
@@ -272,7 +266,7 @@ class HomeHeader(QWidget):
         btn = _HeaderButton()
         btn.setFixedSize(_BTN, _BTN)
         btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        btn.setIcon(qta.icon(glyph, color="white"))
+        btn.setIcon(qta.icon(glyph, color=styles.colors().text))
         btn.setIconSize(QSize(24, 24))
         btn.setStyleSheet(_btn_style(False))
         return btn
@@ -303,12 +297,12 @@ class HomeHeader(QWidget):
     # ── Status setters (driven by the Desktop, like the old top bar) ──────────
 
     def set_network_icon(self, glyph: str) -> None:
-        self._net_btn.setIcon(qta.icon(glyph, color="white"))
+        self._net_btn.setIcon(qta.icon(glyph, color=styles.colors().text))
 
     def set_power_icon(self, glyph: str) -> None:
         """Mirror the persisted default action on the Power button (e.g. a moon
         glyph when A would sleep), so the icon reads what a press will do."""
-        self._power_btn.setIcon(qta.icon(glyph, color="white"))
+        self._power_btn.setIcon(qta.icon(glyph, color=styles.colors().text))
 
     def set_notification_badge(self, count: int) -> None:
         if count <= 0:

@@ -14,6 +14,7 @@ from domain.catalog.window import Window
 from domain.catalog.window_rules import external_windows, is_app_running, resolve_recall_trigger
 from domain.lifecycle.process_manager import ProcessManager
 from domain.shell.introspection import TILE_ADD, TILE_APP, TILE_WINDOW
+from domain.shared.text import truncate
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.target_screen import target_screen
@@ -442,7 +443,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     def _add_separator(self) -> None:
         sep = QWidget()
         sep.setFixedSize(2, TILE_H - 24)
-        sep.setStyleSheet(f"background: {styles.COLOR_SEPARATOR};")
+        sep.setStyleSheet(f"background: {styles.colors().surface_hi};")
         self._tile_layout.addWidget(sep)
         self._dyn_separator = sep
 
@@ -453,9 +454,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         else:
             combined = app_name or w.title
         tile = AppTile(
-            name=styles.truncate(combined, _DYN_TILE_MAX_TITLE),
+            name=truncate(combined, _DYN_TILE_MAX_TITLE),
             icon_name='fa5s.window-maximize',
-            color=styles.COLOR_CARD_BG,
+            color=styles.colors().card_solid,
             qicon=self._icon_resolver.resolve_icon(w.desktop_file, w.resource_class, w.pid),
             full_name=combined,
         )

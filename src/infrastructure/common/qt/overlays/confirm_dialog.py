@@ -55,7 +55,7 @@ class ConfirmDialog(BaseOverlay):
         lbl = QLabel(question)
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet("font-size: 26px; color: white; background: transparent;")
+        lbl.setStyleSheet(styles.label(26))
         layout.addWidget(lbl)
 
         btn_row = QHBoxLayout()

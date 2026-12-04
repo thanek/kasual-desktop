@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from domain.input.pointer_hiding import PointerHiding
     from domain.notifications.popups import NotificationPopups
     from infrastructure.common.qt.desktop.surface import DesktopSurface
+    from infrastructure.common.qt.ui.glass import Backdrop
+    from infrastructure.common.qt.ui.theme import Glass
     from infrastructure.common.qt.ui.tray import TrayIconFor
     from infrastructure.linux.autostart import XdgAutostart
     from infrastructure.linux.display.screensaver import ScreenSaverWaker
@@ -372,6 +374,25 @@ def build_pointer_hiding(compositor: Compositor) -> "PointerHiding":
         return HyprlandPointerHiding()
     from domain.input.pointer_hiding import UncontrolledPointer
     return UncontrolledPointer()
+
+
+def build_backdrop(compositor: Compositor, look: "Glass") -> "Backdrop":
+    if compositor is Compositor.GNOME:
+        from infrastructure.gnome.helper import helper_present
+        if helper_present():
+            from infrastructure.gnome.qt.glass import GnomeBackdrop
+            return GnomeBackdrop(look)
+    if compositor is Compositor.KDE:
+        from infrastructure.kde.display.glass import KWinBackdrop
+        return KWinBackdrop()
+    if compositor is Compositor.HYPRLAND:
+        from infrastructure.wlroots.display.glass import LayerRuleBackdrop, blur_on_hyprland
+        return LayerRuleBackdrop(blur_on_hyprland)
+    if compositor is Compositor.SWAY:
+        from infrastructure.wlroots.display.glass import LayerRuleBackdrop, blur_on_swayfx
+        return LayerRuleBackdrop(blur_on_swayfx)
+    from infrastructure.common.qt.ui.glass import NoBackdrop
+    return NoBackdrop()
 
 
 def build_display_placement(

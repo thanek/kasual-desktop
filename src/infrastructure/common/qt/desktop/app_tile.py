@@ -44,9 +44,9 @@ class AppTile(HoverReporting, QWidget):
             self._btn.setIcon(fitted_icon(qicon, ICON_SIZE_SEL))
         else:
             try:
-                self._btn.setIcon(qta.icon(icon_name, color="white"))
+                self._btn.setIcon(qta.icon(icon_name, color=styles.colors().text))
             except Exception:
-                self._btn.setIcon(qta.icon("fa5s.desktop", color="white"))
+                self._btn.setIcon(qta.icon("fa5s.desktop", color=styles.colors().text))
         self._btn.setText(name)
         self._btn.setStyleSheet(styles.tile_normal(color))
         self._btn.clicked.connect(self.clicked)
@@ -127,13 +127,12 @@ class AppTile(HoverReporting, QWidget):
             self._status_bar.setGraphicsEffect(None)
             self._status_bar.hide()
         elif not self._closing:
-            self._show_status_bar("#a3be8c")
-        # running + closing: keep orange bar unchanged until process exits
+            self._show_status_bar(styles.colors().running)
 
     def set_closing(self) -> None:
         self._closing = True
         self._running = True
-        self._show_status_bar("#d08770")
+        self._show_status_bar(styles.colors().stopping)
 
     def is_closing(self) -> bool:
         return self._closing
@@ -142,7 +141,7 @@ class AppTile(HoverReporting, QWidget):
 
     def _apply_shadow(self, selected: bool) -> None:
         if selected:
-            styles.apply_card_shadow(self, offset_x=0, offset_y=0, blur=90, alpha=180, color=styles.COLOR_ACCENT)
+            styles.apply_card_shadow(self, offset_x=0, offset_y=0, blur=90, alpha=180, color=styles.colors().accent)
         else:
             styles.apply_card_shadow(self, offset_x=4, offset_y=6, blur=32, alpha=180)
 
@@ -182,7 +181,7 @@ class AppTile(HoverReporting, QWidget):
 
     def _show_status_bar(self, color: str) -> None:
         self._status_bar.setStyleSheet(
-            f"background-color: {color}; border-radius: {BAR_H // 2}px; border: 1px solid #0b140e;"
+            f"background-color: {color}; border-radius: {BAR_H // 2}px; border: 1px solid {styles.colors().backdrop};"
         )
         styles.apply_card_shadow(self._status_bar, offset_x=0, offset_y=0, blur=12, alpha=140, color=color)
         self._status_bar.show()
@@ -214,7 +213,7 @@ class AppTile(HoverReporting, QWidget):
         self._marquee_clip.setStyleSheet(f"background-color: {self._color};")
 
         self._marquee_lbl.setFont(font)
-        self._marquee_lbl.setStyleSheet("color: white; background: transparent;")
+        self._marquee_lbl.setStyleSheet(f"color: {styles.colors().text}; background: transparent;")
         self._marquee_lbl.setText(self._full_name)
 
         text_w    = fm.horizontalAdvance(self._full_name) + 16
@@ -279,7 +278,7 @@ class AddTile(HoverReporting, QWidget):
         self._animate_scale(to_selected=selected)
 
     def _apply_icon(self, selected: bool) -> None:
-        color = styles.COLOR_ACCENT if selected else "#6b7280"
+        color = styles.colors().accent if selected else styles.colors().outline_idle
         self._btn.setIcon(qta.icon("fa5s.plus-circle", color=color))
 
     def _refit(self, w: int, h: int, icon: int) -> None:

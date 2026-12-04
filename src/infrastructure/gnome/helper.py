@@ -64,8 +64,9 @@ def list_windows_json() -> str | None:
     return arguments[0] if arguments else "[]"
 
 
-def _call_ignoring_reply(method: str) -> None:
+def _call_ignoring_reply(method: str, *args) -> None:
     message = QDBusMessage.createMethodCall(SERVICE, OBJECT_PATH, INTERFACE, method)
+    message.setArguments(list(args))
     QDBusConnection.sessionBus().asyncCall(message)
 
 
@@ -75,6 +76,10 @@ def simulate_user_activity() -> None:
 
 def dismiss_banners() -> None:
     _call_ignoring_reply("DismissBanners")
+
+
+def set_glass(title: str, glass_json: str) -> None:
+    _call_ignoring_reply("SetGlass", title, glass_json)
 
 
 def set_surface_role(title: str, layer: int, anchors: int, keyboard: int) -> None:

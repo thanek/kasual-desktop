@@ -19,10 +19,8 @@ _THEME_ICON = "input-gaming"
 
 
 def glyph_icon(connected: bool) -> QIcon:
-    """The Font Awesome gamepad, tinted by connection state."""
-    return qta.icon(
-        "fa5s.gamepad", color=styles.COLOR_ACCENT if connected else "#555555",
-    )
+    colors = styles.colors()
+    return qta.icon("fa5s.gamepad", color=colors.accent if connected else colors.pad_absent)
 
 
 def themed_icon(connected: bool) -> QIcon:

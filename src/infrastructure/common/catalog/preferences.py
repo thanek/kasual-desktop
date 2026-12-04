@@ -9,6 +9,7 @@ import json
 import logging
 from pathlib import Path
 
+from domain.appearance.theme import SIMPLE, THEMES, ThemePreference
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
@@ -28,6 +29,7 @@ _DISPLAY_KEY = "display"
 _AUDIO_OUTPUT_KEY = "audio_output"
 _AUDIO_OUTPUT_LABEL_KEY = "audio_output_label"
 _BORROWED_AUDIO_OUTPUT_KEY = "audio_output_borrowed_from_system"
+_THEME_KEY = "theme"
 
 
 def _preferences_file() -> Path:
@@ -133,4 +135,15 @@ class DesktopBorrowedOutputMemory(BorrowedOutputMemory):
             data.pop(_BORROWED_AUDIO_OUTPUT_KEY, None)
         else:
             data[_BORROWED_AUDIO_OUTPUT_KEY] = output_id
+        _write(data)
+
+
+class DesktopThemePreference(ThemePreference):
+    def chosen(self) -> str:
+        theme = _read().get(_THEME_KEY)
+        return theme if theme in THEMES else SIMPLE
+
+    def set_chosen(self, theme: str) -> None:
+        data = _read()
+        data[_THEME_KEY] = theme
         _write(data)

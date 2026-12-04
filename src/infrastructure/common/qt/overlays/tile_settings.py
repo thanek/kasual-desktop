@@ -5,7 +5,7 @@ from enum import IntEnum
 
 import qtawesome as qta
 from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtGui import QColor, QIcon, QKeyEvent, QPainter, QPixmap
+from PyQt6.QtGui import QIcon, QKeyEvent, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QGridLayout, QHBoxLayout, QLabel, QLayout, QPushButton, QVBoxLayout, QWidget,
 )
@@ -62,10 +62,10 @@ def _home_glyph_on_dark_disc() -> QIcon:
     painter = QPainter(canvas)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor(styles.COLOR_SURFACE_HI))
+    painter.setBrush(styles.qcolor(styles.colors().surface_hi))
     painter.drawEllipse(
         _GAP_BETWEEN_LABEL_AND_GLYPH_PX, 0, _GLYPH_DISC_PX, _GLYPH_DISC_PX)
-    house = qta.icon(_HINT_BAR_HOME_GLYPH, color="white").pixmap(
+    house = qta.icon(_HINT_BAR_HOME_GLYPH, color=styles.colors().text).pixmap(
         QSize(_GLYPH_INNER_PX, _GLYPH_INNER_PX))
     inset = (_GLYPH_DISC_PX - _GLYPH_INNER_PX) // 2
     painter.drawPixmap(_GAP_BETWEEN_LABEL_AND_GLYPH_PX + inset, inset, house)
@@ -82,7 +82,7 @@ def _put_icon_after_label(btn: QPushButton, icon: QIcon) -> None:
 
 def _section_label(text: str) -> QLabel:
     label = QLabel(text)
-    label.setStyleSheet("font-size: 18px; color: #d8dee9; background: transparent;")
+    label.setStyleSheet(styles.label(18, styles.colors().text_soft))
     return label
 
 
@@ -177,7 +177,7 @@ class TileSettings(BaseOverlay):
         title = QLabel(translate("Desktop", "Settings — {0}")
                        .format(truncate(app_name, _MAX_TITLE_CHARS)))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 24px; color: white; background: transparent;")
+        title.setStyleSheet(styles.label(24))
         return title
 
     def _build_recall_row(self) -> QLayout:
@@ -338,11 +338,11 @@ class TileSettings(BaseOverlay):
         group_focused = self._active_group == _Group.COLOR
         for i, (btn, color) in enumerate(zip(self._swatches, self._colors)):
             if group_focused and i == index:
-                border_color = "white"
+                border_color = styles.colors().text
             elif color == self._color:
-                border_color = styles.COLOR_ACCENT
+                border_color = styles.colors().accent
             else:
-                border_color = "#888888"
+                border_color = styles.colors().swatch_idle
             btn.setStyleSheet(
                 f"QPushButton {{ background-color: {color};"
                 f" border: 3px solid {border_color};"

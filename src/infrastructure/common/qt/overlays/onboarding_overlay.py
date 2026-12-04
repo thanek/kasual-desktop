@@ -113,7 +113,7 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         self._title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._title.setWordWrap(True)
         self._title.setStyleSheet(
-            f"font-size: 28px; color: {styles.COLOR_ACCENT}; font-weight: bold;"
+            f"font-size: 28px; color: {styles.colors().accent}; font-weight: bold;"
             " background: transparent; padding-bottom: 8px;"
         )
         layout.addWidget(self._title)

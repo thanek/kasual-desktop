@@ -39,7 +39,7 @@ from domain.system.brightness import BrightnessControl
 from domain.system.hud import HUD_OFF, HudControl, HudLevel
 from domain.system.power_menu import PowerMenu
 from domain.system.volume import VolumeControl
-from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
@@ -147,6 +147,8 @@ class HomeSurface(QWidget):
         self._opacity.setOpacity(0.0)
         self._panel.setGraphicsEffect(self._opacity)
         self._panel.setMaximumHeight(0)
+        glass.frost(self, lambda: [glass.Pane(self._pill_rect(), styles.shapes().pill_radius)],
+                    watched=[self._header, self._panel])
 
         self._anim = QParallelAnimationGroup(self)
         self._a_h = QPropertyAnimation(self._panel, b"maximumHeight")

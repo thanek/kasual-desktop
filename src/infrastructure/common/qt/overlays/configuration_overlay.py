@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
+from domain.appearance.theme import ThemeSelection
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
@@ -36,16 +37,21 @@ _MAX_LABEL_CHARS  = 44
 _MARK_SIZE        = 18
 _MARK_GLYPH = "fa5s.check"
 
-_ROW_NORMAL = (
-    f"#choicerow {{ background-color: {styles.COLOR_CARD_BG}; border-radius: 8px;"
-    " border: 2px solid transparent; }"
-)
-_ROW_SELECTED = (
-    f"#choicerow {{ background-color: {styles.COLOR_BTN_BG}; border-radius: 8px;"
-    f" border: 2px solid {styles.COLOR_ACCENT}; }}"
-)
-_LABEL_PICKABLE   = "font-size: 18px; color: white; background: transparent;"
-_LABEL_UNPICKABLE = "font-size: 18px; color: #6b717c; background: transparent;"
+_ROW_FONT_PX = 18
+
+
+def _row(selected: bool) -> str:
+    colors = styles.colors()
+    background, border = (colors.button, colors.accent) if selected else (colors.menu_item, "transparent")
+    return (
+        f"#choicerow {{ background-color: {background};"
+        f" border-radius: {styles.shapes().row_radius}px; border: 2px solid {border}; }}"
+    )
+
+
+def _row_label(pickable: bool) -> str:
+    colors = styles.colors()
+    return styles.label(_ROW_FONT_PX, colors.text if pickable else colors.text_unavailable)
 
 
 @dataclass(frozen=True)
@@ -67,6 +73,7 @@ class ConfigurationOverlay(BaseOverlay):
         audio_output: OutputPicker,
         feedback: Feedback,
         autostart: Autostart | None = None,
+        theme_selection: ThemeSelection | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
@@ -101,6 +108,10 @@ class ConfigurationOverlay(BaseOverlay):
             self._separate_sections()
             self._add_section(translate("Kasual Desktop", "Audio output"),
                               output_choices(audio_output), audio_output.choose)
+        if theme_selection is not None:
+            self._separate_sections()
+            self._add_section(translate("Kasual Desktop", "Theme"),
+                              theme_selection.choices(), theme_selection.choose)
         if autostart is not None:
             self._separate_sections()
             self._add_startup_section(autostart)
@@ -115,10 +126,10 @@ class ConfigurationOverlay(BaseOverlay):
     def _title_row(self) -> QHBoxLayout:
         row = QHBoxLayout()
         icon = QLabel()
-        icon.setPixmap(qta.icon(ACTIONS[CONFIGURATION].icon, color="white").pixmap(28, 28))
+        icon.setPixmap(qta.icon(ACTIONS[CONFIGURATION].icon, color=styles.colors().text).pixmap(28, 28))
         icon.setStyleSheet("background: transparent;")
         title = QLabel(translate("Kasual Desktop", "Configuration"))
-        title.setStyleSheet("font-size: 24px; color: white; background: transparent;")
+        title.setStyleSheet(styles.label(24))
         row.addWidget(icon)
         row.addWidget(title)
         row.addStretch()
@@ -199,14 +210,14 @@ class ConfigurationOverlay(BaseOverlay):
     @staticmethod
     def _section_label(text: str) -> QLabel:
         label = QLabel(text)
-        label.setStyleSheet("font-size: 16px; color: #9aa0aa; background: transparent;")
+        label.setStyleSheet(styles.label(16, styles.colors().text_caption))
         return label
 
     @staticmethod
     def _row_frame() -> tuple[QFrame, QHBoxLayout]:
         frame = QFrame()
         frame.setObjectName("choicerow")
-        frame.setStyleSheet(_ROW_NORMAL)
+        frame.setStyleSheet(_row(selected=False))
         layout = QHBoxLayout(frame)
         layout.setContentsMargins(16, 10, 16, 10)
         layout.setSpacing(12)
@@ -215,7 +226,7 @@ class ConfigurationOverlay(BaseOverlay):
     def _switch_frame(self, text: str, switch: ToggleSwitch) -> QFrame:
         frame, layout = self._row_frame()
         label = QLabel(text)
-        label.setStyleSheet(_LABEL_PICKABLE)
+        label.setStyleSheet(_row_label(pickable=True))
         layout.addWidget(label, 1)
         layout.addWidget(switch)
         return frame
@@ -227,10 +238,10 @@ class ConfigurationOverlay(BaseOverlay):
         mark.setStyleSheet("background: transparent;")
         if choice.chosen:
             mark.setPixmap(
-                qta.icon(_MARK_GLYPH, color=styles.COLOR_ACCENT).pixmap(_MARK_SIZE, _MARK_SIZE))
+                qta.icon(_MARK_GLYPH, color=styles.colors().accent).pixmap(_MARK_SIZE, _MARK_SIZE))
         layout.addWidget(mark)
         label = QLabel(truncate(choice.label, _MAX_LABEL_CHARS))
-        label.setStyleSheet(_LABEL_PICKABLE if choice.pickable else _LABEL_UNPICKABLE)
+        label.setStyleSheet(_row_label(choice.pickable))
         layout.addWidget(label, 1)
         return frame
 
@@ -243,7 +254,7 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _render_selection(self, index: int) -> None:
         for i, row in enumerate(self._rows):
-            row.frame.setStyleSheet(_ROW_SELECTED if i == index else _ROW_NORMAL)
+            row.frame.setStyleSheet(_row(selected=i == index))
         if 0 <= index < len(self._rows):
             self._row_to_return_to[self._rows[index].section] = index
             self._scroll_to(self._rows[index])

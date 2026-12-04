@@ -38,27 +38,27 @@
 </context><context>
     <name>Desktop</name>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="22" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="23" />
         <source>Are you sure you want to close
 "{0}"?</source>
         <translation>Czy na pewno chcesz zamknąć
 „{0}"?</translation>
     </message>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="27" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="28" />
         <source>Are you sure you want to unpin
 "{0}"?</source>
         <translation>Czy na pewno chcesz odpiąć
 "{0}"?</translation>
     </message>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="32" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="33" />
         <source>Failed to launch application:
 {0}</source>
         <translation>Nie udało się uruchomić aplikacji: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="40" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="38" />
         <source>VOD is not supported with Firefox installed as a snap.
 Install Firefox from a system package to use it.</source>
         <translation>Funkcja VOD nie jest obsługiwana, gdy Firefox jest zainstalowany ze snapa.
@@ -75,7 +75,6 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Przywróć</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="220" />
         <location filename="../src/domain/menu/tile.py" line="40" />
         <source>Close</source>
         <translation>Zamknij</translation>
@@ -106,12 +105,12 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Dodaj aplikację</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="31" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="32" />
         <source>Pressing</source>
         <translation>Wciskając</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="32" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="33" />
         <source>Holding</source>
         <translation>Przytrzymując</translation>
     </message>
@@ -126,7 +125,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Kolor kafelka:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="179" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="177" />
         <source>Settings — {0}</source>
         <translation>Ustawienia — {0}</translation>
     </message>
@@ -141,99 +140,99 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
 </context><context>
     <name>HintBar</name>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="63" />
+        <location filename="../src/domain/navigation/hints.py" line="13" />
         <source>Navigate</source>
         <translation>Nawigacja</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="64" />
+        <location filename="../src/domain/navigation/hints.py" line="14" />
         <source>Adjust</source>
         <translation>Zmień</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="65" />
+        <location filename="../src/domain/navigation/hints.py" line="15" />
         <source>Move</source>
         <translation>Przesuń</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="68" />
-        <location filename="../src/domain/navigation/hints.py" line="67" />
+        <location filename="../src/domain/navigation/hints.py" line="18" />
+        <location filename="../src/domain/navigation/hints.py" line="17" />
         <source>Section</source>
         <translation>Sekcja</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="70" />
-        <location filename="../src/domain/navigation/hints.py" line="69" />
+        <location filename="../src/domain/navigation/hints.py" line="20" />
+        <location filename="../src/domain/navigation/hints.py" line="19" />
         <source>Volume</source>
         <translation>Głośność</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="72" />
+        <location filename="../src/domain/navigation/hints.py" line="22" />
         <source>Show/Hide menu</source>
         <translation>Pokaż/ukryj menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="237" />
-        <location filename="../src/domain/navigation/hints.py" line="224" />
-        <location filename="../src/domain/navigation/hints.py" line="213" />
         <location filename="../src/domain/navigation/hints.py" line="188" />
-        <location filename="../src/domain/navigation/hints.py" line="179" />
-        <location filename="../src/domain/navigation/hints.py" line="170" />
-        <location filename="../src/domain/navigation/hints.py" line="161" />
-        <location filename="../src/domain/navigation/hints.py" line="151" />
-        <location filename="../src/domain/navigation/hints.py" line="141" />
-        <location filename="../src/domain/navigation/hints.py" line="131" />
-        <location filename="../src/domain/navigation/hints.py" line="122" />
-        <location filename="../src/domain/navigation/hints.py" line="113" />
-        <location filename="../src/domain/navigation/hints.py" line="105" />
-        <location filename="../src/domain/navigation/hints.py" line="87" />
-        <location filename="../src/domain/navigation/hints.py" line="78" />
+        <location filename="../src/domain/navigation/hints.py" line="175" />
+        <location filename="../src/domain/navigation/hints.py" line="164" />
+        <location filename="../src/domain/navigation/hints.py" line="139" />
+        <location filename="../src/domain/navigation/hints.py" line="129" />
+        <location filename="../src/domain/navigation/hints.py" line="120" />
+        <location filename="../src/domain/navigation/hints.py" line="111" />
+        <location filename="../src/domain/navigation/hints.py" line="101" />
+        <location filename="../src/domain/navigation/hints.py" line="91" />
+        <location filename="../src/domain/navigation/hints.py" line="81" />
+        <location filename="../src/domain/navigation/hints.py" line="72" />
+        <location filename="../src/domain/navigation/hints.py" line="63" />
+        <location filename="../src/domain/navigation/hints.py" line="55" />
+        <location filename="../src/domain/navigation/hints.py" line="37" />
+        <location filename="../src/domain/navigation/hints.py" line="28" />
         <source>Select</source>
         <translation>Wybierz</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="79" />
+        <location filename="../src/domain/navigation/hints.py" line="29" />
         <source>Actions</source>
         <translation>Czynności</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="95" />
+        <location filename="../src/domain/navigation/hints.py" line="45" />
         <source>Confirm</source>
         <translation>Potwierdź</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="162" />
-        <location filename="../src/domain/navigation/hints.py" line="152" />
-        <location filename="../src/domain/navigation/hints.py" line="96" />
+        <location filename="../src/domain/navigation/hints.py" line="112" />
+        <location filename="../src/domain/navigation/hints.py" line="102" />
+        <location filename="../src/domain/navigation/hints.py" line="46" />
         <source>Cancel</source>
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="238" />
-        <location filename="../src/domain/navigation/hints.py" line="114" />
+        <location filename="../src/domain/navigation/hints.py" line="189" />
+        <location filename="../src/domain/navigation/hints.py" line="64" />
         <source>Options</source>
         <translation>Opcje</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="133" />
-        <location filename="../src/domain/navigation/hints.py" line="123" />
+        <location filename="../src/domain/navigation/hints.py" line="83" />
+        <location filename="../src/domain/navigation/hints.py" line="73" />
         <source>Back</source>
         <translation>Wstecz</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="132" />
+        <location filename="../src/domain/navigation/hints.py" line="82" />
         <source>Close menu</source>
         <translation>Zamknij menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="239" />
-        <location filename="../src/domain/navigation/hints.py" line="225" />
-        <location filename="../src/domain/navigation/hints.py" line="214" />
-        <location filename="../src/domain/navigation/hints.py" line="200" />
-        <location filename="../src/domain/navigation/hints.py" line="189" />
-        <location filename="../src/domain/navigation/hints.py" line="180" />
-        <location filename="../src/domain/navigation/hints.py" line="171" />
-        <location filename="../src/domain/navigation/hints.py" line="142" />
+        <location filename="../src/domain/navigation/hints.py" line="190" />
+        <location filename="../src/domain/navigation/hints.py" line="176" />
+        <location filename="../src/domain/navigation/hints.py" line="165" />
+        <location filename="../src/domain/navigation/hints.py" line="151" />
+        <location filename="../src/domain/navigation/hints.py" line="140" />
+        <location filename="../src/domain/navigation/hints.py" line="130" />
+        <location filename="../src/domain/navigation/hints.py" line="121" />
+        <location filename="../src/domain/navigation/hints.py" line="92" />
         <source>Close</source>
         <translation>Zamknij</translation>
     </message>
@@ -247,14 +246,29 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
 </context><context>
     <name>Kasual Desktop</name>
     <message>
-        <location filename="../src/domain/display/relaunch.py" line="26" />
-        <source>Kasual Desktop will restart</source>
-        <translation>Kasual Desktop uruchomi się ponownie</translation>
+        <location filename="../src/domain/appearance/theme.py" line="24" />
+        <source>Simple</source>
+        <translation>Prosty</translation>
     </message>
     <message>
-        <location filename="../src/domain/display/relaunch.py" line="27" />
+        <location filename="../src/domain/appearance/theme.py" line="25" />
+        <source>Liquid Glass</source>
+        <translation>Liquid Glass</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/display/relaunch.py" line="25" />
         <source>Moving to another screen needs a restart on this desktop</source>
         <translation>Przeniesienie na inny ekran wymaga na tym pulpicie ponownego uruchomienia</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/display/relaunch.py" line="29" />
+        <source>Changing the theme needs a restart</source>
+        <translation>Zmiana motywu wymaga ponownego uruchomienia</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/display/relaunch.py" line="33" />
+        <source>Kasual Desktop will restart</source>
+        <translation>Kasual Desktop uruchomi się ponownie</translation>
     </message>
     <message>
         <location filename="../src/domain/input_access/recipes.py" line="50" />
@@ -710,7 +724,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Powiadomienia</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="117" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="131" />
         <location filename="../src/domain/system/actions.py" line="88" />
         <source>Configuration</source>
         <translation>Konfiguracja</translation>
@@ -741,89 +755,94 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Nakładka wydajności</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="68" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="95" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="105" />
         <source>Screen</source>
         <translation>Ekran</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="99" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="109" />
         <source>Audio output</source>
         <translation>Wyjście audio</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="150" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="113" />
+        <source>Theme</source>
+        <translation>Motyw</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="193" />
         <source>Startup</source>
         <translation>Uruchamianie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/home_header.py" line="368" />
+        <location filename="../src/infrastructure/common/qt/overlays/home_header.py" line="362" />
         <source>Power</source>
         <translation>Zasilanie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="147" />
+        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="142" />
         <source>Recent notifications</source>
         <translation>Ostatnie powiadomienia</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="166" />
+        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="165" />
         <source>No notifications</source>
         <translation>Brak powiadomień</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="196" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="194" />
         <source>Check again</source>
         <translation>Sprawdź ponownie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="78" />
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="203" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="76" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="201" />
         <source>Quit</source>
         <translation>Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="204" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="202" />
         <source>Continue</source>
         <translation>Kontynuuj</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="260" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="258" />
         <source>Work through these steps in a terminal, then check again.</source>
         <translation>Wykonaj te kroki w terminalu, a potem sprawdź ponownie.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="264" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="262" />
         <source>Work through these steps in a terminal, then check again. You can also continue now and come back later.</source>
         <translation>Wykonaj te kroki w terminalu, a potem sprawdź ponownie. Możesz też kontynuować teraz i wrócić do tego później.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="395" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="393" />
         <source>Copy to clipboard</source>
         <translation>Kopiuj do schowka</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="64" />
         <source>Show Desktop</source>
         <translation>Pokaż pulpit</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="73" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="71" />
         <source>Logs</source>
         <translation>Logi</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="75" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="73" />
         <source>About…</source>
         <translation>O programie…</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="120" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="118" />
         <source>gamepad connected</source>
         <translation>pad podłączony</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="121" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="119" />
         <source>no gamepad</source>
         <translation>brak pada</translation>
     </message>
@@ -958,7 +977,7 @@ Włączyć je teraz?</translation>
         <translation>Witaj - wybierz aplikacje, z którymi wystartujesz</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="140" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="141" />
         <source>Confirm</source>
         <translation>Potwierdź</translation>
     </message>
