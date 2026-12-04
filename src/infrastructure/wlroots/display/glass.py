@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 GLASS_SCOPE = "kasual-glass"
 # Above the dim of an overlay's backdrop, below the panes drawn over it.
-_IGNORE_ALPHA = 0.45
+_IGNORE_ALPHA = 0.11
 _CLI_TIMEOUT_S = 2.0
 _ACCEPTED = "ok"
 

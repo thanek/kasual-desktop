@@ -404,7 +404,7 @@ class HomeMenuContent(QWidget):
             if item.icon:
                 card.setIcon(qta.icon(item.icon, color=styles.colors().text))
                 card.setIconSize(QSize(22, 22))
-            card.setStyleSheet(styles.home_menu_item_normal())
+            styles.style_menu_item(card)
             card.hovered.connect(lambda zi=zone_index, ci=idx: self._hover_item(zi, ci))
             card.clicked.connect(
                 lambda _=False, zi=zone_index, ci=idx: self._click_item(zi, ci))
@@ -755,10 +755,7 @@ class HomeMenuContent(QWidget):
                 if zone.is_adjustable:
                     widget.setStyleSheet(_quick_row_style(selected))
                 else:
-                    widget.setStyleSheet(
-                        styles.home_menu_item_selected() if selected
-                        else styles.home_menu_item_normal()
-                    )
+                    styles.style_menu_item(widget, selected=selected)
 
     def sync_hints(self) -> None:
         if self._set_hints is None or not self._zones:

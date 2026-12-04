@@ -2,6 +2,7 @@
 
 import re
 
+from infrastructure.common.qt.ui import glass_rim
 from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Shapes, Theme
 
 _MENU_FONT_PX = 24
@@ -148,8 +149,8 @@ def add_tile(selected: bool) -> str:
 
 
 def _dialog_button(bg: str, fg: str, hover_bg: str, *,
-                   focused: bool, border: str = "transparent") -> str:
-    ring = f"{_FOCUS_RING} {colors().text}" if focused else f"2px solid {border}"
+                   focused: bool, border: str | None = None) -> str:
+    ring = f"{_FOCUS_RING} {colors().text}" if focused else f"2px solid {border or colors().button_rim}"
     return f"""
         QPushButton {{
             font-size: 22px;
@@ -166,8 +167,8 @@ def _dialog_button(bg: str, fg: str, hover_bg: str, *,
 
 def dialog_primary(focused: bool = False) -> str:
     theme_colors = colors()
-    return _dialog_button(theme_colors.accent, theme_colors.text_on_accent,
-                          theme_colors.accent_hover, focused=focused)
+    return _dialog_button(theme_colors.chosen_face, theme_colors.chosen_ink,
+                          theme_colors.chosen_hover, focused=focused)
 
 
 def dialog_secondary(focused: bool = False) -> str:
@@ -178,14 +179,14 @@ def dialog_secondary(focused: bool = False) -> str:
 
 def dialog_selected(focused: bool = False) -> str:
     theme_colors = colors()
-    return _dialog_button(theme_colors.track, theme_colors.text, theme_colors.button_hover,
+    return _dialog_button(theme_colors.button_chosen, theme_colors.text, theme_colors.button_hover,
                           focused=focused, border=theme_colors.accent)
 
 
 def dialog_disabled() -> str:
     theme_colors = colors()
     return _dialog_button(theme_colors.surface_hi, theme_colors.outline_idle,
-                          theme_colors.surface_hi, focused=False)
+                          theme_colors.surface_hi, focused=False, border="transparent")
 
 
 _DIALOG_ROLES = {
@@ -211,13 +212,21 @@ def apply_focus_glow(widget, on: bool) -> None:
     widget.setGraphicsEffect(glow)
 
 
+def light_rim(widget, radius: int, *, chosen: bool = False, lit: bool = True) -> None:
+    rims = _active.rims
+    rim = (rims.chosen if chosen else rims.plain) if rims and lit else None
+    glass_rim.light(widget, rim, radius)
+
+
 def style_dialog_button(btn, *, role: str = "primary", focused: bool = False) -> None:
     if role == "disabled":
         btn.setStyleSheet(dialog_disabled())
         apply_focus_glow(btn, False)
+        light_rim(btn, shapes().dialog_radius, lit=False)
         return
     btn.setStyleSheet(_DIALOG_ROLES[role](focused))
     apply_focus_glow(btn, focused)
+    light_rim(btn, shapes().dialog_radius, chosen=role != "secondary", lit=not focused)
 
 
 def _home_menu_item(background: str, ink: str, border: str, font_px: int) -> str:
@@ -234,14 +243,15 @@ def _home_menu_item(background: str, ink: str, border: str, font_px: int) -> str
     """
 
 
-def home_menu_item_normal(font_px: int = _MENU_FONT_PX) -> str:
-    return _home_menu_item(colors().menu_item, colors().text, "transparent", font_px)
-
-
-def home_menu_item_selected(font_px: int = _MENU_FONT_PX) -> str:
+def style_menu_item(widget, *, selected: bool = False, font_px: int = _MENU_FONT_PX) -> None:
     theme_colors = colors()
-    return _home_menu_item(theme_colors.accent, theme_colors.text_on_accent,
-                           theme_colors.text, font_px)
+    if selected:
+        widget.setStyleSheet(_home_menu_item(theme_colors.chosen_face, theme_colors.chosen_ink,
+                                             theme_colors.chosen_rim, font_px))
+    else:
+        widget.setStyleSheet(_home_menu_item(theme_colors.menu_item, theme_colors.text,
+                                             theme_colors.menu_item_rim, font_px))
+    light_rim(widget, shapes().menu_radius, chosen=selected)
 
 
 def tooltip() -> str:

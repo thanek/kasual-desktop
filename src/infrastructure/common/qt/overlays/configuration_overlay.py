@@ -40,13 +40,15 @@ _MARK_GLYPH = "fa5s.check"
 _ROW_FONT_PX = 18
 
 
-def _row(selected: bool) -> str:
+def _style_row(frame: QFrame, *, selected: bool) -> None:
     colors = styles.colors()
-    background, border = (colors.button, colors.accent) if selected else (colors.menu_item, "transparent")
-    return (
+    background, border = (colors.button, colors.accent) if selected else (colors.menu_item, colors.menu_item_rim)
+    radius = styles.shapes().row_radius
+    frame.setStyleSheet(
         f"#choicerow {{ background-color: {background};"
-        f" border-radius: {styles.shapes().row_radius}px; border: 2px solid {border}; }}"
+        f" border-radius: {radius}px; border: 2px solid {border}; }}"
     )
+    styles.light_rim(frame, radius, lit=not selected)
 
 
 def _row_label(pickable: bool) -> str:
@@ -217,7 +219,7 @@ class ConfigurationOverlay(BaseOverlay):
     def _row_frame() -> tuple[QFrame, QHBoxLayout]:
         frame = QFrame()
         frame.setObjectName("choicerow")
-        frame.setStyleSheet(_row(selected=False))
+        _style_row(frame, selected=False)
         layout = QHBoxLayout(frame)
         layout.setContentsMargins(16, 10, 16, 10)
         layout.setSpacing(12)
@@ -254,7 +256,7 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _render_selection(self, index: int) -> None:
         for i, row in enumerate(self._rows):
-            row.frame.setStyleSheet(_row(selected=i == index))
+            _style_row(row.frame, selected=i == index)
         if 0 <= index < len(self._rows):
             self._row_to_return_to[self._rows[index].section] = index
             self._scroll_to(self._rows[index])

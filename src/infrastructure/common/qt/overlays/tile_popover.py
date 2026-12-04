@@ -13,12 +13,14 @@ from domain.menu.cursor import MenuCursor
 from domain.menu.entry import SEPARATOR
 from domain.menu.item import MenuItem
 from domain.shared.feedback import Cue, Feedback
-from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui.popover_surface import PopoverSurface
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 
 logger = logging.getLogger(__name__)
 
 _CARD_OUTLINE_ALPHA = 18
+_CARD_RADIUS = 36
 _SEPARATOR_ALPHA = 28
 
 
@@ -37,7 +39,8 @@ class TilePopoverMenu(QWidget):
         *,
         initial_index: int = 0,
     ) -> None:
-        super().__init__(parent)
+        self._surface = PopoverSurface() if glass.frosting() else None
+        super().__init__(self._surface or parent)
         self._items = items
         self._on_select = on_select
         self._gamepad = gamepad
@@ -62,15 +65,20 @@ class TilePopoverMenu(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
 
         self._card = QWidget()
+        self._card.setObjectName("popovercard")
+        self._card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        card_color = styles.colors().chrome if self._surface else styles.colors().card_solid
         self._card.setStyleSheet(
-            f"QWidget {{ background-color: {styles.colors().card_solid};"
-            " border-radius: 36px;"
+            f"#popovercard {{ background-color: {card_color};"
+            f" border-radius: {_CARD_RADIUS}px;"
             f" border: 1px solid {styles.with_alpha(styles.colors().text, _CARD_OUTLINE_ALPHA)}; }}"
         )
         card_layout = QVBoxLayout(self._card)
         card_layout.setContentsMargins(8, 8, 8, 8)
         card_layout.setSpacing(4)
         layout.addWidget(self._card)
+        if self._surface:
+            self._surface.frost(self._card, _CARD_RADIUS)
 
         # One widget per item, parallel to `items` so a row index maps straight to
         # an item index. Separators are non-interactive dividers; the cursor skips
@@ -127,6 +135,8 @@ class TilePopoverMenu(QWidget):
         self._show_anchored(anchor, below=True, gap=gap)
 
     def _show_anchored(self, anchor: QWidget, *, below: bool, gap: int = 12) -> None:
+        if self._surface:
+            self._surface.cover()
         self.adjustSize()
         anchor_global = anchor.mapToGlobal(QPoint(0, 0))
         parent_global = self.parent().mapToGlobal(QPoint(0, 0))
@@ -157,8 +167,7 @@ class TilePopoverMenu(QWidget):
             if play_sound:
                 self._feedback.play(Cue.POPUP_CLOSE)
             self.closed.emit()
-            self.hide()
-            self.deleteLater()
+            self._tear_down()
 
     _KEY_MAP = {
         **nav_key_map(),
@@ -191,16 +200,27 @@ class TilePopoverMenu(QWidget):
     def pause(self) -> None:
         if not self._closed:
             self._gamepad.pop_handler(self._handle_pad)
+            if self._surface:
+                self._surface.withdraw()
 
     def resume(self) -> None:
         if not self._closed:
             self._gamepad.push_handler(self._handle_pad)
+            if self._surface:
+                self._surface.cover()
 
     def cancel(self) -> None:
         if not self._closed:
             self._gamepad.pop_handler(self._handle_pad)
             self._closed = True
-            self.hide()
+            self._tear_down()
+
+    def _tear_down(self) -> None:
+        self.hide()
+        if self._surface:
+            self._surface.withdraw()
+            self._surface.deleteLater()
+        else:
             self.deleteLater()
 
     def _make_separator(self) -> QFrame:
@@ -215,7 +235,4 @@ class TilePopoverMenu(QWidget):
         for i, row in enumerate(self._rows):
             if not isinstance(row, QPushButton):
                 continue   # separators never highlight
-            row.setStyleSheet(
-                styles.home_menu_item_selected() if i == index
-                else styles.home_menu_item_normal()
-            )
+            styles.style_menu_item(row, selected=i == index)

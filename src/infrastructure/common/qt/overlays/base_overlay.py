@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget
 
 from domain.input.pad_control import PadControl
@@ -11,10 +11,8 @@ from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.layer_shell import Layer, Anchor, Keyboard
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
-from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
-from infrastructure.common.qt.ui.top_surface import (
-    fullscreen_loses_translucency, promote_overlay_surface,
-)
+from infrastructure.common.qt.ui.screen_cover import ScreenCover
+from infrastructure.common.qt.ui.top_surface import promote_overlay_surface
 
 logger = logging.getLogger(__name__)
 
@@ -74,11 +72,12 @@ class BaseOverlay(QWidget):
             keyboard=keyboard,
         )
         self._hiding = SurfaceHiding(self, Anchor.ALL)
+        self._screen_cover = ScreenCover(self, self._hiding)
 
     def _show(self) -> None:
         """Register the gamepad handler and display the overlay."""
         self._gamepad.push_handler(self._handler)
-        self._cover_the_screen()
+        self._screen_cover.cover()
         self.raise_()
         # Grab Wayland activation only when this overlay opted into keyboard input
         # (see make_layer_surface above) — otherwise it would uncover the DE
@@ -86,30 +85,6 @@ class BaseOverlay(QWidget):
         if self._keyboard != Keyboard.NONE:
             self.activateWindow()
             self.setFocus()
-
-    def _cover_the_screen(self) -> None:
-        """Fill the screen, staying an ordinary window where fullscreen would cost
-        the dim backdrop its alpha."""
-        self._hiding.unhide()
-        if not fullscreen_loses_translucency():
-            self.showFullScreen()
-            return
-        self._fill_target_screen()
-        self.show()
-
-    def _fill_target_screen(self) -> None:
-        screen = target_screen()
-        if screen is not None:
-            # Fixed, or Mutter maximizes a screen-filling window into the work area
-            # and a maximized window is denied the layer that keeps it above the
-            # fullscreen Desktop.
-            self.setFixedSize(screen.geometry().size())
-            self.resize(screen.geometry().size())
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        if fullscreen_loses_translucency() and narrower_than_target_screen(self):
-            QTimer.singleShot(0, self._fill_target_screen)
 
     def pause(self) -> None:
         """Temporarily hide the overlay (e.g. when the Desktop is minimized)."""

@@ -15,6 +15,8 @@ from kasual_kit.navigation import Event
 from domain.menu.entry import LAUNCH, MOVE, SEPARATOR
 from domain.menu.item import MenuItem
 from infrastructure.common.qt.overlays.tile_popover import TilePopoverMenu
+from infrastructure.common.qt.ui import glass
+from infrastructure.common.qt.ui.popover_surface import PopoverSurface
 
 
 def _items():
@@ -96,3 +98,38 @@ class TestWrapAround:
         pop._test_parent = parent
         pop._handle_pad(Event.DOWN)            # only Launch is selectable
         assert pop._cursor.index == 0
+
+
+class _FrostingBackdrop:
+    def __init__(self):
+        self.frosted = []
+
+    def prepare(self, window):
+        pass
+
+    def frost(self, window, panes):
+        self.frosted.append(panes)
+
+
+class TestFrostedPopover:
+    def setup_method(self):
+        glass.use(_FrostingBackdrop())
+
+    def teardown_method(self):
+        glass.use(glass.NoBackdrop())
+
+    def test_floats_in_a_window_of_its_own_so_the_desktop_shows_through_the_glass(self, mock_gamepad):
+        pop = _popover(mock_gamepad)
+        assert isinstance(pop.window(), PopoverSurface)
+
+    def test_its_window_goes_away_with_it(self, mock_gamepad, qtbot):
+        pop = _popover(mock_gamepad)
+        surface = pop.window()
+        pop._handle_pad(Event.CANCEL)
+        with qtbot.waitSignal(surface.destroyed):
+            pass
+
+    def test_without_glass_it_stays_inside_its_parent(self, mock_gamepad):
+        glass.use(glass.NoBackdrop())
+        pop = _popover(mock_gamepad)
+        assert pop.parent() is pop._test_parent

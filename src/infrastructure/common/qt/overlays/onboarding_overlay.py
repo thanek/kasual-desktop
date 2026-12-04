@@ -64,9 +64,7 @@ class _ToggleRow(QPushButton):
         self.toggle.set_on(self._is_on())
 
     def set_selected(self, selected: bool) -> None:
-        self.setStyleSheet(
-            styles.home_menu_item_selected(self._font_px) if selected
-            else styles.home_menu_item_normal(self._font_px))
+        styles.style_menu_item(self, selected=selected, font_px=self._font_px)
 
     def _let_long_text_clip_instead_of_widening_the_card(self) -> None:
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)

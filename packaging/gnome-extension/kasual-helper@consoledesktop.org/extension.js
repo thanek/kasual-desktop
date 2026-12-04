@@ -982,6 +982,7 @@ class Helper {
                     mapped: actor.mapped,
                     x: actor.x, y: actor.y, width: actor.width, height: actor.height,
                 })),
+            glass: this._glass.describe(),
             // Bottom-to-top, the order that decides what covers what.
             stack: stackedBottomToTop(mappedWindows()).map((w, depth) => {
                 const actor = w.get_compositor_private();

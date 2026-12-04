@@ -26,9 +26,16 @@ class Colors:
     card_border: str
     card_solid: str
     menu_item: str
+    menu_item_rim: str
+    chosen_face: str
+    chosen_hover: str
+    chosen_ink: str
+    chosen_rim: str
     chrome: str
     surface_hi: str
     button: str
+    button_chosen: str
+    button_rim: str
     button_hover: str
     track: str
     toggle_on: str
@@ -58,6 +65,21 @@ class Glass:
     bevel: float
     dispersion: float
     saturation: float
+    highlight: float
+    highlight_saturation: float
+
+
+@dataclass(frozen=True)
+class RimLight:
+    lit: int
+    shaded: int
+    counterlit: int
+
+
+@dataclass(frozen=True)
+class Rims:
+    plain: RimLight
+    chosen: RimLight
 
 
 @dataclass(frozen=True)
@@ -66,6 +88,22 @@ class Theme:
     colors: Colors
     shapes: Shapes
     glass: Glass | None = None
+    rims: Rims | None = None
+
+
+def _glass_face(*, top: int, middle: int, bottom: int) -> str:
+    return ("qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,"
+            f" stop: 0 rgba(255, 255, 255, {top}),"
+            f" stop: 0.5 rgba(255, 255, 255, {middle}),"
+            f" stop: 1 rgba(255, 255, 255, {bottom}))")
+
+
+def _tinted_face(rgb: str, *, top: int, middle: int, bottom: int) -> str:
+    return ("qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,"
+            f" stop: 0 rgba({rgb}, {top}),"
+            f" stop: 0.5 rgba({rgb}, {middle}),"
+            f" stop: 1 rgba({rgb}, {bottom}))")
+
 
 
 SIMPLE_THEME = Theme(
@@ -89,9 +127,16 @@ SIMPLE_THEME = Theme(
         card_border="none",
         card_solid="#2e3440",
         menu_item="#2e3440",
+        menu_item_rim="transparent",
+        chosen_face="#88c0d0",
+        chosen_hover="#9fd6e2",
+        chosen_ink="black",
+        chosen_rim="white",
         chrome=palette.CHROME_BG,
         surface_hi=palette.SURFACE_HI,
         button="#434c5e",
+        button_chosen="#4c566a",
+        button_rim="transparent",
         button_hover="#5b6884",
         track="#4c566a",
         toggle_on="#5e81ac",
@@ -118,24 +163,31 @@ LIQUID_GLASS_THEME = Theme(
         accent="#a8dcff",
         accent_hover="#c4e8ff",
         backdrop="#0b140e",
-        overlay_dim="rgba(0, 0, 0, 90)",
+        overlay_dim="rgba(0, 0, 0, 25)",
         text="white",
         text_on_accent="#0b1a26",
         text_soft="#e6ecf2",
         text_info="#eef2f6",
         text_body="#dde2e8",
-        text_caption="#b8c0ca",
+        text_caption="#dfe5ec",
         text_pending="#b8c0ca",
         text_unavailable="#8a919b",
         outline_idle="rgba(255, 255, 255, 110)",
-        swatch_idle="rgba(255, 255, 255, 90)",
-        card="rgba(28, 32, 42, 140)",
-        card_border="1px solid rgba(255, 255, 255, 70)",
+        swatch_idle="#b4bcc6",
+        card="rgba(16, 20, 28, 33)",
+        card_border="1px solid rgba(255, 255, 255, 50)",
         card_solid="rgba(40, 46, 58, 235)",
-        menu_item="rgba(255, 255, 255, 16)",
-        chrome="rgba(28, 32, 42, 140)",
+        menu_item=_glass_face(top=26, middle=6, bottom=14),
+        menu_item_rim="transparent",
+        chosen_face=_tinted_face("168, 220, 255", top=130, middle=60, bottom=90),
+        chosen_hover=_tinted_face("168, 220, 255", top=160, middle=80, bottom=115),
+        chosen_ink="white",
+        chosen_rim="transparent",
+        chrome="rgba(16, 20, 28, 33)",
         surface_hi="rgba(255, 255, 255, 40)",
-        button="rgba(255, 255, 255, 34)",
+        button=_glass_face(top=48, middle=14, bottom=26),
+        button_chosen=_glass_face(top=110, middle=50, bottom=70),
+        button_rim="transparent",
         button_hover="rgba(255, 255, 255, 60)",
         track="rgba(255, 255, 255, 52)",
         toggle_on="#5fb3e6",
@@ -154,7 +206,10 @@ LIQUID_GLASS_THEME = Theme(
         row_radius=16,
         tooltip_radius=10,
     ),
-    glass=Glass(blur=6, refraction=40, bevel=48, dispersion=1.5, saturation=1.3),
+    glass=Glass(blur=8, refraction=27, bevel=52, dispersion=2.5, saturation=1.5,
+                highlight=0.4, highlight_saturation=2),
+    rims=Rims(plain=RimLight(lit=150, shaded=25, counterlit=90),
+              chosen=RimLight(lit=235, shaded=70, counterlit=190)),
 )
 
 _THEMES = {theme.id: theme for theme in (SIMPLE_THEME, LIQUID_GLASS_THEME)}

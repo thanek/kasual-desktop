@@ -78,8 +78,12 @@ class FrostedWindow(QObject):
             _backdrop.frost(self._window, panes)
 
 
+def frosting() -> bool:
+    return not isinstance(_backdrop, NoBackdrop)
+
+
 def frost(window: QWidget, panes: Callable[[], Iterable[Pane | None]],
           watched: Iterable[QWidget] = ()) -> FrostedWindow | None:
-    if isinstance(_backdrop, NoBackdrop):
+    if not frosting():
         return None
     return FrostedWindow(window, panes, watched)
