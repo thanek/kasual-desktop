@@ -90,6 +90,7 @@ class _Section:
     content: list[_Row] = field(default_factory=list)
     row_to_return_to: int = 0
     group_rows_to_return_to: list[int] = field(default_factory=list)
+    group_headings: list[QWidget] = field(default_factory=list)
 
 
 _Fill = Callable[["_Section"], None]
@@ -221,10 +222,13 @@ class ConfigurationOverlay(BaseOverlay):
         section.row_to_return_to = section.group_rows_to_return_to[0]
 
     def _open_group(self, section: _Section, title: str | None) -> None:
+        heading = section.rows.itemAt(0).widget()
         if section.group_rows_to_return_to:
             section.rows.addSpacing(10)
-            section.rows.addWidget(styles.separator())
+            heading = styles.separator()
+            section.rows.addWidget(heading)
             section.rows.addSpacing(10)
+        section.group_headings.append(heading)
         if title is not None:
             label = QLabel(title)
             label.setStyleSheet(styles.label(16, styles.colors().text_caption))
@@ -500,6 +504,9 @@ class ConfigurationOverlay(BaseOverlay):
     def _scroll_to(section: _Section, row: _Row) -> None:
         with_its_neighbours = row.frame.height() + _ROW_SPACING
         section.page.ensureWidgetVisible(row.frame, 0, with_its_neighbours)
+        first_of_its_group = next(each for each in section.content if each.group == row.group)
+        if row is first_of_its_group:
+            section.page.ensureWidgetVisible(section.group_headings[row.group], 0, 0)
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)

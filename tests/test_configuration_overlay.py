@@ -808,6 +808,21 @@ class TestWallpaper:
         assert self._marked(overlay) == [False, False, True]
         assert overlay._handle_pad in mock_gamepad._stack
 
+    def test_back_at_the_top_shows_the_title_of_the_panel(self, mock_gamepad):
+        selection = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),
+                                       lambda _path: True, lambda _path: [])
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
+                           accent_selection=FakeAccentSelection(),
+                           roundness_selection=FakeRoundnessSelection(),
+                           wallpaper_selection=selection)
+        overlay.show()
+        _open(overlay, "Appearance")
+        scrollbar = overlay._section.page.verticalScrollBar()
+        _press(overlay, *[Event.DOWN] * len(overlay._section.content))
+        assert scrollbar.value() > 0
+        _press(overlay, *[Event.UP] * len(overlay._section.content))
+        assert scrollbar.value() == 0
+
     def test_never_asks_to_restart(self, mock_gamepad):
         user = FakeUser()
         selection = WallpaperSelection(FakeWallpaperPreference("/a/b.png"), FakeSystemWallpaper(),
