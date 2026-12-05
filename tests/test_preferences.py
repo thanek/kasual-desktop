@@ -10,11 +10,12 @@ from infrastructure.common.catalog.preferences import (
     DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
     DesktopDisplayPreference,
     DesktopOutputPreference, DesktopPowerPreference, DesktopRoundnessPreference,
-    DesktopThemePreference,
+    DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
 from domain.appearance.theme import GLASS, SIMPLE
+from domain.appearance.wallpaper import WallpaperSource
 from domain.menu.palette import TILE_COLORS
 
 
@@ -187,3 +188,26 @@ class TestRoundnessPreference:
     def test_an_unknown_level_keeps_the_themes_own_corners(self, cfg, stored):
         (cfg / "preferences.json").write_text(json.dumps({"roundness": stored}))
         assert DesktopRoundnessPreference().chosen() is Roundness.MAXIMAL
+
+
+class TestWallpaperPreference:
+    def test_follows_the_system_until_told_otherwise(self, cfg):
+        assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
+        assert DesktopWallpaperPreference().own_picture() is None
+
+    def test_remembers_the_source_and_the_own_picture_apart(self, cfg):
+        DesktopWallpaperPreference().set_own_picture("/home/user/lake.png")
+        DesktopWallpaperPreference().set_source(WallpaperSource.OWN)
+        DesktopWallpaperPreference().set_source(WallpaperSource.SYSTEM)
+        assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
+        assert DesktopWallpaperPreference().own_picture() == "/home/user/lake.png"
+
+    @pytest.mark.parametrize("stored", ["video", 3, None])
+    def test_an_unknown_source_follows_the_system(self, cfg, stored):
+        (cfg / "preferences.json").write_text(json.dumps({"wallpaper": stored}))
+        assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
+
+    @pytest.mark.parametrize("stored", ["", 3, ["/a.png"]])
+    def test_an_unusable_own_picture_is_none(self, cfg, stored):
+        (cfg / "preferences.json").write_text(json.dumps({"own_wallpaper": stored}))
+        assert DesktopWallpaperPreference().own_picture() is None

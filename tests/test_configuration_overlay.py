@@ -2,6 +2,7 @@
 
 from unittest.mock import MagicMock
 
+import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QLabel, QScrollArea
@@ -9,11 +10,13 @@ from PyQt6.QtWidgets import QLabel, QScrollArea
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
 from domain.appearance.settings import AppearanceSettings
+from domain.appearance.wallpaper import WallpaperSelection, WallpaperSource
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
 from domain.display.display import SYSTEM_DECIDES, Display
 from domain.shared.choice import Choice
+from domain.shell.wallpaper import Wallpaper
 from kasual_kit.navigation import Event
 from domain.navigation import hints
 from kasual_kit.hints import Button
@@ -134,11 +137,12 @@ class FakeUser:
 
 
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
-             accent_selection=None, roundness_selection=None, theme_selection=None, user=None):
+             accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
+             wallpaper_selection=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
         MagicMock(), (user or FakeUser()).ask, theme=theme_selection,
-        accent=accent_selection, roundness=roundness_selection)
+        accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance)
@@ -680,3 +684,109 @@ class TestRoundedCorners:
         overlay, shown = self._on_the_slider(mock_gamepad, FakeRoundnessSelection())
         _press(overlay, Event.CANCEL)
         assert shown == [hints.CONFIGURATION_SLIDER, hints.CONFIGURATION_SECTIONS]
+
+
+class FakeWallpaperPreference:
+    def __init__(self, own_picture=None):
+        self._source = WallpaperSource.OWN if own_picture else WallpaperSource.SYSTEM
+        self._own_picture = own_picture
+
+    def source(self):
+        return self._source
+
+    def set_source(self, source):
+        self._source = source
+
+    def own_picture(self):
+        return self._own_picture
+
+    def set_own_picture(self, path):
+        self._own_picture = path
+
+
+class FakeSystemWallpaper:
+    def current(self):
+        return Wallpaper("/usr/share/backgrounds/default.jpg")
+
+
+class TestWallpaper:
+    @pytest.fixture
+    def home(self, tmp_path, monkeypatch):
+        (tmp_path / "Pictures").mkdir()
+        (tmp_path / "Pictures" / "lake.png").write_bytes(b"")
+        (tmp_path / "beach.jpg").write_bytes(b"")
+        monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
+        return tmp_path
+
+    def _on_the_wallpaper(self, mock_gamepad, own_picture=None):
+        selection = WallpaperSelection(FakeWallpaperPreference(own_picture), FakeSystemWallpaper(),
+                                       lambda _path: True)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection)
+        shown = []
+        overlay.hints_changed.connect(shown.append)
+        _open(overlay, "Appearance")
+        return overlay, selection, shown
+
+    def _marked(self, overlay):
+        return [not row.frame.findChildren(QLabel)[0].pixmap().isNull()
+                for row in overlay._section.content]
+
+    def test_offers_the_system_wallpaper_and_an_own_picture(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        assert {"Wallpaper", "System wallpaper", "Own picture…"} <= set(_labels(overlay))
+        assert self._marked(overlay) == [True, False]
+
+    def test_own_picture_opens_the_picker_at_home(self, mock_gamepad, home):
+        overlay, _selection, shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        assert overlay._above.folder == home
+        assert mock_gamepad.top_handler() == overlay._above._handle_pad
+        assert shown[-1] == hints.FILE_PICKER
+
+    def test_a_picked_picture_is_worn_and_named(self, mock_gamepad, home):
+        overlay, selection, shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        mock_gamepad.top_handler()(Event.DOWN)
+        mock_gamepad.top_handler()(Event.SELECT)
+        assert selection.current() == Wallpaper(str(home / "beach.jpg"))
+        assert "Own picture: beach.jpg" in _labels(overlay)
+        assert self._marked(overlay) == [False, True]
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+        assert shown[-1] == hints.CONFIGURATION
+
+    def test_the_picker_starts_where_the_last_picture_was_found(self, mock_gamepad, home):
+        overlay, _selection, _shown = self._on_the_wallpaper(
+            mock_gamepad, str(home / "Pictures" / "lake.png"))
+        _press(overlay, Event.SELECT)
+        assert overlay._above.folder == home / "Pictures"
+
+    def test_a_vanished_folder_starts_the_picker_at_home(self, mock_gamepad, home):
+        overlay, _selection, _shown = self._on_the_wallpaper(
+            mock_gamepad, str(home / "gone" / "lake.png"))
+        _press(overlay, Event.SELECT)
+        assert overlay._above.folder == home
+
+    def test_closing_the_picker_keeps_the_wallpaper(self, mock_gamepad, home):
+        overlay, selection, shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        mock_gamepad.top_handler()(Event.ACTIONS)
+        assert selection.current() == FakeSystemWallpaper().current()
+        assert self._marked(overlay) == [True, False]
+        assert shown[-1] == hints.CONFIGURATION
+
+    def test_the_system_wallpaper_comes_back_and_stays_open(self, mock_gamepad):
+        overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad, "/home/user/lake.png")
+        _press(overlay, Event.UP, Event.SELECT)
+        assert selection.current() == FakeSystemWallpaper().current()
+        assert self._marked(overlay) == [True, False]
+        assert "Own picture: lake.png" in _labels(overlay)
+        assert overlay._handle_pad in mock_gamepad._stack
+
+    def test_never_asks_to_restart(self, mock_gamepad):
+        user = FakeUser()
+        selection = WallpaperSelection(FakeWallpaperPreference("/a/b.png"), FakeSystemWallpaper(),
+                                       lambda _path: True)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection, user=user)
+        _open(overlay, "Appearance")
+        _press(overlay, Event.UP, Event.SELECT, Event.CANCEL, Event.CANCEL)
+        assert user.questions == []

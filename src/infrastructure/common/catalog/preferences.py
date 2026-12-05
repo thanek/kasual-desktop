@@ -12,6 +12,7 @@ from pathlib import Path
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
+from domain.appearance.wallpaper import WallpaperPreference, WallpaperSource
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
@@ -35,6 +36,8 @@ _BORROWED_AUDIO_OUTPUT_KEY = "audio_output_borrowed_from_system"
 _THEME_KEY = "theme"
 _ACCENT_KEY = "accent"
 _ROUNDNESS_KEY = "roundness"
+_WALLPAPER_SOURCE_KEY = "wallpaper"
+_OWN_WALLPAPER_KEY = "own_wallpaper"
 
 
 def _preferences_file() -> Path:
@@ -177,4 +180,24 @@ class DesktopRoundnessPreference(RoundnessPreference):
     def set_chosen(self, roundness: Roundness) -> None:
         data = _read()
         data[_ROUNDNESS_KEY] = int(roundness)
+        _write(data)
+
+
+class DesktopWallpaperPreference(WallpaperPreference):
+    def source(self) -> WallpaperSource:
+        stored = _read().get(_WALLPAPER_SOURCE_KEY)
+        return WallpaperSource(stored) if stored in tuple(WallpaperSource) else WallpaperSource.SYSTEM
+
+    def set_source(self, source: WallpaperSource) -> None:
+        data = _read()
+        data[_WALLPAPER_SOURCE_KEY] = str(source)
+        _write(data)
+
+    def own_picture(self) -> str | None:
+        stored = _read().get(_OWN_WALLPAPER_KEY)
+        return stored if isinstance(stored, str) and stored else None
+
+    def set_own_picture(self, path: str) -> None:
+        data = _read()
+        data[_OWN_WALLPAPER_KEY] = path
         _write(data)

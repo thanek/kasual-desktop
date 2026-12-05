@@ -1,10 +1,11 @@
-"""Kasual Desktop's look as the user sets it: the theme, the accent colour and the corners, all worn after one restart the user agrees to."""
+"""Kasual Desktop's look as the user sets it: the theme, the accent colour and the corners, worn after one restart the user agrees to, and the wallpaper, worn at once."""
 
 from typing import Protocol
 
 from domain.appearance.accent import AccentSelection
 from domain.appearance.roundness import RoundnessSelection
 from domain.appearance.theme import AskToConfirm, Restart, ThemeSelection
+from domain.appearance.wallpaper import WallpaperSelection
 from domain.shared.i18n import translate
 
 
@@ -16,18 +17,20 @@ class AppearanceSettings:
     def __init__(self, restart: Restart, ask: AskToConfirm, *,
                  theme: ThemeSelection | None = None,
                  accent: AccentSelection | None = None,
-                 roundness: RoundnessSelection | None = None) -> None:
+                 roundness: RoundnessSelection | None = None,
+                 wallpaper: WallpaperSelection | None = None) -> None:
         self._restart = restart
         self._ask = ask
         self.theme = theme
         self.accent = accent
         self.roundness = roundness
+        self.wallpaper = wallpaper
 
     def _parts(self) -> list[_Worn]:
         return [part for part in (self.theme, self.accent, self.roundness) if part is not None]
 
     def is_empty(self) -> bool:
-        return not self._parts()
+        return not self._parts() and self.wallpaper is None
 
     def offer_restart(self) -> None:
         if any(part.awaits_restart() for part in self._parts()):

@@ -153,6 +153,16 @@ CONFIGURATION_SLIDER = Hints(
     bumpers=_SECTION,
 )
 
+FILE_PICKER = Hints(
+    directions=(Direction.UP, Direction.DOWN),
+    overlay=_HOME_MENU,
+    actions=(
+        ButtonHint(Button.A, translate("HintBar", "Select")),
+        ButtonHint(Button.B, translate("HintBar", "Folder up")),
+        ButtonHint(Button.Y, translate("HintBar", "Close")),
+    ),
+)
+
 NETWORK = Hints(
     directions=(),
     overlay=_HOME_MENU,

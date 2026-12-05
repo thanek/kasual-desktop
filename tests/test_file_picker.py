@@ -1,0 +1,155 @@
+"""The pad-driven file picker: walking folders and choosing one of the files it accepts."""
+
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtWidgets import QLabel
+
+from infrastructure.common.qt.overlays.file_picker import FilePicker, is_picture
+from kasual_kit.navigation import Event
+
+
+@pytest.fixture
+def home(tmp_path):
+    (tmp_path / "Pictures").mkdir()
+    (tmp_path / "Pictures" / "lake.png").write_bytes(b"")
+    (tmp_path / "music").mkdir()
+    (tmp_path / ".cache").mkdir()
+    (tmp_path / "notes.txt").write_text("")
+    (tmp_path / "Beach.JPG").write_bytes(b"")
+    (tmp_path / ".hidden.png").write_bytes(b"")
+    return tmp_path
+
+
+def _picker(mock_gamepad, folder, preview=False):
+    picked, closed = [], []
+    picker = FilePicker("Own picture", folder, is_picture, picked.append,
+                        mock_gamepad, MagicMock(), preview=preview)
+    picker.closed.connect(lambda: closed.append(True))
+    return picker, picked, closed
+
+
+def _press(picker, *events):
+    for event in events:
+        picker._handle_pad(event)
+
+
+def _names(picker):
+    return [row.frame.findChildren(QLabel)[-1].text() for row in picker._rows]
+
+
+class TestListing:
+    def test_offers_the_way_up_then_folders_then_pictures(self, mock_gamepad, home):
+        picker, *_ = _picker(mock_gamepad, home)
+        assert _names(picker) == ["..", "music", "Pictures", "Beach.JPG"]
+
+    def test_starts_past_the_way_up(self, mock_gamepad, home):
+        picker, *_ = _picker(mock_gamepad, home)
+        assert picker._cursor.index == 1
+
+    def test_shows_where_it_is(self, mock_gamepad, home):
+        picker, *_ = _picker(mock_gamepad, home)
+        assert picker._where.text() == str(home)
+
+
+class TestWalking:
+    def test_selecting_a_folder_opens_it(self, mock_gamepad, home):
+        picker, picked, _closed = _picker(mock_gamepad, home)
+        _press(picker, Event.DOWN, Event.SELECT)
+        assert picker.folder == home / "Pictures"
+        assert _names(picker) == ["..", "lake.png"]
+        assert picked == []
+
+    def test_back_goes_up_and_lands_on_the_folder_it_left(self, mock_gamepad, home):
+        picker, _picked, closed = _picker(mock_gamepad, home)
+        _press(picker, Event.DOWN, Event.SELECT, Event.CANCEL)
+        assert picker.folder == home
+        assert _names(picker)[picker._cursor.index] == "Pictures"
+        assert closed == []
+
+    def test_the_way_up_row_goes_up_too(self, mock_gamepad, home):
+        picker, *_ = _picker(mock_gamepad, home / "Pictures")
+        _press(picker, Event.UP, Event.SELECT)
+        assert picker.folder == home
+
+    def test_back_at_the_root_closes(self, mock_gamepad):
+        picker, picked, closed = _picker(mock_gamepad, Path("/"))
+        _press(picker, Event.CANCEL)
+        assert (picked, closed) == ([], [True])
+
+
+class TestPicking:
+    def test_selecting_a_picture_picks_it_and_closes(self, mock_gamepad, home):
+        picker, picked, closed = _picker(mock_gamepad, home)
+        _press(picker, Event.DOWN, Event.DOWN, Event.SELECT)
+        assert (picked, closed) == ([home / "Beach.JPG"], [True])
+
+    def test_clicking_a_picture_picks_it(self, mock_gamepad, home):
+        picker, picked, _closed = _picker(mock_gamepad, home)
+        picker._activate_by_pointer(3)
+        assert picked == [home / "Beach.JPG"]
+
+    def test_y_closes_without_picking(self, mock_gamepad, home):
+        picker, picked, closed = _picker(mock_gamepad, home)
+        _press(picker, Event.ACTIONS)
+        assert (picked, closed) == ([], [True])
+        assert mock_gamepad.top_handler() != picker._handle_pad
+
+    def test_an_unreadable_folder_offers_only_the_way_up(self, mock_gamepad, home):
+        picker, *_ = _picker(mock_gamepad, home / "gone")
+        assert _names(picker) == [".."]
+
+
+class TestPreview:
+    @pytest.fixture
+    def gallery(self, tmp_path):
+        picture = QImage(1920, 1080, QImage.Format.Format_RGB32)
+        picture.fill(QColor("#336699"))
+        picture.save(str(tmp_path / "lake.png"))
+        (tmp_path / "broken.png").write_bytes(b"not a picture")
+        (tmp_path / "Album").mkdir()
+        return tmp_path
+
+    def _settled(self, qtbot, picker):
+        preview = picker._preview
+        qtbot.waitUntil(lambda: not preview._rest.isActive())
+        return preview._picture, preview._caption.text()
+
+    def test_is_off_unless_asked_for(self, mock_gamepad, gallery):
+        picker, *_ = _picker(mock_gamepad, gallery)
+        assert picker._preview is None
+
+    def test_shows_the_focused_picture_and_its_size(self, mock_gamepad, gallery, qtbot):
+        picker, *_ = _picker(mock_gamepad, gallery, preview=True)
+        _press(picker, Event.DOWN, Event.DOWN)
+        picture, caption = self._settled(qtbot, picker)
+        assert picker._preview.shown == gallery / "lake.png"
+        assert not picture.pixmap().isNull()
+        assert picture.pixmap().width() <= picture.width()
+        assert caption == "1920 × 1080"
+
+    def test_a_folder_shows_nothing(self, mock_gamepad, gallery, qtbot):
+        picker, *_ = _picker(mock_gamepad, gallery, preview=True)
+        picture, caption = self._settled(qtbot, picker)
+        assert picker._preview.shown is None
+        assert picture.pixmap().isNull()
+        assert caption == ""
+
+    def test_an_unreadable_picture_says_so(self, mock_gamepad, gallery, qtbot):
+        picker, *_ = _picker(mock_gamepad, gallery, preview=True)
+        _press(picker, Event.DOWN)
+        picture, _caption = self._settled(qtbot, picker)
+        assert picture.text() == "No preview"
+
+    def test_waits_for_the_cursor_to_rest(self, mock_gamepad, gallery):
+        picker, *_ = _picker(mock_gamepad, gallery, preview=True)
+        _press(picker, Event.DOWN, Event.DOWN)
+        assert picker._preview._picture.pixmap().isNull()
+        assert picker._preview._rest.isActive()
+
+    def test_picking_still_works(self, mock_gamepad, gallery):
+        picker, picked, _closed = _picker(mock_gamepad, gallery, preview=True)
+        _press(picker, Event.DOWN, Event.DOWN, Event.SELECT)
+        assert picked == [gallery / "lake.png"]

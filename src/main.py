@@ -98,7 +98,7 @@ from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
     DesktopAccentPreference, DesktopOutputPreference, DesktopPowerPreference,
-    DesktopRoundnessPreference, DesktopThemePreference,
+    DesktopRoundnessPreference, DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
@@ -110,6 +110,7 @@ from domain.appearance.accent import AccentPreference, AccentSelection, accent_c
 from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from domain.appearance.settings import AppearanceSettings
+from domain.appearance.wallpaper import WallpaperSelection
 from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
@@ -351,13 +352,15 @@ def main() -> None:
         accent_selection = AccentSelection(
             accent_preference, TILE_COLORS, session_restart, ask=ask_to_restart)
         appearance.on_change(accent_selection.system_accent_changed)
+        wallpaper = WallpaperSelection(
+            DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile)
         appearance_settings = AppearanceSettings(
             session_restart, ask_to_restart,
             theme=ThemeSelection(theme_preference), accent=accent_selection,
-            roundness=RoundnessSelection(roundness_preference))
+            roundness=RoundnessSelection(roundness_preference), wallpaper=wallpaper)
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
-            wallpaper=build_system_wallpaper(COMPOSITOR), feedback=feedback,
+            wallpaper=wallpaper, feedback=feedback,
             volume=volume, brightness=brightness,
             power=power, scheduler=QtScheduler(),
             process_manager=process_manager, notifications=notification_center,
@@ -388,6 +391,7 @@ def main() -> None:
             cede_depth_factory=lambda wm_, pm_, on_sink:
                 CedeDepthWatcher(wm_, pm_, on_sink=on_sink),
         )
+        wallpaper.on_change(desktop.wear_wallpaper)
         # Subscribed after `record` above, so the count is already updated when
         # this runs; delivered on the GUI thread by the monitor's signal hop.
         wire_notification_badge(notification_monitor, desktop)

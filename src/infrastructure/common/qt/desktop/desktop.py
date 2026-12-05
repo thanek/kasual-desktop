@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 from PyQt6.QtCore import Qt, QTimer, QEvent
-from PyQt6.QtGui import QPainter
+from PyQt6.QtGui import QPainter, QPixmap
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QApplication
 
 from domain.catalog.live_catalog import LiveCatalog
@@ -524,8 +524,11 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._home_surface.position_at_top()
         self._hintbar.position_at_bottom()
 
-    def _load_wallpaper_pixmap(self) -> 'QPixmap | None':
-        from PyQt6.QtGui import QPixmap
+    def wear_wallpaper(self) -> None:
+        self._scenery.wear(self._load_wallpaper_pixmap())
+        self.update()
+
+    def _load_wallpaper_pixmap(self) -> QPixmap | None:
         wallpaper = self._system_wallpaper.current()
         if wallpaper is None:
             return None

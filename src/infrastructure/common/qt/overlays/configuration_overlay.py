@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import partial
+from pathlib import Path
 
 import qtawesome as qta
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
@@ -15,6 +16,7 @@ from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_colo
 from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.theme import ThemeSelection
+from domain.appearance.wallpaper import WallpaperSelection, WallpaperSource
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
@@ -38,6 +40,7 @@ from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
+from .file_picker import FilePicker, is_picture
 
 _CARD_WIDTH = 1100
 _CARD_HEIGHT = 620
@@ -63,6 +66,13 @@ class _Row:
     chosen: bool = False
     adjust: Callable[[int], None] | None = None
     group: int = 0
+
+
+@dataclass(frozen=True)
+class _ChoiceWidgets:
+    frame: QFrame
+    mark: QLabel
+    label: QLabel
 
 
 @dataclass
@@ -169,6 +179,9 @@ class ConfigurationOverlay(BaseOverlay):
         if appearance.roundness is not None:
             groups.append((translate("Kasual Desktop", "Rounded corners"),
                            partial(self._add_roundness, appearance.roundness)))
+        if appearance.wallpaper is not None:
+            groups.append((translate("Kasual Desktop", "Wallpaper"),
+                           partial(self._add_wallpaper, appearance.wallpaper)))
         return groups
 
     def _tab_column(self) -> QWidget:
@@ -286,9 +299,8 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _add_choices(self, choices: list[Choice], pick: Callable, section: _Section) -> None:
         for choice in choices:
-            frame, _mark = self._choice_frame(choice)
             self._add_row(section, _Row(
-                frame,
+                self._choice_frame(choice).frame,
                 activate=partial(self._close_and, partial(pick, choice.value)),
                 pickable=choice.pickable,
                 chosen=choice.chosen,
@@ -298,10 +310,10 @@ class ConfigurationOverlay(BaseOverlay):
         choices = selection.choices()
         marks = []
         for choice in choices:
-            frame, mark = self._choice_frame(choice)
-            marks.append(mark)
+            widgets = self._choice_frame(choice)
+            marks.append(widgets.mark)
             self._add_row(section, _Row(
-                frame, activate=partial(self._wear_theme, selection, choice.value, marks),
+                widgets.frame, activate=partial(self._wear_theme, selection, choice.value, marks),
                 pickable=choice.pickable, chosen=choice.chosen))
 
     def _wear_theme(self, selection: ThemeSelection, theme: str, marks: list[QLabel]) -> None:
@@ -310,6 +322,44 @@ class ConfigurationOverlay(BaseOverlay):
             self._show_mark(mark, choice.chosen)
         self._feedback.play(Cue.SELECT)
         self._look_changed = True
+
+    def _add_wallpaper(self, selection: WallpaperSelection, section: _Section) -> None:
+        rows: list[_ChoiceWidgets] = []
+        wear = {WallpaperSource.SYSTEM: partial(self._wear_system_wallpaper, selection, rows),
+                WallpaperSource.OWN: partial(self._pick_own_wallpaper, selection, rows)}
+        for choice in selection.choices():
+            widgets = self._choice_frame(choice)
+            rows.append(widgets)
+            self._add_row(section, _Row(widgets.frame, activate=wear[choice.value],
+                                        pickable=choice.pickable, chosen=choice.chosen))
+
+    def _wear_system_wallpaper(self, selection: WallpaperSelection,
+                               rows: list[_ChoiceWidgets]) -> None:
+        selection.wear_system()
+        self._show_wallpaper_choices(selection, rows)
+        self._feedback.play(Cue.SELECT)
+
+    def _pick_own_wallpaper(self, selection: WallpaperSelection,
+                            rows: list[_ChoiceWidgets]) -> None:
+        picker = FilePicker(
+            translate("Kasual Desktop", "Own picture"),
+            _existing_folder(selection.folder_to_pick_from()), is_picture,
+            partial(self._wear_own_wallpaper, selection, rows),
+            self._gamepad, self._feedback, dim=False, preview=True)
+        picker.closed.connect(lambda: self._show_hints(self._current_hints()))
+        self.open_above(picker)
+        self._show_hints(home_hints.FILE_PICKER)
+
+    def _wear_own_wallpaper(self, selection: WallpaperSelection, rows: list[_ChoiceWidgets],
+                            picture: Path) -> None:
+        selection.wear_own(str(picture))
+        self._show_wallpaper_choices(selection, rows)
+
+    def _show_wallpaper_choices(self, selection: WallpaperSelection,
+                                rows: list[_ChoiceWidgets]) -> None:
+        for widgets, choice in zip(rows, selection.choices()):
+            self._show_mark(widgets.mark, choice.chosen)
+            widgets.label.setText(truncate(choice.label, _MAX_LABEL_CHARS))
 
     def _add_startup(self, autostart: Autostart, section: _Section) -> None:
         switch = ToggleSwitch()
@@ -383,7 +433,7 @@ class ConfigurationOverlay(BaseOverlay):
         return frame
 
     @classmethod
-    def _choice_frame(cls, choice: Choice) -> tuple[QFrame, QLabel]:
+    def _choice_frame(cls, choice: Choice) -> _ChoiceWidgets:
         frame, layout = choice_row()
         mark = QLabel()
         mark.setFixedSize(MARK_SIZE, MARK_SIZE)
@@ -393,7 +443,7 @@ class ConfigurationOverlay(BaseOverlay):
         label = QLabel(truncate(choice.label, _MAX_LABEL_CHARS))
         label.setStyleSheet(choice_row_label(pickable=choice.pickable))
         layout.addWidget(label, 1)
-        return frame, mark
+        return _ChoiceWidgets(frame, mark, label)
 
     @staticmethod
     def _show_mark(mark: QLabel, chosen: bool) -> None:
@@ -557,3 +607,9 @@ class ConfigurationOverlay(BaseOverlay):
         if self._look_changed:
             self._look_changed = False
             self._appearance.offer_restart()
+
+
+def _existing_folder(remembered: str | None) -> Path:
+    if remembered is not None and Path(remembered).is_dir():
+        return Path(remembered)
+    return Path.home()

@@ -8,7 +8,7 @@ from infrastructure.common.qt.ui.blur import blurred
 
 class Scenery:
     def __init__(self, picture: QPixmap | None, fill: str) -> None:
-        self._picture = picture if picture is not None and not picture.isNull() else None
+        self._picture = _usable(picture)
         self._fill = fill
         self._size = QSize()
         self._sharp = QPixmap()
@@ -19,6 +19,11 @@ class Scenery:
             return
         self._size = QSize(size)
         self._sharp = self._fitted(size)
+        self._blurred.clear()
+
+    def wear(self, picture: QPixmap | None) -> None:
+        self._picture = _usable(picture)
+        self._sharp = self._fitted(self._size)
         self._blurred.clear()
 
     def paint(self, painter: QPainter) -> None:
@@ -42,3 +47,6 @@ class Scenery:
         painter.end()
         return canvas
 
+
+def _usable(picture: QPixmap | None) -> QPixmap | None:
+    return picture if picture is not None and not picture.isNull() else None
