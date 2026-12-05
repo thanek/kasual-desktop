@@ -16,8 +16,8 @@ from infrastructure.common.qt.ui.top_surface import promote_overlay_surface
 
 logger = logging.getLogger(__name__)
 
-_HOME_TINT_TOP_ALPHA = 130
-_HOME_TINT_BOTTOM_ALPHA = 100
+_HOME_TINT_TOP_ALPHA = 70
+_HOME_TINT_BOTTOM_ALPHA = 45
 
 
 class BaseOverlay(QWidget):
@@ -117,7 +117,7 @@ class BaseOverlay(QWidget):
         """Create the standard centred card and remember it for outside-click
         detection. Subclasses add their own inner layout to the returned widget."""
         self._card = styles.make_card(width)
-        if not glass.frosting():
+        if not glass.refracting():
             glass_pane.line_with_home(self._card, styles.shapes().card_radius,
                                       (styles.colors().chrome, _HOME_TINT_TOP_ALPHA, _HOME_TINT_BOTTOM_ALPHA))
         glass.frost(self, lambda: [glass.pane_over(self._card, self, styles.shapes().card_radius)],

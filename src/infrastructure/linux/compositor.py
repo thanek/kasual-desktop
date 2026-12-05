@@ -388,10 +388,12 @@ def build_backdrop(compositor: Compositor, look: "Glass") -> "Backdrop":
         return KWinBackdrop()
     if compositor is Compositor.HYPRLAND:
         from infrastructure.wlroots.display.glass import LayerRuleBackdrop, blur_on_hyprland
-        return LayerRuleBackdrop(blur_on_hyprland)
+        blur_on_hyprland()
+        return LayerRuleBackdrop()
     if compositor is Compositor.SWAY:
         from infrastructure.wlroots.display.glass import LayerRuleBackdrop, blur_on_swayfx
-        return LayerRuleBackdrop(blur_on_swayfx)
+        if blur_on_swayfx():
+            return LayerRuleBackdrop()
     from infrastructure.common.qt.ui.glass import NoBackdrop
     return NoBackdrop()
 

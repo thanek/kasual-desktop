@@ -101,6 +101,8 @@ class TestWrapAround:
 
 
 class _FrostingBackdrop:
+    refracts = True
+
     def __init__(self):
         self.frosted = []
 

@@ -11,6 +11,8 @@ from infrastructure.gnome.helper import set_glass
 
 
 class GnomeBackdrop(Backdrop):
+    refracts = True
+
     def __init__(self, look: Glass) -> None:
         self._look = asdict(look)
 

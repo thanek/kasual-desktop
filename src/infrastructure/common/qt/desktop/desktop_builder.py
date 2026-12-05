@@ -217,7 +217,6 @@ def build_desktop(
         TileSettingsEditor(live_apps, settings_store), widget,
         on_tile_select=lambda item: tile_menu.dispatch(item),
         sync_hint_visibility=lambda: chrome.sync(),
-        scenery=widget._scenery,
     )
 
     power_menu = None
@@ -245,7 +244,6 @@ def build_desktop(
         power_popover = PowerPopoverController(
             power_menu, gamepad, feedback, widget._home_header,
             home_surface, nav, widget._hintbar, overlays,
-            scenery=widget._scenery,
         )
 
     chrome = HomeChrome(

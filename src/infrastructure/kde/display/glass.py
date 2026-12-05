@@ -35,6 +35,8 @@ def _rounded(pane: Pane) -> QRegion:
 
 
 class KWinBackdrop(Backdrop):
+    refracts = False
+
     def __init__(self) -> None:
         self._enable_blur_behind = _bind_blur_behind()
 

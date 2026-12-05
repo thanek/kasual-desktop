@@ -15,11 +15,15 @@ class Pane:
 
 
 class Backdrop(Protocol):
+    refracts: bool
+
     def prepare(self, window: QWidget) -> None: ...
     def frost(self, window: QWidget, panes: tuple[Pane, ...]) -> None: ...
 
 
 class NoBackdrop(Backdrop):
+    refracts = False
+
     def prepare(self, window: QWidget) -> None:
         pass
 
@@ -80,6 +84,10 @@ class FrostedWindow(QObject):
 
 def frosting() -> bool:
     return not isinstance(_backdrop, NoBackdrop)
+
+
+def refracting() -> bool:
+    return _backdrop.refracts
 
 
 def frost(window: QWidget, panes: Callable[[], Iterable[Pane | None]],

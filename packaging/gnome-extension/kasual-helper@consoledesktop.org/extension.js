@@ -479,6 +479,7 @@ class Helper {
                 this._emitWindows('class');
             }),
             win.connect('notify::title', syncIfOurs),
+            win.connect('shown', () => this._liftOverlayMappedWithoutFocus(win)),
             // Fullscreen toggles change what must sit over a ceded Desktop.
             win.connect('notify::fullscreen', () => {
                 if (this._isOurs(win))
@@ -505,6 +506,13 @@ class Helper {
         this._applyFocusPolicy(win);
         this._scheduleSync();
         this._emitWindows('added');
+    }
+
+    _liftOverlayMappedWithoutFocus(win) {
+        if (this._isOurs(win) && this._isOverlay(win)) {
+            raiseWindow(win);
+            this._scheduleSync();
+        }
     }
 
     _isOurs(win) {
