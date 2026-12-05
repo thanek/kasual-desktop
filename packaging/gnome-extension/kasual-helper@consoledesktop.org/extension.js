@@ -1263,8 +1263,9 @@ class Helper {
         this._virtualPointer.notify_relative_motion(Clutter.CURRENT_TIME, 0, 0);
     }
 
-    SetGlass(title, glassJson) {
-        this._glass.cover(title, JSON.parse(glassJson));
+    SetGlassAsync([title, glassJson], invocation) {
+        this._glass.cover(title, JSON.parse(glassJson), invocation.get_sender());
+        invocation.return_value(null);
     }
 
     DismissBanners() {

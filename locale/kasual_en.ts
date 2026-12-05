@@ -247,14 +247,29 @@ Install Firefox from a system package to use it.</translation>
 </context><context>
     <name>Kasual Desktop</name>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="24" />
+        <location filename="../src/domain/appearance/theme.py" line="28" />
         <source>Simple</source>
         <translation>Simple</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="25" />
+        <location filename="../src/domain/appearance/theme.py" line="29" />
         <source>Liquid Glass</source>
         <translation>Liquid Glass</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/theme.py" line="30" />
+        <source>System</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/theme.py" line="53" />
+        <source>The new theme will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation>The new theme will be worn after a restart. Restart Kasual Desktop now?</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/theme.py" line="59" />
+        <source>The system's look has changed. Restart Kasual Desktop now to follow it?</source>
+        <translation>The system's look has changed. Restart Kasual Desktop now to follow it?</translation>
     </message>
     <message>
         <location filename="../src/domain/display/relaunch.py" line="25" />
@@ -263,11 +278,6 @@ Install Firefox from a system package to use it.</translation>
     </message>
     <message>
         <location filename="../src/domain/display/relaunch.py" line="29" />
-        <source>Changing the theme needs a restart</source>
-        <translation>Changing the theme needs a restart</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/display/relaunch.py" line="33" />
         <source>Kasual Desktop will restart</source>
         <translation>Kasual Desktop will restart</translation>
     </message>
@@ -725,7 +735,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Notifications</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="131" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="133" />
         <location filename="../src/domain/system/actions.py" line="88" />
         <source>Configuration</source>
         <translation>Configuration</translation>
@@ -757,22 +767,22 @@ Install Firefox from a system package to use it.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="105" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="107" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="109" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="111" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="113" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="115" />
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="193" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="195" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
@@ -861,6 +871,10 @@ Install Firefox from a system package to use it.</translation>
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop did not start</translation>
+    </message>
+    <message>
+        <source>Changing the theme needs a restart</source>
+        <translation type="vanished">Changing the theme needs a restart</translation>
     </message>
     <message>
         <source>The extension ships inside Kasual Desktop's package. A source checkout run in place has never put it where GNOME Shell looks.</source>
@@ -973,12 +987,12 @@ Enable it now?</translation>
 </context><context>
     <name>OnboardingOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="112" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="110" />
         <source>Welcome — pick your apps</source>
         <translation>Welcome — pick your apps</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="141" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="139" />
         <source>Confirm</source>
         <translation>Confirm</translation>
     </message>

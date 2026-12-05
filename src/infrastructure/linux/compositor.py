@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from domain.notifications.popups import NotificationPopups
     from infrastructure.common.qt.desktop.surface import DesktopSurface
     from infrastructure.common.qt.ui.glass import Backdrop
+    from infrastructure.common.qt.ui.system_theme import Family
     from infrastructure.common.qt.ui.theme import Glass
     from infrastructure.common.qt.ui.tray import TrayIconFor
     from infrastructure.linux.autostart import XdgAutostart
@@ -393,6 +394,15 @@ def build_backdrop(compositor: Compositor, look: "Glass") -> "Backdrop":
         return LayerRuleBackdrop(blur_on_swayfx)
     from infrastructure.common.qt.ui.glass import NoBackdrop
     return NoBackdrop()
+
+
+def system_look_family(compositor: Compositor) -> "Family":
+    from infrastructure.common.qt.ui.system_theme import Family
+    if compositor is Compositor.KDE:
+        return Family.BREEZE
+    if compositor is Compositor.COSMIC:
+        return Family.COSMIC
+    return Family.ADWAITA
 
 
 def build_display_placement(

@@ -188,9 +188,3 @@ class TestAnnouncedRelaunch:
         scheduler.run_pending()
         assert delay_ms > 0
         assert restart.restarts == 1
-
-    def test_a_new_theme_also_restarts_after_the_notice(self):
-        relaunch, notifier, scheduler, restart = self.build()
-        relaunch.relaunch_into_another_theme()
-        scheduler.run_pending()
-        assert (len(notifier.shown), restart.restarts) == (1, 1)

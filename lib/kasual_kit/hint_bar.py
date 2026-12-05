@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import qtawesome as qta
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt
@@ -35,6 +36,14 @@ _ICON_BUTTONS = {
 }
 
 
+@dataclass(frozen=True)
+class HintBarLook:
+    background: str = CHROME_BG
+    text: str = HINT_TEXT
+    glyph: str = SURFACE_HI
+    radius: int = BAR_RADIUS
+
+
 def _as_written(text: str) -> str:
     return text
 
@@ -42,17 +51,18 @@ def _as_written(text: str) -> str:
 class HintBarWidget(QWidget):
     def __init__(self, translate: Callable[[str], str] = _as_written,
                  shows_triggers: bool = True, parent: QWidget | None = None,
-                 background: str = CHROME_BG) -> None:
+                 look: HintBarLook = HintBarLook()) -> None:
         super().__init__(parent)
         self._translate = translate
         self._shows_triggers = shows_triggers
+        self._look = look
         self._family = PadFamily.XBOX
         self._hints: Hints | None = None
         self._triggers_now = shows_triggers
         self.setObjectName("hintbar")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(BAR_HEIGHT)
-        self.setStyleSheet(f"#hintbar {{ background-color: {background}; border-radius: {BAR_RADIUS}px; }}")
+        self.setStyleSheet(f"#hintbar {{ background-color: {look.background}; border-radius: {look.radius}px; }}")
         self._row = QHBoxLayout(self)
         self._row.setContentsMargins(20, 0, 20, 0)
         self._row.setSpacing(0)
@@ -134,15 +144,16 @@ class HintBarWidget(QWidget):
     def _button_glyph(self, button: Button) -> QLabel:
         face = FACE_BUTTONS[self._family].get(button)
         if face is not None:
-            return _disc_letter(*face)
+            letter, background, foreground = face
+            return _disc_letter(letter, background or self._look.glyph, foreground)
         shoulder = SHOULDER_BUTTONS[self._family].get(button)
         if shoulder is not None:
-            return _pill(shoulder)
-        return _disc_icon(_ICON_BUTTONS[button])
+            return _pill(shoulder, self._look.glyph)
+        return _disc_icon(_ICON_BUTTONS[button], self._look.glyph)
 
     def _label(self, text: str) -> QLabel:
         label = QLabel(self._translate(text))
-        label.setStyleSheet(f"color: {HINT_TEXT}; font-size: 14px; background: transparent;")
+        label.setStyleSheet(f"color: {self._look.text}; font-size: 14px; background: transparent;")
         return label
 
 
@@ -194,12 +205,12 @@ def _arrow(direction: Direction) -> QLabel:
     return label
 
 
-def _pill(text: str) -> QLabel:
+def _pill(text: str, background: str) -> QLabel:
     label = QLabel(text)
     label.setFixedSize(GLYPH_SIZE + 12, GLYPH_SIZE)
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     label.setStyleSheet(
-        f"background-color: {SURFACE_HI}; color: white; border-radius: {GLYPH_SIZE // 2}px;"
+        f"background-color: {background}; color: white; border-radius: {GLYPH_SIZE // 2}px;"
         " font-weight: bold; font-size: 12px;"
     )
     return label
@@ -216,10 +227,10 @@ def _disc_letter(letter: str, background: str, foreground: str) -> QLabel:
     return label
 
 
-def _disc_icon(glyph: str) -> QLabel:
+def _disc_icon(glyph: str, background: str) -> QLabel:
     label = QLabel()
     label.setFixedSize(GLYPH_SIZE, GLYPH_SIZE)
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    label.setStyleSheet(f"background-color: {SURFACE_HI}; border-radius: {GLYPH_SIZE // 2}px;")
+    label.setStyleSheet(f"background-color: {background}; border-radius: {GLYPH_SIZE // 2}px;")
     label.setPixmap(qta.icon(glyph, color="white").pixmap(QSize(ICON_PX, ICON_PX)))
     return label

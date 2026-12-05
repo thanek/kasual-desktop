@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import QLabel
 
 from PyQt6.QtWidgets import QWidget
 
-from kasual_kit.hint_bar import BAR_HEIGHT, BottomDock, HintBarWidget
+from kasual_kit.hint_bar import BAR_HEIGHT, BottomDock, HintBarLook, HintBarWidget
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pygame_layout import family_from_name
@@ -113,4 +113,15 @@ def test_triggers_can_be_asked_for_where_the_bar_leaves_them_out(qapp):
     assert "Zoom" not in texts(widget)
     widget.show_hints(ZOOMING, shows_triggers=True)
     assert "Zoom" in texts(widget)
+    widget.deleteLater()
+
+
+def test_the_bar_wears_the_look_it_is_given(qapp):
+    look = HintBarLook(background="#36363a", text="#e8e8e8", glyph="#48484c", radius=18)
+    widget = HintBarWidget(look=look)
+    widget.use_family(PadFamily.PLAYSTATION)
+    widget.show_hints(HINTS)
+    styles = " ".join(label.styleSheet() for label in widget.findChildren(QLabel))
+    assert ("#36363a" in widget.styleSheet(), "18px" in widget.styleSheet(),
+            "#e8e8e8" in styles, "#48484c" in styles) == (True, True, True, True)
     widget.deleteLater()

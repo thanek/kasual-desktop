@@ -25,13 +25,19 @@ from infrastructure.common.qt.ui.top_surface import (
     promote_overlay_surface, surface_sized_by_compositor,
 )
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
-from kasual_kit.hint_bar import BAR_HEIGHT, BAR_RADIUS, HintBarWidget
+from kasual_kit.hint_bar import BAR_HEIGHT, BAR_RADIUS, HintBarLook, HintBarWidget
 from kasual_kit.hints import Hints
 from kasual_kit.pad_controls import PadFamily
 
 SURFACE_H  = BAR_HEIGHT + GNOME_PANEL_CLEARANCE
 _ANCHORS   = Anchor.BOTTOM | Anchor.LEFT | Anchor.RIGHT
 _NO_ROOM_FOR_TRIGGERS_NEXT_TO_THE_HOME_MENU_HINTS = False
+
+
+def _look() -> HintBarLook:
+    colors = styles.colors()
+    return HintBarLook(background=colors.chrome, text=colors.text_soft, glyph=colors.surface_hi,
+                       radius=min(styles.shapes().pill_radius, BAR_RADIUS))
 
 
 class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
@@ -56,12 +62,12 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         self._bar = HintBarWidget(
             translate=lambda label: translate("HintBar", label),
             shows_triggers=_NO_ROOM_FOR_TRIGGERS_NEXT_TO_THE_HOME_MENU_HINTS,
-            background=styles.colors().chrome,
+            look=_look(),
         )
         self._bar.setFixedWidth(CARD_WIDTH)
         outer.addStretch(1)   # absorbs any surplus surface height above the bar
         outer.addWidget(self._bar, alignment=Qt.AlignmentFlag.AlignHCenter)
-        glass.frost(self, lambda: [glass.pane_over(self._bar, self, BAR_RADIUS)], watched=[self._bar])
+        glass.frost(self, lambda: [glass.pane_over(self._bar, self, _look().radius)], watched=[self._bar])
 
     # ── Surface ──────────────────────────────────────────────────────────────
 

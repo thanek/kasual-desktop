@@ -16,7 +16,7 @@ from infrastructure.linux.compositor import (
     build_display_placement, build_notification_popups, build_pointer_hiding,
     build_primary_display, build_screensaver_waker,
     build_system_wallpaper, build_tray_icon_source, build_window_manager,
-    detect_compositor, layer_shell_available,
+    detect_compositor, layer_shell_available, system_look_family,
 )
 
 # The platform and the shell integration must be selected before QApplication is
@@ -104,9 +104,11 @@ from infrastructure.common.qt.i18n import install_translations
 from infrastructure.linux.session_restart import ExecSessionRestart
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
-from domain.appearance.theme import ThemePreference, ThemeSelection
+from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.theme import theme_named
+from infrastructure.common.qt.ui.system_theme import system_theme
+from infrastructure.linux.appearance_portal import PortalAppearance
 
 logger = logging.getLogger(__name__)
 
@@ -185,8 +187,12 @@ def _hud_gate(view) -> SetupGate | None:
     return SetupGate(readiness, view)
 
 
-def _wear_the_chosen_theme(preference: ThemePreference) -> None:
-    theme = theme_named(preference.chosen())
+def _wear_the_chosen_theme(preference: ThemePreference, appearance: PortalAppearance) -> None:
+    chosen = preference.chosen()
+    if chosen == SYSTEM:
+        theme = system_theme(system_look_family(COMPOSITOR), appearance.accent())
+    else:
+        theme = theme_named(chosen)
     styles.use(theme)
     if theme.glass is not None:
         glass.use(build_backdrop(COMPOSITOR, theme.glass))
@@ -241,12 +247,12 @@ def main() -> None:
 
     install_bundled_fontawesome5()
     theme_preference = DesktopThemePreference()
-    _wear_the_chosen_theme(theme_preference)
+    appearance = PortalAppearance(parent=app)
+    _wear_the_chosen_theme(theme_preference, appearance)
 
     session_restart = ExecSessionRestart(app)
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
     display_selection = follow_chosen_display(app, build_display_placement(relaunch, COMPOSITOR))
-    theme_selection = ThemeSelection(theme_preference, relaunch)
 
     gamepad = GamepadWatcher()
     screensaver_waker = build_screensaver_waker(COMPOSITOR)
@@ -330,6 +336,10 @@ def main() -> None:
         hud = MangoHudControl()
         process_manager = AppManager()
         keep_launched_apps_on_kasual_screen(process_manager)
+        theme_selection = ThemeSelection(
+            theme_preference, session_restart,
+            ask=lambda question, agreed: desktop.show_confirm(question, agreed))
+        appearance.on_change(theme_selection.system_look_changed)
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
             wallpaper=build_system_wallpaper(COMPOSITOR), feedback=feedback,

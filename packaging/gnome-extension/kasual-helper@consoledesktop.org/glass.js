@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
+import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 
@@ -333,11 +334,14 @@ export class BackdropGlass {
         this._wanted = new Map();
         this._glassed = new Map();
         this._windowSignals = new Map();
+        this._client = null;
+        this._clientWatchId = 0;
         this._windowCreatedId = global.display.connect(
             'window-created', (_display, win) => this._coverOnceShown(win));
     }
 
-    cover(title, glass) {
+    cover(title, glass, client) {
+        this._serve(client);
         if (glass.panes.length === 0)
             this._wanted.delete(title);
         else
@@ -348,6 +352,7 @@ export class BackdropGlass {
     }
 
     destroy() {
+        this._unwatchClient();
         global.display.disconnect(this._windowCreatedId);
         for (const [win, ids] of this._windowSignals)
             ids.forEach(id => win.disconnect(id));
@@ -357,6 +362,29 @@ export class BackdropGlass {
         this._glassed.clear();
         this._wanted.clear();
         this._wholeFrames.want(false);
+    }
+
+    _serve(client) {
+        if (client === this._client)
+            return;
+        this._release();
+        this._client = client;
+        this._clientWatchId = Gio.bus_watch_name_on_connection(
+            Gio.DBus.session, client, Gio.BusNameWatcherFlags.NONE, null, () => this._release());
+    }
+
+    _release() {
+        this._unwatchClient();
+        this._wanted.clear();
+        for (const win of [...this._glassed.keys()])
+            this._apply(win);
+    }
+
+    _unwatchClient() {
+        if (this._clientWatchId)
+            Gio.bus_unwatch_name(this._clientWatchId);
+        this._clientWatchId = 0;
+        this._client = null;
     }
 
     _newestWindowTitled(title) {

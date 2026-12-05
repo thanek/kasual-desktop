@@ -246,14 +246,29 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
 </context><context>
     <name>Kasual Desktop</name>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="24" />
+        <location filename="../src/domain/appearance/theme.py" line="28" />
         <source>Simple</source>
         <translation>Prosty</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="25" />
+        <location filename="../src/domain/appearance/theme.py" line="29" />
         <source>Liquid Glass</source>
         <translation>Liquid Glass</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/theme.py" line="30" />
+        <source>System</source>
+        <translation>Systemowy</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/theme.py" line="53" />
+        <source>The new theme will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation>Nowy motyw zostanie użyty po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/theme.py" line="59" />
+        <source>The system's look has changed. Restart Kasual Desktop now to follow it?</source>
+        <translation>Wygląd systemu się zmienił. Uruchomić ponownie Kasual Desktop teraz, aby go przejąć?</translation>
     </message>
     <message>
         <location filename="../src/domain/display/relaunch.py" line="25" />
@@ -262,11 +277,6 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     </message>
     <message>
         <location filename="../src/domain/display/relaunch.py" line="29" />
-        <source>Changing the theme needs a restart</source>
-        <translation>Zmiana motywu wymaga ponownego uruchomienia</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/display/relaunch.py" line="33" />
         <source>Kasual Desktop will restart</source>
         <translation>Kasual Desktop uruchomi się ponownie</translation>
     </message>
@@ -724,7 +734,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Powiadomienia</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="131" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="133" />
         <location filename="../src/domain/system/actions.py" line="88" />
         <source>Configuration</source>
         <translation>Konfiguracja</translation>
@@ -756,22 +766,22 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="105" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="107" />
         <source>Screen</source>
         <translation>Ekran</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="109" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="111" />
         <source>Audio output</source>
         <translation>Wyjście audio</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="113" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="115" />
         <source>Theme</source>
         <translation>Motyw</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="193" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="195" />
         <source>Startup</source>
         <translation>Uruchamianie</translation>
     </message>
@@ -860,6 +870,10 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop nie został uruchomiony</translation>
+    </message>
+    <message>
+        <source>Changing the theme needs a restart</source>
+        <translation type="vanished">Zmiana motywu wymaga ponownego uruchomienia</translation>
     </message>
     <message>
         <source>The extension ships inside Kasual Desktop's package. A source checkout run in place has never put it where GNOME Shell looks.</source>
@@ -972,12 +986,12 @@ Włączyć je teraz?</translation>
 </context><context>
     <name>OnboardingOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="112" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="110" />
         <source>Welcome — pick your apps</source>
         <translation>Witaj - wybierz aplikacje, z którymi wystartujesz</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="141" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="139" />
         <source>Confirm</source>
         <translation>Potwierdź</translation>
     </message>

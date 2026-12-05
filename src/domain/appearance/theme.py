@@ -1,5 +1,6 @@
-"""The theme Kasual Desktop wears, and switching to another one at the next start."""
+"""The theme Kasual Desktop wears, and wearing another one, or the system's changed look, after a restart the user agrees to."""
 
+from collections.abc import Callable
 from typing import Protocol
 
 from domain.shared.choice import Choice
@@ -7,7 +8,10 @@ from domain.shared.i18n import translate
 
 SIMPLE = "simple"
 LIQUID_GLASS = "liquid_glass"
-THEMES = (SIMPLE, LIQUID_GLASS)
+SYSTEM = "system"
+THEMES = (SIMPLE, LIQUID_GLASS, SYSTEM)
+
+AskToConfirm = Callable[[str, Callable[[], None]], None]
 
 
 class ThemePreference(Protocol):
@@ -15,21 +19,23 @@ class ThemePreference(Protocol):
     def set_chosen(self, theme: str) -> None: ...
 
 
-class ThemeRelaunch(Protocol):
-    def relaunch_into_another_theme(self) -> None: ...
+class Restart(Protocol):
+    def restart(self) -> None: ...
 
 
 def theme_label(theme: str) -> str:
     return {
         SIMPLE: translate("Kasual Desktop", "Simple"),
         LIQUID_GLASS: translate("Kasual Desktop", "Liquid Glass"),
+        SYSTEM: translate("Kasual Desktop", "System"),
     }[theme]
 
 
 class ThemeSelection:
-    def __init__(self, preference: ThemePreference, relaunch: ThemeRelaunch) -> None:
+    def __init__(self, preference: ThemePreference, restart: Restart, ask: AskToConfirm) -> None:
         self._preference = preference
-        self._relaunch = relaunch
+        self._restart = restart
+        self._ask = ask
         self._worn = preference.chosen()
 
     @property
@@ -44,4 +50,15 @@ class ThemeSelection:
     def choose(self, theme: str) -> None:
         self._preference.set_chosen(theme)
         if theme != self._worn:
-            self._relaunch.relaunch_into_another_theme()
+            self._offer_restart(translate(
+                "Kasual Desktop",
+                "The new theme will be worn after a restart. Restart Kasual Desktop now?"))
+
+    def system_look_changed(self) -> None:
+        if self._worn == SYSTEM == self._preference.chosen():
+            self._offer_restart(translate(
+                "Kasual Desktop",
+                "The system's look has changed. Restart Kasual Desktop now to follow it?"))
+
+    def _offer_restart(self, question: str) -> None:
+        self._ask(question, self._restart.restart)

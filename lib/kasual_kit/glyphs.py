@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from kasual_kit.hints import Button
 from kasual_kit.pad_controls import PadFamily
-from kasual_kit.palette import SURFACE_HI
 
-FACE_BUTTONS: dict[PadFamily, dict[Button, tuple[str, str, str]]] = {
+FACE_BUTTONS: dict[PadFamily, dict[Button, tuple[str, str | None, str]]] = {
     PadFamily.XBOX: {
         Button.A: ("A", "#3a9b35", "white"),
         Button.B: ("B", "#cc3a3a", "white"),
@@ -14,16 +13,16 @@ FACE_BUTTONS: dict[PadFamily, dict[Button, tuple[str, str, str]]] = {
         Button.Y: ("Y", "#e0b00f", "black"),
     },
     PadFamily.PLAYSTATION: {
-        Button.A: ("✕", SURFACE_HI, "#8fb4f0"),
-        Button.B: ("○", SURFACE_HI, "#f07a7a"),
-        Button.X: ("□", SURFACE_HI, "#f09ad0"),
-        Button.Y: ("△", SURFACE_HI, "#6fd3ae"),
+        Button.A: ("✕", None, "#8fb4f0"),
+        Button.B: ("○", None, "#f07a7a"),
+        Button.X: ("□", None, "#f09ad0"),
+        Button.Y: ("△", None, "#6fd3ae"),
     },
     PadFamily.NINTENDO: {
-        Button.A: ("B", SURFACE_HI, "white"),
-        Button.B: ("A", SURFACE_HI, "white"),
-        Button.X: ("Y", SURFACE_HI, "white"),
-        Button.Y: ("X", SURFACE_HI, "white"),
+        Button.A: ("B", None, "white"),
+        Button.B: ("A", None, "white"),
+        Button.X: ("Y", None, "white"),
+        Button.Y: ("X", None, "white"),
     },
 }
 
