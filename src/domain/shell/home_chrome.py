@@ -44,6 +44,7 @@ class HintBarSurface(Protocol):
     """The bottom hint bar as the chrome coordinator drives it."""
 
     def show_hints(self, hints: Hints) -> None: ...
+    def show_app_hints(self, hints: Hints) -> None: ...
     def show_at_bottom(self) -> None: ...
     def hide(self) -> None: ...
 
@@ -59,7 +60,8 @@ class HeaderStatusView(Protocol):
 class HomeChrome:
     """Coordinates the Home chrome around what is on screen.
 
-    The hint bar shows while the Desktop or the Home Overlay is up. The Home
+    The hint bar shows while the Desktop or the Home Overlay is up, and over an
+    app in front that asked Kasual Desktop to show its hints. The Home
     surface shows collapsed whenever the Desktop is up; when the Desktop is
     down it stays only if it is itself open on demand, and otherwise leaves
     the screen already collapsed so it never reappears mid-expand.
@@ -90,6 +92,8 @@ class HomeChrome:
         self._show_notifications_view = show_notifications_view
         self._power_preference = power_preference
         self._overlay_owns_hints = False
+        self._app_hints: Callable[[], Hints | None] = lambda: None
+        self._showing_app_hints = False
         self._network_status = NetworkStatus.offline()
         self._last_network_link: NetworkKind | None = None
 
@@ -116,14 +120,33 @@ class HomeChrome:
             self._render_screen_hints()
         self.sync()
 
+    def follow_app_hints(self, hints_in_front: Callable[[], Hints | None]) -> None:
+        self._app_hints = hints_in_front
+        self._sync_hintbar()
+
+    def refresh_app_hints(self) -> None:
+        self._sync_hintbar()
+
     # ── Visibility sync ──────────────────────────────────────────────────────
 
     def sync(self) -> None:
-        if self._overlay_owns_hints or self._is_desktop_visible():
-            self._hintbar.show_at_bottom()
-        else:
-            self._hintbar.hide()
+        self._sync_hintbar()
         self._sync_home_surface()
+
+    def _sync_hintbar(self) -> None:
+        if self._overlay_owns_hints or self._is_desktop_visible():
+            if self._showing_app_hints and not self._overlay_owns_hints:
+                self._render_screen_hints()
+            self._showing_app_hints = False
+            self._hintbar.show_at_bottom()
+            return
+        app_hints = self._app_hints()
+        self._showing_app_hints = app_hints is not None
+        if app_hints is None:
+            self._hintbar.hide()
+            return
+        self._hintbar.show_app_hints(app_hints)
+        self._hintbar.show_at_bottom()
 
     def _sync_home_surface(self) -> None:
         if self._surface is None:

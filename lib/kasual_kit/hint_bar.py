@@ -48,6 +48,7 @@ class HintBarWidget(QWidget):
         self._shows_triggers = shows_triggers
         self._family = PadFamily.XBOX
         self._hints: Hints | None = None
+        self._triggers_now = shows_triggers
         self.setObjectName("hintbar")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(BAR_HEIGHT)
@@ -60,10 +61,12 @@ class HintBarWidget(QWidget):
     def family(self) -> PadFamily:
         return self._family
 
-    def show_hints(self, hints: Hints) -> None:
-        if hints is self._hints:
+    def show_hints(self, hints: Hints, *, shows_triggers: bool | None = None) -> None:
+        triggers_now = self._shows_triggers if shows_triggers is None else shows_triggers
+        if hints is self._hints and triggers_now == self._triggers_now:
             return
         self._hints = hints
+        self._triggers_now = triggers_now
         self._rebuild()
 
     def use_family(self, family: PadFamily) -> None:
@@ -86,7 +89,7 @@ class HintBarWidget(QWidget):
             self._add_cluster(self._directions(hints.adjust, hints.adjust_label))
         if hints.bumpers:
             self._add_cluster(self._pair(hints.bumpers))
-        if hints.triggers and self._shows_triggers:
+        if hints.triggers and self._triggers_now:
             self._add_cluster(self._pair(hints.triggers))
         if hints.overlay is not None:
             self._row.addWidget(self._hint(hints.overlay))

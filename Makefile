@@ -4,7 +4,7 @@
 #   make rpm     # -> dist/kasual-desktop-<version>.noarch.rpm
 #   make arch    # -> dist/kasual-desktop-<version>-1-any.pkg.tar.zst
 #   make stage   # populate build/stage/ (what gets packaged)
-#   make firefox-extension  # copy the feedback cues and kasual_kit's glyphs into the Firefox extension
+#   make firefox-extension  # copy the feedback cues and kasual_kit's hint bar height into the Firefox extension
 #   make firefox-extension-tree DESTDIR=<dir>  # the installed Firefox extension and its native host, under <dir>
 #   make clean
 #

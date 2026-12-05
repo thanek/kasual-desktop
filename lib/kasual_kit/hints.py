@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from enum import StrEnum
 
 
@@ -42,3 +44,35 @@ class Hints:
     triggers:   tuple[ButtonHint, ...] = ()
     adjust:       tuple[Direction, ...] = ()
     adjust_label: str = "Adjust"
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self))
+
+    @staticmethod
+    def from_json(text: str) -> Hints:
+        return Hints.from_fields(json.loads(text))
+
+    @staticmethod
+    def from_fields(fields: dict) -> Hints:
+        overlay = _button_hints([fields["overlay"]] if fields.get("overlay") else [])
+        return Hints(
+            directions=_directions(fields.get("directions", ())),
+            overlay=overlay[0] if overlay else None,
+            actions=_button_hints(fields.get("actions", ())),
+            nav_label=str(fields.get("nav_label", "Navigate")),
+            bumpers=_button_hints(fields.get("bumpers", ())),
+            triggers=_button_hints(fields.get("triggers", ())),
+            adjust=_directions(fields.get("adjust", ())),
+            adjust_label=str(fields.get("adjust_label", "Adjust")),
+        )
+
+
+def _directions(names: Iterable[str]) -> tuple[Direction, ...]:
+    known = set(Direction)
+    return tuple(Direction(name) for name in names if name in known)
+
+
+def _button_hints(entries: Iterable[dict]) -> tuple[ButtonHint, ...]:
+    known = set(Button)
+    return tuple(ButtonHint(Button(entry["button"]), str(entry["label"]))
+                 for entry in entries if entry.get("button") in known)

@@ -2,7 +2,8 @@
   const { Hints } = KasualPad;
 
   const HINTS = Hints.screen({
-    clusters: [Hints.NAVIGATE, Hints.HOME_MENU],
+    directions: Hints.ALL_WAYS,
+    overlay: Hints.HOME_MENU,
     actions: [Hints.action("A", "select")],
   });
 

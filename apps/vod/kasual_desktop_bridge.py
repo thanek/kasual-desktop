@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 import json
+import logging
 import os
 import struct
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from PyQt6.QtCore import QCoreApplication, QSocketNotifier
 
+from kasual_kit.app_hint_bar import AppHintBar
 from kasual_kit.hint_bar_geometry import kasual_desktop_bottom_margin
+from kasual_kit.hints import Hints
+from kasual_kit.kd_hint_bar import KasualDesktopHintBar
 from kasual_kit.kd_pad_source import KasualDesktopPadSource
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
@@ -17,11 +22,44 @@ from kasual_kit.pad_frame import PadFrame
 APP_ID = "kasual-vod"
 STDIN = 0
 READ_CHUNK = 65536
+LENGTH = struct.Struct("=I")
+
+logger = logging.getLogger(__name__)
 
 
 def native_message(payload: dict) -> bytes:
     body = json.dumps(payload).encode()
-    return struct.pack("=I", len(body)) + body
+    return LENGTH.pack(len(body)) + body
+
+
+class ExtensionMessages:
+    def __init__(self, on_message: Callable[[dict], None]) -> None:
+        self._on_message = on_message
+        self._pending = b""
+
+    def take(self, chunk: bytes) -> None:
+        self._pending += chunk
+        while len(self._pending) >= LENGTH.size:
+            (length,) = LENGTH.unpack_from(self._pending)
+            end = LENGTH.size + length
+            if len(self._pending) < end:
+                return
+            body, self._pending = self._pending[LENGTH.size:end], self._pending[end:]
+            self._on_message(json.loads(body))
+
+
+def show_the_hints_the_extension_sends(hint_bar: AppHintBar) -> Callable[[dict], None]:
+    def follow(message: dict) -> None:
+        if "showHints" in message:
+            try:
+                hint_bar.show_hints(Hints.from_fields(message["showHints"]))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                logger.warning("Hints from the extension are not readable: %s", message["showHints"])
+                return
+            hint_bar.setVisible(True)
+        elif message.get("hideHints"):
+            hint_bar.setVisible(False)
+    return follow
 
 
 def tell_the_extension(payload: dict) -> None:
@@ -49,15 +87,22 @@ def kasual_desktop_is_under_test() -> bool:
     return os.environ.get("KD_TEST_API") == "1"
 
 
-def quit_when_the_extension_leaves(app: QCoreApplication) -> QSocketNotifier:
+def listen_to_the_extension(app: QCoreApplication, messages: ExtensionMessages) -> QSocketNotifier:
     notifier = QSocketNotifier(STDIN, QSocketNotifier.Type.Read, app)
 
-    def drain() -> None:
-        if not os.read(STDIN, READ_CHUNK):
+    def read() -> None:
+        chunk = os.read(STDIN, READ_CHUNK)
+        if not chunk:
             app.quit()
+            return
+        messages.take(chunk)
 
-    notifier.activated.connect(drain)
+    notifier.activated.connect(read)
     return notifier
+
+
+def as_written(label: str) -> str:
+    return label
 
 
 def main() -> int:
@@ -71,7 +116,8 @@ def main() -> int:
     if kasual_desktop_is_under_test():
         tell_the_extension({"testApi": True})
     pad_source.start()
-    quit_when_the_extension_leaves(app)
+    hint_bar = KasualDesktopHintBar(translate=as_written, parent=app)
+    listen_to_the_extension(app, ExtensionMessages(show_the_hints_the_extension_sends(hint_bar)))
     return app.exec()
 
 

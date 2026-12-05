@@ -53,6 +53,9 @@ class FakeHintBar:
     def show_hints(self, hints):
         self.hints.append(hints)
 
+    def show_app_hints(self, hints):
+        self.hints.append(("app", hints))
+
     def show_at_bottom(self):
         self.calls.append("show_at_bottom")
 
@@ -104,7 +107,7 @@ def _chrome(
 ):
     calls = []
     chrome = HomeChrome(
-        is_desktop_visible=lambda: visible,
+        is_desktop_visible=visible if callable(visible) else (lambda: visible),
         home_surface=surface,
         hintbar=hintbar or FakeHintBar(),
         header=header or FakeHeader(),
@@ -208,6 +211,54 @@ class TestHintBarVisibility:
         chrome.begin_overlay_hints()
         chrome.set_overlay_hints("zone-hints")
         assert bar.hints[-1] == "zone-hints"
+
+
+class TestAppHints:
+    def test_app_in_front_gets_its_hints_on_the_bar(self):
+        bar = FakeHintBar()
+        chrome, _ = _chrome(visible=False, hintbar=bar)
+        chrome.follow_app_hints(lambda: "browsing")
+        assert bar.hints == [("app", "browsing")]
+        assert bar.calls == ["show_at_bottom"]
+
+    def test_app_without_hints_leaves_no_bar(self):
+        bar = FakeHintBar()
+        chrome, _ = _chrome(visible=False, hintbar=bar)
+        chrome.follow_app_hints(lambda: None)
+        assert bar.calls == ["hide"]
+
+    def test_new_hints_from_the_app_replace_the_old(self):
+        bar = FakeHintBar()
+        shown = ["browsing"]
+        chrome, _ = _chrome(visible=False, hintbar=bar)
+        chrome.follow_app_hints(lambda: shown[0])
+        shown[0] = "viewing"
+        chrome.refresh_app_hints()
+        assert bar.hints[-1] == ("app", "viewing")
+
+    def test_desktop_coming_back_restores_its_own_hints(self):
+        desktop = {"visible": False}
+        chrome, calls = _chrome(visible=lambda: desktop["visible"])
+        chrome.follow_app_hints(lambda: "browsing")
+        desktop["visible"] = True
+        chrome.sync()
+        assert calls == ["render"]
+
+    def test_desktop_hints_win_over_the_app(self):
+        bar = FakeHintBar()
+        chrome, calls = _chrome(visible=True, hintbar=bar)
+        chrome.follow_app_hints(lambda: "browsing")
+        assert bar.hints == []
+        assert "render" not in calls
+
+    def test_home_overlay_wins_over_the_app_and_hands_the_bar_back(self):
+        bar = FakeHintBar()
+        chrome, _ = _chrome(visible=False, hintbar=bar)
+        chrome.follow_app_hints(lambda: "browsing")
+        chrome.begin_overlay_hints()
+        assert bar.hints[-1] == nav_hints.OVERLAY_MENU
+        chrome.end_overlay_hints()
+        assert bar.hints[-1] == ("app", "browsing")
 
 
 class TestTryToggle:

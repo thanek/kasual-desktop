@@ -428,6 +428,12 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def end_overlay_hints(self) -> None:
         self._chrome.end_overlay_hints()
 
+    def follow_app_hints(self, hints_in_front) -> None:
+        self._chrome.follow_app_hints(hints_in_front)
+
+    def refresh_app_hints(self) -> None:
+        self._chrome.refresh_app_hints()
+
     # ── DesktopView port (driven by AppLifecycle) ───────────────────────────
 
     def is_visible(self) -> bool:

@@ -23,8 +23,9 @@ through `PYTHONPATH`, so nothing leaks into the applications Kasual Desktop laun
 | `navigation_feed` | `NavigationFeed`: an app's events with auto-repeat, its live analog state, its raw frames |
 | `kasual_bus` | The bus names both sides address |
 | `hints` | `Hints`: what a screen tells the player its pad does, buttons named by position (`A` is the bottom face button) |
+| `app_hint_bar` | `hint_bar_for()`: an app's hint bar — on Linux Kasual Desktop draws it, in its theme, from the hints the app sends (`kd_hint_bar`); on Windows the app docks a `HintBarWidget` itself |
 | `hint_bar` | `HintBarWidget`, the rounded bar drawn with the glyphs of the pad in hand; `BottomDock` floats it over an app window, as far from the bottom edge as Kasual Desktop keeps its own (`KD_HINT_BAR_MARGIN`, set for every app it launches) |
-| `glyphs` | `FACE_BUTTONS`, `SHOULDER_BUTTONS`, `glyph_text()`: how each family prints its buttons; the Firefox extension gets them through a generated `kasual_kit.js` |
+| `glyphs` | `FACE_BUTTONS`, `SHOULDER_BUTTONS`, `glyph_text()`: how each family prints its buttons |
 | `hint_bar_geometry` | The hint bar's size and `kasual_desktop_bottom_margin()`, the margin from `KD_HINT_BAR_MARGIN`, without pulling in widgets |
 | `palette` | The colours Kasual Desktop's chrome shares with its apps |
 | `key_presses` | Key presses an app makes to itself, as `QKeyEvent`s to its focused widget — no virtual keyboard, so nothing for the compositor or a key remapper to replay |
@@ -59,8 +60,17 @@ Service `org.consoledesktop.KasualDesktop`, object `/Apps`, interface
 - **`PadHolder(s holder)`** — a signal to every app, sent whenever Kasual Desktop's own
   screens (its Home menu over an app, say) take the pad, and when they give it back.
   The payload is JSON: `{"kasual_desktop_holds_it": true}`. While it is true, the app
-  gets no frames and Kasual Desktop's own hint bar is on screen, so an app should hide
-  its own.
+  gets no frames and Kasual Desktop's own hints are on its bar, so an app drawing its
+  own bar should hide it.
+- **`ShowHints(s hints)`** — called by the app with what its pad does on the screen it
+  shows; Kasual Desktop draws them on its own hint bar, in its theme, while the caller's
+  tile is in front and its own screens leave the bar to the app. The payload is
+  `Hints.to_json()`, its labels already translated by the app. Controls Kasual Desktop
+  does not know are skipped. A caller need not have attached: a helper the app started
+  counts as the app.
+- **`HideHints()`** — the app wants no bar for now (a video playing, say). Kasual Desktop
+  also forgets a caller's hints when it leaves the bus. Kasual Desktop before these two
+  methods answers them with an error, which an app can ignore.
 - **`PadFrame(s frame)`** — a signal targeted at every caller attached to the tile in front, and only
   while Kasual Desktop's own screens are not using the pad. The payload is JSON:
 

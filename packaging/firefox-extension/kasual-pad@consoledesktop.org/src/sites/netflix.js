@@ -27,34 +27,39 @@
 
   const { Hints, NetflixFloors } = KasualPad;
 
-  const SCROLL_ROW = Hints.cluster(["LB", "RB"], "scrollRow");
-  const JUMP_FLOOR = Hints.cluster(["LT", "RT"], "section");
+  const SCROLL_ROW = Hints.pair(["LB", "RB"], "scrollRow");
+  const JUMP_FLOOR = Hints.pair(["LT", "RT"], "section");
   const SELECT = Hints.action("A", "select");
   const SKIP = Hints.action("Y", "skip");
 
   const BROWSING_HINTS = Hints.screen({
-    clusters: [Hints.NAVIGATE, SCROLL_ROW, JUMP_FLOOR, Hints.HOME_MENU],
+    directions: Hints.ALL_WAYS,
+    bumpers: SCROLL_ROW,
+    triggers: JUMP_FLOOR,
+    overlay: Hints.HOME_MENU,
     actions: [SELECT, Hints.action("X", "search"), Hints.action("B", "back")],
   });
 
   const DETAILS_HINTS = Hints.screen({
-    clusters: [Hints.NAVIGATE, Hints.HOME_MENU],
+    directions: Hints.ALL_WAYS,
+    overlay: Hints.HOME_MENU,
     actions: [SELECT, Hints.action("B", "close")],
   });
 
   const watchingHints = (actions) => Hints.screen({
-    clusters: [
-      Hints.cluster([Intent.LEFT, Intent.RIGHT], "seek"),
-      Hints.cluster(["LB", "RB"], "seekLong"),
-      Hints.cluster([Intent.UP, Intent.DOWN], "controls"),
-      Hints.VOLUME,
-    ],
+    directions: [Intent.LEFT, Intent.RIGHT],
+    navLabel: "seek",
+    adjust: [Intent.UP, Intent.DOWN],
+    adjustLabel: "controls",
+    bumpers: Hints.pair(["LB", "RB"], "seekLong"),
+    triggers: Hints.VOLUME,
     actions,
     autoHide: true,
   });
 
   const controlsHints = (actions) => Hints.screen({
-    clusters: [Hints.NAVIGATE, Hints.VOLUME],
+    directions: Hints.ALL_WAYS,
+    triggers: Hints.VOLUME,
     actions,
   });
 

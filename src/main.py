@@ -408,9 +408,12 @@ def main() -> None:
         )
 
         gamepad.on_connected(lambda event: desktop.show_glyphs_for(event.family))
-        AppsChannel(gamepad.on_app_frame, gamepad.on_connected, gamepad.on_pad_holder_changed,
-                    desktop.app_control.foreground_pid, process_manager.all_running_pids, parent_pid,
-                    parent=app)
+        apps_channel = AppsChannel(
+            gamepad.on_app_frame, gamepad.on_connected, gamepad.on_pad_holder_changed,
+            desktop.app_control.foreground_pid, process_manager.all_running_pids, parent_pid,
+            parent=app, on_hints_changed=desktop.refresh_app_hints,
+        )
+        desktop.follow_app_hints(apps_channel.hints_in_front)
 
         if test_api_enabled():
             from infrastructure.linux.introspection import ShellIntrospectionService

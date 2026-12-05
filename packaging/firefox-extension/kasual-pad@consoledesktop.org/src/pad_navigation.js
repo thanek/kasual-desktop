@@ -12,7 +12,6 @@ KasualPad.navigateWithThePad = (site) => {
     onChange: (kasualDesktop) => {
       KasualPad.BottomChrome.keepTheHintBarAboveTheBottomBy(kasualDesktop.hintBarMargin);
       kasualDesktopPad.followKasualDesktop(kasualDesktop);
-      hintBar.followKasualDesktop(kasualDesktop);
     },
     onPadFrame: (frame) => kasualDesktopPad.follow(frame),
   }).start();

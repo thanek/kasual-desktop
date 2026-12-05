@@ -37,7 +37,7 @@ from image_mode import ImageMode
 from info_dialog import InfoDialog
 from info_mode import InfoMode
 from kasual_kit.glyphs import glyph_text
-from kasual_kit.hint_bar import BottomDock, HintBarWidget
+from kasual_kit.app_hint_bar import hint_bar_for
 from kasual_kit.hints import Button, Hints
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.screen import show_fullscreen_where_kasual_is
@@ -352,8 +352,7 @@ class FileBrowserWindow(QMainWindow):
         root.addWidget(self._build_statusbar())
 
         self._build_sort_overlay()
-        self._hint_bar = HintBarWidget(translate=screen_hints.translated)
-        BottomDock(self._hint_bar, self)
+        self._hint_bar = hint_bar_for(self, screen_hints.translated)
         self._kasual_desktop_in_front = False
         self._media_wants_hints = True
         self._apply_icon_mode()

@@ -56,7 +56,8 @@
   `;
 
   const KEYBOARD_HINTS = Hints.screen({
-    clusters: [Hints.NAVIGATE, Hints.cluster(["LT"], "diacritics")],
+    directions: Hints.ALL_WAYS,
+    triggers: Hints.pair(["LT"], "diacritics"),
     actions: [
       Hints.action("A", "type"),
       Hints.action("X", "delete"),

@@ -40,3 +40,59 @@ def test_kasual_desktop_is_under_test_only_with_its_test_api_switched_on(monkeyp
     assert not kasual_desktop_is_under_test()
     monkeypatch.delenv("KD_TEST_API")
     assert not kasual_desktop_is_under_test()
+
+
+def test_messages_from_the_extension_are_read_even_when_split_or_joined():
+    from kasual_desktop_bridge import ExtensionMessages
+
+    received = []
+    messages = ExtensionMessages(received.append)
+    first, second = native_message({"hideHints": True}), native_message({"showHints": {}})
+    joined = first + second
+    messages.take(joined[:3])
+    messages.take(joined[3:10])
+    messages.take(joined[10:])
+
+    assert received == [{"hideHints": True}, {"showHints": {}}]
+
+
+class FakeHintBar:
+    def __init__(self):
+        self.calls = []
+
+    def show_hints(self, hints):
+        self.calls.append(("show", hints))
+
+    def use_family(self, family):
+        pass
+
+    def setVisible(self, visible):
+        self.calls.append(("visible", visible))
+
+
+def test_hints_the_extension_sends_go_to_kasual_desktop():
+    from kasual_kit.hints import Button, ButtonHint, Direction, Hints
+
+    from kasual_desktop_bridge import show_the_hints_the_extension_sends
+
+    bar = FakeHintBar()
+    follow = show_the_hints_the_extension_sends(bar)
+    follow({"showHints": {"directions": ["left", "right"], "nav_label": "Przewiń", "overlay": None,
+                          "actions": [{"button": "a", "label": "Odtwórz"}]}})
+    follow({"hideHints": True})
+
+    assert bar.calls == [
+        ("show", Hints(directions=(Direction.LEFT, Direction.RIGHT), overlay=None,
+                       actions=(ButtonHint(Button.A, "Odtwórz"),), nav_label="Przewiń")),
+        ("visible", True),
+        ("visible", False),
+    ]
+
+
+def test_unreadable_hints_from_the_extension_change_nothing():
+    from kasual_desktop_bridge import show_the_hints_the_extension_sends
+
+    bar = FakeHintBar()
+    show_the_hints_the_extension_sends(bar)({"showHints": "garbage"})
+
+    assert bar.calls == []

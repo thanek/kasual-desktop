@@ -1,4 +1,4 @@
-"""Hands the pad to the bundled app in front, over the session bus, once it has attached."""
+"""Hands the pad to the bundled app in front over the session bus, and takes the hints it wants shown."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from domain.catalog.window_rules import walk_parent_chain
 from domain.input.frame_batcher import FrameBatcher
 from domain.input.gamepad_events import GamepadConnected
 from domain.shared.event_emitter import Unsubscribe
+from kasual_kit.hints import Hints
 from kasual_kit.kasual_bus import (
     APPS_INTERFACE, APPS_PATH, PAD_CHANGED_SIGNAL, PAD_FRAME_SIGNAL, PAD_HOLDER_SIGNAL, SERVICE,
 )
@@ -23,6 +24,22 @@ from kasual_kit.pad_frame import PadFrame
 logger = logging.getLogger(__name__)
 
 PROTOCOL_VERSION = 1
+
+_BUS_DAEMON = "org.freedesktop.DBus"
+_BUS_DAEMON_PATH = "/org/freedesktop/DBus"
+_NAME_OWNER_CHANGED = "NameOwnerChanged"
+
+
+class _Departures(QObject):
+    def __init__(self, bus: QDBusConnection, on_gone: Callable[[str], None], parent: QObject) -> None:
+        super().__init__(parent)
+        self._on_gone = on_gone
+        bus.connect(_BUS_DAEMON, _BUS_DAEMON_PATH, _BUS_DAEMON, _NAME_OWNER_CHANGED, self._owner_changed)
+
+    @pyqtSlot(str, str, str)
+    def _owner_changed(self, name: str, _old_owner: str, new_owner: str) -> None:
+        if not new_owner:
+            self._on_gone(name)
 
 
 @pyqtClassInfo("D-Bus Interface", APPS_INTERFACE)
@@ -37,14 +54,18 @@ class AppsChannel(QObject):
         parent_of: Callable[[int], int | None],
         parent: QObject | None = None,
         now: Callable[[], float] = time.monotonic,
+        on_hints_changed: Callable[[], None] = lambda: None,
     ) -> None:
         super().__init__(parent)
+        self._on_hints_changed = on_hints_changed
         self._foreground_pid = foreground_pid
         self._tile_pids = tile_pids
         self._parent_of = parent_of
         self._now = now
         self._bus = QDBusConnection.sessionBus()
         self._attached: dict[str, int | None] = {}
+        self._hints: dict[str, tuple[int | None, Hints]] = {}
+        self._departures = _Departures(self._bus, self._forget_hints_of, parent=self)
         self._family = PadFamily.XBOX
         self._batcher = FrameBatcher()
         self._timer = QTimer(self)
@@ -79,6 +100,34 @@ class AppsChannel(QObject):
             "pad_family": self._family.value,
             "feeds_pad": tile_pid is not None,
         })
+
+    @pyqtSlot(str, QDBusMessage)
+    def ShowHints(self, hints_json: str, message: QDBusMessage) -> None:
+        sender = message.service()
+        try:
+            hints = Hints.from_json(hints_json)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            logger.warning("Hints from %s are not readable: %s", sender, hints_json)
+            return
+        tile_pid = self._attached.get(sender)
+        if tile_pid is None:
+            tile_pid = self._tile_of(self._bus.interface().servicePid(sender).value())
+        self._hints[sender] = (tile_pid, hints)
+        self._on_hints_changed()
+
+    @pyqtSlot(QDBusMessage)
+    def HideHints(self, message: QDBusMessage) -> None:
+        self._forget_hints_of(message.service())
+
+    def hints_in_front(self) -> Hints | None:
+        in_front = self._foreground_pid()
+        if in_front is None:
+            return None
+        return next((hints for tile_pid, hints in self._hints.values() if tile_pid == in_front), None)
+
+    def _forget_hints_of(self, sender: str) -> None:
+        if self._hints.pop(sender, None) is not None:
+            self._on_hints_changed()
 
     def _tile_of(self, pid: int) -> int | None:
         tiles = set(self._tile_pids())

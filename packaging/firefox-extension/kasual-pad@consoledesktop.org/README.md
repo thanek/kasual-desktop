@@ -27,9 +27,9 @@ The on-screen keyboard also opens when A is pressed on a text field. On it: A ty
 
 Typing on a keyboard while it is open goes through it: the typed key lights up, the text shows in its preview, Backspace deletes, Enter and Escape close it.
 
-A hint bar styled after the Kasual Desktop one shows the buttons available on the current screen. While watching, it hides after a few seconds without input. Labels come from `_locales/`; the glyphs of the pad Kasual Desktop holds (✕ ○ □ △ on a DualShock) and the colours come from `lib/kasual_kit`, through the generated `src/kasual_kit.js`.
+Kasual Desktop draws the hint bar, in its own theme and with the glyphs of the pad it holds: the extension only says which buttons do what on the current screen (`src/hints.js`, labels from `_locales/`), and while watching it takes the hints back after a few seconds without input. While Kasual Desktop's own screens hold the pad (its Home menu over Netflix, say), its bar shows their hints instead.
 
-While Kasual Desktop's own screens hold the pad (its Home menu over Netflix, say), the hint bar steps aside for Kasual Desktop's own. An extension cannot reach the session bus, so `apps/vod/kasual_desktop_bridge.py` attaches to Kasual Desktop's apps channel there (see `lib/kasual_kit/README.md`) and passes on over native messaging who holds the pad, its family, the hint bar margin and, in the Netflix tile, the pad frames. Firefox starts the bridge from the `org.consoledesktop.kasual_desktop` host manifest: `make stage` puts it in `/usr/lib/mozilla/native-messaging-hosts/` and `/usr/lib64/mozilla/native-messaging-hosts/`, and `tools/reinstall_firefox_extension.sh` installs one that points at the repository. Without the bridge the hint bar simply stays.
+An extension cannot reach the session bus, so `apps/vod/kasual_desktop_bridge.py` attaches to Kasual Desktop's apps channel there (see `lib/kasual_kit/README.md`), passes on over native messaging who holds the pad, its family, the hint bar margin and, in the Netflix tile, the pad frames, and hands the extension's hints to Kasual Desktop. Firefox starts the bridge from the `org.consoledesktop.kasual_desktop` host manifest: `make stage` puts it in `/usr/lib/mozilla/native-messaging-hosts/` and `/usr/lib64/mozilla/native-messaging-hosts/`, and `tools/reinstall_firefox_extension.sh` installs one that points at the repository. Without the bridge there is no hint bar.
 
 Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copies them from the repository's `sounds/` (Firefox does not serve symlinks leading out of an extension). The background script plays them, which keeps them clear of the page's CSP and autoplay policy.
 
@@ -43,7 +43,7 @@ F9 on a keyboard toggles a diagnostics panel with the pad id, mapping, pressed b
 
 ## Loading during development
 
-1. Copy the feedback cues and generate `src/kasual_kit.js` (glyphs and colours from `lib/kasual_kit`) once: `make firefox-extension`. Run it again after changing `lib/kasual_kit/glyphs.py` or `palette.py`.
+1. Copy the feedback cues and generate `src/kasual_kit.js` (the hint bar's height from `lib/kasual_kit`) once: `make firefox-extension`. Run it again after changing `lib/kasual_kit/hint_bar_geometry.py`.
 2. Start the kiosk profile without `--kiosk`:
    `firefox --no-remote --profile ~/.cache/kd-vod-test https://www.netflix.com`
 3. Open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on…" and pick `manifest.json`.

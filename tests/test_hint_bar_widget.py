@@ -99,3 +99,18 @@ def test_a_bar_without_room_leaves_the_triggers_out(qapp):
     narrow.show_hints(TRIGGER_HINTS)
     assert texts(narrow) == []
     narrow.deleteLater()
+
+
+ZOOMING = Hints(
+    directions=(), overlay=None, actions=(),
+    triggers=(ButtonHint(Button.LT, "Zoom"), ButtonHint(Button.RT, "Zoom")),
+)
+
+
+def test_triggers_can_be_asked_for_where_the_bar_leaves_them_out(qapp):
+    widget = HintBarWidget(shows_triggers=False)
+    widget.show_hints(ZOOMING)
+    assert "Zoom" not in texts(widget)
+    widget.show_hints(ZOOMING, shows_triggers=True)
+    assert "Zoom" in texts(widget)
+    widget.deleteLater()

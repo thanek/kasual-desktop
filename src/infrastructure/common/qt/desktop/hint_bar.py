@@ -132,6 +132,10 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         self._bar.show_hints(hints)
         self._repaint_now()
 
+    def show_app_hints(self, hints: Hints) -> None:
+        self._bar.show_hints(hints, shows_triggers=True)
+        self._repaint_now()
+
     def use_family(self, family: PadFamily) -> None:
         self._bar.use_family(family)
         self._repaint_now()

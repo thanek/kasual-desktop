@@ -1,4 +1,4 @@
-"""AppsChannel: the pad goes to the attached app in front, and only to it."""
+"""AppsChannel: the pad goes to the attached app in front, and only to it; so do the hints it asks to show."""
 
 import json
 import sys
@@ -12,6 +12,7 @@ from domain.input.gamepad_events import GamepadConnected
 from kasual_kit.kasual_bus import (
     APPS_INTERFACE, APPS_PATH, PAD_CHANGED_SIGNAL, PAD_FRAME_SIGNAL, PAD_HOLDER_SIGNAL,
 )
+from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog, PadFrame
 
@@ -47,7 +48,7 @@ def clock():
 def channel_for(qapp, bus, clock):
     from infrastructure.linux.apps_channel import AppsChannel
 
-    def build(foreground_pid=APP_PID):
+    def build(foreground_pid=APP_PID, on_hints_changed=lambda: None):
         subscribers = []
         pad_listeners = []
         holder_listeners = []
@@ -60,6 +61,7 @@ def channel_for(qapp, bus, clock):
                 tile_pids=lambda: [APP_PID],
                 parent_of=PARENTS.get,
                 now=clock,
+                on_hints_changed=on_hints_changed,
             )
         channel._attached[APP_NAME] = APP_PID
         channel.pad_connected = pad_listeners[0]
@@ -159,3 +161,58 @@ def test_kasual_desktop_taking_the_pad_is_announced(channel_for, bus):
     message = bus.send.call_args.args[0]
     assert message.member() == PAD_HOLDER_SIGNAL
     assert json.loads(message.arguments()[0]) == {"kasual_desktop_holds_it": True}
+
+
+BROWSING = Hints(directions=(Direction.UP, Direction.DOWN), overlay=None,
+                 actions=(ButtonHint(Button.A, "Otwórz"),))
+
+
+def from_sender(name=APP_NAME):
+    message = MagicMock()
+    message.service.return_value = name
+    return message
+
+
+def test_hints_of_the_app_in_front_are_the_ones_shown(channel_for):
+    changes = []
+    channel, _ = channel_for(on_hints_changed=lambda: changes.append(True))
+    channel.ShowHints(BROWSING.to_json(), from_sender())
+    assert channel.hints_in_front() == BROWSING
+    assert changes == [True]
+
+
+def test_hints_of_an_app_behind_another_are_not_shown(channel_for):
+    channel, _ = channel_for(foreground_pid=1)
+    channel.ShowHints(BROWSING.to_json(), from_sender())
+    assert channel.hints_in_front() is None
+
+
+def test_a_helper_of_the_app_in_front_shows_hints_without_attaching(channel_for, bus):
+    channel, _ = channel_for()
+    bus.interface.return_value.servicePid.return_value.value.return_value = HELPER_PID
+    channel.ShowHints(BROWSING.to_json(), from_sender(":1.98"))
+    assert channel.hints_in_front() == BROWSING
+
+
+def test_hidden_hints_are_gone(channel_for):
+    channel, _ = channel_for()
+    channel.ShowHints(BROWSING.to_json(), from_sender())
+    channel.HideHints(from_sender())
+    assert channel.hints_in_front() is None
+
+
+def test_hints_leave_with_the_app_that_sent_them(channel_for):
+    changes = []
+    channel, _ = channel_for(on_hints_changed=lambda: changes.append(True))
+    channel.ShowHints(BROWSING.to_json(), from_sender())
+    channel._departures._owner_changed(APP_NAME, APP_NAME, "")
+    assert channel.hints_in_front() is None
+    assert changes == [True, True]
+
+
+def test_unreadable_hints_change_nothing(channel_for):
+    changes = []
+    channel, _ = channel_for(on_hints_changed=lambda: changes.append(True))
+    channel.ShowHints("not json", from_sender())
+    assert channel.hints_in_front() is None
+    assert changes == []
