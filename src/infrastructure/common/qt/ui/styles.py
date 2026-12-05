@@ -3,7 +3,7 @@
 import re
 
 from infrastructure.common.qt.ui import glass_rim
-from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Rims, Shapes, Theme, TileFace
+from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Rims, ScrollEdge, Shapes, Theme, TileFace
 
 _MENU_FONT_PX = 24
 _FOCUS_RING = "3px solid"
@@ -46,6 +46,10 @@ def rims() -> Rims | None:
 
 def tile_face() -> TileFace:
     return _active.tile_face
+
+
+def scroll_edge() -> ScrollEdge | None:
+    return _active.scroll_edge
 
 
 def qcolor(color: str, alpha: int | None = None):

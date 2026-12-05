@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QFrame, QScrollArea, QVBoxLayout, QWidget
 
 from domain.provisioning.candidate import CandidateApp
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.toggle_row import ROW_HEIGHT, ToggleRow
 
@@ -43,6 +44,7 @@ def list_scroll() -> tuple[QScrollArea, QVBoxLayout]:
     scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
     scroll.viewport().setStyleSheet("background: transparent;")
     scroll.setStyleSheet(styles.flat_scrollbar())
+    soften_edges(scroll)
     return scroll, layout
 
 

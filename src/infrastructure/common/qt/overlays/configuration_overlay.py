@@ -29,6 +29,7 @@ from domain.shared.i18n import translate
 from domain.shared.text import truncate
 from domain.system.autostart import Autostart, autostart_label
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, lay_out_as_choice_row, style_choice_row,
 )
@@ -271,6 +272,7 @@ class ConfigurationOverlay(BaseOverlay):
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setStyleSheet(styles.flat_scrollbar())
+        soften_edges(scroll)
         return scroll
 
     def _add_row(self, section: _Section, row: _Row) -> None:

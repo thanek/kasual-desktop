@@ -97,6 +97,12 @@ class Rims:
     chosen: RimLight
 
 
+@dataclass(frozen=True)
+class ScrollEdge:
+    fade: int
+    blur: float
+
+
 class TileFace(enum.Enum):
     SOLID = "solid"
     GLASS = "glass"
@@ -111,6 +117,7 @@ class Theme:
     glass: Glass | None = None
     rims: Rims | None = None
     tile_face: TileFace = TileFace.SOLID
+    scroll_edge: ScrollEdge | None = None
 
 
 def with_roundness(theme: Theme, roundness: float) -> Theme:
@@ -277,6 +284,7 @@ def liquid_glass_theme(accent: str | None = None) -> Theme:
         rims=Rims(plain=RimLight(lit=150, shaded=25, counterlit=90),
                   chosen=RimLight(lit=235, shaded=70, counterlit=190)),
         tile_face=TileFace.GLASS,
+        scroll_edge=ScrollEdge(fade=40, blur=6),
     )
 
 

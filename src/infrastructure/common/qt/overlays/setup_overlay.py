@@ -26,6 +26,7 @@ from domain.setup.ports import SetupView, VerificationProbe
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from infrastructure.common.qt.ui.target_screen import target_screen
 from .base_overlay import BaseOverlay
@@ -183,6 +184,7 @@ class _SetupDialog(BaseOverlay):
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._steps_area.viewport().setStyleSheet("background: transparent;")
         self._steps_area.setStyleSheet(styles.flat_scrollbar())
+        soften_edges(self._steps_area)
         return self._steps_area
 
     def _build_buttons(self, report: ReadinessReport) -> QHBoxLayout:

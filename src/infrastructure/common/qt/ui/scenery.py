@@ -1,10 +1,9 @@
 """What lies behind Kasual Desktop's tiles: the wallpaper fitted to the window, sharp or blurred."""
 
-from PyQt6.QtCore import QPoint, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QImage, QPainter, QPixmap
-from PyQt6.QtWidgets import QGraphicsBlurEffect, QGraphicsPixmapItem, QGraphicsScene
+from PyQt6.QtCore import QPoint, QSize, Qt
+from PyQt6.QtGui import QColor, QPainter, QPixmap
 
-_BLUR_DOWNSCALE = 4
+from infrastructure.common.qt.ui.blur import blurred
 
 
 class Scenery:
@@ -27,7 +26,7 @@ class Scenery:
 
     def blurred(self, radius: float) -> QPixmap:
         if radius not in self._blurred:
-            self._blurred[radius] = _blur(self._sharp, radius)
+            self._blurred[radius] = blurred(self._sharp, radius)
         return self._blurred[radius]
 
     def _fitted(self, size: QSize) -> QPixmap:
@@ -43,23 +42,3 @@ class Scenery:
         painter.end()
         return canvas
 
-
-def _blur(sharp: QPixmap, radius: float) -> QPixmap:
-    if sharp.isNull() or radius <= 0:
-        return sharp
-    small = sharp.scaled(sharp.size() / _BLUR_DOWNSCALE, Qt.AspectRatioMode.IgnoreAspectRatio,
-                         Qt.TransformationMode.SmoothTransformation)
-    effect = QGraphicsBlurEffect()
-    effect.setBlurRadius(radius * 2 / _BLUR_DOWNSCALE)
-    effect.setBlurHints(QGraphicsBlurEffect.BlurHint.QualityHint)
-    item = QGraphicsPixmapItem(small)
-    item.setGraphicsEffect(effect)
-    scene = QGraphicsScene()
-    scene.addItem(item)
-    image = QImage(small.size(), QImage.Format.Format_ARGB32_Premultiplied)
-    image.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(image)
-    scene.render(painter, QRectF(image.rect()), QRectF(small.rect()))
-    painter.end()
-    return QPixmap.fromImage(image).scaled(sharp.size(), Qt.AspectRatioMode.IgnoreAspectRatio,
-                                           Qt.TransformationMode.SmoothTransformation)

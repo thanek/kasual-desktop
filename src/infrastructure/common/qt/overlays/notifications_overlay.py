@@ -25,6 +25,7 @@ from domain.shared.feedback import Cue, Feedback
 from domain.shared.text import truncate
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from .base_overlay import BaseOverlay
 
@@ -188,6 +189,7 @@ class NotificationsOverlay(BaseOverlay):
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setStyleSheet(styles.flat_scrollbar())
+        soften_edges(scroll)
         # Size the viewport to the rows, capped: a few notifications give a short
         # card; a long list stops growing at _LIST_MAX_HEIGHT and scrolls.
         container.ensurePolished()
