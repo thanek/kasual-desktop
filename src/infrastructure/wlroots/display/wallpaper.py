@@ -3,12 +3,13 @@
 Resolved fresh on every Kasual launch, so a wallpaper changed in the compositor
 is picked up on the next restart. When no wallpaper daemon reports one and no
 known convention file holds it, it falls back to the static ``<config>/wallpaper``
-file.
+file, and on Hyprland then to the compositor's own built-in wallpaper.
 """
 
 from __future__ import annotations
 
 import configparser
+import json
 import logging
 import os
 import re
@@ -24,26 +25,27 @@ _CLI_TIMEOUT_S = 2.0
 
 
 _HYDE_CURRENT = "hypr/wallpaper_effects/.wallpaper_current"
+_HYPRLAND_BUILTIN_WALLPAPERS = ("wall0.png", "wall1.png", "wall2.png")
+_STEADY_STAND_IN_FOR_RANDOM_BUILTIN = "wall0.png"
 
 
 class HyprlandWallpaper(SystemWallpaper):
-    """Current Hyprland wallpaper, whichever daemon set it.
-
-    swww and hyprpaper are both common, and setups like HyDE track the live
-    wallpaper as a plain file, so each source is tried in turn before the static
-    fallback.
-    """
-
     def current(self) -> Wallpaper | None:
-        for source in (self._swww_path, self._hyprpaper_path, self._hyde_path):
+        for source in (self._swww_path, self._awww_path, self._hyprpaper_path, self._hyde_path):
             path = source()
             if path:
                 logger.info("Hyprland wallpaper: %s", path)
                 return Wallpaper(image_path=path)
-        return StaticFileWallpaper().current()
+        return StaticFileWallpaper().current() or self._builtin_wallpaper()
 
     def _swww_path(self) -> str | None:
-        out = self._run(["swww", "query"])
+        return self._daemon_query_path("swww")
+
+    def _awww_path(self) -> str | None:
+        return self._daemon_query_path("awww")
+
+    def _daemon_query_path(self, daemon: str) -> str | None:
+        out = self._run([daemon, "query"])
         if out is None:
             return None
         for line in out.splitlines():
@@ -69,6 +71,30 @@ class HyprlandWallpaper(SystemWallpaper):
         current = Path(base) / _HYDE_CURRENT
         return str(current) if current.is_file() else None
 
+    def _builtin_wallpaper(self) -> Wallpaper | None:
+        if self._option("misc:disable_hyprland_logo", "bool"):
+            return None
+        path = _hypr_data_file(self._builtin_wallpaper_name())
+        if path is None:
+            return None
+        logger.info("Hyprland built-in wallpaper: %s", path)
+        return Wallpaper(image_path=path)
+
+    def _builtin_wallpaper_name(self) -> str:
+        forced = self._option("misc:force_default_wallpaper", "int")
+        if forced in range(len(_HYPRLAND_BUILTIN_WALLPAPERS)):
+            return _HYPRLAND_BUILTIN_WALLPAPERS[forced]
+        return _STEADY_STAND_IN_FOR_RANDOM_BUILTIN
+
+    def _option(self, name: str, kind: str) -> int | bool | None:
+        out = self._run(["hyprctl", "-j", "getoption", name])
+        if out is None:
+            return None
+        try:
+            return json.loads(out).get(kind)
+        except (ValueError, AttributeError):
+            return None
+
     def _run(self, argv: list[str]) -> str | None:
         try:
             return subprocess.run(
@@ -77,6 +103,16 @@ class HyprlandWallpaper(SystemWallpaper):
         except (OSError, subprocess.SubprocessError) as exc:
             logger.debug("%s failed: %s", argv[0], exc)
             return None
+
+
+def _hypr_data_file(name: str) -> str | None:
+    data_home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    for directory in (data_home, *data_dirs.split(":")):
+        candidate = Path(directory) / "hypr" / name
+        if directory and candidate.is_file():
+            return str(candidate)
+    return None
 
 
 # output <name> bg <path> <mode> — the mode keyword bounds a path that may hold spaces.

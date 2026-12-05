@@ -2,6 +2,7 @@
 pcmanfm desktop (Raspberry Pi OS) and the Sway/Hyprland/Wayfire compositor
 sources (all resolved fresh per Kasual Desktop launch)."""
 
+import json
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
@@ -48,7 +49,34 @@ class TestStaticFileWallpaper:
 
 # ── HyprlandWallpaper ────────────────────────────────────────────────────────
 
+def _hyprctl(options=None, daemon_output=""):
+    options = options or {}
+
+    def run(argv, **_):
+        result = subprocess.CompletedProcess(argv, 0, stdout=daemon_output)
+        if argv[:3] == ["hyprctl", "-j", "getoption"]:
+            result.stdout = json.dumps(options.get(argv[3], {}))
+        return result
+    return run
+
+
+@pytest.fixture
+def hypr_share(tmp_path, monkeypatch):
+    share = tmp_path / "share"
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data-home"))
+    monkeypatch.setenv("XDG_DATA_DIRS", str(share))
+    (share / "hypr").mkdir(parents=True)
+    for name in ("wall0.png", "wall1.png", "wall2.png"):
+        _image(share / "hypr", name)
+    return share / "hypr"
+
+
 class TestHyprlandWallpaper:
+    @pytest.fixture(autouse=True)
+    def _no_system_data_dirs(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "no-data-home"))
+        monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "no-data-dirs"))
+
     def test_returns_active_wallpaper(self, config_home, tmp_path):
         img = _image(tmp_path)
         with patch("infrastructure.wlroots.display.wallpaper.subprocess.run") as run:
@@ -89,6 +117,51 @@ class TestHyprlandWallpaper:
         with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
                    side_effect=subprocess.TimeoutExpired("hyprctl", 2.0)):
             assert HyprlandWallpaper().current() is None
+
+    def test_returns_awww_wallpaper(self, config_home, tmp_path):
+        img = _image(tmp_path)
+        def run(argv, **_):
+            if argv[0] != "awww":
+                raise FileNotFoundError(argv[0])
+            return subprocess.CompletedProcess(argv, 0, stdout=f"eDP-1: image: {img}\n")
+        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run", side_effect=run):
+            assert HyprlandWallpaper().current().image_path == str(img)
+
+    def test_falls_back_to_steady_builtin_when_random(self, config_home, hypr_share):
+        options = {"misc:force_default_wallpaper": {"int": -1},
+                   "misc:disable_hyprland_logo": {"bool": False}}
+        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+                   side_effect=_hyprctl(options)):
+            result = HyprlandWallpaper().current()
+        assert result.image_path == str(hypr_share / "wall0.png")
+
+    def test_falls_back_to_forced_builtin(self, config_home, hypr_share):
+        options = {"misc:force_default_wallpaper": {"int": 2}}
+        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+                   side_effect=_hyprctl(options)):
+            result = HyprlandWallpaper().current()
+        assert result.image_path == str(hypr_share / "wall2.png")
+
+    def test_no_builtin_when_hyprland_logo_disabled(self, config_home, hypr_share):
+        options = {"misc:disable_hyprland_logo": {"bool": True}}
+        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+                   side_effect=_hyprctl(options)):
+            assert HyprlandWallpaper().current() is None
+
+    def test_builtin_found_in_data_home_first(self, config_home, hypr_share, tmp_path):
+        own = tmp_path / "data-home" / "hypr"
+        own.mkdir(parents=True)
+        img = _image(own, "wall0.png")
+        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+                   side_effect=_hyprctl()):
+            assert HyprlandWallpaper().current().image_path == str(img)
+
+    def test_static_file_wins_over_builtin(self, config_home, hypr_share):
+        (config_home / "kasual-desktop").mkdir()
+        static = _image(config_home / "kasual-desktop", "wallpaper")
+        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+                   side_effect=_hyprctl()):
+            assert HyprlandWallpaper().current().image_path == str(static)
 
 
 # ── SwayWallpaper ────────────────────────────────────────────────────────────
