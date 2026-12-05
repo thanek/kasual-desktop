@@ -293,8 +293,8 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     </message>
     <message>
         <location filename="../src/domain/appearance/theme.py" line="29" />
-        <source>Liquid Glass</source>
-        <translation>Liquid Glass</translation>
+        <source>Glass</source>
+        <translation>Szkło</translation>
     </message>
     <message>
         <location filename="../src/domain/display/relaunch.py" line="25" />

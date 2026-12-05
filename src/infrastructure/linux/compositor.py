@@ -57,6 +57,8 @@ CEDE_BY_SINKING = WLROOTS | {Compositor.COSMIC}
 
 FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({Compositor.COSMIC, Compositor.SWAY})
 
+BLUR_BEHIND = frozenset({Compositor.KDE, Compositor.COSMIC})
+
 _RUN_AUTOSTART_ENTRIES = frozenset({
     Compositor.KDE, Compositor.GNOME, Compositor.COSMIC,
 })
@@ -383,9 +385,10 @@ def build_backdrop(compositor: Compositor, look: "Glass") -> "Backdrop":
         if helper_present():
             from infrastructure.gnome.qt.glass import GnomeBackdrop
             return GnomeBackdrop(look)
-    if compositor is Compositor.KDE:
-        from infrastructure.kde.display.glass import KWinBackdrop
-        return KWinBackdrop()
+    if compositor in BLUR_BEHIND:
+        from infrastructure.linux.display.blur_behind import blur_behind_backdrop
+        if (backdrop := blur_behind_backdrop()) is not None:
+            return backdrop
     if compositor is Compositor.HYPRLAND:
         from infrastructure.wlroots.display.glass import LayerRuleBackdrop, blur_on_hyprland
         blur_on_hyprland()

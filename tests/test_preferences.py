@@ -14,7 +14,7 @@ from infrastructure.common.catalog.preferences import (
 )
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
-from domain.appearance.theme import LIQUID_GLASS, SIMPLE
+from domain.appearance.theme import GLASS, SIMPLE
 from domain.menu.palette import TILE_COLORS
 
 
@@ -146,8 +146,12 @@ class TestThemePreference:
         assert DesktopThemePreference().chosen() == SIMPLE
 
     def test_remembers_the_chosen_theme(self, cfg):
-        DesktopThemePreference().set_chosen(LIQUID_GLASS)
-        assert DesktopThemePreference().chosen() == LIQUID_GLASS
+        DesktopThemePreference().set_chosen(GLASS)
+        assert DesktopThemePreference().chosen() == GLASS
+
+    def test_the_theme_once_called_liquid_glass_is_still_worn_as_glass(self, cfg):
+        (cfg / "preferences.json").write_text(json.dumps({"theme": "liquid_glass"}))
+        assert DesktopThemePreference().chosen() == GLASS
 
     def test_an_unknown_theme_falls_back_to_simple(self, cfg):
         (cfg / "preferences.json").write_text(json.dumps({"theme": "neon"}))

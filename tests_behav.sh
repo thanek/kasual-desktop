@@ -17,7 +17,7 @@ Usage:
                                                     tests the installed package
                                                     instead of the repo; --theme
                                                     dresses KD in simple,
-                                                    liquid_glass or system
+                                                    glass or system
   tests_behav.sh run [ARGS...]                       run the scenarios; ARGS pass
                                                     straight to run.py (names,
                                                     --list, ...)

@@ -1,4 +1,4 @@
-"""The glass behind a Liquid Glass tile: the wallpaper bent by a lens, tinted in the tile's colour, lit at the rim."""
+"""The glass behind a Glass tile: the wallpaper bent by a lens, tinted in the tile's colour, lit at the rim."""
 
 from dataclasses import replace
 

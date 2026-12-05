@@ -203,6 +203,7 @@ def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference
         theme = theme_named(chosen, color)
     theme = with_roundness(theme, roundness.chosen().scale)
     styles.use(theme)
+    glass.outline_with(theme.rims.plain if theme.rims is not None else None)
     if theme.glass is not None:
         glass.use(build_backdrop(COMPOSITOR, theme.glass))
 

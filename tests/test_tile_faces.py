@@ -14,7 +14,7 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.glass_lens import Lens, bend
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.system_theme import Family, system_theme
-from infrastructure.common.qt.ui.theme import LIQUID_GLASS_THEME, SIMPLE_THEME
+from infrastructure.common.qt.ui.theme import GLASS_THEME, SIMPLE_THEME
 
 ACCENT = "#3584e4"
 
@@ -40,30 +40,30 @@ def _tile(scenery=None):
 
 class TestGlassFace:
     def test_a_glass_tile_stands_on_a_pane_of_glass_the_size_of_its_button(self, wear, scenery):
-        wear(LIQUID_GLASS_THEME)
+        wear(GLASS_THEME)
         tile = _tile(scenery)
         glass = tile.findChild(GlassTile)
         assert glass is not None
         assert glass.geometry() == tile._btn.geometry()
 
     def test_the_pane_grows_with_the_tile_when_it_is_raised(self, wear, scenery):
-        wear(LIQUID_GLASS_THEME)
+        wear(GLASS_THEME)
         tile = _tile(scenery)
         tile._apply_scale(1.0)
         assert tile.findChild(GlassTile).geometry() == tile._btn.geometry()
 
     def test_the_button_itself_is_see_through(self, wear, scenery):
-        wear(LIQUID_GLASS_THEME)
+        wear(GLASS_THEME)
         assert "background-color: transparent" in _tile(scenery)._btn.styleSheet()
 
     def test_the_pane_paints_over_any_scenery(self, wear, scenery):
-        wear(LIQUID_GLASS_THEME)
+        wear(GLASS_THEME)
         tile = _tile(scenery)
         tile._apply_scale(1.0)
         assert not tile.grab().isNull()
 
     def test_without_scenery_no_pane_is_made(self, wear):
-        wear(LIQUID_GLASS_THEME)
+        wear(GLASS_THEME)
         assert _tile().findChild(GlassTile) is None
 
 

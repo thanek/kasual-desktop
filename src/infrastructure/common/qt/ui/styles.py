@@ -103,6 +103,10 @@ def pill_background(*, top: int | None = None, bottom: int | None = None) -> str
     )
 
 
+def glassy() -> bool:
+    return backdrop.frosting() or backdrop.outlining()
+
+
 def make_card(width: int):
     from PyQt6.QtCore import Qt
     from PyQt6.QtWidgets import QWidget
@@ -111,13 +115,12 @@ def make_card(width: int):
     card.setObjectName("card")
     card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
     card.setFixedWidth(width)
-    frosted = backdrop.frosting()
-    fill = colors().card if frosted else colors().card_solid
+    fill = colors().card if glassy() else colors().card_solid
     card.setStyleSheet(
         f"#card {{ background-color: {fill}; border: {colors().card_border};"
         f" border-radius: {shapes().card_radius}px; }}"
     )
-    if not frosted:
+    if not glassy():
         apply_card_shadow(card)
     return card
 

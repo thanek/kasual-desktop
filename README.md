@@ -23,6 +23,11 @@ No keyboard or mouse needed.
   audio output it plays through, e.g. the TV instead of the desk speakers,
   without changing your desktop's own sound settings (see
   [Audio output](#audio-output-linux)).
+- **Your look.** Choose the theme (Simple, Glass, or System, which follows
+  your desktop's look), the accent colour and how rounded the corners are, all
+  from the pad on Linux. Glass is real glass where the desktop can blur behind
+  it and frosted where it can't; see [doc/themes.md](doc/themes.md) for the
+  themes and what each desktop gives them.
 - **Bundled apps.** File Browser, YouTube and Netflix (proof of concept, through
   a Firefox kiosk window), all made for the pad.
 - **Stays out of your way.** The mouse pointer hides while the pad is in use,
@@ -184,8 +189,8 @@ not touch the sound at all.
 
 ## Documentation
 
-More in [doc/](doc/README.md): the performance overlay, Raspberry Pi OS, details
-for each desktop, and documentation for developers.
+More in [doc/](doc/README.md): the performance overlay, [themes](doc/themes.md),
+Raspberry Pi OS, details for each desktop, and documentation for developers.
 
 ## License
 

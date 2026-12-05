@@ -363,8 +363,8 @@ class TestAddTile:
 
     def test_plus_takes_the_colour_of_the_dashed_border(self, qapp):
         from infrastructure.common.qt.ui import styles
-        from infrastructure.common.qt.ui.theme import LIQUID_GLASS_THEME, SIMPLE_THEME
-        styles.use(LIQUID_GLASS_THEME)
+        from infrastructure.common.qt.ui.theme import GLASS_THEME, SIMPLE_THEME
+        styles.use(GLASS_THEME)
         try:
             tile = AddTile()
             image = tile._btn.icon().pixmap(64, 64).toImage()

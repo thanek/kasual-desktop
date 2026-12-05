@@ -4,8 +4,13 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
-from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QTimer
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, Qt, QTimer
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QWidget
+
+from infrastructure.common.qt.ui import glass_rim
+from infrastructure.common.qt.ui.glass_matte import paint_matte
+from infrastructure.common.qt.ui.theme import RimLight
 
 
 @dataclass(frozen=True)
@@ -32,6 +37,7 @@ class NoBackdrop(Backdrop):
 
 
 _backdrop: Backdrop = NoBackdrop()
+_outline: RimLight | None = None
 
 _GEOMETRY_EVENTS = frozenset({
     QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Move, QEvent.Type.Resize,
@@ -41,6 +47,11 @@ _GEOMETRY_EVENTS = frozenset({
 def use(backdrop: Backdrop) -> None:
     global _backdrop
     _backdrop = backdrop
+
+
+def outline_with(rim: RimLight | None) -> None:
+    global _outline
+    _outline = rim
 
 
 def pane_over(widget: QWidget, window: QWidget, radius: int) -> Pane | None:
@@ -82,6 +93,65 @@ class FrostedWindow(QObject):
             _backdrop.frost(self._window, panes)
 
 
+class _OverPanes(QWidget):
+    def __init__(self, window: QWidget, panes: Callable[[], Iterable[Pane | None]],
+                 watched: Iterable[QWidget]) -> None:
+        super().__init__(window)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._panes = panes
+        for widget in (window, *watched):
+            widget.installEventFilter(self)
+        self._cover_the_window()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() in _GEOMETRY_EVENTS:
+            self._cover_the_window()
+        return False
+
+    def _cover_the_window(self) -> None:
+        self.setGeometry(self.parentWidget().rect())
+        self._take_its_place()
+        self.update()
+
+    def _take_its_place(self) -> None:
+        raise NotImplementedError
+
+    def _paint_pane(self, painter: QPainter, area: QRectF, radius: int) -> None:
+        raise NotImplementedError
+
+    def paintEvent(self, _event) -> None:
+        painter = QPainter(self)
+        for pane in self._panes():
+            if pane is not None:
+                self._paint_pane(painter, QRectF(pane.rect), pane.radius)
+        painter.end()
+
+
+class PaneRims(_OverPanes):
+    def __init__(self, window: QWidget, panes: Callable[[], Iterable[Pane | None]],
+                 rim: RimLight, watched: Iterable[QWidget]) -> None:
+        self._rim = rim
+        super().__init__(window, panes, watched)
+
+    def _take_its_place(self) -> None:
+        self.raise_()
+
+    def _paint_pane(self, painter: QPainter, area: QRectF, radius: int) -> None:
+        glass_rim.stroke(painter, area, self._rim, radius)
+
+
+class PaneMatte(_OverPanes):
+    def _take_its_place(self) -> None:
+        self.lower()
+
+    def _paint_pane(self, painter: QPainter, area: QRectF, radius: int) -> None:
+        paint_matte(painter, area, radius)
+
+
+def outlining() -> bool:
+    return _outline is not None and not refracting()
+
+
 def frosting() -> bool:
     return not isinstance(_backdrop, NoBackdrop)
 
@@ -92,6 +162,11 @@ def refracting() -> bool:
 
 def frost(window: QWidget, panes: Callable[[], Iterable[Pane | None]],
           watched: Iterable[QWidget] = ()) -> FrostedWindow | None:
+    watched = tuple(watched)
+    if outlining():
+        PaneRims(window, panes, _outline, watched)
+        if not frosting():
+            PaneMatte(window, panes, watched)
     if not frosting():
         return None
     return FrostedWindow(window, panes, watched)

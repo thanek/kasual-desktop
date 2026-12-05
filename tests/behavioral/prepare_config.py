@@ -9,7 +9,7 @@
     --dir P   use P instead of a fresh temp directory
     --display D   put Kasual Desktop on the screen named D (DP-1, HDMI-1, ...)
     --installed   the tiles launch the installed package's apps, not the repo's
-    --theme T     Kasual Desktop wears theme T (simple, liquid_glass, system), not the default
+    --theme T     Kasual Desktop wears theme T (simple, glass, system), not the default
 
 Only the ``export`` line goes to stdout, so the eval above is safe; everything
 else is on stderr.

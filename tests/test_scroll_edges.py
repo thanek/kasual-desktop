@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import QLabel, QWidget
 
 from infrastructure.common.qt.overlays.app_list import list_scroll
 from infrastructure.common.qt.ui import styles
-from infrastructure.common.qt.ui.theme import LIQUID_GLASS_THEME, SIMPLE_THEME
+from infrastructure.common.qt.ui.theme import GLASS_THEME, SIMPLE_THEME
 
 _ROWS = 30
 _ROW_PX = 48
@@ -58,20 +58,20 @@ def test_the_simple_theme_cuts_lists_off_sharply(qapp, wear):
 
 
 def test_only_the_edge_with_more_to_scroll_fades(qapp, wear):
-    wear(LIQUID_GLASS_THEME)
+    wear(GLASS_THEME)
     _window, scroll = scrolled_list(qapp)
     assert edges(scroll) == ("whole", "faded")
 
 
 def test_both_edges_fade_in_the_middle_of_the_list(qapp, wear):
-    wear(LIQUID_GLASS_THEME)
+    wear(GLASS_THEME)
     _window, scroll = scrolled_list(qapp)
     scroll_to(qapp, scroll, 0.5)
     assert edges(scroll) == ("faded", "faded")
 
 
 def test_the_end_of_the_list_shows_its_last_row_whole(qapp, wear):
-    wear(LIQUID_GLASS_THEME)
+    wear(GLASS_THEME)
     _window, scroll = scrolled_list(qapp)
     scroll_to(qapp, scroll, 1.0)
     assert edges(scroll) == ("faded", "whole")

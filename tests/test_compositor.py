@@ -306,6 +306,40 @@ class TestCedeBySinking:
         assert Compositor.KDE not in CEDE_BY_SINKING
 
 
+class TestBackdrop:
+    @pytest.mark.parametrize("compositor", [Compositor.KDE, Compositor.COSMIC])
+    def test_ext_background_effect_compositors_blur_behind(self, compositor):
+        from infrastructure.linux.compositor import build_backdrop
+        from infrastructure.linux.display.blur_behind import BlurBehindBackdrop
+        blur = BlurBehindBackdrop(MagicMock())
+        with patch("infrastructure.linux.display.blur_behind.blur_behind_backdrop",
+                   return_value=blur):
+            assert build_backdrop(compositor, MagicMock()) is blur
+
+    def test_without_kwindowsystem_there_is_no_blur_to_pretend(self):
+        from infrastructure.common.qt.ui.glass import NoBackdrop
+        from infrastructure.linux.compositor import build_backdrop
+        with patch("infrastructure.linux.display.blur_behind.blur_behind_backdrop",
+                   return_value=None):
+            assert isinstance(build_backdrop(Compositor.COSMIC, MagicMock()), NoBackdrop)
+
+    def test_kwindowsystem_without_its_wayland_plugin_blurs_nothing(self, tmp_path):
+        from infrastructure.linux.display import blur_behind
+        with patch.object(blur_behind.QCoreApplication, "libraryPaths",
+                          return_value=[str(tmp_path)]):
+            assert blur_behind.blur_behind_backdrop() is None
+
+    def test_kwindowsystem_with_its_wayland_plugin_blurs(self, tmp_path):
+        from infrastructure.linux.display import blur_behind
+        plugin = tmp_path / blur_behind._WAYLAND_PLUGIN
+        plugin.parent.mkdir(parents=True)
+        plugin.touch()
+        with patch.object(blur_behind.QCoreApplication, "libraryPaths",
+                          return_value=[str(tmp_path)]), \
+             patch.object(blur_behind, "_bind_blur_behind", return_value=MagicMock()):
+            assert isinstance(blur_behind.blur_behind_backdrop(), blur_behind.BlurBehindBackdrop)
+
+
 class TestInjectedCompositor:
     """The composition root detects once and passes the result down; an explicit
     compositor wins over the session env."""

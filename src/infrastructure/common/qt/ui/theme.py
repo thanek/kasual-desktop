@@ -6,7 +6,7 @@ from dataclasses import dataclass, fields, replace
 from PyQt6.QtGui import QColor
 
 from domain.appearance.accent import DEFAULT_ACCENT_COLOR
-from domain.appearance.theme import LIQUID_GLASS, SIMPLE
+from domain.appearance.theme import GLASS, SIMPLE
 from kasual_kit import palette
 
 _HOVER_LIFT = 0.2
@@ -170,7 +170,7 @@ def _tinted_face(rgb: str, *, top: int, middle: int, bottom: int) -> str:
 
 
 _SIMPLE_ACCENT = Accent(color=DEFAULT_ACCENT_COLOR, hover="#9fd6e2", ink="black", toggle="#5e81ac")
-_LIQUID_GLASS_ACCENT = Accent(color="#a8dcff", hover="#c4e8ff", ink="#0b1a26", toggle="#5fb3e6")
+_GLASS_ACCENT = Accent(color="#a8dcff", hover="#c4e8ff", ink="#0b1a26", toggle="#5fb3e6")
 
 
 def simple_theme(accent: str | None = None) -> Theme:
@@ -227,11 +227,11 @@ def simple_theme(accent: str | None = None) -> Theme:
     )
 
 
-def liquid_glass_theme(accent: str | None = None) -> Theme:
-    tint = _tint(accent, _LIQUID_GLASS_ACCENT)
+def glass_theme(accent: str | None = None) -> Theme:
+    tint = _tint(accent, _GLASS_ACCENT)
     tint_rgb = _rgb_of(tint.color)
     return Theme(
-        id=LIQUID_GLASS,
+        id=GLASS,
         colors=Colors(
             accent=tint.color,
             accent_hover=tint.hover,
@@ -289,9 +289,9 @@ def liquid_glass_theme(accent: str | None = None) -> Theme:
 
 
 SIMPLE_THEME = simple_theme()
-LIQUID_GLASS_THEME = liquid_glass_theme()
+GLASS_THEME = glass_theme()
 
-_THEMES = {SIMPLE: simple_theme, LIQUID_GLASS: liquid_glass_theme}
+_THEMES = {SIMPLE: simple_theme, GLASS: glass_theme}
 
 
 def theme_named(theme_id: str, accent: str | None = None) -> Theme:

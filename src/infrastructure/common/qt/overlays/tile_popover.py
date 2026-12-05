@@ -74,8 +74,9 @@ class TilePopoverMenu(QWidget):
         card_layout.setContentsMargins(8, 8, 8, 8)
         card_layout.setSpacing(4)
         layout.addWidget(self._card)
-        if self._surface:
-            self._surface.frost(self._card, styles.rounded(_CARD_RADIUS))
+        window = self._surface or self
+        glass.frost(window, lambda: [glass.pane_over(self._card, window, styles.rounded(_CARD_RADIUS))],
+                    watched=[self._card])
 
         # One widget per item, parallel to `items` so a row index maps straight to
         # an item index. Separators are non-interactive dividers; the cursor skips
@@ -222,7 +223,7 @@ class TilePopoverMenu(QWidget):
 
     def _dress_card(self) -> None:
         radius = styles.rounded(_CARD_RADIUS)
-        card_color = styles.colors().chrome if self._surface else styles.colors().card_solid
+        card_color = styles.colors().chrome if styles.glassy() else styles.colors().card_solid
         self._card.setStyleSheet(
             f"#popovercard {{ background-color: {card_color};"
             f" border-radius: {radius}px;"

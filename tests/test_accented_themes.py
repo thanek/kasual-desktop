@@ -4,15 +4,15 @@ import pytest
 
 from infrastructure.common.qt.ui.system_theme import Family, system_theme
 from infrastructure.common.qt.ui.theme import (
-    LIQUID_GLASS_THEME, SIMPLE_THEME, liquid_glass_theme, simple_theme, theme_named,
+    GLASS_THEME, SIMPLE_THEME, glass_theme, simple_theme, theme_named,
 )
 from domain.appearance.accent import DEFAULT_ACCENT_COLOR
-from domain.appearance.theme import LIQUID_GLASS, SIMPLE
+from domain.appearance.theme import GLASS, SIMPLE
 
 RED = "#dc2626"
 
 
-@pytest.mark.parametrize("theme", [simple_theme(RED), liquid_glass_theme(RED),
+@pytest.mark.parametrize("theme", [simple_theme(RED), glass_theme(RED),
                                    system_theme(Family.ADWAITA, RED)])
 def test_every_theme_wears_the_given_accent(theme):
     colors = theme.colors
@@ -24,8 +24,8 @@ def test_the_simple_theme_fills_what_is_chosen_with_the_accent():
     assert (colors.chosen_face, colors.chosen_ink) == (RED, "white")
 
 
-def test_liquid_glass_tints_what_is_chosen_with_the_accent():
-    assert "rgba(220, 38, 38, 130)" in liquid_glass_theme(RED).colors.chosen_face
+def test_glass_tints_what_is_chosen_with_the_accent():
+    assert "rgba(220, 38, 38, 130)" in glass_theme(RED).colors.chosen_face
 
 
 def test_hovering_lifts_the_accent_towards_white():
@@ -33,13 +33,13 @@ def test_hovering_lifts_the_accent_towards_white():
 
 
 @pytest.mark.parametrize(("theme", "default"), [(SIMPLE_THEME, simple_theme(None)),
-                                                (LIQUID_GLASS_THEME, liquid_glass_theme(None))])
+                                                (GLASS_THEME, glass_theme(None))])
 def test_without_an_accent_a_theme_keeps_its_own(theme, default):
     assert theme == default
 
 
 def test_a_theme_named_wears_the_given_accent():
-    assert theme_named(LIQUID_GLASS, RED).colors.accent == RED
+    assert theme_named(GLASS, RED).colors.accent == RED
 
 
 def test_an_unknown_theme_falls_back_to_simple_with_the_accent():
@@ -55,4 +55,4 @@ def test_the_default_accent_is_the_simple_themes_own():
 
 
 def test_other_themes_wear_the_default_accent_too():
-    assert liquid_glass_theme(DEFAULT_ACCENT_COLOR).colors.accent == DEFAULT_ACCENT_COLOR
+    assert glass_theme(DEFAULT_ACCENT_COLOR).colors.accent == DEFAULT_ACCENT_COLOR

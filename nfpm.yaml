@@ -58,6 +58,7 @@ overrides:
       # onto hosts that have no kernel backlight and will never use it.
       - network-manager
       - brightnessctl
+      - libkf6windowsystem6
     suggests:
       - mangohud
   rpm:
@@ -74,6 +75,7 @@ overrides:
       - qt6-qtwayland
       - pulseaudio-utils
     recommends:
+      - kf6-kwindowsystem
       - NetworkManager
       - brightnessctl
     suggests:
@@ -94,6 +96,7 @@ overrides:
       - qt6-wayland
       - libpulse
       - brightnessctl
+      - kwindowsystem
 
 # pacman runs post_upgrade (not post_install) on upgrades, so mirror the shared
 # postinstall there as well — keeps the udev reload idempotent across package

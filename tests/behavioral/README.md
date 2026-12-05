@@ -501,11 +501,11 @@ screen, showing nothing:
 ./tests_behav.sh prepare           # --seed by default; --empty for the onboarding flow
 ./tests_behav.sh prepare --display DP-1     # on a named screen, else where the system puts it
 ./tests_behav.sh prepare --installed        # the installed package instead of the repo
-./tests_behav.sh prepare --theme liquid_glass   # in another theme than the default Simple
+./tests_behav.sh prepare --theme glass   # in another theme than the default Simple
 ```
 
 `--theme` is how the suite reaches what a theme does outside KD's own windows  - 
-Liquid Glass clones the windows under KD on GNOME and renames KD's layer surfaces to
+The Glass theme clones the windows under KD on GNOME and renames KD's layer surfaces to
 `kasual-glass` on wlroots. Every run reports the theme the running KD's config chose.
 What glass looks like (smoothness, black flashes) is beyond the harness: watch it.
 

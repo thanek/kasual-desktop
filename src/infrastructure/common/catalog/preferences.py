@@ -11,7 +11,7 @@ from pathlib import Path
 
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.roundness import Roundness, RoundnessPreference
-from domain.appearance.theme import SIMPLE, THEMES, ThemePreference
+from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
@@ -143,9 +143,13 @@ class DesktopBorrowedOutputMemory(BorrowedOutputMemory):
         _write(data)
 
 
+_RENAMED_THEMES = {"liquid_glass": GLASS}
+
+
 class DesktopThemePreference(ThemePreference):
     def chosen(self) -> str:
-        theme = _read().get(_THEME_KEY)
+        stored = _read().get(_THEME_KEY)
+        theme = _RENAMED_THEMES.get(stored, stored)
         return theme if theme in THEMES else SIMPLE
 
     def set_chosen(self, theme: str) -> None:

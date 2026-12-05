@@ -1,0 +1,99 @@
+# Themes and appearance
+
+Kasual Desktop's look is set in **Settings → Appearance** (Linux). Three things
+can be chosen there:
+
+- the **theme**: Simple, Glass or System;
+- the **accent colour**: System, Default, or one of the tile colours;
+- the **rounded corners**: Off, Minimal, Medium or Maximal.
+
+Each change is saved at once but worn from the next start. Kasual Desktop asks
+whether to restart now; answering *No* keeps the choice for the next start. On
+Windows there is no Appearance section: Kasual Desktop wears the theme saved in
+its preferences, which is Simple unless set by hand.
+
+## The themes
+
+| | Simple | Glass | System |
+|---|---|---|---|
+| Idea | Kasual Desktop's own flat, dark look | translucent panes over whatever is behind them | the dark look of the desktop environment it runs under |
+| Panes (menus, dialogs, bars) | solid, with a drop shadow | glass; see [what each desktop gives it](#glass-on-each-desktop) | solid, in the desktop's own colours |
+| Tiles | coloured cards | glass lenses over the wallpaper, tinted with the tile's colour; the focused tile bends and blurs more | icon and caption; the focused tile is filled and outlined with the accent |
+| Light from the edges | none | a rim of light around every pane, button and tile | none |
+| Own accent | Kasual Desktop's default (`#88c0d0`) | a light ice blue (`#a8dcff`) | the desktop family's (Adwaita blue, Breeze blue, COSMIC teal) |
+
+### Simple
+
+The default. Opaque dark panes with shadows and colourful tiles, looking the
+same on every desktop and on Windows.
+
+### Glass
+
+Panes let through what lies behind them, softened, and are lit at the rim.
+How much of that is real glass depends on the compositor: GNOME, with Kasual
+Desktop's own extension, gives full refraction; most other desktops blur what
+lies behind; the rest get frosting painted by Kasual Desktop itself. The table
+below lists them.
+
+Two things look the same everywhere, because Kasual Desktop paints them itself:
+
+- **Tiles** are lenses over the wallpaper, which Kasual Desktop draws in its own
+  window.
+- **Dialogs and tile menus over the Home view** are lenses over a snapshot of
+  the Home view, tiles included, wherever the compositor cannot refract.
+
+Over a running app or game Kasual Desktop cannot see what is behind its panes,
+so there it is all down to the compositor.
+
+#### Glass on each desktop
+
+| Desktop | Level | Blur behind panes | Refraction and lit edge | Rims painted by Kasual Desktop | Grain and inner shadow | Limitations |
+|---|---|---|---|---|---|---|
+| **GNOME** | Liquid glass | yes, live | yes, from the Kasual Helper extension | no, the extension lights the edge | no | while glass is on screen GNOME Shell redraws the whole screen every frame, which costs GPU time; without the extension Kasual Desktop falls back to the frosted level below |
+| **KDE Plasma** | Blurred | yes, live (KWin) | no | yes | no | the blur strength is KWin's own (Blur desktop effect), the same for every window; needs KF6 WindowSystem |
+| **COSMIC** | Blurred | yes, live (cosmic-comp) | no | yes | no | the blur strength follows COSMIC's appearance settings (frosted); needs KF6 WindowSystem (`kf6-kwindowsystem`, `libkf6windowsystem6`, `kwindowsystem`), recommended by the package; without it, the frosted level below |
+| **Hyprland** | Blurred | yes, live (layer rule Kasual Desktop adds at start) | no | yes | no | the blur's look follows Hyprland's own `decoration:blur` settings |
+| **SwayFX** | Blurred | yes, live (`layer_effects`) | no | yes | no | the blur's look follows SwayFX's own blur settings |
+| **Sway** | Frosted | no | no | yes | yes | Sway has no blur; panes are translucent, so a very bright scene behind them lowers the contrast of white text |
+| **labwc, wayfire** (Raspberry Pi OS) | Frosted | no | no | yes | yes | as Sway; not yet checked on real hardware |
+| **Windows** | - | - | - | - | - | themes are not offered |
+
+**Levels**, from most to least glass:
+
+- **Liquid glass**: what is behind a pane is bent at its edges, blurred,
+  saturated and split into colours, live, over anything including games.
+- **Blurred**: what is behind a pane is blurred live by the compositor, and
+  Kasual Desktop lights its edge.
+- **Frosted**: nothing blurs behind a pane, so Kasual Desktop makes it look
+  frosted itself: a faint grain across the pane, a soft shadow just inside its
+  edge, and the rim of light.
+
+### System
+
+Kasual Desktop dressed as the desktop it runs under, always in dark mode:
+
+| Desktop | Look |
+|---|---|
+| KDE Plasma | Breeze |
+| COSMIC | COSMIC |
+| GNOME, Sway, Hyprland and the others | Adwaita |
+
+Its accent colour is the desktop's own (read from the XDG desktop portal). When
+it changes in the desktop's settings while Kasual Desktop runs, Kasual Desktop
+offers to restart to follow it.
+
+## Accent colour
+
+The accent marks what has the focus: the chosen button, the slider, the toggle.
+
+- **System** (the default): the desktop's own accent colour, from the XDG
+  desktop portal. Where the desktop publishes none, the theme's own accent
+  is used.
+- **Default**: Kasual Desktop's own accent, `#88c0d0`, in every theme.
+- **A tile colour**: any colour from the tile palette.
+
+## Rounded corners
+
+How round the corners of panes, buttons and tiles are, from **Off** (square)
+through **Minimal** and **Medium** to **Maximal**, which is the theme's own
+design and the default. Every theme is scaled the same way.

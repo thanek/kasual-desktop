@@ -77,9 +77,7 @@ class GlassBacking(QWidget):
     def paintEvent(self, _event) -> None:
         if not self._shown():
             return
-        rims = styles.rims()
-        paint_glass(self, self._scenery, resting_lens(), self._radius, self._tint,
-                    rims.plain if rims is not None else None)
+        paint_glass(self, self._scenery, resting_lens(), self._radius, self._tint, None)
 
 
 def _tint(painter: QPainter, area: QRectF, radius: float, color: str, top: int, bottom: int) -> None:

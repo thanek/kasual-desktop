@@ -7,9 +7,9 @@ from domain.shared.choice import Choice
 from domain.shared.i18n import translate
 
 SIMPLE = "simple"
-LIQUID_GLASS = "liquid_glass"
+GLASS = "glass"
 SYSTEM = "system"
-THEMES = (SIMPLE, LIQUID_GLASS, SYSTEM)
+THEMES = (SIMPLE, GLASS, SYSTEM)
 
 AskToConfirm = Callable[[str, Callable[[], None]], None]
 
@@ -26,7 +26,7 @@ class Restart(Protocol):
 def theme_label(theme: str) -> str:
     return {
         SIMPLE: translate("Kasual Desktop", "Simple"),
-        LIQUID_GLASS: translate("Kasual Desktop", "Liquid Glass"),
+        GLASS: translate("Kasual Desktop", "Glass"),
         SYSTEM: translate("Kasual Desktop", "System"),
     }[theme]
 
