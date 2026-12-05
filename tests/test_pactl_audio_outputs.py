@@ -152,7 +152,7 @@ def _with(pactl, use):
     with patch("infrastructure.linux.audio.outputs.subprocess.check_output",
                side_effect=pactl.check_output), \
          patch("infrastructure.linux.audio.outputs.subprocess.run", side_effect=pactl.run):
-        return use(PactlAudioOutputs(run_in_background=lambda work: work()))
+        return use(PactlAudioOutputs())
 
 
 def _everyday_pactl():

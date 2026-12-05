@@ -337,7 +337,7 @@ def main() -> None:
 
         volume = PactlVolumeControl()
         audio_worker = AudioWorker()
-        audio_outputs = PactlAudioOutputs(run_in_background=audio_worker.run)
+        audio_outputs = PactlAudioOutputs()
         kasual_output = sound_follows_kasual(audio_outputs, audio_worker)
         brightness = select_brightness_control()
         # Ahead of the controller below: launching a game already needs it.

@@ -10,9 +10,8 @@ import logging
 import os
 import re
 import subprocess
-import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from domain.audio.output import AudioOutput, AudioOutputs
@@ -27,13 +26,6 @@ _TEXT_PROPERTY = re.compile(r'^\t\t(?P<key>[\w.-]+) = "(?P<value>.*)"$')
 _TEXT_PORT = re.compile(r"^\t\t(?P<name>[^\t]+?): (?P<description>.*) \((?:type|priority): ")
 _SINK_APPEARS_WITHIN_S = 2.0
 _SINK_POLL_S = 0.1
-
-Work = Callable[[], None]
-
-
-def _on_daemon_thread(work: Work) -> None:
-    threading.Thread(target=work, daemon=True, name="audio-output-switch").start()
-
 
 @dataclass
 class _Readable:
@@ -52,9 +44,6 @@ class _Route:
 
 
 class PactlAudioOutputs(AudioOutputs):
-    def __init__(self, run_in_background: Callable[[Work], None] = _on_daemon_thread) -> None:
-        self._run_in_background = run_in_background
-
     def available(self) -> list[AudioOutput]:
         try:
             cards, sinks = _pactl_list("cards"), _pactl_list("sinks")
@@ -73,9 +62,6 @@ class PactlAudioOutputs(AudioOutputs):
             return None
 
     def activate(self, output_id: str) -> None:
-        self._run_in_background(lambda: self._switch_to(output_id))
-
-    def _switch_to(self, output_id: str) -> None:
         try:
             route = next((route for route in _routes(_pactl_list("cards"), _pactl_list("sinks"))
                           if route.output.id == output_id), None)
