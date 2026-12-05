@@ -26,6 +26,7 @@ from infrastructure.common.qt.overlays.base_overlay import BaseOverlay
 from infrastructure.common.qt.overlays.confirm_dialog import ConfirmDialog
 from infrastructure.common.qt.overlays.tile_popover import TilePopoverMenu
 from infrastructure.common.qt.overlays.tile_settings import TileSettings
+from infrastructure.common.qt.ui.scenery import Scenery
 
 if TYPE_CHECKING:
     from PyQt6.QtWidgets import QWidget
@@ -55,7 +56,9 @@ class DialogHostController:
         parent: QWidget,
         on_tile_select: Callable[[MenuItem], None],
         sync_hint_visibility: Callable[[], None],
+        scenery: Scenery | None = None,
     ) -> None:
+        self._scenery = scenery
         self._gamepad = gamepad
         self._feedback = feedback
         self._overlays = overlays
@@ -216,6 +219,7 @@ class DialogHostController:
             gamepad=self._gamepad,
             feedback=self._feedback,
             parent=self._parent,
+            scenery=self._scenery,
         )
         self._tile_popover = popover
         self._overlays.register(popover)

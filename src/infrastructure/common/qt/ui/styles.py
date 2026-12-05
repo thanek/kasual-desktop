@@ -2,7 +2,7 @@
 
 import re
 
-from infrastructure.common.qt.ui import glass_rim
+from infrastructure.common.qt.ui import glass as backdrop, glass_rim
 from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Rims, ScrollEdge, Shapes, Theme, TileFace
 
 _MENU_FONT_PX = 24
@@ -111,11 +111,13 @@ def make_card(width: int):
     card.setObjectName("card")
     card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
     card.setFixedWidth(width)
+    frosted = backdrop.frosting()
+    fill = colors().card if frosted else colors().card_solid
     card.setStyleSheet(
-        f"#card {{ background-color: {colors().card}; border: {colors().card_border};"
+        f"#card {{ background-color: {fill}; border: {colors().card_border};"
         f" border-radius: {shapes().card_radius}px; }}"
     )
-    if glass() is None:
+    if not frosted:
         apply_card_shadow(card)
     return card
 

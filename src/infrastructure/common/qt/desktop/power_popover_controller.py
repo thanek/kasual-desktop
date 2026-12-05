@@ -17,6 +17,7 @@ from domain.shared.feedback import Feedback
 from domain.shell.open_overlays import OpenOverlays
 from domain.system.power_menu import PowerMenu
 from infrastructure.common.qt.overlays.tile_popover import TilePopoverMenu
+from infrastructure.common.qt.ui.scenery import Scenery
 
 if TYPE_CHECKING:
     from .home_surface import HomeSurface
@@ -38,7 +39,9 @@ class PowerPopoverController:
         nav: FocusNavigator,
         hintbar: HintBar,
         overlays: OpenOverlays,
+        scenery: Scenery | None = None,
     ) -> None:
+        self._scenery = scenery
         self._power_menu = power_menu
         self._gamepad = gamepad
         self._feedback = feedback
@@ -78,6 +81,7 @@ class PowerPopoverController:
             feedback=self._feedback,
             parent=parent,
             initial_index=default_index,
+            scenery=self._scenery,
         )
         self._popover = popover
         self._overlays.register(popover)

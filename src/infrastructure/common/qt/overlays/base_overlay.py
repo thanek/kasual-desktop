@@ -8,13 +8,16 @@ from PyQt6.QtWidgets import QWidget
 
 from domain.input.pad_control import PadControl
 from domain.shared.feedback import Cue, Feedback
-from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui import glass, glass_pane, styles
 from infrastructure.common.qt.ui.layer_shell import Layer, Anchor, Keyboard
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.screen_cover import ScreenCover
 from infrastructure.common.qt.ui.top_surface import promote_overlay_surface
 
 logger = logging.getLogger(__name__)
+
+_HOME_TINT_TOP_ALPHA = 130
+_HOME_TINT_BOTTOM_ALPHA = 100
 
 
 class BaseOverlay(QWidget):
@@ -114,6 +117,9 @@ class BaseOverlay(QWidget):
         """Create the standard centred card and remember it for outside-click
         detection. Subclasses add their own inner layout to the returned widget."""
         self._card = styles.make_card(width)
+        if not glass.frosting():
+            glass_pane.line_with_home(self._card, styles.shapes().card_radius,
+                                      (styles.colors().chrome, _HOME_TINT_TOP_ALPHA, _HOME_TINT_BOTTOM_ALPHA))
         glass.frost(self, lambda: [glass.pane_over(self._card, self, styles.shapes().card_radius)],
                     watched=[self._card])
         return self._card

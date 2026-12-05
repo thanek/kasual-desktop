@@ -1,11 +1,13 @@
 """The glass behind a Liquid Glass tile: the wallpaper bent by a lens, tinted in the tile's colour, lit at the rim."""
 
-from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
-from PyQt6.QtGui import QLinearGradient, QPainter, QPainterPath
+from dataclasses import replace
+
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget
 
-from infrastructure.common.qt.ui import glass_rim, styles
-from infrastructure.common.qt.ui.glass_lens import Lens, paint_lens
+from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.glass_lens import Lens
+from infrastructure.common.qt.ui.glass_pane import paint_glass, resting_lens
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.theme import RimLight
 
@@ -33,34 +35,16 @@ class GlassTile(QWidget):
         self.update()
 
     def paintEvent(self, _event) -> None:
-        area = QRectF(self.rect())
-        radius = styles.shapes().tile_radius
-        lens = self._lens()
-        painter = QPainter(self)
-        paint_lens(painter, area, radius, lens, self._scenery.blurred(lens.blur),
-                   QPointF(self.mapTo(self.window(), QPoint(0, 0))))
-        self._tint(painter, area, radius)
         rims = styles.rims()
-        if rims is not None:
-            glass_rim.stroke(painter, area, _between(rims.plain, rims.chosen, self._lift), radius)
-        painter.end()
+        rim = _between(rims.plain, rims.chosen, self._lift) if rims is not None else None
+        paint_glass(self, self._scenery, self._lens(), styles.shapes().tile_radius,
+                    (self._color, _TINT_TOP_ALPHA, _TINT_BOTTOM_ALPHA), rim)
 
     def _lens(self) -> Lens:
-        look = styles.glass()
-        refraction = look.refraction * (1 + (_RAISED_REFRACTION - 1) * self._lift)
-        blur = look.blur * (_RAISED_BLUR if self._lift >= _RAISED_HALFWAY else 1)
-        return Lens(refraction=refraction, bevel=look.bevel, blur=blur)
-
-    def _tint(self, painter: QPainter, area: QRectF, radius: float) -> None:
-        gradient = QLinearGradient(area.topLeft(), area.bottomLeft())
-        gradient.setColorAt(0, styles.qcolor(self._color, _TINT_TOP_ALPHA))
-        gradient.setColorAt(1, styles.qcolor(self._color, _TINT_BOTTOM_ALPHA))
-        shape = QPainterPath()
-        shape.addRoundedRect(area, radius, radius)
-        painter.save()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.fillPath(shape, gradient)
-        painter.restore()
+        resting = resting_lens()
+        refraction = resting.refraction * (1 + (_RAISED_REFRACTION - 1) * self._lift)
+        blur = resting.blur * (_RAISED_BLUR if self._lift >= _RAISED_HALFWAY else 1)
+        return replace(resting, refraction=refraction, blur=blur)
 
 
 def _between(low: RimLight, high: RimLight, share: float) -> RimLight:

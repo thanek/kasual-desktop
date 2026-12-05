@@ -14,14 +14,18 @@ from domain.menu.entry import SEPARATOR
 from domain.menu.item import MenuItem
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui.glass_pane import GlassBacking, glass_drawn_in_qt
 from infrastructure.common.qt.ui.popover_surface import PopoverSurface
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
+from infrastructure.common.qt.ui.scenery import Scenery
 
 logger = logging.getLogger(__name__)
 
 _CARD_OUTLINE_ALPHA = 18
 _CARD_RADIUS = 36
 _SEPARATOR_ALPHA = 28
+_GLASS_TINT_TOP_ALPHA = 110
+_GLASS_TINT_BOTTOM_ALPHA = 80
 
 
 class TilePopoverMenu(QWidget):
@@ -38,6 +42,7 @@ class TilePopoverMenu(QWidget):
         parent: QWidget,
         *,
         initial_index: int = 0,
+        scenery: Scenery | None = None,
     ) -> None:
         self._surface = PopoverSurface() if glass.frosting() else None
         super().__init__(self._surface or parent)
@@ -67,12 +72,7 @@ class TilePopoverMenu(QWidget):
         self._card = QWidget()
         self._card.setObjectName("popovercard")
         self._card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        card_color = styles.colors().chrome if self._surface else styles.colors().card_solid
-        self._card.setStyleSheet(
-            f"#popovercard {{ background-color: {card_color};"
-            f" border-radius: {styles.rounded(_CARD_RADIUS)}px;"
-            f" border: 1px solid {styles.with_alpha(styles.colors().text, _CARD_OUTLINE_ALPHA)}; }}"
-        )
+        self._dress_card(scenery)
         card_layout = QVBoxLayout(self._card)
         card_layout.setContentsMargins(8, 8, 8, 8)
         card_layout.setSpacing(4)
@@ -222,6 +222,21 @@ class TilePopoverMenu(QWidget):
             self._surface.deleteLater()
         else:
             self.deleteLater()
+
+    def _dress_card(self, scenery: Scenery | None) -> None:
+        radius = styles.rounded(_CARD_RADIUS)
+        if not self._surface and glass_drawn_in_qt(scenery):
+            GlassBacking(scenery, radius,
+                         (styles.colors().chrome, _GLASS_TINT_TOP_ALPHA, _GLASS_TINT_BOTTOM_ALPHA),
+                         self._card)
+            self._card.setStyleSheet("#popovercard { background: transparent; border: none; }")
+            return
+        card_color = styles.colors().chrome if self._surface else styles.colors().card_solid
+        self._card.setStyleSheet(
+            f"#popovercard {{ background-color: {card_color};"
+            f" border-radius: {radius}px;"
+            f" border: 1px solid {styles.with_alpha(styles.colors().text, _CARD_OUTLINE_ALPHA)}; }}"
+        )
 
     def _make_separator(self) -> QFrame:
         line = QFrame()

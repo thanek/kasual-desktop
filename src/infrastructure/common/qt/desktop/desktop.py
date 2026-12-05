@@ -11,7 +11,7 @@ from kasual_kit.pad_controls import PadFamily
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from infrastructure.common.qt.overlays.info_dialog import InfoDialog
-from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui import glass_pane, styles
 from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 from infrastructure.common.qt.overlays.notifications_overlay import NotificationsOverlay
 from infrastructure.common.qt.overlays.network_overlay import NetworkOverlay
@@ -157,6 +157,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._topbar = self._home_header
         main.addStretch(1)
         self._scenery = Scenery(self._load_wallpaper_pixmap(), styles.colors().backdrop)
+        glass_pane.show_home_through(self.grab, self.is_visible)
         self._tilebar = TileBar(self._apps, self._app_manager, parent_of=parent_of, scenery=self._scenery)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
         self._tilebar.tile_context_menu.connect(self._on_tile_context_menu)

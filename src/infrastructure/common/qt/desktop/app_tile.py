@@ -12,8 +12,8 @@ from infrastructure.common.qt.desktop.glass_tile import GlassTile
 from infrastructure.common.qt.icons import fitted_icon
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import HoverReporting
+from infrastructure.common.qt.ui.glass_pane import glass_drawn_in_qt
 from infrastructure.common.qt.ui.scenery import Scenery
-from infrastructure.common.qt.ui.theme import TileFace
 
 TILE_W        = 180
 TILE_H        = 200
@@ -41,8 +41,7 @@ class AppTile(HoverReporting, QWidget):
                  scenery: Scenery | None = None, parent=None):
         super().__init__(parent)
         self._color = color
-        self._glass = (GlassTile(scenery, color, self)
-                       if scenery is not None and styles.tile_face() is TileFace.GLASS else None)
+        self._glass = GlassTile(scenery, color, self) if glass_drawn_in_qt(scenery) else None
 
         self._btn = QToolButton(self)
         self._btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
