@@ -257,6 +257,51 @@ class TestOnTileActivated:
         c.wm.activate_window.assert_called_once_with("g1")
         assert c.view.hidden == 1  # fullscreen → cede (stay on TOP)
 
+    def test_windowed_steam_client_switches_to_big_picture(self):
+        c = _make(apps=[_app(command="steam", id="steam")])
+        c.am.is_running.return_value = True
+        c.wm.cached_windows.return_value = [
+            Window(id="s1", title="Steam", pid=300, resource_class="steam"),
+        ]
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.am.hand_over.assert_called_once_with("steam", (), {})
+        c.am.launch.assert_not_called()
+        c.gamepad.pop_handler.assert_called_once_with(c.pad)
+
+    def test_steam_client_in_the_tray_switches_to_big_picture(self):
+        c = _make(apps=[_app(command="steam", id="steam")])
+        c.am.is_running.return_value = True
+        c.wm.cached_windows.return_value = []
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.am.hand_over.assert_called_once_with("steam", (), {})
+
+    def test_steam_client_that_is_not_running_is_launched(self):
+        c = _make(apps=[_app(command="steam", id="steam")])
+        c.am.is_running.return_value = False
+        c.wm.cached_windows.return_value = []
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.am.hand_over.assert_not_called()
+        c.am.launch.assert_called_once()
+
+    def test_steam_client_already_in_big_picture_is_only_restored(self):
+        c = _make(apps=[_app(command="steam", id="steam")])
+        c.am.is_running.return_value = True
+        c.wm.cached_windows.return_value = [
+            Window(id="bp", title="Steam Big Picture Mode", pid=300,
+                   resource_class="steam", fullscreen=True),
+        ]
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.am.hand_over.assert_not_called()
+        assert c.view.hidden == 1
+
+    def test_windowed_steam_does_not_divert_a_game_tile(self):
+        c = _make(apps=[_steam_game_app()])
+        c.wm.cached_windows.return_value = [
+            Window(id="s1", title="Steam", pid=300, resource_class="steam"),
+        ]
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="witcher3", name="Witcher 3"))
+        c.am.hand_over.assert_not_called()
+
     def test_idle_app_launches_and_arms_hide(self):
         c = _make(apps=[_app(trigger=Trigger.HOLD_1S)])
         c.am.is_running.return_value = False
@@ -504,6 +549,29 @@ class TestOnAppFinished:
         assert c.view.shown == 0                    # not bounced to the Home view
         assert c.fg.current == AppTarget(index=0, app_id="witcher3", name="Witcher 3")
         assert c.scheduler.calls[-1][0] == _FORWARDER_CEDE_GRACE_MS
+
+    def test_big_picture_awaited_when_steam_already_runs(self):
+        """The Steam tile over a Steam sitting in the tray: `steam steam://open/bigpicture`
+        hands the URL over and exits before Big Picture maps, which must not bring the
+        Home view back over it."""
+        c = _make(apps=[_app(command="steam", id="steam")], visible=False)
+        c.fg.set(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.wm.cached_windows.return_value = []
+        c.lc.on_app_finished("steam")
+        c.ds.cancel.assert_not_called()
+        c.cd.cancel.assert_not_called()
+        assert c.view.shown == 0
+        assert c.fg.current == AppTarget(index=0, app_id="steam", name="Steam")
+        assert c.scheduler.calls[-1][0] == _FORWARDER_CEDE_GRACE_MS
+
+    def test_steam_client_quitting_after_big_picture_returns_to_the_desktop(self):
+        c = _make(apps=[_app(command="steam", id="steam")], visible=False)
+        c.ds.has_seen_window = True
+        c.fg.set(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.wm.cached_windows.return_value = []
+        c.lc.on_app_finished("steam")
+        assert c.fg.is_idle()
+        assert c.view.shown == 1
 
     def test_steam_forwarder_awaited_after_the_deferred_hide_disarmed(self):
         """DeferredHide gives up on a window that never came within its own few

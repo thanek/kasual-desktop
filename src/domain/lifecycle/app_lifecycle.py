@@ -115,7 +115,9 @@ class AppLifecycle(AppControl):
             return
 
         idx = target.index
-        if self._is_running(idx):
+        if self._steam_client_runs_without_big_picture(idx):
+            self._switch_steam_to_big_picture(target)
+        elif self._is_running(idx):
             logger.info("Restoring application %s", target.app_id)
             self.restore_app(target)
         else:
@@ -141,6 +143,19 @@ class AppLifecycle(AppControl):
                 self._transitions.show.arm(app)
                 self._transitions.cede_depth.arm(app)
                 self._starting = app.id
+
+    def _steam_client_runs_without_big_picture(self, idx: int) -> bool:
+        app = self._apps[idx]
+        if not app.launches_through_steam or app.steam_app_id is not None:
+            return False
+        return self._is_running(idx) and not any(
+            w.holds_screen for w in self._wm.cached_windows() if w.matches_app(app))
+
+    def _switch_steam_to_big_picture(self, target: AppTarget) -> None:
+        logger.info("Switching windowed %s to Big Picture", target.app_id)
+        app = self._apps[target.index]
+        self._app_manager.hand_over(app.command, app.args, {**self._launch_env(app), **app.env})
+        self.restore_app(target)
 
     def dispatch_tile_action(self, item: MenuItem) -> None:
         if item.action in (LAUNCH, RESTORE):
@@ -304,9 +319,9 @@ class AppLifecycle(AppControl):
         return any(w.matches_app(app) for w in self._wm.cached_windows())
 
     def _forwarder_launch_in_flight(self, app_id: str) -> bool:
-        """A Steam-forwarder tile whose game window has not mapped yet: the forwarder
-        handed the launch to a running Steam and exited before the game drew anything,
-        so its exit says nothing about whether the game is still coming.
+        """A tile launched through `steam` whose window has not mapped yet: the forwarder
+        handed the launch — a game, or Big Picture itself — to a running Steam and exited
+        before anything was drawn, so its exit says nothing about whether it is still coming.
 
         Four things have to hold, and the launch is over the moment any of them stops:
         the tile is still what is in front, the Desktop is still ceded to it, the game
@@ -317,7 +332,7 @@ class AppLifecycle(AppControl):
         a few seconds in whether or not a window ever came.
         """
         app = self._app_by_id(app_id)
-        if app is None or app.steam_app_id is None:
+        if app is None or not app.launches_through_steam:
             return False
         target = self._foreground.current
         return (isinstance(target, AppTarget) and target.app_id == app_id

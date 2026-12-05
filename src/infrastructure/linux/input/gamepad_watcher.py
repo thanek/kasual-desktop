@@ -19,10 +19,16 @@ from infrastructure.linux.input.pad_layout import NO_PAD, PadLayout, read_pad_la
 logger = logging.getLogger(__name__)
 
 VIRTUAL_DEVICE_NAME   = "kasual-vpad"
+VALVE_VENDOR_ID                = 0x28DE
+STEAM_VIRTUAL_GAMEPAD_PRODUCT_ID = 0x11FF
+
+
+def is_steam_virtual_gamepad(device: InputDevice) -> bool:
+    return (device.info.vendor, device.info.product) == (VALVE_VENDOR_ID, STEAM_VIRTUAL_GAMEPAD_PRODUCT_ID)
 
 
 def grabbable_layout(device: InputDevice) -> PadLayout | None:
-    if device.name == VIRTUAL_DEVICE_NAME:
+    if device.name == VIRTUAL_DEVICE_NAME or is_steam_virtual_gamepad(device):
         return None
     return read_pad_layout(device)
 

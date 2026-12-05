@@ -99,6 +99,26 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
         except Exception as e:
             logger.warning("Failed to terminate app %s: %s", app_id, e)
 
+    def hand_over(
+        self,
+        command: str,
+        args: Sequence[object] = (),
+        env: Mapping[str, str] | None = None,
+    ) -> None:
+        """Run *command* for a running app to act on, without tracking it as a launch."""
+        argv = [command, *(str(a) for a in args)]
+        logger.info("Handing over to a running app: %s", " ".join(argv))
+        try:
+            proc = subprocess.Popen(argv, start_new_session=True, env=self._build_env(env))
+        except OSError as exc:
+            logger.error("Cannot run %s: %s", argv, exc)
+            return
+        self._leave_no_zombie(proc)
+
+    @staticmethod
+    def _leave_no_zombie(proc: Proc) -> None:
+        threading.Thread(target=proc.wait, daemon=True).start()
+
     # ── shared pre/post helpers for `launch` ──────────────────────────────────
 
     def _build_env(self, env: Mapping[str, str] | None) -> dict[str, str]:

@@ -2,7 +2,6 @@ import logging
 import os
 import signal
 import subprocess
-import threading
 import time
 from collections.abc import Mapping, Sequence
 
@@ -81,10 +80,6 @@ class AppManager(BaseAppManager):
             return False
         self._leave_no_zombie(exiting)
         return True
-
-    @staticmethod
-    def _leave_no_zombie(proc: subprocess.Popen) -> None:
-        threading.Thread(target=proc.wait, daemon=True).start()
 
     def _terminate_proc(self, proc: subprocess.Popen) -> None:
         logger.info("SIGTERM to process group of pid %d", proc.pid)

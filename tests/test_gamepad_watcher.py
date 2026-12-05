@@ -317,6 +317,12 @@ class TestGrabbableLayout:
         from infrastructure.linux.input.gamepad_watcher import VIRTUAL_DEVICE_NAME, grabbable_layout
         assert grabbable_layout(_device(DUALSHOCK_4, name=VIRTUAL_DEVICE_NAME)) is None
 
+    def test_steam_virtual_gamepad_is_not(self):
+        from infrastructure.linux.input.gamepad_watcher import grabbable_layout
+        steam_pad = _device(XPAD_8BITDO_ULTIMATE, name="Microsoft X-Box 360 pad 0")
+        steam_pad.info.vendor, steam_pad.info.product = 0x28DE, 0x11FF
+        assert grabbable_layout(steam_pad) is None
+
     def test_real_gamepad_is_preferred_over_a_generic_one(self, mock_gamepad):
         from unittest.mock import patch
         devices = {"/dev/input/event1": _device(GENERIC_USB_PAD, "generic", "/dev/input/event1"),
