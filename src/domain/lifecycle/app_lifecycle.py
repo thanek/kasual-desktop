@@ -115,7 +115,9 @@ class AppLifecycle(AppControl):
             return
 
         idx = target.index
-        if self._is_running(idx):
+        if self._steam_client_runs_without_big_picture(idx):
+            self._switch_steam_to_big_picture(target)
+        elif self._is_running(idx):
             logger.info("Restoring application %s", target.app_id)
             self.restore_app(target)
         else:
@@ -141,6 +143,19 @@ class AppLifecycle(AppControl):
                 self._transitions.show.arm(app)
                 self._transitions.cede_depth.arm(app)
                 self._starting = app.id
+
+    def _steam_client_runs_without_big_picture(self, idx: int) -> bool:
+        app = self._apps[idx]
+        if not app.launches_through_steam or app.steam_app_id is not None:
+            return False
+        return self._is_running(idx) and not any(
+            w.holds_screen for w in self._wm.cached_windows() if w.matches_app(app))
+
+    def _switch_steam_to_big_picture(self, target: AppTarget) -> None:
+        logger.info("Switching windowed %s to Big Picture", target.app_id)
+        app = self._apps[target.index]
+        self._app_manager.hand_over(app.command, app.args, {**self._launch_env(app), **app.env})
+        self.restore_app(target)
 
     def dispatch_tile_action(self, item: MenuItem) -> None:
         if item.action in (LAUNCH, RESTORE):
