@@ -20,9 +20,22 @@ _BRIDGE_MANIFESTS = tuple(
 _REPO_BRIDGE = REPO_ROOT / 'apps' / 'vod' / 'kasual_desktop_bridge.py'
 
 
+def firefox_extension_is_installed() -> bool:
+    bridges = _bridges()
+    return ((_FIREFOX_INSTALLED / 'manifest.json').is_file()
+            and bool(bridges) and all(bridge.is_file() for bridge in bridges))
+
+
 def firefox_extension_is_the_repos() -> bool:
     return _bridges() == [_REPO_BRIDGE] and _has_the_files_of(
         _FIREFOX_IN_REPO, _FIREFOX_INSTALLED, skipping=_FIREFOX_BUILT_AT_INSTALL)
+
+
+def firefox_extension_in_use() -> str:
+    if firefox_extension_is_the_repos():
+        return f'the repo\'s, bridge {_REPO_BRIDGE}'
+    bridges = ', '.join(str(bridge) for bridge in _bridges())
+    return f'the system\'s from {_FIREFOX_INSTALLED}, bridge {bridges}'
 
 
 def gnome_helper_is_the_repos() -> bool:

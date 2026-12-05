@@ -2,9 +2,10 @@
 into its text field on the on-screen keyboard → Close."""
 
 from infrastructure.linux.firefox import firefox_is_a_snap
-from tests.behavioral.harness import kiosk_page, shell
+from tests.behavioral.harness import extensions, kiosk_page, shell
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness.kiosk_page import KioskPage
+from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
 
 CARDS = (shell.RETURN_TO_APP, shell.CLOSE_APP, shell.RETURN_TO_DESKTOP)
@@ -33,6 +34,7 @@ def _close_the_kiosk_from_the_home_menu(session: Session, name: str) -> None:
 
 
 def _body(session: Session) -> None:
+    report('Kasual Desktop Pad under test', 'INFO', extensions.firefox_extension_in_use())
     name = session.kd.tile_name(kiosk_page.TILE_ID)
     page = _serve_the_test_page(session)
     _open_the_kiosk_from_its_tile(session)

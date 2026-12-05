@@ -268,11 +268,10 @@ def _testing_the_package() -> bool:
 
 def kasual_desktop_pad_installed() -> Requirement:
     return Requirement(
-        'testing the repo: the Kasual Desktop Pad extension is installed from it, and '
-        'Firefox starts its bridge',
-        lambda _kd: _testing_the_package() or extensions.firefox_extension_is_the_repos(),
-        needs_kd=True,
-        remedy='tools/reinstall_firefox_extension.sh',
+        'the Kasual Desktop Pad extension is installed — the repo\'s, or else the '
+        'system\'s — and Firefox can start its bridge',
+        lambda _kd: extensions.firefox_extension_is_installed(),
+        remedy='tools/reinstall_firefox_extension.sh, or install the kasual-desktop package',
     )
 
 
