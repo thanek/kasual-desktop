@@ -19,6 +19,7 @@ from domain.menu.item import MenuItem
 from domain.menu.palette import TILE_COLORS
 from domain.menu.tile import tile_menu_for
 from domain.navigation import hints as home_hints
+from kasual_kit.hints import Hints
 from domain.shared.feedback import Feedback
 from domain.shell.open_overlays import OpenOverlays
 from infrastructure.common.qt.overlays.base_overlay import BaseOverlay
@@ -70,6 +71,7 @@ class DialogHostController:
         self._tile_settings: TileSettings | None = None
         self._tile_popover: TilePopoverMenu | None = None
         self._topbar_overlay: BaseOverlay | None = None
+        self._topbar_overlay_hints: Hints | None = None
 
     @property
     def tile_popover_open(self) -> bool:
@@ -136,7 +138,9 @@ class DialogHostController:
         """
         self._overlays.forget(self._confirm_dialog)
         self._confirm_dialog = None
-        if self._surface.is_visible():
+        if self._topbar_overlay is not None:
+            self._hintbar.show_hints(self._topbar_overlay_hints)
+        elif self._surface.is_visible():
             self._nav.render()
         self._sync_hint_visibility()
 
@@ -228,10 +232,16 @@ class DialogHostController:
 
     # ── Generic top-bar overlays (Network / Notifications) ─────────────────
 
-    def present(self, overlay: BaseOverlay) -> None:
+    def present(self, overlay: BaseOverlay, hints: Hints) -> None:
         self._topbar_overlay = overlay
         self._overlays.register(overlay)
         overlay.closed.connect(lambda: self._on_overlay_closed(overlay))
+        self.show_overlay_hints(hints)
+
+    def show_overlay_hints(self, hints: Hints) -> None:
+        self._topbar_overlay_hints = hints
+        if self._confirm_dialog is None:
+            self._hintbar.show_hints(hints)
 
     def _on_overlay_closed(self, overlay: BaseOverlay) -> None:
         self._topbar_overlay = None

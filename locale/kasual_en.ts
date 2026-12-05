@@ -178,10 +178,11 @@ Install Firefox from a system package to use it.</translation>
         <translation>Show/Hide menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="200" />
-        <location filename="../src/domain/navigation/hints.py" line="187" />
-        <location filename="../src/domain/navigation/hints.py" line="176" />
-        <location filename="../src/domain/navigation/hints.py" line="151" />
+        <location filename="../src/domain/navigation/hints.py" line="209" />
+        <location filename="../src/domain/navigation/hints.py" line="196" />
+        <location filename="../src/domain/navigation/hints.py" line="185" />
+        <location filename="../src/domain/navigation/hints.py" line="160" />
+        <location filename="../src/domain/navigation/hints.py" line="138" />
         <location filename="../src/domain/navigation/hints.py" line="129" />
         <location filename="../src/domain/navigation/hints.py" line="120" />
         <location filename="../src/domain/navigation/hints.py" line="111" />
@@ -214,12 +215,14 @@ Install Firefox from a system package to use it.</translation>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="201" />
+        <location filename="../src/domain/navigation/hints.py" line="210" />
         <location filename="../src/domain/navigation/hints.py" line="64" />
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
+        <location filename="../src/domain/navigation/hints.py" line="148" />
+        <location filename="../src/domain/navigation/hints.py" line="139" />
         <location filename="../src/domain/navigation/hints.py" line="83" />
         <location filename="../src/domain/navigation/hints.py" line="73" />
         <source>Back</source>
@@ -231,12 +234,11 @@ Install Firefox from a system package to use it.</translation>
         <translation>Close menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="202" />
-        <location filename="../src/domain/navigation/hints.py" line="188" />
-        <location filename="../src/domain/navigation/hints.py" line="177" />
-        <location filename="../src/domain/navigation/hints.py" line="163" />
-        <location filename="../src/domain/navigation/hints.py" line="152" />
-        <location filename="../src/domain/navigation/hints.py" line="139" />
+        <location filename="../src/domain/navigation/hints.py" line="211" />
+        <location filename="../src/domain/navigation/hints.py" line="197" />
+        <location filename="../src/domain/navigation/hints.py" line="186" />
+        <location filename="../src/domain/navigation/hints.py" line="172" />
+        <location filename="../src/domain/navigation/hints.py" line="161" />
         <location filename="../src/domain/navigation/hints.py" line="130" />
         <location filename="../src/domain/navigation/hints.py" line="121" />
         <location filename="../src/domain/navigation/hints.py" line="92" />
@@ -264,19 +266,14 @@ Install Firefox from a system package to use it.</translation>
         <translation>Default</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/accent.py" line="55" />
-        <source>The new accent colour will be worn after a restart. Restart Kasual Desktop now?</source>
-        <translation>The new accent colour will be worn after a restart. Restart Kasual Desktop now?</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/appearance/accent.py" line="61" />
+        <location filename="../src/domain/appearance/accent.py" line="60" />
         <source>The system's look has changed. Restart Kasual Desktop now to follow it?</source>
         <translation>The system's look has changed. Restart Kasual Desktop now to follow it?</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="65" />
-        <source>The new corners will be worn after a restart. Restart Kasual Desktop now?</source>
-        <translation>The new corners will be worn after a restart. Restart Kasual Desktop now?</translation>
+        <location filename="../src/domain/appearance/settings.py" line="34" />
+        <source>The new look will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation>The new look will be worn after a restart. Restart Kasual Desktop now?</translation>
     </message>
     <message>
         <location filename="../src/domain/appearance/theme.py" line="28" />
@@ -287,11 +284,6 @@ Install Firefox from a system package to use it.</translation>
         <location filename="../src/domain/appearance/theme.py" line="29" />
         <source>Liquid Glass</source>
         <translation>Liquid Glass</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/appearance/theme.py" line="53" />
-        <source>The new theme will be worn after a restart. Restart Kasual Desktop now?</source>
-        <translation>The new theme will be worn after a restart. Restart Kasual Desktop now?</translation>
     </message>
     <message>
         <location filename="../src/domain/display/relaunch.py" line="25" />
@@ -767,7 +759,6 @@ Install Firefox from a system package to use it.</translation>
         <translation>Notifications</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="136" />
         <location filename="../src/domain/system/actions.py" line="88" />
         <source>Configuration</source>
         <translation>Configuration</translation>
@@ -799,33 +790,38 @@ Install Firefox from a system package to use it.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="104" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="140" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="108" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="143" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="112" />
-        <source>Theme</source>
-        <translation>Theme</translation>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="147" />
+        <source>Appearance</source>
+        <translation>Appearance</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="198" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="150" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="212" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="205" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="163" />
+        <source>Theme</source>
+        <translation>Theme</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="325" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="166" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="220" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="169" />
         <source>Rounded corners</source>
         <translation>Rounded corners</translation>
     </message>
@@ -914,6 +910,18 @@ Install Firefox from a system package to use it.</translation>
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop did not start</translation>
+    </message>
+    <message>
+        <source>The new accent colour will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation type="vanished">The new accent colour will be worn after a restart. Restart Kasual Desktop now?</translation>
+    </message>
+    <message>
+        <source>The new corners will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation type="vanished">The new corners will be worn after a restart. Restart Kasual Desktop now?</translation>
+    </message>
+    <message>
+        <source>The new theme will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation type="vanished">The new theme will be worn after a restart. Restart Kasual Desktop now?</translation>
     </message>
     <message>
         <source>Changing the theme needs a restart</source>
@@ -1042,22 +1050,22 @@ Enable it now?</translation>
 </context><context>
     <name>Roundness</name>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="23" />
+        <location filename="../src/domain/appearance/roundness.py" line="22" />
         <source>Off</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="24" />
+        <location filename="../src/domain/appearance/roundness.py" line="23" />
         <source>Minimal</source>
         <translation>Minimal</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="25" />
+        <location filename="../src/domain/appearance/roundness.py" line="24" />
         <source>Medium</source>
         <translation>Medium</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="26" />
+        <location filename="../src/domain/appearance/roundness.py" line="25" />
         <source>Maximal</source>
         <translation>Maximal</translation>
     </message>

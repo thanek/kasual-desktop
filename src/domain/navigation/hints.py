@@ -122,12 +122,21 @@ NOTIFICATIONS = Hints(
     ),
 )
 
-CONFIGURATION = Hints(
+CONFIGURATION_SECTIONS = Hints(
     directions=(Direction.UP, Direction.DOWN),
     overlay=_HOME_MENU,
     actions=(
         ButtonHint(Button.A, translate("HintBar", "Select")),
         ButtonHint(Button.B, translate("HintBar", "Close")),
+    ),
+)
+
+CONFIGURATION = Hints(
+    directions=(Direction.UP, Direction.DOWN),
+    overlay=_HOME_MENU,
+    actions=(
+        ButtonHint(Button.A, translate("HintBar", "Select")),
+        ButtonHint(Button.B, translate("HintBar", "Back")),
     ),
     bumpers=_SECTION,
 )
@@ -136,7 +145,7 @@ CONFIGURATION_SLIDER = Hints(
     directions=(Direction.UP, Direction.DOWN),
     overlay=_HOME_MENU,
     actions=(
-        ButtonHint(Button.B, translate("HintBar", "Close")),
+        ButtonHint(Button.B, translate("HintBar", "Back")),
     ),
     nav_label=_NAVIGATE,
     adjust=(Direction.LEFT, Direction.RIGHT),

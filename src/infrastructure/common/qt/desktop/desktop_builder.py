@@ -45,9 +45,7 @@ from domain.shell.open_overlays import OpenOverlays
 from domain.shell.wallpaper import SystemWallpaper
 from domain.system.action_view import make_action_confirm
 from domain.system.actions import ActionDeps
-from domain.appearance.accent import AccentSelection
-from domain.appearance.roundness import RoundnessSelection
-from domain.appearance.theme import ThemeSelection
+from domain.appearance.settings import AppearanceSettings
 from domain.system.autostart import Autostart
 from domain.system.power_control import PowerControl
 from domain.system.power_menu import PowerMenu
@@ -89,9 +87,7 @@ def build_desktop(
     settings_store: TileSettingsStore,
     app_pinning: AppPinning,
     autostart: Autostart | None = None,
-    theme_selection: ThemeSelection | None = None,
-    accent_selection: AccentSelection | None = None,
-    roundness_selection: RoundnessSelection | None = None,
+    appearance_settings: AppearanceSettings | None = None,
     surface: DesktopSurface | None = None,
     deferred_hide_factory: HideFactory | None = None,
     deferred_show_factory: ShowFactory | None = None,
@@ -141,9 +137,7 @@ def build_desktop(
         audio_output=audio_output,
         overlays=overlays,
         autostart=autostart,
-        theme_selection=theme_selection,
-        accent_selection=accent_selection,
-        roundness_selection=roundness_selection,
+        appearance_settings=appearance_settings,
         surface=surface,
         parent_of=parent_of,
         app_adder=app_adder,

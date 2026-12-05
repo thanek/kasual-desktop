@@ -43,9 +43,7 @@ from domain.shell.introspection import (
     TileSettingsSnapshot, TileSnapshot,
 )
 from domain.shell.open_overlays import OpenOverlays
-from domain.appearance.accent import AccentSelection
-from domain.appearance.roundness import RoundnessSelection
-from domain.appearance.theme import ThemeSelection
+from domain.appearance.settings import AppearanceSettings
 from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
 from domain.shell.wallpaper import SystemWallpaper
@@ -94,9 +92,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         audio_output: OutputPicker,
         overlays: OpenOverlays,
         autostart: Autostart | None = None,
-        theme_selection: ThemeSelection | None = None,
-        accent_selection: AccentSelection | None = None,
-        roundness_selection: RoundnessSelection | None = None,
+        appearance_settings: AppearanceSettings | None = None,
         surface: DesktopSurface | None = None,
         parent_of: 'Callable[[int], int | None] | None' = None,
         app_adder: AppAdder | None = None,
@@ -115,9 +111,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._displays = displays
         self._audio_output = audio_output
         self._autostart = autostart
-        self._theme_selection = theme_selection
-        self._accent_selection = accent_selection
-        self._roundness_selection = roundness_selection
+        self._appearance_settings = appearance_settings
         # System-action overlays (volume/brightness/…) and the dialog/popover
         # handles (confirm, tile settings, tile popover) are tracked as a group
         # in this shared registry.
@@ -659,22 +653,18 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def open_configuration_overlay(self) -> None:
         overlay = ConfigurationOverlay(
             self._gamepad, self._displays, self._audio_output, self._feedback,
-            autostart=self._autostart, theme_selection=self._theme_selection,
-            accent_selection=self._accent_selection,
-            roundness_selection=self._roundness_selection,
+            autostart=self._autostart, appearance=self._appearance_settings,
             parent=self, dim=False,
         )
-        overlay.hints_changed.connect(self._hintbar.show_hints)
-        self._dialogs.present(overlay)
-        self._hintbar.show_hints(overlay.hints)
+        overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
+        self._dialogs.present(overlay, overlay.hints)
 
     def open_network_overlay(self) -> None:
         overlay = NetworkOverlay(
             self._gamepad, self._chrome.network_status, self._chrome.network_icon,
             self._network_control, self._feedback, parent=self, dim=False,
         )
-        self._dialogs.present(overlay)
-        self._hintbar.show_hints(home_hints.NETWORK)
+        self._dialogs.present(overlay, home_hints.NETWORK)
 
     def open_gamepad_access_check(self) -> None:
         self._gamepad_access.show()
@@ -686,5 +676,4 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         overlay = NotificationsOverlay(
             self._gamepad, self._notifications, self._feedback, parent=self, dim=False,
         )
-        self._dialogs.present(overlay)
-        self._hintbar.show_hints(home_hints.NOTIFICATIONS)
+        self._dialogs.present(overlay, home_hints.NOTIFICATIONS)

@@ -109,6 +109,7 @@ from domain.display.relaunch import AnnouncedRelaunch
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
 from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
+from domain.appearance.settings import AppearanceSettings
 from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
@@ -349,12 +350,13 @@ def main() -> None:
         def ask_to_restart(question: str, agreed: Callable[[], None]) -> None:
             desktop.show_confirm(question, agreed)
 
-        theme_selection = ThemeSelection(theme_preference, session_restart, ask=ask_to_restart)
         accent_selection = AccentSelection(
             accent_preference, TILE_COLORS, session_restart, ask=ask_to_restart)
         appearance.on_change(accent_selection.system_accent_changed)
-        roundness_selection = RoundnessSelection(
-            roundness_preference, session_restart, ask=ask_to_restart)
+        appearance_settings = AppearanceSettings(
+            session_restart, ask_to_restart,
+            theme=ThemeSelection(theme_preference), accent=accent_selection,
+            roundness=RoundnessSelection(roundness_preference))
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
             wallpaper=build_system_wallpaper(COMPOSITOR), feedback=feedback,
@@ -367,9 +369,7 @@ def main() -> None:
             audio_outputs=audio_outputs,
             audio_output=kasual_output,
             autostart=autostart,
-            theme_selection=theme_selection,
-            accent_selection=accent_selection,
-            roundness_selection=roundness_selection,
+            appearance_settings=appearance_settings,
             order_store=DesktopTileOrderStore(),
             settings_store=DesktopTileSettingsStore(),
             app_pinning=DesktopAppPinning(),

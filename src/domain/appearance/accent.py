@@ -51,10 +51,9 @@ class AccentSelection:
 
     def choose(self, accent: str) -> None:
         self._preference.set_chosen(accent)
-        if accent != self._worn:
-            self._offer_restart(translate(
-                "Kasual Desktop",
-                "The new accent colour will be worn after a restart. Restart Kasual Desktop now?"))
+
+    def awaits_restart(self) -> bool:
+        return self._preference.chosen() != self._worn
 
     def system_accent_changed(self) -> None:
         if self._worn == SYSTEM_ACCENT == self._preference.chosen():

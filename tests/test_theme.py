@@ -14,69 +14,38 @@ class FakePreference:
         self.stored = theme
 
 
-class FakeRestart:
-    def __init__(self):
-        self.restarts = 0
-
-    def restart(self):
-        self.restarts += 1
-
-
-class FakeUser:
-    def __init__(self):
-        self.questions = []
-
-    def ask(self, question, on_agreed):
-        self.questions.append(on_agreed)
-
-    def agrees(self):
-        self.questions.pop()()
-
-    def declines(self):
-        self.questions.pop()
-
-
 def build(chosen=SIMPLE):
-    preference, restart, user = FakePreference(chosen), FakeRestart(), FakeUser()
-    return ThemeSelection(preference, restart, user.ask), preference, restart, user
+    preference = FakePreference(chosen)
+    return ThemeSelection(preference), preference
 
 
 def test_offers_every_theme_with_the_worn_one_marked():
-    selection, *_ = build(LIQUID_GLASS)
+    selection, _preference = build(LIQUID_GLASS)
     assert [(choice.value, choice.chosen) for choice in selection.choices()] == [
         (SIMPLE, False), (LIQUID_GLASS, True), (SYSTEM, False)]
 
 
-def test_another_theme_asks_before_restarting():
-    selection, preference, restart, user = build()
+def test_another_theme_is_kept_for_a_restart():
+    selection, preference = build()
     selection.choose(LIQUID_GLASS)
-    assert (preference.stored, len(user.questions), restart.restarts) == (LIQUID_GLASS, 1, 0)
+    assert (preference.stored, selection.worn, selection.awaits_restart()) == (
+        LIQUID_GLASS, SIMPLE, True)
 
 
-def test_agreeing_restarts_into_the_new_theme():
-    selection, preference, restart, user = build()
+def test_the_new_theme_is_marked_as_chosen():
+    selection, _preference = build()
     selection.choose(LIQUID_GLASS)
-    user.agrees()
-    assert (preference.stored, restart.restarts) == (LIQUID_GLASS, 1)
+    assert [choice.chosen for choice in selection.choices()] == [False, True, False]
 
 
-def test_declining_keeps_the_new_theme_for_the_next_start_without_a_restart():
-    selection, preference, restart, user = build()
-    selection.choose(LIQUID_GLASS)
-    user.declines()
-    assert (preference.stored, restart.restarts, selection.worn) == (LIQUID_GLASS, 0, SIMPLE)
-
-
-def test_the_worn_theme_needs_no_question():
-    selection, preference, restart, user = build()
+def test_the_worn_theme_awaits_no_restart():
+    selection, _preference = build()
     selection.choose(SIMPLE)
-    assert (preference.stored, user.questions, restart.restarts) == (SIMPLE, [], 0)
+    assert not selection.awaits_restart()
 
 
-def test_returning_to_the_worn_theme_after_declining_asks_nothing():
-    selection, preference, _restart, user = build()
+def test_coming_back_to_the_worn_theme_awaits_no_restart():
+    selection, _preference = build()
     selection.choose(LIQUID_GLASS)
-    user.declines()
     selection.choose(SIMPLE)
-    assert (preference.stored, user.questions) == (SIMPLE, [])
-
+    assert not selection.awaits_restart()

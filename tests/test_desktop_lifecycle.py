@@ -232,3 +232,29 @@ class TestTileSettings:
         assert desktop._dialogs._tile_settings is None
         desktop._dialogs.show_tile_settings()
         assert desktop._dialogs._tile_settings is not None
+
+
+# ── Questions over the Configuration ───────────────────────────────────────────
+
+class TestQuestionOverTheConfiguration:
+    def test_declining_brings_back_the_configurations_hints(self, mock_gamepad):
+        from domain.navigation import hints
+        desktop = _make_desktop(mock_gamepad)
+        desktop.open_configuration_overlay()
+        shown = []
+        desktop._hintbar.show_hints = shown.append
+        desktop.show_confirm("Restart?", lambda: None)
+        desktop._dialogs._confirm_dialog._handle_pad("cancel")
+        assert shown[-1] is hints.CONFIGURATION_SECTIONS
+
+    def test_hints_changed_under_the_question_wait_for_it_to_go(self, mock_gamepad):
+        from domain.navigation import hints
+        desktop = _make_desktop(mock_gamepad)
+        desktop.open_configuration_overlay()
+        shown = []
+        desktop._hintbar.show_hints = shown.append
+        desktop.show_confirm("Restart?", lambda: None)
+        desktop._dialogs.show_overlay_hints(hints.CONFIGURATION)
+        assert hints.CONFIGURATION not in shown
+        desktop._dialogs._confirm_dialog._handle_pad("cancel")
+        assert shown[-1] is hints.CONFIGURATION

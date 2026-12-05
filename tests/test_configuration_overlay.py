@@ -8,10 +8,12 @@ from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
+from domain.appearance.settings import AppearanceSettings
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
 from domain.display.display import SYSTEM_DECIDES, Display
+from domain.shared.choice import Choice
 from kasual_kit.navigation import Event
 from domain.navigation import hints
 from kasual_kit.hints import Button
@@ -76,7 +78,7 @@ class FakeAccentSelection:
     palette = ("#1d4ed8", "#dc2626")
 
     def __init__(self, chosen=SYSTEM_ACCENT):
-        self._chosen = chosen
+        self._chosen = self._worn = chosen
         self.choices = []
 
     def chosen(self):
@@ -84,12 +86,15 @@ class FakeAccentSelection:
 
     def choose(self, accent):
         self.choices.append(accent)
+        self._chosen = accent
+
+    def awaits_restart(self):
+        return self._chosen != self._worn
 
 
 class FakeRoundnessSelection:
     def __init__(self, chosen=Roundness.MAXIMAL):
-        self._chosen = chosen
-        self.offers = 0
+        self._chosen = self._worn = chosen
 
     def chosen(self):
         return self._chosen
@@ -99,31 +104,67 @@ class FakeRoundnessSelection:
         self._chosen = roundness
         return changed
 
-    def offer_restart(self):
-        self.offers += 1
+    def awaits_restart(self):
+        return self._chosen != self._worn
+
+
+class FakeThemeSelection:
+    def __init__(self):
+        self._chosen = self._worn = "simple"
+        self.choices_made = []
+
+    def choices(self):
+        return [Choice(label, theme, True, theme == self._chosen)
+                for label, theme in (("System", "system"), ("Simple", "simple"))]
+
+    def choose(self, theme):
+        self.choices_made.append(theme)
+        self._chosen = theme
+
+    def awaits_restart(self):
+        return self._chosen != self._worn
+
+
+class FakeUser:
+    def __init__(self):
+        self.questions = []
+
+    def ask(self, question, on_agreed):
+        self.questions.append(question)
 
 
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
-             accent_selection=None, roundness_selection=None):
+             accent_selection=None, roundness_selection=None, theme_selection=None, user=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
+    appearance = AppearanceSettings(
+        MagicMock(), (user or FakeUser()).ask, theme=theme_selection,
+        accent=accent_selection, roundness=roundness_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
-        autostart=autostart, accent_selection=accent_selection,
-        roundness_selection=roundness_selection)
+        autostart=autostart, appearance=appearance)
 
 
 def _labels(overlay):
     return [label.text() for label in overlay.findChildren(QLabel)]
 
 
+def _tab_titles(overlay):
+    return [section.tab.frame.findChildren(QLabel)[-1].text() for section in overlay._sections]
+
+
 def _switch_row(overlay):
     from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
-    return next(row for row in overlay._rows if row.frame.findChild(ToggleSwitch))
+    return next(row for section in overlay._sections for row in section.content
+                if row.frame.findChild(ToggleSwitch))
 
 
 def _press(overlay, *events):
     for event in events:
         overlay._handle_pad(event)
+
+
+def _open(overlay, title):
+    _press(overlay, *[Event.DOWN] * _tab_titles(overlay).index(title), Event.SELECT)
 
 
 class TestScreenChoices:
@@ -166,48 +207,74 @@ class TestConfigurationOverlay:
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
         assert {"Chosen by the system", "Dell (DP-1)", "LG TV (HDMI-A-1)"} <= set(_labels(overlay))
 
-    def test_starts_on_the_chosen_screen(self, mock_gamepad):
+    def test_opens_on_the_first_section_tab(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS),
+                           FakeOutputPicker([SPEAKERS]), autostart=FakeAutostart())
+        assert (overlay._tab_cursor.index, overlay._in_section) == (0, False)
+        assert overlay.hints is hints.CONFIGURATION_SECTIONS
+
+    def test_entering_the_section_starts_on_the_chosen_screen(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS, chosen="HDMI-A-1"))
-        assert overlay._cursor.index == 2
+        _press(overlay, Event.SELECT)
+        assert (overlay._in_section, overlay._row_cursor.index) == (True, 2)
+
+    def test_right_enters_the_section_too(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        _press(overlay, Event.RIGHT)
+        assert overlay._in_section is True
+
+    def test_back_leaves_the_section_for_its_tab(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        for back in (Event.CANCEL, Event.LEFT):
+            _press(overlay, Event.SELECT, back)
+            assert overlay._in_section is False
+            assert overlay._handle_pad in mock_gamepad._stack
 
     def test_picking_a_screen_chooses_it_and_closes(self, mock_gamepad):
         displays = FakeDisplays(MONITORS)
         overlay = _overlay(mock_gamepad, displays)
         closed = []
         overlay.closed.connect(lambda: closed.append(True))
-        overlay._handle_pad(Event.DOWN)
-        overlay._handle_pad(Event.SELECT)
+        _press(overlay, Event.SELECT, Event.DOWN, Event.SELECT)
         assert displays.choices == ["DP-1"]
         assert closed == [True]
 
     def test_picking_the_system_chooses_no_screen(self, mock_gamepad):
         displays = FakeDisplays(MONITORS, chosen="DP-1")
         overlay = _overlay(mock_gamepad, displays)
-        overlay._handle_pad(Event.UP)
-        overlay._handle_pad(Event.SELECT)
+        _press(overlay, Event.SELECT, Event.UP, Event.SELECT)
         assert displays.choices == [SYSTEM_DECIDES]
 
     def test_skips_a_screen_that_is_not_connected(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays([*MONITORS, ABSENT]))
+        _press(overlay, Event.SELECT)
         visited = []
         for _ in range(3):
             _press(overlay, Event.DOWN)
-            visited.append(overlay._cursor.index)
+            visited.append(overlay._row_cursor.index)
         assert visited == [1, 2, 2]
 
-    def test_cancel_closes_without_choosing(self, mock_gamepad):
+    def test_cancel_on_the_tabs_closes_without_choosing(self, mock_gamepad):
         displays = FakeDisplays(MONITORS)
         overlay = _overlay(mock_gamepad, displays)
-        overlay._handle_pad(Event.CANCEL)
+        _press(overlay, Event.CANCEL)
         assert displays.choices == []
         assert overlay._handle_pad not in mock_gamepad._stack
 
+    def test_the_hint_bar_offers_going_back_inside_a_section(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        shown = []
+        overlay.hints_changed.connect(shown.append)
+        _press(overlay, Event.SELECT, Event.CANCEL)
+        assert shown == [hints.CONFIGURATION, hints.CONFIGURATION_SECTIONS]
+
 
 class TestAudioSection:
-    def test_lists_every_output_under_its_own_heading(self, mock_gamepad):
+    def test_lists_every_output_under_its_own_tab(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS),
                            FakeOutputPicker([SPEAKERS, HDMI]))
-        assert {"Audio output", "USB Audio Speakers", "HDMI Audio"} <= set(_labels(overlay))
+        assert _tab_titles(overlay) == ["Screen", "Audio output"]
+        assert {"USB Audio Speakers", "HDMI Audio"} <= set(_labels(overlay))
         assert _labels(overlay).count("Chosen by the system") == 2
 
     def test_is_left_out_when_the_system_offers_no_outputs(self, mock_gamepad):
@@ -219,20 +286,23 @@ class TestAudioSection:
         displays = FakeDisplays(MONITORS)
         outputs = FakeOutputPicker([SPEAKERS, HDMI])
         overlay = _overlay(mock_gamepad, displays, outputs)
-        _press(overlay, *[Event.DOWN] * 5, Event.SELECT)
+        _open(overlay, "Audio output")
+        _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
         assert outputs.choices == ["alsa.hdmi"]
         assert displays.choices == []
 
     def test_picking_the_system_hands_the_choice_back(self, mock_gamepad):
         outputs = FakeOutputPicker([SPEAKERS, HDMI], chosen="alsa.hdmi")
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), outputs)
-        _press(overlay, *[Event.DOWN] * 3, Event.SELECT)
+        _open(overlay, "Audio output")
+        _press(overlay, Event.UP, Event.UP, Event.SELECT)
         assert outputs.choices == [SYSTEM_DECIDES]
 
     def test_skips_an_unplugged_output(self, mock_gamepad):
         outputs = FakeOutputPicker([SPEAKERS, HEADPHONES, HDMI])
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), outputs)
-        _press(overlay, *[Event.DOWN] * 5, Event.SELECT)
+        _open(overlay, "Audio output")
+        _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
         assert outputs.choices == ["alsa.hdmi"]
 
 
@@ -240,9 +310,6 @@ class TestStartupSection:
     def _switch(self, overlay):
         from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
         return overlay.findChild(ToggleSwitch)
-
-    def _to_the_switch(self, overlay):
-        _press(overlay, *[Event.DOWN] * overlay._rows.index(_switch_row(overlay)))
 
     def test_is_left_out_where_the_session_cannot_autostart(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
@@ -257,7 +324,7 @@ class TestStartupSection:
     def test_selecting_it_flips_it_and_stays_open(self, mock_gamepad):
         autostart, displays = FakeAutostart(), FakeDisplays(MONITORS)
         overlay = _overlay(mock_gamepad, displays, autostart=autostart)
-        self._to_the_switch(overlay)
+        _open(overlay, "Startup")
         _press(overlay, Event.SELECT)
         assert autostart.is_enabled() is True
         assert self._switch(overlay).isChecked() is True
@@ -271,125 +338,93 @@ class TestStartupSection:
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), autostart=autostart)
         _switch_row(overlay).frame.mousePressEvent(None)
         assert autostart.is_enabled() is True
+        assert overlay._in_section is True
 
     def test_a_refused_change_is_not_shown_as_made(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(),
                            autostart=FakeAutostart(writable=False))
-        self._to_the_switch(overlay)
+        _open(overlay, "Startup")
         _press(overlay, Event.SELECT)
         assert self._switch(overlay).isChecked() is False
 
 
 class TestLongLists:
-    MANY_SCREENS = [Display(f"DP-{n}", f"Screen {n}") for n in range(6)]
-    MANY_OUTPUTS = [AudioOutput(f"alsa.{n}", f"Output {n}") for n in range(8)]
+    MANY_SCREENS = [Display(f"DP-{n}", f"Screen {n}") for n in range(30)]
 
-    def _overlay(self, mock_gamepad, qapp, screens, outputs, screen=None, output=None):
-        overlay = _overlay(
-            mock_gamepad, FakeDisplays(screens, chosen=screen),
-            FakeOutputPicker(outputs, chosen=output), autostart=FakeAutostart())
+    def _overlay(self, mock_gamepad, qapp, screen=None):
+        overlay = _overlay(mock_gamepad, FakeDisplays(self.MANY_SCREENS, chosen=screen))
+        overlay.show()
         qapp.processEvents()
         return overlay
 
     def _fully_visible(self, row):
-        return row.frame.visibleRegion().boundingRect().contains(row.frame.rect())
+        return row.frame.visibleRegion().boundingRect().height() == row.frame.height()
 
-    def _visible_labels(self, overlay):
-        return {row.frame.findChildren(QLabel)[-1].text()
-                for row in overlay._rows if self._fully_visible(row)}
+    def test_a_short_section_has_nothing_to_scroll(self, mock_gamepad, qapp):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        overlay.show()
+        qapp.processEvents()
+        assert all(self._fully_visible(row) for row in overlay._section.content)
 
-    def test_short_lists_have_nothing_to_scroll(self, mock_gamepad, qapp):
-        overlay = self._overlay(mock_gamepad, qapp, MONITORS, [SPEAKERS, HDMI])
-        assert overlay.findChildren(QScrollArea) == []
-        assert all(self._fully_visible(row) for row in overlay._rows)
-
-    def test_each_long_list_shows_three_rows_and_scrolls_on_its_own(
-            self, mock_gamepad, qapp):
-        overlay = self._overlay(mock_gamepad, qapp, self.MANY_SCREENS, self.MANY_OUTPUTS)
-        assert len(overlay.findChildren(QScrollArea)) == 2
-        assert sum(map(self._fully_visible, overlay._rows)) == 3 + 3 + 1
-
-    def test_only_the_long_list_scrolls(self, mock_gamepad, qapp):
-        overlay = self._overlay(mock_gamepad, qapp, MONITORS, self.MANY_OUTPUTS)
-        assert len(overlay.findChildren(QScrollArea)) == 1
-
-    def test_the_startup_switch_stays_visible_wherever_the_cursor_is(
-            self, mock_gamepad, qapp):
-        overlay = self._overlay(mock_gamepad, qapp, self.MANY_SCREENS, self.MANY_OUTPUTS)
-        for _ in overlay._rows:
-            assert self._fully_visible(_switch_row(overlay))
-            _press(overlay, Event.DOWN)
-            qapp.processEvents()
+    def test_opens_with_the_chosen_row_in_view(self, mock_gamepad, qapp):
+        overlay = self._overlay(mock_gamepad, qapp, screen="DP-29")
+        assert self._fully_visible(overlay._section.content[-1])
 
     def test_the_selected_row_is_always_visible(self, mock_gamepad, qapp):
-        overlay = self._overlay(mock_gamepad, qapp, self.MANY_SCREENS, self.MANY_OUTPUTS)
-        for event in [Event.DOWN] * len(overlay._rows) + [Event.UP] * len(overlay._rows):
-            assert self._fully_visible(overlay._rows[overlay._cursor.index])
+        overlay = self._overlay(mock_gamepad, qapp)
+        rows = overlay._section.content
+        _press(overlay, Event.SELECT)
+        for event in [Event.DOWN] * len(rows) + [Event.UP] * len(rows):
+            assert self._fully_visible(rows[overlay._row_cursor.index])
             _press(overlay, event)
             qapp.processEvents()
 
-    def test_opens_with_both_choices_in_view(self, mock_gamepad, qapp):
-        overlay = self._overlay(mock_gamepad, qapp, self.MANY_SCREENS, self.MANY_OUTPUTS,
-                                screen="DP-5", output="alsa.6")
-        assert {"Screen 5", "Output 6"} <= self._visible_labels(overlay)
-
-    def test_coming_back_keeps_the_selected_row_in_view(self, mock_gamepad, qapp):
-        overlay = self._overlay(mock_gamepad, qapp, self.MANY_SCREENS, self.MANY_OUTPUTS,
-                                screen="DP-5")
-        _press(overlay, *[Event.UP] * len(overlay._rows))
-        overlay.hide()
-        overlay.show()
-        qapp.processEvents()
-        assert "Chosen by the system" in self._visible_labels(overlay)
-        assert self._fully_visible(overlay._rows[0])
-
 
 class TestSectionSwitching:
-    SYSTEM_SCREEN, DELL, LG, SYSTEM_OUTPUT, USB, HDMI_ROW, STARTUP = range(7)
-
     def _overlay(self, mock_gamepad, screen=None, output=None, outputs=(SPEAKERS, HDMI)):
         return _overlay(
             mock_gamepad, FakeDisplays(MONITORS, chosen=screen),
             FakeOutputPicker(outputs, chosen=output), autostart=FakeAutostart())
 
-    def test_jumps_forward_through_every_section_onto_what_is_chosen(self, mock_gamepad):
-        overlay = self._overlay(mock_gamepad, output="alsa.hdmi")
-        visited = []
-        for _ in range(3):
-            _press(overlay, Event.SECTION_NEXT)
-            visited.append(overlay._cursor.index)
-        assert visited == [self.HDMI_ROW, self.STARTUP, self.STARTUP]
-
-    def test_jumps_back_and_stops_at_the_first_section(self, mock_gamepad):
+    def test_up_and_down_walk_the_tabs_and_show_their_sections(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        _press(overlay, *[Event.SECTION_NEXT] * 2)
         visited = []
-        for _ in range(3):
-            _press(overlay, Event.SECTION_PREV)
-            visited.append(overlay._cursor.index)
-        assert visited == [self.SYSTEM_OUTPUT, self.SYSTEM_SCREEN, self.SYSTEM_SCREEN]
+        for event in (Event.DOWN, Event.DOWN, Event.DOWN, Event.UP):
+            _press(overlay, event)
+            visited.append(overlay._pages.currentIndex())
+        assert visited == [1, 2, 2, 1]
+        assert overlay._in_section is False
+
+    def test_bumpers_jump_between_sections_and_stop_at_the_ends(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad)
+        visited = []
+        for event in [Event.SECTION_NEXT] * 3 + [Event.SECTION_PREV] * 3:
+            _press(overlay, event)
+            visited.append(overlay._tab_cursor.index)
+        assert visited == [1, 2, 2, 1, 0, 0]
+
+    def test_bumpers_inside_a_section_land_on_what_is_chosen_there(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad, output="alsa.hdmi")
+        _press(overlay, Event.SELECT, Event.SECTION_NEXT)
+        assert (overlay._in_section, overlay._tab_cursor.index, overlay._row_cursor.index) == (
+            True, 1, 2)
 
     def test_returns_to_the_row_it_left(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        _press(overlay, Event.DOWN, Event.SECTION_NEXT, Event.SECTION_PREV)
-        assert overlay._cursor.index == self.DELL
+        _press(overlay, Event.SELECT, Event.DOWN, Event.SECTION_NEXT, Event.SECTION_PREV)
+        assert overlay._row_cursor.index == 1
 
     def test_never_lands_on_an_unplugged_output(self, mock_gamepad):
         overlay = self._overlay(
             mock_gamepad, output=HEADPHONES.id, outputs=(HEADPHONES, HDMI))
-        _press(overlay, Event.SECTION_NEXT)
-        assert overlay._cursor.index == self.SYSTEM_OUTPUT
+        _open(overlay, "Audio output")
+        assert overlay._row_cursor.index == 0
 
     def test_staying_put_makes_no_sound(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
         overlay._feedback.reset_mock()
-        _press(overlay, Event.SECTION_PREV)
+        _press(overlay, Event.SECTION_PREV, Event.UP)
         overlay._feedback.play.assert_not_called()
-
-    def test_a_single_section_has_nowhere_to_jump(self, mock_gamepad):
-        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
-        _press(overlay, Event.SECTION_NEXT, Event.SECTION_PREV)
-        assert overlay._cursor.index == self.SYSTEM_SCREEN
 
     def test_brackets_stand_in_for_the_bumpers(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
@@ -397,12 +432,145 @@ class TestSectionSwitching:
         for key in (Qt.Key.Key_BracketRight, Qt.Key.Key_BracketLeft):
             overlay.keyPressEvent(QKeyEvent(
                 QKeyEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
-            visited.append(overlay._cursor.index)
-        assert visited == [self.SYSTEM_OUTPUT, self.SYSTEM_SCREEN]
+            visited.append(overlay._tab_cursor.index)
+        assert visited == [1, 0]
+
+    def test_clicking_a_tab_shows_its_section(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad)
+        _press(overlay, Event.SELECT)
+        overlay._sections[2].tab.frame.mousePressEvent(None)
+        assert (overlay._tab_cursor.index, overlay._in_section) == (2, False)
 
     def test_the_hint_bar_mentions_the_bumpers(self):
         assert [hint.button for hint in hints.CONFIGURATION.bumpers] == [
             Button.LB, Button.RB]
+
+
+class TestAppearance:
+    SIMPLE, ACCENT, CORNERS = 1, 2, 3
+
+    def _overlay(self, mock_gamepad, theme=True, user=None):
+        return _overlay(mock_gamepad, FakeDisplays(), autostart=FakeAutostart(),
+                        theme_selection=FakeThemeSelection() if theme else None,
+                        accent_selection=FakeAccentSelection(),
+                        roundness_selection=FakeRoundnessSelection(), user=user)
+
+    def test_gathers_the_theme_the_accent_and_the_corners_under_one_tab(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad)
+        assert _tab_titles(overlay) == ["Screen", "Appearance", "Startup"]
+        assert {"Theme", "Accent colour", "Rounded corners"} <= set(_labels(overlay))
+
+    def test_is_left_out_without_anything_to_change(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays())
+        assert "Appearance" not in _tab_titles(overlay)
+
+    def test_shows_only_what_can_be_changed(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad, theme=False)
+        assert "Theme" not in _labels(overlay)
+        assert "Rounded corners" in _labels(overlay)
+
+    def test_opens_on_the_worn_theme(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad)
+        _open(overlay, "Appearance")
+        assert overlay._row_cursor.index == self.SIMPLE
+
+    def test_up_and_down_cross_between_its_sections(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad)
+        _open(overlay, "Appearance")
+        visited = []
+        for event in (Event.DOWN, Event.DOWN, Event.UP):
+            _press(overlay, event)
+            visited.append(overlay._row_cursor.index)
+        assert visited == [self.ACCENT, self.CORNERS, self.ACCENT]
+
+    def test_bumpers_walk_its_sections_before_the_next_tab(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad)
+        _open(overlay, "Appearance")
+        visited = []
+        for event in [Event.SECTION_NEXT] * 3 + [Event.SECTION_PREV] * 4:
+            _press(overlay, event)
+            visited.append((overlay._tab_cursor.index, overlay._row_cursor.index))
+        assert visited == [(1, self.ACCENT), (1, self.CORNERS), (2, 0),
+                           (1, self.CORNERS), (1, self.ACCENT), (1, self.SIMPLE), (0, 0)]
+        assert overlay._in_section is True
+
+    def test_bumpers_come_back_to_the_row_left_in_a_section(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad)
+        _open(overlay, "Appearance")
+        _press(overlay, Event.UP, Event.SECTION_NEXT, Event.SECTION_PREV)
+        assert overlay._row_cursor.index == 0
+
+    def test_picking_a_theme_chooses_it_and_stays_open(self, mock_gamepad):
+        theme = FakeThemeSelection()
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=theme)
+        _open(overlay, "Appearance")
+        _press(overlay, Event.UP, Event.SELECT)
+        assert theme.choices_made == ["system"]
+        assert overlay._handle_pad in mock_gamepad._stack
+
+    def test_the_picked_theme_takes_the_mark(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection())
+        _open(overlay, "Appearance")
+        _press(overlay, Event.UP, Event.SELECT)
+        marks = [row.frame.findChildren(QLabel)[0] for row in overlay._section.content]
+        assert [not mark.pixmap().isNull() for mark in marks] == [True, False]
+
+    def _changed_corners(self, mock_gamepad, user):
+        overlay = self._overlay(mock_gamepad, user=user)
+        _open(overlay, "Appearance")
+        _press(overlay, Event.DOWN, Event.DOWN, Event.LEFT)
+        return overlay
+
+    def test_leaving_it_after_a_change_asks_to_restart(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._changed_corners(mock_gamepad, user)
+        assert user.questions == []
+        _press(overlay, Event.CANCEL)
+        assert len(user.questions) == 1
+        assert overlay._handle_pad in mock_gamepad._stack
+
+    def test_moving_to_another_tab_after_a_change_asks_to_restart(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._changed_corners(mock_gamepad, user)
+        _press(overlay, Event.SECTION_NEXT)
+        assert len(user.questions) == 1
+
+    def test_several_changes_ask_once(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._changed_corners(mock_gamepad, user)
+        _press(overlay, Event.UP, Event.UP, Event.UP, Event.SELECT, Event.CANCEL)
+        assert len(user.questions) == 1
+
+    def test_leaving_it_untouched_asks_nothing(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._overlay(mock_gamepad, user=user)
+        _open(overlay, "Appearance")
+        _press(overlay, Event.CANCEL, Event.CANCEL)
+        assert user.questions == []
+
+    def test_coming_back_to_the_worn_look_asks_nothing(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._changed_corners(mock_gamepad, user)
+        _press(overlay, Event.RIGHT, Event.CANCEL)
+        assert user.questions == []
+
+    def test_once_asked_closing_asks_no_more(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._changed_corners(mock_gamepad, user)
+        _press(overlay, Event.CANCEL, Event.CANCEL)
+        assert len(user.questions) == 1
+
+    def test_closing_from_inside_after_a_change_asks_to_restart(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._changed_corners(mock_gamepad, user)
+        overlay._on_outside_click()
+        assert len(user.questions) == 1
+
+    def test_other_sections_never_ask(self, mock_gamepad):
+        user = FakeUser()
+        overlay = self._overlay(mock_gamepad, user=user)
+        _press(overlay, Event.SELECT, Event.CANCEL, Event.CANCEL)
+        assert user.questions == []
 
 
 class TestAccentColour:
@@ -429,7 +597,8 @@ class TestAccentColour:
         overlay = _overlay(mock_gamepad, FakeDisplays(), accent_selection=selection)
         closed = []
         overlay.closed.connect(lambda: closed.append(True))
-        _press(overlay, Event.DOWN, Event.SELECT)
+        _open(overlay, "Appearance")
+        _press(overlay, Event.SELECT)
         return overlay, closed
 
     def test_selecting_it_opens_the_picker_over_the_configuration(self, mock_gamepad):
@@ -443,12 +612,14 @@ class TestAccentColour:
         assert [extra.value for extra in picker._extras] == [SYSTEM_ACCENT, DEFAULT_ACCENT]
         assert picker.palette == FakeAccentSelection.palette
 
-    def test_picking_closes_the_configuration_and_chooses(self, mock_gamepad):
+    def test_picking_chooses_and_shows_the_new_colour_in_the_configuration(self, mock_gamepad):
         selection = FakeAccentSelection()
-        _overlay_, closed = self._picker_over(mock_gamepad, selection)
+        overlay, closed = self._picker_over(mock_gamepad, selection)
         mock_gamepad.top_handler()(Event.RIGHT)
         mock_gamepad.top_handler()(Event.SELECT)
-        assert (selection.choices, closed) == ([DEFAULT_ACCENT], [True])
+        assert (selection.choices, closed) == ([DEFAULT_ACCENT], [])
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+        assert "Default" in _labels(overlay)
 
     def test_backing_out_of_the_picker_returns_to_the_configuration(self, mock_gamepad):
         selection = FakeAccentSelection()
@@ -463,7 +634,7 @@ class TestRoundedCorners:
         overlay = _overlay(mock_gamepad, FakeDisplays(), roundness_selection=selection)
         shown = []
         overlay.hints_changed.connect(shown.append)
-        _press(overlay, Event.DOWN)
+        _open(overlay, "Appearance")
         return overlay, shown
 
     def _slider(self, overlay):
@@ -505,19 +676,7 @@ class TestRoundedCorners:
         _overlay_, shown = self._on_the_slider(mock_gamepad, FakeRoundnessSelection())
         assert shown == [hints.CONFIGURATION_SLIDER]
 
-    def test_the_hint_bar_offers_selecting_again_off_the_slider(self, mock_gamepad):
+    def test_going_back_offers_the_tabs_again(self, mock_gamepad):
         overlay, shown = self._on_the_slider(mock_gamepad, FakeRoundnessSelection())
-        _press(overlay, Event.UP)
-        assert shown == [hints.CONFIGURATION_SLIDER, hints.CONFIGURATION]
-
-    def test_closing_offers_to_wear_the_new_corners(self, mock_gamepad):
-        selection = FakeRoundnessSelection()
-        overlay, _shown = self._on_the_slider(mock_gamepad, selection)
-        _press(overlay, Event.LEFT, Event.CANCEL)
-        assert selection.offers == 1
-
-    def test_picking_elsewhere_offers_to_wear_the_new_corners_too(self, mock_gamepad):
-        selection = FakeRoundnessSelection()
-        overlay, _shown = self._on_the_slider(mock_gamepad, selection)
-        _press(overlay, Event.LEFT, Event.UP, Event.SELECT)
-        assert selection.offers == 1
+        _press(overlay, Event.CANCEL)
+        assert shown == [hints.CONFIGURATION_SLIDER, hints.CONFIGURATION_SECTIONS]

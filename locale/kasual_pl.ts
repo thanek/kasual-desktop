@@ -177,10 +177,11 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Pokaż/ukryj menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="200" />
-        <location filename="../src/domain/navigation/hints.py" line="187" />
-        <location filename="../src/domain/navigation/hints.py" line="176" />
-        <location filename="../src/domain/navigation/hints.py" line="151" />
+        <location filename="../src/domain/navigation/hints.py" line="209" />
+        <location filename="../src/domain/navigation/hints.py" line="196" />
+        <location filename="../src/domain/navigation/hints.py" line="185" />
+        <location filename="../src/domain/navigation/hints.py" line="160" />
+        <location filename="../src/domain/navigation/hints.py" line="138" />
         <location filename="../src/domain/navigation/hints.py" line="129" />
         <location filename="../src/domain/navigation/hints.py" line="120" />
         <location filename="../src/domain/navigation/hints.py" line="111" />
@@ -213,12 +214,14 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="201" />
+        <location filename="../src/domain/navigation/hints.py" line="210" />
         <location filename="../src/domain/navigation/hints.py" line="64" />
         <source>Options</source>
         <translation>Opcje</translation>
     </message>
     <message>
+        <location filename="../src/domain/navigation/hints.py" line="148" />
+        <location filename="../src/domain/navigation/hints.py" line="139" />
         <location filename="../src/domain/navigation/hints.py" line="83" />
         <location filename="../src/domain/navigation/hints.py" line="73" />
         <source>Back</source>
@@ -230,12 +233,11 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Zamknij menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="202" />
-        <location filename="../src/domain/navigation/hints.py" line="188" />
-        <location filename="../src/domain/navigation/hints.py" line="177" />
-        <location filename="../src/domain/navigation/hints.py" line="163" />
-        <location filename="../src/domain/navigation/hints.py" line="152" />
-        <location filename="../src/domain/navigation/hints.py" line="139" />
+        <location filename="../src/domain/navigation/hints.py" line="211" />
+        <location filename="../src/domain/navigation/hints.py" line="197" />
+        <location filename="../src/domain/navigation/hints.py" line="186" />
+        <location filename="../src/domain/navigation/hints.py" line="172" />
+        <location filename="../src/domain/navigation/hints.py" line="161" />
         <location filename="../src/domain/navigation/hints.py" line="130" />
         <location filename="../src/domain/navigation/hints.py" line="121" />
         <location filename="../src/domain/navigation/hints.py" line="92" />
@@ -263,19 +265,14 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Domyślny</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/accent.py" line="55" />
-        <source>The new accent colour will be worn after a restart. Restart Kasual Desktop now?</source>
-        <translation>Nowy kolor akcentu zostanie użyty po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/appearance/accent.py" line="61" />
+        <location filename="../src/domain/appearance/accent.py" line="60" />
         <source>The system's look has changed. Restart Kasual Desktop now to follow it?</source>
         <translation>Wygląd systemu się zmienił. Uruchomić ponownie Kasual Desktop teraz, aby go przejąć?</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="65" />
-        <source>The new corners will be worn after a restart. Restart Kasual Desktop now?</source>
-        <translation>Nowe zaokrąglenie narożników zostanie użyte po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
+        <location filename="../src/domain/appearance/settings.py" line="34" />
+        <source>The new look will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation>Nowy wygląd zostanie użyty po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
     </message>
     <message>
         <location filename="../src/domain/appearance/theme.py" line="28" />
@@ -286,11 +283,6 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <location filename="../src/domain/appearance/theme.py" line="29" />
         <source>Liquid Glass</source>
         <translation>Liquid Glass</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/appearance/theme.py" line="53" />
-        <source>The new theme will be worn after a restart. Restart Kasual Desktop now?</source>
-        <translation>Nowy motyw zostanie użyty po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
     </message>
     <message>
         <location filename="../src/domain/display/relaunch.py" line="25" />
@@ -766,7 +758,6 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Powiadomienia</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="136" />
         <location filename="../src/domain/system/actions.py" line="88" />
         <source>Configuration</source>
         <translation>Konfiguracja</translation>
@@ -798,33 +789,38 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="104" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="140" />
         <source>Screen</source>
         <translation>Ekran</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="108" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="143" />
         <source>Audio output</source>
         <translation>Wyjście audio</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="112" />
-        <source>Theme</source>
-        <translation>Motyw</translation>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="147" />
+        <source>Appearance</source>
+        <translation>Wygląd</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="198" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="150" />
         <source>Startup</source>
         <translation>Uruchamianie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="212" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="205" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="163" />
+        <source>Theme</source>
+        <translation>Motyw</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="325" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="166" />
         <source>Accent colour</source>
         <translation>Kolor akcentu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="220" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="169" />
         <source>Rounded corners</source>
         <translation>Zaokrąglenie narożników</translation>
     </message>
@@ -913,6 +909,18 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop nie został uruchomiony</translation>
+    </message>
+    <message>
+        <source>The new accent colour will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation type="vanished">Nowy kolor akcentu zostanie użyty po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
+    </message>
+    <message>
+        <source>The new corners will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation type="vanished">Nowe zaokrąglenie narożników zostanie użyte po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
+    </message>
+    <message>
+        <source>The new theme will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation type="vanished">Nowy motyw zostanie użyty po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
     </message>
     <message>
         <source>Changing the theme needs a restart</source>
@@ -1041,22 +1049,22 @@ Włączyć je teraz?</translation>
 </context><context>
     <name>Roundness</name>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="23" />
+        <location filename="../src/domain/appearance/roundness.py" line="22" />
         <source>Off</source>
         <translation>Wyłączone</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="24" />
+        <location filename="../src/domain/appearance/roundness.py" line="23" />
         <source>Minimal</source>
         <translation>Minimalne</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="25" />
+        <location filename="../src/domain/appearance/roundness.py" line="24" />
         <source>Medium</source>
         <translation>Średnie</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/roundness.py" line="26" />
+        <location filename="../src/domain/appearance/roundness.py" line="25" />
         <source>Maximal</source>
         <translation>Maksymalne</translation>
     </message>

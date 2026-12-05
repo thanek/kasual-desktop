@@ -73,31 +73,18 @@ def test_offers_the_palette():
     assert selection.palette == PALETTE
 
 
-def test_another_colour_asks_before_restarting():
-    selection, preference, restart, user = build()
+def test_another_colour_is_kept_for_a_restart_without_asking():
+    selection, preference, _restart, user = build()
     selection.choose(RED)
-    assert (preference.stored, len(user.questions), restart.restarts) == (RED, 1, 0)
-
-
-def test_agreeing_restarts_into_the_new_colour():
-    selection, _preference, restart, user = build()
-    selection.choose(RED)
-    user.agrees()
-    assert restart.restarts == 1
-
-
-def test_declining_keeps_the_new_colour_for_the_next_start():
-    selection, preference, restart, user = build()
-    selection.choose(RED)
-    user.declines()
-    assert (preference.stored, selection.chosen(), restart.restarts, selection.worn) == (
-        RED, RED, 0, SYSTEM_ACCENT)
-
-
-def test_the_worn_colour_needs_no_question():
-    selection, _preference, _restart, user = build(RED)
-    selection.choose(RED)
+    assert (preference.stored, selection.chosen(), selection.worn) == (RED, RED, SYSTEM_ACCENT)
+    assert selection.awaits_restart()
     assert user.questions == []
+
+
+def test_the_worn_colour_awaits_no_restart():
+    selection, _preference, _restart, _user = build(RED)
+    selection.choose(RED)
+    assert not selection.awaits_restart()
 
 
 def test_a_changed_system_accent_asks_to_restart_while_the_system_accent_is_worn():
@@ -116,6 +103,5 @@ def test_a_changed_system_accent_is_no_concern_of_a_palette_colour():
 def test_a_changed_system_accent_is_no_concern_once_a_palette_colour_waits_for_the_restart():
     selection, _preference, _restart, user = build()
     selection.choose(RED)
-    user.declines()
     selection.system_accent_changed()
     assert user.questions == []

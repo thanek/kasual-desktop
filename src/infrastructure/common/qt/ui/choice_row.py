@@ -23,16 +23,23 @@ def lay_out_as_choice_row(frame: QFrame) -> QHBoxLayout:
     return layout
 
 
-def style_choice_row(frame: QFrame, *, selected: bool) -> None:
+def style_choice_row(frame: QFrame, *, selected: bool, quiet: bool = False,
+                     marked: bool = False) -> None:
     colors = styles.colors()
-    background, border = ((colors.button, colors.accent) if selected
-                          else (colors.menu_item, colors.menu_item_rim))
+    if selected:
+        background, border = colors.button, colors.accent
+    elif marked:
+        background, border = colors.button, "transparent"
+    elif quiet:
+        background, border = "transparent", "transparent"
+    else:
+        background, border = colors.menu_item, colors.menu_item_rim
     radius = styles.shapes().row_radius
     frame.setStyleSheet(
         f"#{_OBJECT_NAME} {{ background-color: {background};"
         f" border-radius: {radius}px; border: 2px solid {border}; }}"
     )
-    styles.light_rim(frame, radius, lit=not selected)
+    styles.light_rim(frame, radius, lit=not (selected or quiet or marked))
 
 
 def choice_row_label(*, pickable: bool = True) -> str:

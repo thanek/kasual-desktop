@@ -1,4 +1,4 @@
-"""The theme Kasual Desktop wears, and wearing another one after a restart the user agrees to."""
+"""The theme Kasual Desktop wears, and the one it will wear after a restart."""
 
 from collections.abc import Callable
 from typing import Protocol
@@ -32,10 +32,8 @@ def theme_label(theme: str) -> str:
 
 
 class ThemeSelection:
-    def __init__(self, preference: ThemePreference, restart: Restart, ask: AskToConfirm) -> None:
+    def __init__(self, preference: ThemePreference) -> None:
         self._preference = preference
-        self._restart = restart
-        self._ask = ask
         self._worn = preference.chosen()
 
     @property
@@ -49,10 +47,6 @@ class ThemeSelection:
 
     def choose(self, theme: str) -> None:
         self._preference.set_chosen(theme)
-        if theme != self._worn:
-            self._offer_restart(translate(
-                "Kasual Desktop",
-                "The new theme will be worn after a restart. Restart Kasual Desktop now?"))
 
-    def _offer_restart(self, question: str) -> None:
-        self._ask(question, self._restart.restart)
+    def awaits_restart(self) -> bool:
+        return self._preference.chosen() != self._worn

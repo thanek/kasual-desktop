@@ -1,18 +1,19 @@
-"""Centred modal with Kasual Desktop's settings."""
+"""Centred modal with Kasual Desktop's settings: section tabs on the left, the chosen section's settings on the right."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from functools import partial
 
 import qtawesome as qta
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QKeyEvent, QShowEvent
 from PyQt6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QScrollArea, QSlider, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
 from domain.appearance.roundness import Roundness, RoundnessSelection
+from domain.appearance.settings import AppearanceSettings
 from domain.appearance.theme import ThemeSelection
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
@@ -26,11 +27,10 @@ from domain.shared.choice import Choice
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from domain.shared.text import truncate
-from domain.system.actions import ACTIONS, CONFIGURATION
 from domain.system.autostart import Autostart, autostart_label
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import (
-    MARK_SIZE, choice_row, choice_row_label, style_choice_row,
+    MARK_SIZE, choice_row, choice_row_label, lay_out_as_choice_row, style_choice_row,
 )
 from infrastructure.common.qt.ui.color_field import ColorField
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
@@ -38,23 +38,50 @@ from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
 
-_CARD_WIDTH       = 640
-_ROWS_SHOWN_AT_ONCE = 3
-_ROW_SPACING      = 8
+_CARD_WIDTH = 1100
+_CARD_HEIGHT = 620
+_TABS_WIDTH = 320
+_TAB_ICON_PX = 22
+_ROW_SPACING = 8
 _GAP_BEFORE_SCROLLBAR = 8
-_MAX_LABEL_CHARS  = 44
+_MAX_LABEL_CHARS = 44
 _MARK_GLYPH = "fa5s.check"
 _SLIDER_VALUE_WIDTH = 150
+
+_SCREEN_ICON = "fa5s.desktop"
+_AUDIO_ICON = "fa5s.volume-up"
+_APPEARANCE_ICON = "fa5s.palette"
+_STARTUP_ICON = "fa5s.power-off"
 
 
 @dataclass(frozen=True)
 class _Row:
     frame: QFrame
-    section: int
     activate: Callable[[], None]
     pickable: bool = True
     chosen: bool = False
     adjust: Callable[[int], None] | None = None
+    group: int = 0
+
+
+@dataclass
+class _Tab:
+    frame: QFrame
+    icon: QLabel
+    glyph: str
+
+
+@dataclass
+class _Section:
+    tab: _Tab
+    page: QScrollArea
+    rows: QVBoxLayout
+    content: list[_Row] = field(default_factory=list)
+    row_to_return_to: int = 0
+    group_rows_to_return_to: list[int] = field(default_factory=list)
+
+
+_Fill = Callable[["_Section"], None]
 
 
 class ConfigurationOverlay(BaseOverlay):
@@ -68,156 +95,246 @@ class ConfigurationOverlay(BaseOverlay):
         audio_output: OutputPicker,
         feedback: Feedback,
         autostart: Autostart | None = None,
-        theme_selection: ThemeSelection | None = None,
-        accent_selection: AccentSelection | None = None,
-        roundness_selection: RoundnessSelection | None = None,
+        appearance: AppearanceSettings | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
         super().__init__(gamepad, self._handle_pad, feedback, parent, dim=dim)
-        self._rows: list[_Row] = []
-        self._row_to_return_to: list[int] = []
-        self._scrolled_lists: list[QScrollArea] = []
-        self._roundness_selection = roundness_selection
-        self._hints = home_hints.CONFIGURATION
-        self._cursor = MenuCursor(
-            count=lambda: len(self._rows),
-            render=self._render_selection,
-            on_activate=self._activate,
+        self._sections: list[_Section] = []
+        self._in_section = False
+        self._appearance = appearance
+        self._look_changed = False
+        self._hints = home_hints.CONFIGURATION_SECTIONS
+        self._tab_cursor = MenuCursor(
+            count=lambda: len(self._sections),
+            render=self._show_section,
+            on_activate=lambda _index: self._enter_section(),
             on_dismiss=self._close,
             feedback=feedback,
-            is_selectable=lambda index: self._rows[index].pickable,
+        )
+        self._row_cursor = MenuCursor(
+            count=lambda: len(self._section.content),
+            render=self._show_row,
+            on_activate=self._activate,
+            on_dismiss=self._leave_section,
+            feedback=feedback,
+            is_selectable=lambda index: self._section.content[index].pickable,
         )
 
         outer = QVBoxLayout(self)
         outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         card = self.build_card(_CARD_WIDTH)
-        card.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Maximum)
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(36, 28, 36, 28)
-        layout.setSpacing(18)
-        layout.addLayout(self._title_row())
+        card.setFixedHeight(_CARD_HEIGHT)
+        layout = QHBoxLayout(card)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(24)
+        self._tabs = QVBoxLayout()
+        self._tabs.setSpacing(_ROW_SPACING)
+        self._pages = QStackedWidget()
+        self._pages.setStyleSheet("background: transparent;")
+        layout.addWidget(self._tab_column())
+        layout.addWidget(self._column_divider())
+        layout.addWidget(self._pages, 1)
 
-        self._sections = QVBoxLayout()
-        self._sections.setSpacing(_ROW_SPACING)
-        self._add_section(translate("Kasual Desktop", "Screen"),
-                          screen_choices(displays), displays.choose)
+        self._add_section(translate("Kasual Desktop", "Screen"), _SCREEN_ICON, [
+            (None, partial(self._add_choices, screen_choices(displays), displays.choose))])
         if audio_output.options():
-            self._separate_sections()
-            self._add_section(translate("Kasual Desktop", "Audio output"),
-                              output_choices(audio_output), audio_output.choose)
-        if theme_selection is not None:
-            self._separate_sections()
-            self._add_section(translate("Kasual Desktop", "Theme"),
-                              theme_selection.choices(), theme_selection.choose)
-        if accent_selection is not None:
-            self._separate_sections()
-            self._add_accent_section(accent_selection)
-        if roundness_selection is not None:
-            self._separate_sections()
-            self._add_roundness_section(roundness_selection)
+            self._add_section(translate("Kasual Desktop", "Audio output"), _AUDIO_ICON, [
+                (None, partial(self._add_choices, output_choices(audio_output),
+                               audio_output.choose))])
+        if appearance is not None and not appearance.is_empty():
+            self._add_section(translate("Kasual Desktop", "Appearance"), _APPEARANCE_ICON,
+                              self._appearance_groups(appearance))
         if autostart is not None:
-            self._separate_sections()
-            self._add_startup_section(autostart)
-        layout.addLayout(self._sections)
+            self._add_section(translate("Kasual Desktop", "Startup"), _STARTUP_ICON, [
+                (None, partial(self._add_startup, autostart))])
+        self._tabs.addStretch()
 
         outer.addWidget(card)
 
-        self._cursor.reset(self._initially_selected())
+        self._tab_cursor.reset(0)
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()
 
-    def _title_row(self) -> QHBoxLayout:
-        row = QHBoxLayout()
-        icon = QLabel()
-        icon.setPixmap(qta.icon(ACTIONS[CONFIGURATION].icon, color=styles.colors().text).pixmap(28, 28))
-        icon.setStyleSheet("background: transparent;")
-        title = QLabel(translate("Kasual Desktop", "Configuration"))
-        title.setStyleSheet(styles.label(24))
-        row.addWidget(icon)
-        row.addWidget(title)
-        row.addStretch()
-        return row
+    def _appearance_groups(self, appearance: AppearanceSettings) -> list[tuple[str, _Fill]]:
+        groups = []
+        if appearance.theme is not None:
+            groups.append((translate("Kasual Desktop", "Theme"),
+                           partial(self._add_theme, appearance.theme)))
+        if appearance.accent is not None:
+            groups.append((translate("Kasual Desktop", "Accent colour"),
+                           partial(self._add_accent, appearance.accent)))
+        if appearance.roundness is not None:
+            groups.append((translate("Kasual Desktop", "Rounded corners"),
+                           partial(self._add_roundness, appearance.roundness)))
+        return groups
 
-    def _add_section(self, title: str, choices: list[Choice], pick: Callable) -> None:
-        section = self._open_section(title)
-        frames = [self._choice_frame(choice) for choice in choices]
-        self._sections.addWidget(self._list_of(frames))
-        for frame, choice in zip(frames, choices):
-            self._register(_Row(
-                frame,
-                section,
-                activate=partial(self._close_and, partial(pick, choice.value)),
-                pickable=choice.pickable,
-                chosen=choice.chosen,
-            ))
-        self._row_to_return_to[section] = self._row_to_start_from(section)
+    def _tab_column(self) -> QWidget:
+        column = QWidget()
+        column.setFixedWidth(_TABS_WIDTH)
+        column.setStyleSheet("background: transparent;")
+        column.setLayout(self._tabs)
+        self._tabs.setContentsMargins(0, 0, 0, 0)
+        return column
 
-    def _open_section(self, title: str) -> int:
-        self._sections.addWidget(self._section_label(title))
-        self._row_to_return_to.append(len(self._rows))
-        return len(self._row_to_return_to) - 1
+    @staticmethod
+    def _column_divider() -> QFrame:
+        line = QFrame()
+        line.setFixedWidth(1)
+        line.setStyleSheet(f"background-color: {styles.colors().surface_hi};")
+        return line
 
-    def _row_to_start_from(self, section: int) -> int:
-        pickable = [index for index, row in enumerate(self._rows)
-                    if row.section == section and row.pickable]
-        return next((index for index in pickable if self._rows[index].chosen), pickable[0])
+    @property
+    def _section(self) -> _Section:
+        return self._sections[self._tab_cursor.index]
 
-    def _list_of(self, frames: list[QFrame]) -> QWidget:
+    @property
+    def _row(self) -> _Row:
+        return self._section.content[self._row_cursor.index]
+
+    @property
+    def hints(self) -> Hints:
+        return self._hints
+
+    def _add_section(self, title: str, glyph: str, groups: list[tuple[str | None, _Fill]]) -> None:
+        section = self._open_section(title, glyph)
+        for group_title, fill in groups:
+            self._open_group(section, group_title)
+            fill(section)
+            self._close_group(section)
+        section.rows.addStretch()
+        section.row_to_return_to = section.group_rows_to_return_to[0]
+
+    def _open_group(self, section: _Section, title: str | None) -> None:
+        if section.group_rows_to_return_to:
+            section.rows.addSpacing(10)
+            section.rows.addWidget(styles.separator())
+            section.rows.addSpacing(10)
+        if title is not None:
+            label = QLabel(title)
+            label.setStyleSheet(styles.label(16, styles.colors().text_caption))
+            section.rows.addWidget(label)
+        section.group_rows_to_return_to.append(len(section.content))
+
+    @staticmethod
+    def _close_group(section: _Section) -> None:
+        group = len(section.group_rows_to_return_to) - 1
+        pickable = [index for index, row in enumerate(section.content)
+                    if row.group == group and row.pickable]
+        section.group_rows_to_return_to[group] = next(
+            (index for index in pickable if section.content[index].chosen), pickable[0])
+
+    def _open_section(self, title: str, glyph: str) -> _Section:
+        if self._sections:
+            self._tabs.addWidget(styles.separator())
+        tab = self._tab(title, glyph)
+        self._tabs.addWidget(tab.frame)
         content = QWidget()
         content.setStyleSheet("background: transparent;")
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(_ROW_SPACING)
-        for frame in frames:
-            layout.addWidget(frame)
-        if len(frames) <= _ROWS_SHOWN_AT_ONCE:
-            return content
-        layout.setContentsMargins(0, 0, _GAP_BEFORE_SCROLLBAR, 0)
-        return self._scrolling(content, frames[0])
+        rows = QVBoxLayout(content)
+        rows.setContentsMargins(0, 0, _GAP_BEFORE_SCROLLBAR, 0)
+        rows.setSpacing(_ROW_SPACING)
+        rows.addWidget(self._page_title(title))
+        page = self._scrolling(content)
+        self._pages.addWidget(page)
+        section = _Section(tab, page, rows)
+        self._sections.append(section)
+        index = len(self._sections) - 1
+        tab.frame.mousePressEvent = lambda _event: self._pick_tab_by_pointer(index)
+        return section
 
-    def _scrolling(self, content: QWidget, typical_row: QFrame) -> QScrollArea:
+    @staticmethod
+    def _tab(title: str, glyph: str) -> _Tab:
+        frame = QFrame()
+        layout = lay_out_as_choice_row(frame)
+        icon = QLabel()
+        icon.setFixedSize(_TAB_ICON_PX, _TAB_ICON_PX)
+        icon.setStyleSheet("background: transparent;")
+        label = QLabel(title)
+        label.setStyleSheet(choice_row_label())
+        layout.addWidget(icon)
+        layout.addWidget(label, 1)
+        return _Tab(frame, icon, glyph)
+
+    @staticmethod
+    def _page_title(title: str) -> QLabel:
+        label = QLabel(title)
+        label.setStyleSheet(styles.label(26) + "padding-bottom: 10px;")
+        return label
+
+    @staticmethod
+    def _scrolling(content: QWidget) -> QScrollArea:
         scroll = QScrollArea()
         scroll.setWidget(content)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setStyleSheet(styles.flat_scrollbar())
-        content.ensurePolished()
-        scroll.setFixedHeight(
-            _ROWS_SHOWN_AT_ONCE * typical_row.sizeHint().height()
-            + (_ROWS_SHOWN_AT_ONCE - 1) * _ROW_SPACING)
-        self._scrolled_lists.append(scroll)
         return scroll
 
-    def _add_startup_section(self, autostart: Autostart) -> None:
+    def _add_row(self, section: _Section, row: _Row) -> None:
+        index = len(section.content)
+        section_index = self._sections.index(section)
+        if row.pickable:
+            row.frame.mousePressEvent = (
+                lambda _event: self._activate_by_pointer(section_index, index))
+        section.rows.addWidget(row.frame)
+        section.content.append(replace(row, group=len(section.group_rows_to_return_to) - 1))
+
+    def _add_choices(self, choices: list[Choice], pick: Callable, section: _Section) -> None:
+        for choice in choices:
+            frame, _mark = self._choice_frame(choice)
+            self._add_row(section, _Row(
+                frame,
+                activate=partial(self._close_and, partial(pick, choice.value)),
+                pickable=choice.pickable,
+                chosen=choice.chosen,
+            ))
+
+    def _add_theme(self, selection: ThemeSelection, section: _Section) -> None:
+        choices = selection.choices()
+        marks = []
+        for choice in choices:
+            frame, mark = self._choice_frame(choice)
+            marks.append(mark)
+            self._add_row(section, _Row(
+                frame, activate=partial(self._wear_theme, selection, choice.value, marks),
+                pickable=choice.pickable, chosen=choice.chosen))
+
+    def _wear_theme(self, selection: ThemeSelection, theme: str, marks: list[QLabel]) -> None:
+        selection.choose(theme)
+        for mark, choice in zip(marks, selection.choices()):
+            self._show_mark(mark, choice.chosen)
+        self._feedback.play(Cue.SELECT)
+        self._look_changed = True
+
+    def _add_startup(self, autostart: Autostart, section: _Section) -> None:
         switch = ToggleSwitch()
         switch.setFixedSize(switch.size())
         switch.set_on(autostart.is_enabled(), animate=False)
-        section = self._open_section(translate("Kasual Desktop", "Startup"))
-        frame = self._switch_frame(autostart_label(), switch)
-        self._sections.addWidget(frame)
-        self._register(_Row(
-            frame, section, activate=partial(self._flip, autostart, switch)))
+        self._add_row(section, _Row(self._switch_frame(autostart_label(), switch),
+                                    activate=partial(self._flip, autostart, switch)))
 
-    def _add_accent_section(self, selection: AccentSelection) -> None:
-        section = self._open_section(translate("Kasual Desktop", "Accent colour"))
+    def _add_accent(self, selection: AccentSelection, section: _Section) -> None:
         frame = ColorField(accent_label(selection.chosen()), accent_color(selection.chosen(), None))
-        self._sections.addWidget(frame)
-        self._register(_Row(frame, section, activate=partial(self._pick_accent, selection)))
+        self._add_row(section, _Row(frame, activate=partial(self._pick_accent, selection, frame)))
 
-    def _pick_accent(self, selection: AccentSelection) -> None:
+    def _pick_accent(self, selection: AccentSelection, color_field: ColorField) -> None:
         self.open_above(ColorPicker(
             translate("Kasual Desktop", "Accent colour"), selection.palette, selection.chosen(),
-            lambda accent: self._close_and(partial(selection.choose, accent)),
+            partial(self._wear_accent, selection, color_field),
             self._gamepad, self._feedback,
             extras=[ColorExtra(accent, accent_label(accent), accent_color(accent, None))
                     for accent in NAMED_ACCENTS],
             dim=False))
 
-    def _add_roundness_section(self, selection: RoundnessSelection) -> None:
-        section = self._open_section(translate("Kasual Desktop", "Rounded corners"))
+    def _wear_accent(self, selection: AccentSelection, color_field: ColorField, accent: str) -> None:
+        selection.choose(accent)
+        color_field.show_color(accent_label(accent), accent_color(accent, None))
+        self._look_changed = True
+
+    def _add_roundness(self, selection: RoundnessSelection, section: _Section) -> None:
         frame, layout = choice_row()
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setRange(Roundness.OFF, Roundness.MAXIMAL)
@@ -231,7 +348,6 @@ class ConfigurationOverlay(BaseOverlay):
         value.setStyleSheet(choice_row_label())
         layout.addWidget(slider, 1)
         layout.addWidget(value)
-        self._sections.addWidget(frame)
 
         def show(roundness: Roundness) -> None:
             with QSignalBlocker(slider):
@@ -241,38 +357,19 @@ class ConfigurationOverlay(BaseOverlay):
         def choose(roundness: Roundness) -> None:
             if selection.choose(roundness):
                 show(roundness)
+                self._look_changed = True
                 self._feedback.play(Cue.CURSOR)
 
-        row_index = len(self._rows)
+        section_index = len(self._sections) - 1
+        row_index = len(section.content)
 
         def drag(raw: int) -> None:
-            self._cursor.hover(row_index)
+            self._point_at(section_index, row_index)
             choose(Roundness(raw))
 
         slider.valueChanged.connect(drag)
-        self._register(_Row(frame, section, activate=lambda: None,
-                            adjust=lambda step: choose(selection.chosen().adjusted(step))))
-
-    @property
-    def hints(self) -> Hints:
-        return self._hints
-
-    def _separate_sections(self) -> None:
-        self._sections.addSpacing(10)
-        self._sections.addWidget(styles.separator())
-        self._sections.addSpacing(10)
-
-    def _register(self, row: _Row) -> None:
-        index = len(self._rows)
-        if row.pickable:
-            row.frame.mousePressEvent = lambda _event: self._activate_by_pointer(index)
-        self._rows.append(row)
-
-    @staticmethod
-    def _section_label(text: str) -> QLabel:
-        label = QLabel(text)
-        label.setStyleSheet(styles.label(16, styles.colors().text_caption))
-        return label
+        self._add_row(section, _Row(frame, activate=lambda: None,
+                                    adjust=lambda step: choose(selection.chosen().adjusted(step))))
 
     @staticmethod
     def _switch_frame(text: str, switch: ToggleSwitch) -> QFrame:
@@ -283,74 +380,128 @@ class ConfigurationOverlay(BaseOverlay):
         layout.addWidget(switch)
         return frame
 
-    @staticmethod
-    def _choice_frame(choice: Choice) -> QFrame:
+    @classmethod
+    def _choice_frame(cls, choice: Choice) -> tuple[QFrame, QLabel]:
         frame, layout = choice_row()
         mark = QLabel()
         mark.setFixedSize(MARK_SIZE, MARK_SIZE)
         mark.setStyleSheet("background: transparent;")
-        if choice.chosen:
-            mark.setPixmap(
-                qta.icon(_MARK_GLYPH, color=styles.colors().accent).pixmap(MARK_SIZE, MARK_SIZE))
+        cls._show_mark(mark, choice.chosen)
         layout.addWidget(mark)
         label = QLabel(truncate(choice.label, _MAX_LABEL_CHARS))
         label.setStyleSheet(choice_row_label(pickable=choice.pickable))
         layout.addWidget(label, 1)
-        return frame
+        return frame, mark
 
-    def _initially_selected(self) -> int:
-        return next(
-            (index for index, row in enumerate(self._rows)
-             if row.chosen and row.pickable),
-            0,
-        )
+    @staticmethod
+    def _show_mark(mark: QLabel, chosen: bool) -> None:
+        if chosen:
+            mark.setPixmap(
+                qta.icon(_MARK_GLYPH, color=styles.colors().accent).pixmap(MARK_SIZE, MARK_SIZE))
+        else:
+            mark.clear()
 
-    def _render_selection(self, index: int) -> None:
-        for i, row in enumerate(self._rows):
-            style_choice_row(row.frame, selected=i == index)
-        if 0 <= index < len(self._rows):
-            self._row_to_return_to[self._rows[index].section] = index
-            self._scroll_to(self._rows[index])
-            self._show_hints_for(self._rows[index])
+    def _show_section(self, index: int) -> None:
+        self._settle_the_look()
+        self._row_cursor.index = self._sections[index].row_to_return_to
+        self._render()
 
-    def _show_hints_for(self, row: _Row) -> None:
-        hints = home_hints.CONFIGURATION if row.adjust is None else home_hints.CONFIGURATION_SLIDER
+    def _show_row(self, index: int) -> None:
+        self._section.row_to_return_to = index
+        self._section.group_rows_to_return_to[self._row.group] = index
+        self._render()
+
+    def _render(self) -> None:
+        for index, section in enumerate(self._sections):
+            current = index == self._tab_cursor.index
+            self._style_tab(section.tab, focused=current and not self._in_section, current=current)
+            for row_index, row in enumerate(section.content):
+                style_choice_row(row.frame, selected=(
+                    current and self._in_section and row_index == self._row_cursor.index))
+        if self._sections:
+            self._pages.setCurrentWidget(self._section.page)
+            self._scroll_to(self._section, self._row)
+            self._show_hints(self._current_hints())
+
+    @staticmethod
+    def _style_tab(tab: _Tab, *, focused: bool, current: bool) -> None:
+        style_choice_row(tab.frame, selected=focused, marked=current, quiet=not current)
+        colors = styles.colors()
+        tab.icon.setPixmap(qta.icon(tab.glyph, color=colors.accent if current else colors.text)
+                           .pixmap(_TAB_ICON_PX, _TAB_ICON_PX))
+
+    def _current_hints(self) -> Hints:
+        if not self._in_section:
+            return home_hints.CONFIGURATION_SECTIONS
+        if self._row.adjust is not None:
+            return home_hints.CONFIGURATION_SLIDER
+        return home_hints.CONFIGURATION
+
+    def _show_hints(self, hints: Hints) -> None:
         if hints is not self._hints:
             self._hints = hints
             self.hints_changed.emit(hints)
 
-    def _scroll_to(self, row: _Row) -> None:
-        for scrolled in self._scrolled_lists:
-            if scrolled.isAncestorOf(row.frame):
-                with_its_neighbours = row.frame.height() + _ROW_SPACING
-                scrolled.ensureWidgetVisible(row.frame, 0, with_its_neighbours)
+    @staticmethod
+    def _scroll_to(section: _Section, row: _Row) -> None:
+        with_its_neighbours = row.frame.height() + _ROW_SPACING
+        section.page.ensureWidgetVisible(row.frame, 0, with_its_neighbours)
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        for row in self._rows:
-            if row.chosen:
-                self._scroll_to(row)
-        self._render_selection(self._cursor.index)
+        self._render()
 
     def _handle_pad(self, event: str) -> None:
         if event == Event.SECTION_PREV:
             self._switch_section(-1)
         elif event == Event.SECTION_NEXT:
             self._switch_section(+1)
-        elif event in (Event.LEFT, Event.RIGHT) and self._adjustable_row() is not None:
-            self._adjustable_row().adjust(-1 if event == Event.LEFT else +1)
+        elif self._in_section:
+            self._handle_pad_in_section(event)
+        elif event == Event.RIGHT:
+            self._enter_section()
         else:
-            self._cursor.handle_pad(event)
+            self._tab_cursor.handle_pad(event)
 
-    def _adjustable_row(self) -> _Row | None:
-        row = self._rows[self._cursor.index]
-        return row if row.adjust is not None else None
+    def _handle_pad_in_section(self, event: str) -> None:
+        adjust = self._row.adjust
+        if event in (Event.LEFT, Event.RIGHT) and adjust is not None:
+            adjust(-1 if event == Event.LEFT else +1)
+        elif event == Event.LEFT:
+            self._leave_section()
+        else:
+            self._row_cursor.handle_pad(event)
 
     def _switch_section(self, delta: int) -> None:
-        current = self._rows[self._cursor.index].section
-        last = len(self._row_to_return_to) - 1
-        target = max(0, min(current + delta, last))
-        self._cursor.hover(self._row_to_return_to[target])
+        if self._in_section and self._switch_group(delta):
+            return
+        target = max(0, min(self._tab_cursor.index + delta, len(self._sections) - 1))
+        if target == self._tab_cursor.index:
+            return
+        self._tab_cursor.hover(target)
+        if self._in_section:
+            groups = self._section.group_rows_to_return_to
+            self._row_cursor.index = groups[0 if delta > 0 else -1]
+            self._show_row(self._row_cursor.index)
+
+    def _switch_group(self, delta: int) -> bool:
+        group = self._row.group + delta
+        groups = self._section.group_rows_to_return_to
+        if not 0 <= group < len(groups):
+            return False
+        self._row_cursor.hover(groups[group])
+        return True
+
+    def _enter_section(self) -> None:
+        self._in_section = True
+        self._feedback.play(Cue.CURSOR)
+        self._render()
+
+    def _leave_section(self) -> None:
+        self._in_section = False
+        self._feedback.play(Cue.CURSOR)
+        self._render()
+        self._settle_the_look()
 
     _KEY_MAP = {
         **nav_key_map(),
@@ -366,18 +517,29 @@ class ConfigurationOverlay(BaseOverlay):
     def _on_outside_click(self) -> None:
         self._close()
 
-    def _activate_by_pointer(self, index: int) -> None:
-        self._cursor.hover(index)
-        self._activate(index)
+    def _pick_tab_by_pointer(self, index: int) -> None:
+        if self._in_section:
+            self._leave_section()
+        self._tab_cursor.hover(index)
+
+    def _point_at(self, section_index: int, row_index: int) -> None:
+        self._tab_cursor.hover(section_index)
+        self._in_section = True
+        self._row_cursor.hover(row_index)
+        self._render()
+
+    def _activate_by_pointer(self, section_index: int, row_index: int) -> None:
+        self._point_at(section_index, row_index)
+        self._activate(row_index)
 
     def _activate(self, index: int) -> None:
-        self._rows[index].activate()
+        self._section.content[index].activate()
 
     def _close_and(self, pick: Callable[[], None]) -> None:
         if self._dismiss(sound=Cue.SELECT):
             self.closed.emit()
             pick()
-            self._settle()
+            self._settle_the_look()
 
     def _flip(self, autostart: Autostart, switch: ToggleSwitch) -> None:
         autostart.set_enabled(not autostart.is_enabled())
@@ -387,8 +549,9 @@ class ConfigurationOverlay(BaseOverlay):
     def _close(self) -> None:
         if self._dismiss(sound=Cue.POPUP_CLOSE):
             self.closed.emit()
-            self._settle()
+            self._settle_the_look()
 
-    def _settle(self) -> None:
-        if self._roundness_selection is not None:
-            self._roundness_selection.offer_restart()
+    def _settle_the_look(self) -> None:
+        if self._look_changed:
+            self._look_changed = False
+            self._appearance.offer_restart()
