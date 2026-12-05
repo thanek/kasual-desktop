@@ -18,13 +18,14 @@ import logging
 
 from collections.abc import Callable
 
-from PyQt6.QtCore import QObject
+from PyQt6.QtCore import QObject, QTimer
 from PyQt6.QtGui import QGuiApplication
 
 from domain.catalog.window import Window
 from infrastructure.cosmic.wm.follow_kasual import (
     CosmicOutputsAndWorkspaces, CosmicWindowsFollowKasual,
 )
+from infrastructure.cosmic.wm.foreground_focus import ForegroundFocus
 from infrastructure.cosmic.wm.fullscreen import ForegroundFullscreen
 from infrastructure.cosmic.wm.pids import WindowPidResolver, representative_pid
 from infrastructure.cosmic.wm.toplevels import CosmicToplevels
@@ -34,6 +35,8 @@ from infrastructure.linux.wayland.client import WaylandClient
 from infrastructure.linux.wm.base import PollingWindowManager
 
 logger = logging.getLogger(__name__)
+
+_FOCUS_RECHECK_MS = 400
 
 
 class CosmicWindowManager(PollingWindowManager):
@@ -56,6 +59,7 @@ class CosmicWindowManager(PollingWindowManager):
         self._xwayland = XWaylandWindows()
         self._pids = WindowPidResolver(self._xwayland)
         self._fullscreen = ForegroundFullscreen(self._xwayland)
+        self._focus = ForegroundFocus(self._activate_toplevel, self._recheck_focus_later)
         self._candidate_pids: dict[str, frozenset[int]] = {}
         self._client.start(on_disconnect=self._on_disconnect)
 
@@ -81,6 +85,7 @@ class CosmicWindowManager(PollingWindowManager):
         x11 = self._xwayland.snapshot()
         self._candidate_pids = self._pids.resolve(toplevels, x11)
         self._fullscreen.apply(toplevels, x11)
+        self._focus.apply(toplevels)
         own_app_id = QGuiApplication.desktopFileName()
         windows = []
         for toplevel in toplevels:
@@ -116,10 +121,16 @@ class CosmicWindowManager(PollingWindowManager):
     # ── operations ─────────────────────────────────────────────────────────
 
     def activate_window(self, window_id: str) -> None:
+        self._activate_toplevel(window_id)
+        self.screen_given_to_app()
+
+    def _activate_toplevel(self, window_id: str) -> None:
         handle = self._toplevels.handle_for(window_id)
         if handle is not None:
             self._toplevels.activate(handle)
-        self._fullscreen.screen_given_to_app()
+
+    def _recheck_focus_later(self) -> None:
+        QTimer.singleShot(_FOCUS_RECHECK_MS, self._request_list_refresh)
 
     def close_window(self, window_id: str) -> None:
         handle = self._toplevels.handle_for(window_id)
@@ -138,10 +149,12 @@ class CosmicWindowManager(PollingWindowManager):
 
     def screen_given_to_app(self) -> None:
         self._fullscreen.screen_given_to_app()
+        self._focus.screen_given_to_app()
 
     def raise_self(self) -> None:
         super().raise_self()
         self._fullscreen.screen_taken_back()
+        self._focus.screen_taken_back()
 
     def raise_windows_for_pid_exact(self, pid: int) -> None:
         for window in self._cache.values():

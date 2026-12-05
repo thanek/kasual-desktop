@@ -121,6 +121,12 @@ class TestEnumWindows:
         wm._fullscreen.apply.assert_called_once_with(
             [_toplevel("id-a", "game")], ["the x11 table"])
 
+    def test_a_refresh_gives_focus_back_to_the_app_in_front(self, manager_for):
+        wm, _, _client = manager_for([_toplevel("id-a", "game")])
+        wm._focus = MagicMock()
+        wm._do_refresh()
+        wm._focus.apply.assert_called_once_with([_toplevel("id-a", "game")])
+
     def test_active_window_id_follows_the_activated_toplevel(self, manager_for):
         wm, _, _client = manager_for([_toplevel("id-a", "firefox"),
                              _toplevel("id-b", "term", activated=True)])
@@ -191,11 +197,19 @@ class TestOperations:
         wm.activate_window("id-a")
         wm._fullscreen.screen_given_to_app.assert_called_once()
 
+    def test_handing_an_app_the_screen_is_told_to_the_focus_rule(self, manager_for):
+        wm, _, _client = manager_for([])
+        wm._focus = MagicMock()
+        wm.screen_given_to_app()
+        wm._focus.screen_given_to_app.assert_called_once()
+
     def test_kasual_taking_the_screen_back_ends_it(self, manager_for):
         wm, _, _client = manager_for([])
         wm._fullscreen = MagicMock()
+        wm._focus = MagicMock()
         wm.raise_self()
         wm._fullscreen.screen_taken_back.assert_called_once()
+        wm._focus.screen_taken_back.assert_called_once()
 
     def test_close_disposes_the_connection(self, manager_for):
         wm, _mirror, client = manager_for([])

@@ -15,15 +15,17 @@ The tile is the one that runs the repo's copy of the browser: the installed copy
 from tests.behavioral.harness import file_browser, shell
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness.file_browser import FileBrowserClient
+from tests.behavioral.harness.screen_holder import check_app_holds_screen
 from tests.behavioral.harness.session import Scenario, Session
 
 TILE_ID = 'files'
+APP_ID = 'kasual-file-browser'
 
 CARDS = (shell.RETURN_TO_APP, shell.CLOSE_APP, shell.RETURN_TO_DESKTOP)
 
 
 def _body(session: Session) -> None:
-    kd, pad = session.kd, session.pad
+    kd, pad, windows = session.kd, session.pad, session.windows
     name = kd.tile_name(TILE_ID)
 
     shell.launch_tile(kd, pad, TILE_ID)
@@ -33,6 +35,7 @@ def _body(session: Session) -> None:
     session.add_cleanup(lambda: file_browser.shut_down(browser))
     file_browser.expect_browser(browser)
     shell.check_kd_ceded(kd)
+    check_app_holds_screen(windows, APP_ID)
     shell.expect_foreground(kd, name)
     file_browser.browse_folders(browser, pad)
 
@@ -53,6 +56,7 @@ SCENARIO = Scenario(
     title='launch the File Browser, walk its folders, and close it from the Home menu',
     body=_body,
     requires=(
+        require.window_source(),
         require.tile(TILE_ID),
     ),
 )
