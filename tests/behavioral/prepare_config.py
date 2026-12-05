@@ -9,6 +9,7 @@
     --dir P   use P instead of a fresh temp directory
     --display D   put Kasual Desktop on the screen named D (DP-1, HDMI-1, ...)
     --installed   the tiles launch the installed package's apps, not the repo's
+    --theme T     Kasual Desktop wears theme T (simple, liquid_glass, system), not the default
 
 Only the ``export`` line goes to stdout, so the eval above is safe; everything
 else is on stderr.
@@ -33,6 +34,7 @@ for path in (REPO_ROOT, REPO_ROOT / 'src', REPO_ROOT / 'lib'):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from domain.appearance.theme import THEMES  # noqa: E402
 from domain.catalog.app import App  # noqa: E402
 from domain.input.vocabulary import Trigger  # noqa: E402
 from domain.provisioning.candidate import CandidateApp  # noqa: E402
@@ -124,6 +126,7 @@ def main() -> int:
     mode.add_argument('--empty', action='store_const', const='empty', dest='mode')
     parser.add_argument('--dir')
     parser.add_argument('--display', type=_connected_display)
+    parser.add_argument('--theme', choices=THEMES)
     parser.add_argument('--installed', action='store_const', const=INSTALLED,
                         default=REPO, dest='product')
     parser.set_defaults(mode='seed')
@@ -144,11 +147,13 @@ def main() -> int:
         print(f'empty {target} — first launch will run onboarding', file=sys.stderr)
 
     from infrastructure.common.catalog.preferences import (
-        DesktopDisplayPreference, DesktopHudSetupMemory,
+        DesktopDisplayPreference, DesktopHudSetupMemory, DesktopThemePreference,
     )
     DesktopHudSetupMemory().mark_shown()
     if args.display is not None:
         DesktopDisplayPreference().set_preferred(args.display)
+    if args.theme is not None:
+        DesktopThemePreference().set_chosen(args.theme)
 
     print(f'export KD_CONFIG_DIR={shlex.quote(str(target))}')
     return 0

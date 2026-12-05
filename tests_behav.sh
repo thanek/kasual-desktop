@@ -8,13 +8,16 @@ usage() {
     cat >&2 <<'EOF'
 Usage:
   tests_behav.sh prepare [--seed|--empty] [--dir P] [--display D] [--installed]
+                         [--theme T]
                                                     seed a throwaway config and
                                                     launch KD with the test API on
                                                     (defaults to --seed; blocks);
                                                     --display puts KD on the named
                                                     screen, e.g. DP-1; --installed
                                                     tests the installed package
-                                                    instead of the repo
+                                                    instead of the repo; --theme
+                                                    dresses KD in simple,
+                                                    liquid_glass or system
   tests_behav.sh run [ARGS...]                       run the scenarios; ARGS pass
                                                     straight to run.py (names,
                                                     --list, ...)

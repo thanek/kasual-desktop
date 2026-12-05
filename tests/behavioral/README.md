@@ -501,7 +501,13 @@ screen, showing nothing:
 ./tests_behav.sh prepare           # --seed by default; --empty for the onboarding flow
 ./tests_behav.sh prepare --display DP-1     # on a named screen, else where the system puts it
 ./tests_behav.sh prepare --installed        # the installed package instead of the repo
+./tests_behav.sh prepare --theme liquid_glass   # in another theme than the default Simple
 ```
+
+`--theme` is how the suite reaches what a theme does outside KD's own windows  - 
+Liquid Glass clones the windows under KD on GNOME and renames KD's layer surfaces to
+`kasual-glass` on wlroots. Every run reports the theme the running KD's config chose.
+What glass looks like (smoothness, black flashes) is beyond the harness: watch it.
 
 `--installed` answers whether the package a user would get passes, not just the code
 in the repo. KD then starts from `/usr/bin/kasual-desktop` and the seed's tiles launch
@@ -511,7 +517,8 @@ came from (`tools/restore_packaged_extensions.sh` removes the copies the reinsta
 tools leave behind). Every run states which Kasual Desktop it tested, its version and
 where it runs from, on screen and in the event log. Which of the two that is, is read
 from the running KD's own command line, so `run` takes no flag; testing the repo
-also requires the Firefox and GNOME Shell extensions to be the repo's.
+also requires the GNOME Shell extension to be the repo's. The Firefox extension may be
+the repo's or, failing that, the system's: `vod_kiosk` reports which one it drove.
 
 The seed holds just the tiles the scenarios touch (plus YouTube), so they are
 present whatever the machine's own catalog looks like, and KD's writes land in the

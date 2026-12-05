@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from PyQt6.QtCore import QCoreApplication
 
 from tests.behavioral.harness import product, requirements, shell, timeouts
-from tests.behavioral.harness.kd_client import KDClient
+from tests.behavioral.harness.kd_client import KDClient, running_theme
 from tests.behavioral.harness.report import (
     ScenarioAborted, report, reset, results, summary,
 )
@@ -106,6 +106,7 @@ class Session:
             return summary()
 
         report('Kasual Desktop under test', 'INFO', _describe(product.under_test()))
+        report('theme', 'INFO', running_theme())
         self.pad = VirtualPad()
         report('virtual pad created', 'PASS', self.pad.device_path)
         self.kd = KDClient()

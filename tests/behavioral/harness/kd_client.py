@@ -17,6 +17,7 @@ from pathlib import Path
 from PyQt6.QtCore import QCoreApplication, QEventLoop, QLockFile
 from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
+from domain.appearance.theme import SIMPLE, THEMES
 from tests.behavioral.harness import progress
 
 _SVC  = 'org.consoledesktop.KasualDesktop'
@@ -48,6 +49,23 @@ def running_environment() -> dict[str, str]:
         return {}
     entries = Path(f'/proc/{pid}/environ').read_text(errors='replace').split('\0')
     return dict(entry.split('=', 1) for entry in entries if '=' in entry)
+
+
+def _running_config_dir() -> Path:
+    environment = running_environment()
+    if 'KD_CONFIG_DIR' in environment:
+        return Path(environment['KD_CONFIG_DIR'])
+    xdg_config = environment.get('XDG_CONFIG_HOME') or str(Path.home() / '.config')
+    return Path(xdg_config) / 'kasual-desktop'
+
+
+def running_theme() -> str:
+    try:
+        preferences = json.loads((_running_config_dir() / 'preferences.json').read_text())
+    except (OSError, ValueError):
+        return SIMPLE
+    theme = preferences.get('theme')
+    return theme if theme in THEMES else SIMPLE
 
 
 # What the harness reads. A KD that answers with less than this is a KD older than
