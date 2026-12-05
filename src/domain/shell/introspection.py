@@ -122,6 +122,7 @@ class ShellSnapshot:
     desktop_sunk:       bool
     home_header_mapped: bool
     hint_bar_mapped:    bool
+    hint_bar_shows_app: bool
     home_menu:          HomeMenuSnapshot
     tile_menu:          TileMenuSnapshot
     tile_settings:      TileSettingsSnapshot

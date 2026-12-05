@@ -368,6 +368,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
                 self._home_surface is not None and self._home_surface.is_on_screen()
             ),
             hint_bar_mapped=self._hintbar.is_on_screen(),
+            hint_bar_shows_app=self._hintbar.shows_app_hints(),
             home_menu=self._home_menu_snapshot(),
             tile_menu=self._tile_menu_snapshot(),
             tile_settings=self._tile_settings_snapshot(),

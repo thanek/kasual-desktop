@@ -54,6 +54,7 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         self.setStyleSheet("background: transparent;")
         self.setFixedHeight(SURFACE_H)
         self._hiding = SurfaceHiding(self, _ANCHORS)
+        self._shows_app_hints = False
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(16, 0, 16, home_chrome_edge_margin())
@@ -135,12 +136,17 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
     # ── HintBarView port ─────────────────────────────────────────────────────
 
     def show_hints(self, hints: Hints) -> None:
+        self._shows_app_hints = False
         self._bar.show_hints(hints)
         self._repaint_now()
 
     def show_app_hints(self, hints: Hints) -> None:
+        self._shows_app_hints = True
         self._bar.show_hints(hints, shows_triggers=True)
         self._repaint_now()
+
+    def shows_app_hints(self) -> bool:
+        return self._shows_app_hints
 
     def use_family(self, family: PadFamily) -> None:
         self._bar.use_family(family)

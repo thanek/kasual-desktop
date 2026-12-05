@@ -102,19 +102,24 @@ def note_kd_state(kd: KDClient, what: str) -> None:
            f'hintbar={s["hint_bar_mapped"]}')
 
 
+def _hint_bar_ceded(s: dict) -> bool:
+    return not s['hint_bar_mapped'] or s['hint_bar_shows_app']
+
+
 def check_kd_ceded(kd: KDClient) -> None:
     try:
-        kd.wait_until(
+        s = kd.wait_until(
             lambda s: not s['desktop_visible'] and not s['home_header_mapped']
-            and not s['hint_bar_mapped'],
+            and _hint_bar_ceded(s),
             timeouts.CEDE, 'KD off screen under the running app')
     except TimeoutError:
         s = kd.snapshot()
         report('KD ceded the screen', 'FAIL',
                f'visible={s["desktop_visible"]} header={s["home_header_mapped"]} '
-               f'hintbar={s["hint_bar_mapped"]}')
+               f'hintbar={s["hint_bar_mapped"]} app_hints={s["hint_bar_shows_app"]}')
         return
-    report('KD ceded the screen', 'PASS')
+    report('KD ceded the screen', 'PASS',
+           "only the app's hints left on screen" if s['hint_bar_mapped'] else '')
 
 
 def expect_foreground(kd: KDClient, app: str) -> None:
