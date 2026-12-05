@@ -9,9 +9,11 @@ from domain.audio.output import AudioOutput
 from infrastructure.common.catalog.preferences import (
     DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
     DesktopDisplayPreference,
-    DesktopOutputPreference, DesktopPowerPreference, DesktopThemePreference,
+    DesktopOutputPreference, DesktopPowerPreference, DesktopRoundnessPreference,
+    DesktopThemePreference,
 )
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
+from domain.appearance.roundness import Roundness
 from domain.appearance.theme import LIQUID_GLASS, SIMPLE
 from domain.menu.palette import TILE_COLORS
 
@@ -167,3 +169,17 @@ class TestAccentPreference:
     def test_a_colour_outside_the_palette_falls_back_to_the_system(self, cfg):
         (cfg / "preferences.json").write_text(json.dumps({"accent": "#123456"}))
         assert DesktopAccentPreference().chosen() == SYSTEM_ACCENT
+
+
+class TestRoundnessPreference:
+    def test_keeps_the_themes_own_corners_until_a_level_is_chosen(self, cfg):
+        assert DesktopRoundnessPreference().chosen() is Roundness.MAXIMAL
+
+    def test_remembers_the_chosen_level(self, cfg):
+        DesktopRoundnessPreference().set_chosen(Roundness.OFF)
+        assert DesktopRoundnessPreference().chosen() is Roundness.OFF
+
+    @pytest.mark.parametrize("stored", [7, "medium", True])
+    def test_an_unknown_level_keeps_the_themes_own_corners(self, cfg, stored):
+        (cfg / "preferences.json").write_text(json.dumps({"roundness": stored}))
+        assert DesktopRoundnessPreference().chosen() is Roundness.MAXIMAL

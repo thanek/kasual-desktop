@@ -1,7 +1,7 @@
 """The look of Kasual Desktop's chrome: one value per colour and shape it draws with."""
 
 import enum
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 
 from PyQt6.QtGui import QColor
 
@@ -62,6 +62,15 @@ class Shapes:
     menu_radius: int
     row_radius: int
     tooltip_radius: int
+    roundness: float = 1.0
+
+    def rounded(self, radius: float) -> int:
+        return round(radius * self.roundness)
+
+    def scaled(self, roundness: float) -> "Shapes":
+        radii = {field.name: round(getattr(self, field.name) * roundness)
+                 for field in fields(self) if field.name != "roundness"}
+        return Shapes(**radii, roundness=roundness)
 
 
 @dataclass(frozen=True)
@@ -102,6 +111,10 @@ class Theme:
     glass: Glass | None = None
     rims: Rims | None = None
     tile_face: TileFace = TileFace.SOLID
+
+
+def with_roundness(theme: Theme, roundness: float) -> Theme:
+    return replace(theme, shapes=theme.shapes.scaled(roundness))
 
 
 @dataclass(frozen=True)

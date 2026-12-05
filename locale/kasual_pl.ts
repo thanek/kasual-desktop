@@ -177,10 +177,10 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Pokaż/ukryj menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="188" />
-        <location filename="../src/domain/navigation/hints.py" line="175" />
-        <location filename="../src/domain/navigation/hints.py" line="164" />
-        <location filename="../src/domain/navigation/hints.py" line="139" />
+        <location filename="../src/domain/navigation/hints.py" line="200" />
+        <location filename="../src/domain/navigation/hints.py" line="187" />
+        <location filename="../src/domain/navigation/hints.py" line="176" />
+        <location filename="../src/domain/navigation/hints.py" line="151" />
         <location filename="../src/domain/navigation/hints.py" line="129" />
         <location filename="../src/domain/navigation/hints.py" line="120" />
         <location filename="../src/domain/navigation/hints.py" line="111" />
@@ -213,7 +213,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="189" />
+        <location filename="../src/domain/navigation/hints.py" line="201" />
         <location filename="../src/domain/navigation/hints.py" line="64" />
         <source>Options</source>
         <translation>Opcje</translation>
@@ -230,11 +230,12 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Zamknij menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="190" />
-        <location filename="../src/domain/navigation/hints.py" line="176" />
-        <location filename="../src/domain/navigation/hints.py" line="165" />
-        <location filename="../src/domain/navigation/hints.py" line="151" />
-        <location filename="../src/domain/navigation/hints.py" line="140" />
+        <location filename="../src/domain/navigation/hints.py" line="202" />
+        <location filename="../src/domain/navigation/hints.py" line="188" />
+        <location filename="../src/domain/navigation/hints.py" line="177" />
+        <location filename="../src/domain/navigation/hints.py" line="163" />
+        <location filename="../src/domain/navigation/hints.py" line="152" />
+        <location filename="../src/domain/navigation/hints.py" line="139" />
         <location filename="../src/domain/navigation/hints.py" line="130" />
         <location filename="../src/domain/navigation/hints.py" line="121" />
         <location filename="../src/domain/navigation/hints.py" line="92" />
@@ -270,6 +271,11 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <location filename="../src/domain/appearance/accent.py" line="61" />
         <source>The system's look has changed. Restart Kasual Desktop now to follow it?</source>
         <translation>Wygląd systemu się zmienił. Uruchomić ponownie Kasual Desktop teraz, aby go przejąć?</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/roundness.py" line="65" />
+        <source>The new corners will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation>Nowe zaokrąglenie narożników zostanie użyte po ponownym uruchomieniu. Uruchomić ponownie Kasual Desktop teraz?</translation>
     </message>
     <message>
         <location filename="../src/domain/appearance/theme.py" line="28" />
@@ -760,7 +766,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Powiadomienia</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="124" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="136" />
         <location filename="../src/domain/system/actions.py" line="88" />
         <source>Configuration</source>
         <translation>Konfiguracja</translation>
@@ -792,30 +798,35 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="95" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="104" />
         <source>Screen</source>
         <translation>Ekran</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="99" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="108" />
         <source>Audio output</source>
         <translation>Wyjście audio</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="103" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="112" />
         <source>Theme</source>
         <translation>Motyw</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="186" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="198" />
         <source>Startup</source>
         <translation>Uruchamianie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="200" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="193" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="212" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="205" />
         <source>Accent colour</source>
         <translation>Kolor akcentu</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="220" />
+        <source>Rounded corners</source>
+        <translation>Zaokrąglenie narożników</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/home_header.py" line="362" />
@@ -1026,5 +1037,27 @@ Włączyć je teraz?</translation>
         <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="139" />
         <source>Confirm</source>
         <translation>Potwierdź</translation>
+    </message>
+</context><context>
+    <name>Roundness</name>
+    <message>
+        <location filename="../src/domain/appearance/roundness.py" line="23" />
+        <source>Off</source>
+        <translation>Wyłączone</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/roundness.py" line="24" />
+        <source>Minimal</source>
+        <translation>Minimalne</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/roundness.py" line="25" />
+        <source>Medium</source>
+        <translation>Średnie</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/roundness.py" line="26" />
+        <source>Maximal</source>
+        <translation>Maksymalne</translation>
     </message>
 </context></TS>

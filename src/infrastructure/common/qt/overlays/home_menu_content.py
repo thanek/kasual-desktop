@@ -53,7 +53,8 @@ class _RoundedFrame(HoverReporting, QFrame):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         path = QPainterPath()
-        path.addRoundedRect(0, 0, self.width(), self.height(), _QUICK_RADIUS, _QUICK_RADIUS)
+        radius = styles.rounded(_QUICK_RADIUS)
+        path.addRoundedRect(0, 0, self.width(), self.height(), radius, radius)
         self.setMask(QRegion(path.toFillPolygon().toPolygon()))
 
 
@@ -64,25 +65,11 @@ class _MenuCard(HoverReporting, QPushButton):
 _SELECTED_QUICK_ROW_ALPHA = 40
 
 
-def _slider_style() -> str:
-    colors = styles.colors()
-    return f"""
-        QSlider {{ background: transparent; }}
-        QSlider::horizontal {{ min-height: 24px; }}
-        QSlider::groove:horizontal {{ height: 8px; border-radius: 4px; }}
-        QSlider::sub-page:horizontal {{ background: {colors.accent}; border-radius: 4px; }}
-        QSlider::add-page:horizontal  {{ background: {colors.track}; border-radius: 4px; }}
-        QSlider::handle:horizontal {{
-            width: 22px; height: 22px; margin: -7px 0; background: {colors.text}; border-radius: 11px;
-        }}
-    """
-
-
 def _quick_row_style(selected: bool) -> str:
     fill = (styles.with_alpha(styles.colors().accent, _SELECTED_QUICK_ROW_ALPHA)
             if selected else "transparent")
     return (f"background-color: {fill}; border: 2px solid transparent;"
-            f" border-radius: {_QUICK_RADIUS}px;")
+            f" border-radius: {styles.rounded(_QUICK_RADIUS)}px;")
 
 
 class _SliderRow(Protocol):
@@ -344,7 +331,7 @@ class HomeMenuContent(QWidget):
         slider.setPageStep(1)
         slider.setValue(value)
         slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        slider.setStyleSheet(_slider_style())
+        slider.setStyleSheet(styles.slider())
         slider.valueChanged.connect(
             lambda raw, zi=zone_index, ci=row_i: self._on_slider(zi, ci, raw))
         return slider

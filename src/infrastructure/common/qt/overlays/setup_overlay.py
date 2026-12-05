@@ -371,7 +371,7 @@ class _SetupDialog(BaseOverlay):
     def _command_field(self, command: str) -> QWidget:
         field = QWidget()
         field.setStyleSheet(
-            f"background-color: {styles.colors().backdrop}; border-radius: 8px;")
+            f"background-color: {styles.colors().backdrop}; border-radius: {styles.rounded(8)}px;")
         row = QHBoxLayout(field)
         row.setContentsMargins(14, 6, 6, 6)
         row.setSpacing(8)
@@ -394,7 +394,7 @@ class _SetupDialog(BaseOverlay):
         copy.setStyleSheet(
             "QPushButton { background: transparent; border: none; }"
             f"QPushButton:hover {{ background-color: {styles.colors().surface_hi};"
-            " border-radius: 6px; }"
+            f" border-radius: {styles.rounded(6)}px; }}"
             + styles.tooltip()
         )
         self._show_copy_idle(copy)

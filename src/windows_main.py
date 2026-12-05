@@ -53,12 +53,14 @@ def main():
 
     from domain.appearance.accent import accent_color
     from infrastructure.common.catalog.preferences import (
-        DesktopAccentPreference, DesktopThemePreference,
+        DesktopAccentPreference, DesktopRoundnessPreference, DesktopThemePreference,
     )
     from infrastructure.common.qt.ui import styles
-    from infrastructure.common.qt.ui.theme import theme_named
-    styles.use(theme_named(DesktopThemePreference().chosen(),
-                           accent_color(DesktopAccentPreference().chosen(), None)))
+    from infrastructure.common.qt.ui.theme import theme_named, with_roundness
+    styles.use(with_roundness(
+        theme_named(DesktopThemePreference().chosen(),
+                    accent_color(DesktopAccentPreference().chosen(), None)),
+        DesktopRoundnessPreference().chosen().scale))
 
     from version import get_version
     version = get_version()

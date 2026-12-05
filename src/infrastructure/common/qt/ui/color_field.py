@@ -40,4 +40,4 @@ class ColorField(QFrame):
     def show_color(self, label: str, color: str | None) -> None:
         self._label.setText(label)
         self._swatch.setStyleSheet(
-            f"background: {color or 'transparent'}; border-radius: {_SWATCH_RADIUS}px;")
+            f"background: {color or 'transparent'}; border-radius: {styles.rounded(_SWATCH_RADIUS)}px;")

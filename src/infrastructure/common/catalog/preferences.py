@@ -10,6 +10,7 @@ import logging
 from pathlib import Path
 
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
+from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import SIMPLE, THEMES, ThemePreference
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
@@ -33,6 +34,7 @@ _AUDIO_OUTPUT_LABEL_KEY = "audio_output_label"
 _BORROWED_AUDIO_OUTPUT_KEY = "audio_output_borrowed_from_system"
 _THEME_KEY = "theme"
 _ACCENT_KEY = "accent"
+_ROUNDNESS_KEY = "roundness"
 
 
 def _preferences_file() -> Path:
@@ -160,4 +162,15 @@ class DesktopAccentPreference(AccentPreference):
     def set_chosen(self, accent: str) -> None:
         data = _read()
         data[_ACCENT_KEY] = accent
+        _write(data)
+
+
+class DesktopRoundnessPreference(RoundnessPreference):
+    def chosen(self) -> Roundness:
+        stored = _read().get(_ROUNDNESS_KEY)
+        return Roundness(stored) if type(stored) is int and stored in tuple(Roundness) else Roundness.MAXIMAL
+
+    def set_chosen(self, roundness: Roundness) -> None:
+        data = _read()
+        data[_ROUNDNESS_KEY] = int(roundness)
         _write(data)

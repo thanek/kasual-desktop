@@ -182,7 +182,7 @@ class AppTile(HoverReporting, QWidget):
 
     def _show_status_bar(self, color: str) -> None:
         self._status_bar.setStyleSheet(
-            f"background-color: {color}; border-radius: {BAR_H // 2}px; border: 1px solid {styles.colors().backdrop};"
+            f"background-color: {color}; border-radius: {styles.rounded(BAR_H / 2)}px; border: 1px solid {styles.colors().backdrop};"
         )
         styles.apply_card_shadow(self._status_bar, offset_x=0, offset_y=0, blur=12, alpha=140, color=color)
         self._status_bar.show()

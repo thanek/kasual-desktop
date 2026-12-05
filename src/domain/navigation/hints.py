@@ -132,6 +132,18 @@ CONFIGURATION = Hints(
     bumpers=_SECTION,
 )
 
+CONFIGURATION_SLIDER = Hints(
+    directions=(Direction.UP, Direction.DOWN),
+    overlay=_HOME_MENU,
+    actions=(
+        ButtonHint(Button.B, translate("HintBar", "Close")),
+    ),
+    nav_label=_NAVIGATE,
+    adjust=(Direction.LEFT, Direction.RIGHT),
+    adjust_label=_ADJUST,
+    bumpers=_SECTION,
+)
+
 NETWORK = Hints(
     directions=(),
     overlay=_HOME_MENU,

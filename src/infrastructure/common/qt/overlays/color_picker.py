@@ -45,8 +45,8 @@ def _swatch_icon(color: str) -> QIcon:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(styles.qcolor(color))
-    painter.drawRoundedRect(0, 0, _EXTRA_SWATCH_PX, _EXTRA_SWATCH_PX,
-                            _EXTRA_SWATCH_RADIUS_PX, _EXTRA_SWATCH_RADIUS_PX)
+    radius = styles.rounded(_EXTRA_SWATCH_RADIUS_PX)
+    painter.drawRoundedRect(0, 0, _EXTRA_SWATCH_PX, _EXTRA_SWATCH_PX, radius, radius)
     painter.end()
     return QIcon(canvas)
 

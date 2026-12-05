@@ -98,7 +98,7 @@ from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
     DesktopAccentPreference, DesktopOutputPreference, DesktopPowerPreference,
-    DesktopThemePreference,
+    DesktopRoundnessPreference, DesktopThemePreference,
 )
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
@@ -107,10 +107,11 @@ from infrastructure.linux.session_restart import ExecSessionRestart
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
+from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
-from infrastructure.common.qt.ui.theme import theme_named
+from infrastructure.common.qt.ui.theme import theme_named, with_roundness
 from infrastructure.common.qt.ui.system_theme import system_theme
 from infrastructure.linux.appearance_portal import PortalAppearance
 
@@ -192,13 +193,14 @@ def _hud_gate(view) -> SetupGate | None:
 
 
 def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference,
-                           appearance: PortalAppearance) -> None:
+                           roundness: RoundnessPreference, appearance: PortalAppearance) -> None:
     chosen = preference.chosen()
     color = accent_color(accent.chosen(), appearance.accent())
     if chosen == SYSTEM:
         theme = system_theme(system_look_family(COMPOSITOR), color)
     else:
         theme = theme_named(chosen, color)
+    theme = with_roundness(theme, roundness.chosen().scale)
     styles.use(theme)
     if theme.glass is not None:
         glass.use(build_backdrop(COMPOSITOR, theme.glass))
@@ -254,8 +256,9 @@ def main() -> None:
     install_bundled_fontawesome5()
     theme_preference = DesktopThemePreference()
     accent_preference = DesktopAccentPreference()
+    roundness_preference = DesktopRoundnessPreference()
     appearance = PortalAppearance(parent=app)
-    _wear_the_chosen_theme(theme_preference, accent_preference, appearance)
+    _wear_the_chosen_theme(theme_preference, accent_preference, roundness_preference, appearance)
 
     session_restart = ExecSessionRestart(app)
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
@@ -350,6 +353,8 @@ def main() -> None:
         accent_selection = AccentSelection(
             accent_preference, TILE_COLORS, session_restart, ask=ask_to_restart)
         appearance.on_change(accent_selection.system_accent_changed)
+        roundness_selection = RoundnessSelection(
+            roundness_preference, session_restart, ask=ask_to_restart)
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
             wallpaper=build_system_wallpaper(COMPOSITOR), feedback=feedback,
@@ -364,6 +369,7 @@ def main() -> None:
             autostart=autostart,
             theme_selection=theme_selection,
             accent_selection=accent_selection,
+            roundness_selection=roundness_selection,
             order_store=DesktopTileOrderStore(),
             settings_store=DesktopTileSettingsStore(),
             app_pinning=DesktopAppPinning(),

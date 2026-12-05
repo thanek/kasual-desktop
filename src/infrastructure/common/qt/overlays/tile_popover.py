@@ -70,7 +70,7 @@ class TilePopoverMenu(QWidget):
         card_color = styles.colors().chrome if self._surface else styles.colors().card_solid
         self._card.setStyleSheet(
             f"#popovercard {{ background-color: {card_color};"
-            f" border-radius: {_CARD_RADIUS}px;"
+            f" border-radius: {styles.rounded(_CARD_RADIUS)}px;"
             f" border: 1px solid {styles.with_alpha(styles.colors().text, _CARD_OUTLINE_ALPHA)}; }}"
         )
         card_layout = QVBoxLayout(self._card)
@@ -78,7 +78,7 @@ class TilePopoverMenu(QWidget):
         card_layout.setSpacing(4)
         layout.addWidget(self._card)
         if self._surface:
-            self._surface.frost(self._card, _CARD_RADIUS)
+            self._surface.frost(self._card, styles.rounded(_CARD_RADIUS))
 
         # One widget per item, parallel to `items` so a row index maps straight to
         # an item index. Separators are non-interactive dividers; the cursor skips

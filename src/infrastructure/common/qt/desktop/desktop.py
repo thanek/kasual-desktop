@@ -44,6 +44,7 @@ from domain.shell.introspection import (
 )
 from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.accent import AccentSelection
+from domain.appearance.roundness import RoundnessSelection
 from domain.appearance.theme import ThemeSelection
 from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
@@ -95,6 +96,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         autostart: Autostart | None = None,
         theme_selection: ThemeSelection | None = None,
         accent_selection: AccentSelection | None = None,
+        roundness_selection: RoundnessSelection | None = None,
         surface: DesktopSurface | None = None,
         parent_of: 'Callable[[int], int | None] | None' = None,
         app_adder: AppAdder | None = None,
@@ -115,6 +117,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._autostart = autostart
         self._theme_selection = theme_selection
         self._accent_selection = accent_selection
+        self._roundness_selection = roundness_selection
         # System-action overlays (volume/brightness/…) and the dialog/popover
         # handles (confirm, tile settings, tile popover) are tracked as a group
         # in this shared registry.
@@ -658,10 +661,12 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._gamepad, self._displays, self._audio_output, self._feedback,
             autostart=self._autostart, theme_selection=self._theme_selection,
             accent_selection=self._accent_selection,
+            roundness_selection=self._roundness_selection,
             parent=self, dim=False,
         )
+        overlay.hints_changed.connect(self._hintbar.show_hints)
         self._dialogs.present(overlay)
-        self._hintbar.show_hints(home_hints.CONFIGURATION)
+        self._hintbar.show_hints(overlay.hints)
 
     def open_network_overlay(self) -> None:
         overlay = NetworkOverlay(

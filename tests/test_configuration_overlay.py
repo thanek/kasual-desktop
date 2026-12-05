@@ -7,6 +7,7 @@ from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
+from domain.appearance.roundness import Roundness
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
@@ -85,12 +86,30 @@ class FakeAccentSelection:
         self.choices.append(accent)
 
 
+class FakeRoundnessSelection:
+    def __init__(self, chosen=Roundness.MAXIMAL):
+        self._chosen = chosen
+        self.offers = 0
+
+    def chosen(self):
+        return self._chosen
+
+    def choose(self, roundness):
+        changed = roundness != self._chosen
+        self._chosen = roundness
+        return changed
+
+    def offer_restart(self):
+        self.offers += 1
+
+
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
-             accent_selection=None):
+             accent_selection=None, roundness_selection=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
-        autostart=autostart, accent_selection=accent_selection)
+        autostart=autostart, accent_selection=accent_selection,
+        roundness_selection=roundness_selection)
 
 
 def _labels(overlay):
@@ -437,3 +456,68 @@ class TestAccentColour:
         mock_gamepad.top_handler()(Event.CANCEL)
         assert (selection.choices, closed) == ([], [])
         assert mock_gamepad.top_handler() == overlay._handle_pad
+
+
+class TestRoundedCorners:
+    def _on_the_slider(self, mock_gamepad, selection):
+        overlay = _overlay(mock_gamepad, FakeDisplays(), roundness_selection=selection)
+        shown = []
+        overlay.hints_changed.connect(shown.append)
+        _press(overlay, Event.DOWN)
+        return overlay, shown
+
+    def _slider(self, overlay):
+        from PyQt6.QtWidgets import QSlider
+        return overlay.findChild(QSlider)
+
+    def test_is_left_out_without_corners_to_choose(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays())
+        assert "Rounded corners" not in _labels(overlay)
+
+    def test_shows_the_worn_level(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(),
+                           roundness_selection=FakeRoundnessSelection(Roundness.MEDIUM))
+        assert {"Rounded corners", "Medium"} <= set(_labels(overlay))
+        assert self._slider(overlay).value() == Roundness.MEDIUM
+
+    def test_left_and_right_step_through_the_levels(self, mock_gamepad):
+        selection = FakeRoundnessSelection()
+        overlay, _shown = self._on_the_slider(mock_gamepad, selection)
+        _press(overlay, Event.LEFT, Event.LEFT, Event.RIGHT)
+        assert selection.chosen() is Roundness.MEDIUM
+        assert "Medium" in _labels(overlay)
+        assert self._slider(overlay).value() == Roundness.MEDIUM
+
+    def test_left_and_right_leave_the_other_rows_alone(self, mock_gamepad):
+        selection = FakeRoundnessSelection()
+        overlay = _overlay(mock_gamepad, FakeDisplays(), roundness_selection=selection)
+        _press(overlay, Event.LEFT)
+        assert selection.chosen() is Roundness.MAXIMAL
+
+    def test_dragging_the_slider_chooses_the_level(self, mock_gamepad):
+        selection = FakeRoundnessSelection()
+        overlay = _overlay(mock_gamepad, FakeDisplays(), roundness_selection=selection)
+        self._slider(overlay).setValue(Roundness.OFF)
+        assert selection.chosen() is Roundness.OFF
+        assert "Off" in _labels(overlay)
+
+    def test_the_hint_bar_offers_adjusting_on_the_slider(self, mock_gamepad):
+        _overlay_, shown = self._on_the_slider(mock_gamepad, FakeRoundnessSelection())
+        assert shown == [hints.CONFIGURATION_SLIDER]
+
+    def test_the_hint_bar_offers_selecting_again_off_the_slider(self, mock_gamepad):
+        overlay, shown = self._on_the_slider(mock_gamepad, FakeRoundnessSelection())
+        _press(overlay, Event.UP)
+        assert shown == [hints.CONFIGURATION_SLIDER, hints.CONFIGURATION]
+
+    def test_closing_offers_to_wear_the_new_corners(self, mock_gamepad):
+        selection = FakeRoundnessSelection()
+        overlay, _shown = self._on_the_slider(mock_gamepad, selection)
+        _press(overlay, Event.LEFT, Event.CANCEL)
+        assert selection.offers == 1
+
+    def test_picking_elsewhere_offers_to_wear_the_new_corners_too(self, mock_gamepad):
+        selection = FakeRoundnessSelection()
+        overlay, _shown = self._on_the_slider(mock_gamepad, selection)
+        _press(overlay, Event.LEFT, Event.UP, Event.SELECT)
+        assert selection.offers == 1

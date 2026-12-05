@@ -5,18 +5,21 @@ from dataclasses import dataclass
 from functools import partial
 
 import qtawesome as qta
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QKeyEvent, QShowEvent
 from PyQt6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
 from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
+from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.theme import ThemeSelection
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
+from domain.navigation import hints as home_hints
+from kasual_kit.hints import Hints
 from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.shared.choice import Choice
@@ -41,6 +44,7 @@ _ROW_SPACING      = 8
 _GAP_BEFORE_SCROLLBAR = 8
 _MAX_LABEL_CHARS  = 44
 _MARK_GLYPH = "fa5s.check"
+_SLIDER_VALUE_WIDTH = 150
 
 
 @dataclass(frozen=True)
@@ -50,10 +54,12 @@ class _Row:
     activate: Callable[[], None]
     pickable: bool = True
     chosen: bool = False
+    adjust: Callable[[int], None] | None = None
 
 
 class ConfigurationOverlay(BaseOverlay):
     closed = pyqtSignal()
+    hints_changed = pyqtSignal(object)
 
     def __init__(
         self,
@@ -64,6 +70,7 @@ class ConfigurationOverlay(BaseOverlay):
         autostart: Autostart | None = None,
         theme_selection: ThemeSelection | None = None,
         accent_selection: AccentSelection | None = None,
+        roundness_selection: RoundnessSelection | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
@@ -71,6 +78,8 @@ class ConfigurationOverlay(BaseOverlay):
         self._rows: list[_Row] = []
         self._row_to_return_to: list[int] = []
         self._scrolled_lists: list[QScrollArea] = []
+        self._roundness_selection = roundness_selection
+        self._hints = home_hints.CONFIGURATION
         self._cursor = MenuCursor(
             count=lambda: len(self._rows),
             render=self._render_selection,
@@ -105,6 +114,9 @@ class ConfigurationOverlay(BaseOverlay):
         if accent_selection is not None:
             self._separate_sections()
             self._add_accent_section(accent_selection)
+        if roundness_selection is not None:
+            self._separate_sections()
+            self._add_roundness_section(roundness_selection)
         if autostart is not None:
             self._separate_sections()
             self._add_startup_section(autostart)
@@ -204,6 +216,47 @@ class ConfigurationOverlay(BaseOverlay):
                     for accent in NAMED_ACCENTS],
             dim=False))
 
+    def _add_roundness_section(self, selection: RoundnessSelection) -> None:
+        section = self._open_section(translate("Kasual Desktop", "Rounded corners"))
+        frame, layout = choice_row()
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(Roundness.OFF, Roundness.MAXIMAL)
+        slider.setPageStep(1)
+        slider.setValue(selection.chosen())
+        slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        slider.setStyleSheet(styles.slider())
+        value = QLabel(selection.chosen().label)
+        value.setFixedWidth(_SLIDER_VALUE_WIDTH)
+        value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        value.setStyleSheet(choice_row_label())
+        layout.addWidget(slider, 1)
+        layout.addWidget(value)
+        self._sections.addWidget(frame)
+
+        def show(roundness: Roundness) -> None:
+            with QSignalBlocker(slider):
+                slider.setValue(roundness)
+            value.setText(roundness.label)
+
+        def choose(roundness: Roundness) -> None:
+            if selection.choose(roundness):
+                show(roundness)
+                self._feedback.play(Cue.CURSOR)
+
+        row_index = len(self._rows)
+
+        def drag(raw: int) -> None:
+            self._cursor.hover(row_index)
+            choose(Roundness(raw))
+
+        slider.valueChanged.connect(drag)
+        self._register(_Row(frame, section, activate=lambda: None,
+                            adjust=lambda step: choose(selection.chosen().adjusted(step))))
+
+    @property
+    def hints(self) -> Hints:
+        return self._hints
+
     def _separate_sections(self) -> None:
         self._sections.addSpacing(10)
         self._sections.addWidget(styles.separator())
@@ -258,6 +311,13 @@ class ConfigurationOverlay(BaseOverlay):
         if 0 <= index < len(self._rows):
             self._row_to_return_to[self._rows[index].section] = index
             self._scroll_to(self._rows[index])
+            self._show_hints_for(self._rows[index])
+
+    def _show_hints_for(self, row: _Row) -> None:
+        hints = home_hints.CONFIGURATION if row.adjust is None else home_hints.CONFIGURATION_SLIDER
+        if hints is not self._hints:
+            self._hints = hints
+            self.hints_changed.emit(hints)
 
     def _scroll_to(self, row: _Row) -> None:
         for scrolled in self._scrolled_lists:
@@ -277,8 +337,14 @@ class ConfigurationOverlay(BaseOverlay):
             self._switch_section(-1)
         elif event == Event.SECTION_NEXT:
             self._switch_section(+1)
+        elif event in (Event.LEFT, Event.RIGHT) and self._adjustable_row() is not None:
+            self._adjustable_row().adjust(-1 if event == Event.LEFT else +1)
         else:
             self._cursor.handle_pad(event)
+
+    def _adjustable_row(self) -> _Row | None:
+        row = self._rows[self._cursor.index]
+        return row if row.adjust is not None else None
 
     def _switch_section(self, delta: int) -> None:
         current = self._rows[self._cursor.index].section
@@ -311,6 +377,7 @@ class ConfigurationOverlay(BaseOverlay):
         if self._dismiss(sound=Cue.SELECT):
             self.closed.emit()
             pick()
+            self._settle()
 
     def _flip(self, autostart: Autostart, switch: ToggleSwitch) -> None:
         autostart.set_enabled(not autostart.is_enabled())
@@ -320,3 +387,8 @@ class ConfigurationOverlay(BaseOverlay):
     def _close(self) -> None:
         if self._dismiss(sound=Cue.POPUP_CLOSE):
             self.closed.emit()
+            self._settle()
+
+    def _settle(self) -> None:
+        if self._roundness_selection is not None:
+            self._roundness_selection.offer_restart()

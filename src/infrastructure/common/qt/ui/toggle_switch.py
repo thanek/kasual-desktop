@@ -52,10 +52,12 @@ class ToggleSwitch(QAbstractButton):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
 
-        radius = self.height() / 2
+        radius = styles.rounded(self.height() / 2)
         painter.setBrush(styles.qcolor(colors.toggle_on if self.isChecked() else colors.track))
         painter.drawRoundedRect(0, 0, self.width(), self.height(), radius, radius)
 
         painter.setBrush(styles.qcolor(colors.text))
         knob = self.height() - 2 * _KNOB_INSET
-        painter.drawEllipse(int(self._circle_position), _KNOB_INSET, knob, knob)
+        knob_radius = styles.rounded(knob / 2)
+        painter.drawRoundedRect(int(self._circle_position), _KNOB_INSET, knob, knob,
+                                knob_radius, knob_radius)

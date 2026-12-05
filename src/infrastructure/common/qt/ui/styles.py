@@ -12,6 +12,7 @@ _FOCUS_GLOW_ALPHA = 180
 _ICON_FACE_FILL_ALPHA = 90
 _ICON_FACE_RIM = "2px solid"
 _ICON_FACE_RIM_ALPHA = 220
+_SLIDER_RAIL_ALPHA = 60
 
 _CSS_RGBA = re.compile(r"rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
 
@@ -29,6 +30,10 @@ def colors() -> Colors:
 
 def shapes() -> Shapes:
     return _active.shapes
+
+
+def rounded(radius: float) -> int:
+    return _active.shapes.rounded(radius)
 
 
 def glass() -> Glass | None:
@@ -312,6 +317,22 @@ def tooltip() -> str:
     """
 
 
+def slider() -> str:
+    theme_colors = colors()
+    groove = rounded(4)
+    return f"""
+        QSlider {{ background: transparent; }}
+        QSlider::horizontal {{ min-height: 24px; }}
+        QSlider::groove:horizontal {{ height: 8px; border-radius: {groove}px; }}
+        QSlider::sub-page:horizontal {{ background: {theme_colors.accent}; border-radius: {groove}px; }}
+        QSlider::add-page:horizontal  {{ background: {with_alpha(theme_colors.text, _SLIDER_RAIL_ALPHA)}; border-radius: {groove}px; }}
+        QSlider::handle:horizontal {{
+            width: 22px; height: 22px; margin: -7px 0; background: {theme_colors.text};
+            border-radius: {rounded(11)}px;
+        }}
+    """
+
+
 def flat_scrollbar() -> str:
     theme_colors = colors()
     return f"""
@@ -321,13 +342,13 @@ def flat_scrollbar() -> str:
             width: 10px;
             margin: 0;
             border: none;
-            border-radius: 5px;
+            border-radius: {rounded(5)}px;
         }}
         QScrollBar::handle:vertical {{
             background: {theme_colors.track};
             min-height: 30px;
             border: none;
-            border-radius: 5px;
+            border-radius: {rounded(5)}px;
         }}
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
             height: 0; border: none; background: none;

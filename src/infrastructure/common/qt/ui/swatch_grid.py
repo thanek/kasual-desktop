@@ -30,7 +30,7 @@ def _paint_swatch(swatch: QPushButton, color: str, border: str) -> None:
     swatch.setStyleSheet(
         f"QPushButton {{ background-color: {color};"
         f" border: 3px solid {border};"
-        f" border-radius: {_SWATCH_RADIUS_PX}px; }}"
+        f" border-radius: {styles.rounded(_SWATCH_RADIUS_PX)}px; }}"
     )
 
 

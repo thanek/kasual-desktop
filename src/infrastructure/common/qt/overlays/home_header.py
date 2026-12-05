@@ -129,13 +129,13 @@ def _btn_style(selected: bool) -> str:
     if selected:
         accent = styles.colors().accent
         return (f"background-color: {styles.with_alpha(accent, _FOCUS_FILL_ALPHA)};"
-                f" border: 2px solid {accent}; border-radius: {_BTN // 2}px;")
-    return f"background: transparent; border: 2px solid transparent; border-radius: {_BTN // 2}px;"
+                f" border: 2px solid {accent}; border-radius: {styles.rounded(_BTN / 2)}px;")
+    return f"background: transparent; border: 2px solid transparent; border-radius: {styles.rounded(_BTN / 2)}px;"
 
 
 def _badge_style(selected: bool) -> str:
     fill = styles.colors().accent if selected else styles.colors().badge
-    return f"background-color: {fill}; border: none; border-radius: {_BADGE_SIZE // 2}px;"
+    return f"background-color: {fill}; border: none; border-radius: {styles.rounded(_BADGE_SIZE / 2)}px;"
 
 
 def _badge_pixmap(selected: bool) -> QPixmap:
@@ -219,7 +219,7 @@ class HomeHeader(QWidget):
         self._notif_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._notif_badge.setStyleSheet(
             f"background-color: {styles.colors().alert}; color: {styles.colors().text}; font-size: 10px;"
-            " font-weight: bold; border: none; border-radius: 9px;")
+            f" font-weight: bold; border: none; border-radius: {styles.rounded(9)}px;")
         self._notif_badge.setFixedSize(18, 18)
         self._notif_badge.move(_BTN - 20, 2)
         self._notif_badge.hide()
