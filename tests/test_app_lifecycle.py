@@ -505,6 +505,29 @@ class TestOnAppFinished:
         assert c.fg.current == AppTarget(index=0, app_id="witcher3", name="Witcher 3")
         assert c.scheduler.calls[-1][0] == _FORWARDER_CEDE_GRACE_MS
 
+    def test_big_picture_awaited_when_steam_already_runs(self):
+        """The Steam tile over a Steam sitting in the tray: `steam steam://open/bigpicture`
+        hands the URL over and exits before Big Picture maps, which must not bring the
+        Home view back over it."""
+        c = _make(apps=[_app(command="steam", id="steam")], visible=False)
+        c.fg.set(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.wm.cached_windows.return_value = []
+        c.lc.on_app_finished("steam")
+        c.ds.cancel.assert_not_called()
+        c.cd.cancel.assert_not_called()
+        assert c.view.shown == 0
+        assert c.fg.current == AppTarget(index=0, app_id="steam", name="Steam")
+        assert c.scheduler.calls[-1][0] == _FORWARDER_CEDE_GRACE_MS
+
+    def test_steam_client_quitting_after_big_picture_returns_to_the_desktop(self):
+        c = _make(apps=[_app(command="steam", id="steam")], visible=False)
+        c.ds.has_seen_window = True
+        c.fg.set(AppTarget(index=0, app_id="steam", name="Steam"))
+        c.wm.cached_windows.return_value = []
+        c.lc.on_app_finished("steam")
+        assert c.fg.is_idle()
+        assert c.view.shown == 1
+
     def test_steam_forwarder_awaited_after_the_deferred_hide_disarmed(self):
         """DeferredHide gives up on a window that never came within its own few
         seconds; a forwarder outliving that must still not read as the game ending."""

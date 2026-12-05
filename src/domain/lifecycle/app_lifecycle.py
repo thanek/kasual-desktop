@@ -304,9 +304,9 @@ class AppLifecycle(AppControl):
         return any(w.matches_app(app) for w in self._wm.cached_windows())
 
     def _forwarder_launch_in_flight(self, app_id: str) -> bool:
-        """A Steam-forwarder tile whose game window has not mapped yet: the forwarder
-        handed the launch to a running Steam and exited before the game drew anything,
-        so its exit says nothing about whether the game is still coming.
+        """A tile launched through `steam` whose window has not mapped yet: the forwarder
+        handed the launch — a game, or Big Picture itself — to a running Steam and exited
+        before anything was drawn, so its exit says nothing about whether it is still coming.
 
         Four things have to hold, and the launch is over the moment any of them stops:
         the tile is still what is in front, the Desktop is still ceded to it, the game
@@ -317,7 +317,7 @@ class AppLifecycle(AppControl):
         a few seconds in whether or not a window ever came.
         """
         app = self._app_by_id(app_id)
-        if app is None or app.steam_app_id is None:
+        if app is None or not app.launches_through_steam:
             return False
         target = self._foreground.current
         return (isinstance(target, AppTarget) and target.app_id == app_id

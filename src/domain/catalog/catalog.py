@@ -16,7 +16,7 @@ def _inherit_steam_recall_trigger(apps: list[App]) -> list[App]:
     tile's, so BTN_MODE behaves the same over a game as over Steam itself; a game
     with its own trigger keeps it."""
     launcher = next(
-        (a for a in apps if a.command_basename == "steam" and a.steam_app_id is None),
+        (a for a in apps if a.launches_through_steam and a.steam_app_id is None),
         None,
     )
     if launcher is None or launcher.recall_menu_trigger == Trigger.CLICK:

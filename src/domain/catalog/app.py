@@ -49,10 +49,16 @@ class App:
         return self.command_basename == "vod.sh"
 
     @property
+    def launches_through_steam(self) -> bool:
+        """A running Steam client takes the launch over, so the `steam` process exits
+        before whatever it opens has mapped a window."""
+        return self.command_basename == "steam"
+
+    @property
     def steam_app_id(self) -> str | None:
         """The Steam AppID, if this is a `steam://rungameid/<id>` forwarder tile —
         every game shares the `steam` command, so the AppID tells them apart."""
-        if self.command_basename != "steam":
+        if not self.launches_through_steam:
             return None
         for token in self.args:
             match = _STEAM_RUNGAMEID.search(token)
