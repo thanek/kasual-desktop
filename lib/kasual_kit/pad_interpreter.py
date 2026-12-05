@@ -12,6 +12,8 @@ TILT_THRESHOLD = 0.3
 TILT_RESET     = 0.18
 PULL_THRESHOLD = 0.6
 PULL_RESET     = 0.2
+SCROLL_FIRST_REPEAT = 0.2
+SCROLL_PACES = ((0.9, 0.04), (0.6, 0.08), (0.0, 0.14))
 
 _BUTTON_EVENTS: dict[PadButton, Event] = {
     PadButton.SOUTH: Event.SELECT,
@@ -26,6 +28,7 @@ _BUTTON_EVENTS: dict[PadButton, Event] = {
 _AXIS_EVENTS: dict[PadAxis, tuple[Event, Event]] = {
     PadAxis.HORIZONTAL: (Event.LEFT, Event.RIGHT),
     PadAxis.VERTICAL:   (Event.UP, Event.DOWN),
+    PadAxis.SCROLL:     (Event.SCROLL_UP, Event.SCROLL_DOWN),
 }
 
 _TRIGGER_EVENTS: dict[PadTrigger, Event] = {
@@ -69,6 +72,8 @@ class PadInterpreter:
             self._start_moving(axis, positive)
         elif abs(deflection) < TILT_RESET:
             self._stop_moving(axis)
+        if axis is PadAxis.SCROLL and axis in self._tilted:
+            self._repeat.pace(self._tilted[axis], _scroll_pace(abs(deflection)))
 
     def pull(self, trigger: PadTrigger, amount: float) -> None:
         if amount > PULL_THRESHOLD and trigger not in self._pulled:
@@ -100,9 +105,13 @@ class PadInterpreter:
     def _start_moving(self, axis: PadAxis, direction: Event) -> None:
         self._tilted[axis] = direction
         self._pending.append(direction)
-        self._repeat.press(direction)
+        self._repeat.press(direction, SCROLL_FIRST_REPEAT if axis is PadAxis.SCROLL else None)
 
     def _stop_moving(self, axis: PadAxis) -> None:
         previous = self._tilted.pop(axis, None)
         if previous is not None:
             self._repeat.release(previous)
+
+
+def _scroll_pace(deflection: float) -> float:
+    return next(interval for least, interval in SCROLL_PACES if deflection >= least)

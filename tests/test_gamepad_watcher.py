@@ -25,6 +25,7 @@ pytestmark = pytest.mark.skipif(
 
 from evdev import ecodes
 
+from kasual_kit.navigation import Event
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
 from real_pads import DUALSHOCK_4, GENERIC_USB_PAD, PRO_CONTROLLER, XPAD_8BITDO_ULTIMATE
@@ -255,8 +256,8 @@ class TestTriggers:
     def test_light_pull_does_nothing(self, ds4):
         assert _events_after(ds4, axis(ecodes.ABS_Z, 100)) == []
 
-    def test_generic_right_stick_does_not_change_the_volume(self, generic):
-        assert _events_after(generic, axis(ecodes.ABS_RZ, 255)) == []
+    def test_generic_right_stick_scrolls_rather_than_changing_the_volume(self, generic):
+        assert _events_after(generic, axis(ecodes.ABS_RZ, 255)) == [Event.SCROLL_DOWN]
 
 
 # ── Ramki dla aplikacji na pierwszym planie ───────────────────────────────────

@@ -18,3 +18,5 @@ class Event(StrEnum):
     VOLUME_DOWN  = "volume_down"
     VOLUME_UP    = "volume_up"
     ACTIONS      = "actions"
+    SCROLL_UP    = "scroll_up"
+    SCROLL_DOWN  = "scroll_down"

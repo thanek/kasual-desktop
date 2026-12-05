@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 AXIS_LEFT_X = 0
 AXIS_LEFT_Y = 1
+AXIS_RIGHT_Y = 3
 # SDL/XInput triggers rest at -1.0 or 0.0 depending on the backend; both sit below the pull reset.
 AXIS_LT = 4
 AXIS_RT = 5
@@ -168,6 +169,8 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
             self._interpreter.tilt(PadAxis.HORIZONTAL, value)
         elif axis == AXIS_LEFT_Y:
             self._interpreter.tilt(PadAxis.VERTICAL, value)
+        elif axis == AXIS_RIGHT_Y:
+            self._interpreter.tilt(PadAxis.SCROLL, value)
         elif axis == AXIS_LT:
             self._interpreter.pull(PadTrigger.LEFT, value)
         elif axis == AXIS_RT:

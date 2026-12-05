@@ -30,6 +30,7 @@ _NAVIGATION_AXES: dict[PadAnalog, PadAxis] = {
     PadAnalog.DPAD_X: PadAxis.HORIZONTAL,
     PadAnalog.LEFT_Y: PadAxis.VERTICAL,
     PadAnalog.DPAD_Y: PadAxis.VERTICAL,
+    PadAnalog.RIGHT_Y: PadAxis.SCROLL,
 }
 
 _TRIGGERS: dict[PadAnalog, PadTrigger] = {

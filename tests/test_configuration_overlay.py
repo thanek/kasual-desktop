@@ -823,6 +823,22 @@ class TestWallpaper:
         _press(overlay, *[Event.UP] * len(overlay._section.content))
         assert scrollbar.value() == 0
 
+    def test_the_right_stick_scrolls_and_the_cursor_follows(self, mock_gamepad):
+        selection = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),
+                                       lambda _path: True, lambda _path: [])
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
+                           accent_selection=FakeAccentSelection(),
+                           roundness_selection=FakeRoundnessSelection(),
+                           wallpaper_selection=selection)
+        overlay.show()
+        _open(overlay, "Appearance")
+        scrollbar = overlay._section.page.verticalScrollBar()
+        _press(overlay, *[Event.SCROLL_DOWN] * 10)
+        assert scrollbar.value() == scrollbar.maximum() > 0
+        assert overlay._row_cursor.index > 0
+        _press(overlay, *[Event.SCROLL_UP] * 10)
+        assert scrollbar.value() == 0
+
     def test_never_asks_to_restart(self, mock_gamepad):
         user = FakeUser()
         selection = WallpaperSelection(FakeWallpaperPreference("/a/b.png"), FakeSystemWallpaper(),

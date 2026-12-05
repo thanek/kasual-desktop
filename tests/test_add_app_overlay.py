@@ -7,6 +7,7 @@ from domain.catalog.app import App
 from domain.provisioning.add_apps import AppOffer
 from domain.provisioning.candidate import CandidateApp
 from infrastructure.common.qt.overlays.add_app_overlay import AddAppOverlay
+from kasual_kit.navigation import Event
 
 
 def _candidate(key):
@@ -144,3 +145,15 @@ class TestClosing:
         overlay, _ = _overlay(mock_gamepad, closed=closed)
         overlay._on_outside_click()
         assert closed == [1]
+
+
+class TestRightStick:
+    def test_scrolls_a_long_list_and_the_cursor_follows(self, mock_gamepad):
+        others = [_candidate(f"app{number:02}") for number in range(40)]
+        overlay, _ = _overlay(mock_gamepad, offer=AppOffer([STEAM], others))
+        overlay.show()
+        scrollbar = overlay._scroll.verticalScrollBar()
+        for _ in range(10):
+            overlay._handle_pad(Event.SCROLL_DOWN)
+        assert scrollbar.value() > 0
+        assert overlay._cursor.index > 0

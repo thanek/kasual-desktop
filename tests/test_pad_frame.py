@@ -54,9 +54,9 @@ class TestFeed:
         feed(interpreter, PadFrame(analogs={analog: value}))
         assert events == [event]
 
-    def test_right_stick_does_not_steer(self, interpreter, events):
+    def test_right_stick_scrolls_instead_of_steering(self, interpreter, events):
         feed(interpreter, PadFrame(analogs={PadAnalog.RIGHT_X: 1.0, PadAnalog.RIGHT_Y: 1.0}))
-        assert events == []
+        assert events == [Event.SCROLL_DOWN]
 
     def test_buttons_press(self, interpreter, events):
         feed(interpreter, PadFrame(pressed=[PadButton.SOUTH]))

@@ -15,6 +15,7 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import bind_hover
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
+from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
 from infrastructure.common.qt.ui.toggle_row import ToggleRow
 from kasual_kit.navigation import Event
 from .app_list import ROW_SPACING, app_row, fit_list_height, list_scroll, rows_height
@@ -24,6 +25,7 @@ _CARD_WIDTH = 640
 _CAPTION_PX = 16
 _CAPTION_HEIGHT = 28
 _SPACE_AROUND_SEPARATOR = 10
+_MARGIN_AROUND_ROWS = 50
 
 
 class AddAppOverlay(BaseOverlay):
@@ -114,8 +116,16 @@ class AddAppOverlay(BaseOverlay):
             self._jump_to_group(+1)
         elif event == Event.SECTION_PREV:
             self._jump_to_group(-1)
+        elif event in SCROLL_EVENTS:
+            self._scroll_with_stick(event)
         else:
             self._cursor.handle_pad(event)
+
+    def _scroll_with_stick(self, event: str) -> None:
+        index = scroll_with_stick(self._scroll, event, self._rows, self._cursor.index,
+                                  _MARGIN_AROUND_ROWS)
+        if index != self._cursor.index:
+            self._cursor.hover(index)
 
     def _jump_to_group(self, delta: int) -> None:
         current = max(g for g, start in enumerate(self._group_starts) if start <= self._cursor.index)
@@ -147,4 +157,4 @@ class AddAppOverlay(BaseOverlay):
         for i, row in enumerate(self._rows):
             row.set_selected(i == index)
         if index < len(self._rows):
-            self._scroll.ensureWidgetVisible(self._rows[index])
+            self._scroll.ensureWidgetVisible(self._rows[index], 0, _MARGIN_AROUND_ROWS)

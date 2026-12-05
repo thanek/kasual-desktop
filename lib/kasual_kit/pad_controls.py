@@ -19,6 +19,7 @@ class PadButton(Enum):
 class PadAxis(Enum):
     HORIZONTAL = auto()
     VERTICAL   = auto()
+    SCROLL     = auto()
 
 
 class PadTrigger(Enum):

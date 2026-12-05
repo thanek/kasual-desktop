@@ -5,7 +5,7 @@ import pytest
 from kasual_kit.direction_repeat import DirectionRepeat
 from kasual_kit.pad_controls import PadAxis, PadButton, PadTrigger
 from kasual_kit.pad_interpreter import (
-    PULL_RESET, PULL_THRESHOLD, TILT_RESET, TILT_THRESHOLD, PadInterpreter,
+    PULL_RESET, PULL_THRESHOLD, SCROLL_FIRST_REPEAT, TILT_RESET, TILT_THRESHOLD, PadInterpreter,
 )
 from kasual_kit.navigation import Event
 
@@ -156,6 +156,51 @@ class TestRepeat:
         pad.clock.t = 10.0
         pad.interpreter.emit_due_repeat()
         assert pad.tilted(PadAxis.HORIZONTAL, FULL_TILT) == [Event.RIGHT, Event.RIGHT]
+
+
+class TestScroll:
+    def _repeats_within(self, pad, seconds):
+        pad.clock.t = SCROLL_FIRST_REPEAT
+        pad.interpreter.emit_due_repeat()
+        while pad.clock.t < SCROLL_FIRST_REPEAT + seconds:
+            pad.clock.t += 0.01
+            pad.interpreter.emit_due_repeat()
+        return len(pad.events) - 1
+
+    @pytest.mark.parametrize("deflection, event", [
+        (-FULL_TILT, Event.SCROLL_UP), (FULL_TILT, Event.SCROLL_DOWN),
+    ])
+    def test_the_right_stick_scrolls(self, pad, deflection, event):
+        assert pad.tilted(PadAxis.SCROLL, deflection) == [event]
+
+    def test_starts_repeating_sooner_than_the_cursor(self, pad):
+        pad.tilted(PadAxis.SCROLL, FULL_TILT)
+        pad.clock.t = SCROLL_FIRST_REPEAT
+        pad.interpreter.emit_due_repeat()
+        assert pad.events == [Event.SCROLL_DOWN, Event.SCROLL_DOWN]
+
+    def test_a_deeper_tilt_scrolls_faster(self, pad):
+        pad.tilted(PadAxis.SCROLL, 0.5)
+        gentle = self._repeats_within(pad, 1.0)
+        fast = Recorder()
+        fast.tilted(PadAxis.SCROLL, FULL_TILT)
+        assert self._repeats_within(fast, 1.0) > 2 * gentle
+
+    def test_tilting_deeper_while_held_speeds_up(self, pad):
+        pad.tilted(PadAxis.SCROLL, 0.5)
+        pad.tilted(PadAxis.SCROLL, FULL_TILT)
+        assert pad.events == [Event.SCROLL_DOWN]
+        assert self._repeats_within(pad, 1.0) >= 20
+
+    def test_does_not_set_the_pace_of_the_cursor(self, pad):
+        pad.tilted(PadAxis.SCROLL, FULL_TILT)
+        pad.tilted(PadAxis.VERTICAL, FULL_TILT)
+        pad.tilted(PadAxis.SCROLL, 0.95)
+        pad.clock.t = 10.0
+        pad.interpreter.emit_due_repeat()
+        pad.clock.t = 10.05
+        pad.interpreter.emit_due_repeat()
+        assert pad.events == [Event.SCROLL_DOWN, Event.DOWN, Event.DOWN]
 
 
 class TestPull:

@@ -102,6 +102,18 @@ class TestPicking:
         assert _names(picker) == [".."]
 
 
+class TestRightStick:
+    def test_scrolls_a_long_folder_and_the_cursor_follows(self, mock_gamepad, tmp_path):
+        for number in range(60):
+            (tmp_path / f"photo{number:02}.png").write_bytes(b"")
+        picker, *_ = _picker(mock_gamepad, tmp_path)
+        picker.show()
+        scrollbar = picker._page.verticalScrollBar()
+        _press(picker, *[Event.SCROLL_DOWN] * 5)
+        assert scrollbar.value() > 0
+        assert picker._cursor.index > 1
+
+
 class TestPreview:
     @pytest.fixture
     def gallery(self, tmp_path):

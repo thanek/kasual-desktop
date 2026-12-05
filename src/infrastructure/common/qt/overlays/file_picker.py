@@ -23,6 +23,7 @@ from infrastructure.common.qt.ui.choice_row import (
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
+from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
 from kasual_kit.navigation import Event
 from .base_overlay import BaseOverlay
 
@@ -175,9 +176,8 @@ class FilePicker(BaseOverlay):
         for index, row in enumerate(self._rows):
             style_choice_row(row.frame, selected=index == self._cursor.index)
         if self._rows:
-            focused = self._rows[self._cursor.index]
             self._page.ensureWidgetVisible(
-                focused.frame, 0, focused.frame.sizeHint().height() + _ROW_SPACING)
+                self._rows[self._cursor.index].frame, 0, self._margin_around_rows())
         self._show_preview()
 
     def _show_preview(self) -> None:
@@ -193,8 +193,19 @@ class FilePicker(BaseOverlay):
             self._go_up()
         elif event == Event.ACTIONS:
             self._close()
+        elif event in SCROLL_EVENTS:
+            self._scroll_with_stick(event)
         else:
             self._cursor.handle_pad(event)
+
+    def _scroll_with_stick(self, event: str) -> None:
+        index = scroll_with_stick(self._page, event, [row.frame for row in self._rows],
+                                  self._cursor.index, self._margin_around_rows())
+        if index != self._cursor.index:
+            self._cursor.hover(index)
+
+    def _margin_around_rows(self) -> int:
+        return self._rows[0].frame.sizeHint().height() + _ROW_SPACING if self._rows else 0
 
     _KEY_MAP = nav_key_map()
 

@@ -27,11 +27,17 @@ class DirectionRepeat:
         self._now           = now
         self._direction: str | None = None
         self._next_at: float | None = None
+        self._pace = interval
 
-    def press(self, direction: str) -> None:
+    def press(self, direction: str, initial_delay: float | None = None) -> None:
         """A direction became active — start (or restart) the repeat schedule."""
         self._direction = direction
-        self._next_at   = self._now() + self._initial_delay
+        self._pace      = self._interval
+        self._next_at   = self._now() + (self._initial_delay if initial_delay is None else initial_delay)
+
+    def pace(self, direction: str, interval: float) -> None:
+        if direction == self._direction:
+            self._pace = interval
 
     def release(self, direction: str) -> None:
         """A direction was released; stop repeating if it was the active one."""
@@ -49,7 +55,7 @@ class DirectionRepeat:
             return None
         if self._now() < self._next_at:
             return None
-        self._next_at = self._now() + self._interval
+        self._next_at = self._now() + self._pace
         return self._direction
 
     def next_timeout(self, default: float) -> float:

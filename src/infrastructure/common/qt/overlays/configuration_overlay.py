@@ -32,6 +32,7 @@ from domain.shared.text import truncate
 from domain.system.autostart import Autostart, autostart_label
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
+from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
 from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, lay_out_as_choice_row, style_choice_row,
 )
@@ -530,8 +531,18 @@ class ConfigurationOverlay(BaseOverlay):
             adjust(-1 if event == Event.LEFT else +1)
         elif event == Event.LEFT:
             self._leave_section()
+        elif event in SCROLL_EVENTS:
+            self._scroll_with_stick(event)
         else:
             self._row_cursor.handle_pad(event)
+
+    def _scroll_with_stick(self, event: str) -> None:
+        section = self._section
+        index = scroll_with_stick(section.page, event, [row.frame for row in section.content],
+                                  self._row_cursor.index, self._row.frame.height() + _ROW_SPACING,
+                                  lambda index: section.content[index].pickable)
+        if index != self._row_cursor.index:
+            self._row_cursor.hover(index)
 
     def _switch_section(self, delta: int) -> None:
         if self._in_section and self._switch_group(delta):
