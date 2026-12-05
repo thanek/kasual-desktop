@@ -1,15 +1,12 @@
-"""First-run app picker, reused by the [＋] tile — the Qt side of provisioning."""
+"""First-run app picker — the Qt side of provisioning."""
 
 import logging
 from collections.abc import Callable
 from functools import partial
 
-from PyQt6.QtCore import Qt, QSize
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QKeyEvent
-from PyQt6.QtWidgets import (
-    QWidget, QPushButton, QVBoxLayout, QLabel, QSizePolicy,
-    QScrollArea, QFrame,
-)
+from PyQt6.QtWidgets import QPushButton, QVBoxLayout, QLabel, QSizePolicy
 
 from domain.input.pad_control import PadControl
 from kasual_kit.navigation import Event
@@ -22,58 +19,16 @@ from domain.system.autostart import AutostartChoice, autostart_label
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.layer_shell import Keyboard
-from infrastructure.common.qt.ui.target_screen import target_screen
-from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
+from infrastructure.common.qt.ui.toggle_row import ROW_HEIGHT, ToggleRow
+from .app_list import ROW_SPACING, app_row, candidate_icon, fit_list_height, list_scroll, rows_height
 from .base_overlay import BaseOverlay
 
 logger = logging.getLogger(__name__)
 
 _NOTHING_FULLSCREEN_TO_STEAL_FOCUS_FROM = Keyboard.ON_DEMAND
-_ROW_ICON_PX     = 36
 _CARD_WIDTH      = 640
-_ROW_HEIGHT      = 62
-_ROW_SPACING     = 8
-_APP_FONT_PX     = 24
 _SETTING_FONT_PX = 18
-_MAX_LIST_SHARE_OF_SCREEN = 0.55
-_MAX_LIST_HEIGHT_WITHOUT_SCREEN = 560
 _SPACE_AROUND_SEPARATOR = 6
-_TOGGLE_MARGIN_CLEARING_SCROLLBAR = 36
-
-
-class _ToggleRow(QPushButton):
-    def __init__(
-        self,
-        text: str,
-        is_on: Callable[[], bool],
-        flip: Callable[[], None],
-        font_px: int = _APP_FONT_PX,
-    ) -> None:
-        super().__init__(text)
-        self._is_on = is_on
-        self._flip = flip
-        self._font_px = font_px
-        self.toggle = ToggleSwitch(self)
-        self.toggle.set_on(is_on(), animate=False)
-        self.setMinimumHeight(_ROW_HEIGHT)
-        self._let_long_text_clip_instead_of_widening_the_card()
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-
-    def flip(self) -> None:
-        self._flip()
-        self.toggle.set_on(self._is_on())
-
-    def set_selected(self, selected: bool) -> None:
-        styles.style_menu_item(self, selected=selected, font_px=self._font_px)
-
-    def _let_long_text_clip_instead_of_widening_the_card(self) -> None:
-        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        x = self.width() - self.toggle.width() - _TOGGLE_MARGIN_CLEARING_SCROLLBAR
-        y = (self.height() - self.toggle.height()) // 2
-        self.toggle.move(x, y)
 
 
 class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta):
@@ -83,8 +38,7 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         self._candidates: list[CandidateApp] = []
         self._selection: AppSelection | None = None
         self._on_confirm: Callable[[list[CandidateApp]], None] | None = None
-        self._on_cancel: Callable[[], None] | None = None
-        self._rows:    list[_ToggleRow] = []
+        self._rows:    list[ToggleRow] = []
         self._confirm: QPushButton | None = None
         self._row_left_for_confirm: int = 0
 
@@ -104,7 +58,7 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         card.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Maximum)
         layout = QVBoxLayout(card)
         layout.setContentsMargins(32, 32, 32, 32)
-        layout.setSpacing(_ROW_SPACING)
+        layout.setSpacing(ROW_SPACING)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         self._title = QLabel(self.tr("Welcome — pick your apps"))
@@ -116,28 +70,15 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         )
         layout.addWidget(self._title)
 
-        self._rows_container = QWidget()
-        self._rows_container.setStyleSheet("background: transparent;")
-        self._rows_layout = QVBoxLayout(self._rows_container)
-        self._rows_layout.setContentsMargins(0, 0, 0, 0)
-        self._rows_layout.setSpacing(_ROW_SPACING)
-
-        self._scroll = QScrollArea()
-        self._scroll.setWidget(self._rows_container)
-        self._scroll.setWidgetResizable(True)
-        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self._scroll.viewport().setStyleSheet("background: transparent;")
-        self._scroll.setStyleSheet(styles.flat_scrollbar())
+        self._scroll, self._rows_layout = list_scroll()
         layout.addWidget(self._scroll)
 
         self._settings_layout = QVBoxLayout()
-        self._settings_layout.setSpacing(_ROW_SPACING)
+        self._settings_layout.setSpacing(ROW_SPACING)
         layout.addLayout(self._settings_layout)
 
         self._confirm = QPushButton(self.tr("Confirm"))
-        self._confirm.setMinimumHeight(_ROW_HEIGHT)
+        self._confirm.setMinimumHeight(ROW_HEIGHT)
         self._confirm.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._confirm.clicked.connect(self._confirm_clicked)
         layout.addWidget(self._confirm)
@@ -150,32 +91,19 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         self,
         candidates: list[CandidateApp],
         on_confirm: Callable[[list[CandidateApp]], None],
-        on_cancel: Callable[[], None] | None = None,
-        title: str | None = None,
         autostart: AutostartChoice | None = None,
     ) -> None:
         self._candidates = list(candidates)
         self._selection = AppSelection(self._candidates)
         self._on_confirm = on_confirm
-        self._on_cancel = on_cancel
-        if title is not None:
-            self._title.setText(title)
         self._build_app_rows()
         if autostart is not None:
             self._build_autostart_row(autostart)
         self._bind_hover(self._confirm, len(self._rows))
-        self._fit_scroll_height()
+        fit_list_height(self._scroll, rows_height(len(self._candidates)))
         self._cursor.reset(0)
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()
-
-    def _fit_scroll_height(self) -> None:
-        n = max(1, len(self._candidates))
-        content = n * _ROW_HEIGHT + (n - 1) * _ROW_SPACING
-        screen = target_screen()
-        cap = (int(screen.availableGeometry().height() * _MAX_LIST_SHARE_OF_SCREEN)
-               if screen else _MAX_LIST_HEIGHT_WITHOUT_SCREEN)
-        self._scroll.setFixedHeight(min(content, cap))
 
     # ── Building ─────────────────────────────────────────────────────────────
 
@@ -183,22 +111,16 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         assert self._selection is not None
         self._rows.clear()
         for i, candidate in enumerate(self._candidates):
-            row = _ToggleRow(
-                f"  {self.tr(candidate.app.name)}",
-                is_on=partial(self._selection.is_selected, i),
-                flip=partial(self._selection.toggle, i),
-            )
-            icon = self._candidate_icon(candidate)
-            if icon is not None:
-                row.setIcon(icon)
-                row.setIconSize(QSize(_ROW_ICON_PX, _ROW_ICON_PX))
+            row = app_row(candidate,
+                          is_on=partial(self._selection.is_selected, i),
+                          flip=partial(self._selection.toggle, i))
             self._add_row(row, self._rows_layout)
 
     def _build_autostart_row(self, autostart: AutostartChoice) -> None:
         self._settings_layout.addSpacing(_SPACE_AROUND_SEPARATOR)
         self._settings_layout.addWidget(styles.separator())
         self._settings_layout.addSpacing(_SPACE_AROUND_SEPARATOR)
-        row = _ToggleRow(
+        row = ToggleRow(
             autostart_label(),
             is_on=lambda: autostart.is_on,
             flip=autostart.toggle,
@@ -207,7 +129,7 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         self._add_row(row, self._settings_layout)
         self._settings_layout.addSpacing(_SPACE_AROUND_SEPARATOR)
 
-    def _add_row(self, row: _ToggleRow, layout: QVBoxLayout) -> None:
+    def _add_row(self, row: ToggleRow, layout: QVBoxLayout) -> None:
         index = len(self._rows)
         row.clicked.connect(lambda: self._row_clicked(index))
         self._bind_hover(row, index)
@@ -216,8 +138,7 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
 
     @staticmethod
     def _candidate_icon(candidate: CandidateApp) -> QIcon | None:
-        from infrastructure.common.qt.icons import resolve_app_icon
-        return resolve_app_icon(candidate.app)
+        return candidate_icon(candidate)
 
     def _bind_hover(self, btn: QPushButton, index: int) -> None:
         def _enter(event) -> None:
@@ -228,9 +149,6 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
     # ── Navigation (delegated to the domain cursor) ──────────────────────────
 
     def _handle_pad(self, event: str) -> None:
-        if event == Event.CANCEL and self._is_dismissable():
-            self._cancel()
-            return
         to_confirm = event in (Event.RIGHT, Event.SECTION_NEXT)
         to_list    = event in (Event.LEFT, Event.SECTION_PREV)
         if to_confirm and self._rows and self._cursor.index < len(self._rows):
@@ -254,8 +172,6 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
             self._handle_pad(Event.RIGHT)
         elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self._cursor.handle_pad(Event.SELECT)
-        elif key == Qt.Key.Key_Escape and self._is_dismissable():
-            self._cancel()
         elif key == Qt.Key.Key_Space:
             index = self._cursor.index
             if index < len(self._rows):
@@ -285,17 +201,6 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         chosen = self._selection.chosen()
         if self._dismiss(sound=Cue.SELECT) and self._on_confirm is not None:
             self._on_confirm(chosen)
-
-    def _cancel(self) -> None:
-        if self._dismiss(sound=Cue.EXIT) and self._on_cancel is not None:
-            self._on_cancel()
-
-    def _is_dismissable(self) -> bool:
-        return self._on_cancel is not None
-
-    def _on_outside_click(self) -> None:
-        if self._is_dismissable():
-            self._cancel()
 
     # ── Rendering ────────────────────────────────────────────────────────────
 

@@ -24,6 +24,18 @@
         <translation>Close</translation>
     </message>
 </context><context>
+    <name>AddAppOverlay</name>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="66" />
+        <source>Recommended</source>
+        <translation>Recommended</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="66" />
+        <source>Others</source>
+        <translation>Others</translation>
+    </message>
+</context><context>
     <name>ConfirmDialog</name>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/confirm_dialog.py" line="63" />
@@ -101,7 +113,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Pin to menu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/desktop/app_add_controller.py" line="71" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="77" />
         <source>Add app</source>
         <translation>Add app</translation>
     </message>
@@ -209,7 +221,6 @@ Install Firefox from a system package to use it.</translation>
     </message>
     <message>
         <location filename="../src/domain/navigation/hints.py" line="112" />
-        <location filename="../src/domain/navigation/hints.py" line="102" />
         <location filename="../src/domain/navigation/hints.py" line="46" />
         <source>Cancel</source>
         <translation>Cancel</translation>
@@ -241,6 +252,7 @@ Install Firefox from a system package to use it.</translation>
         <location filename="../src/domain/navigation/hints.py" line="161" />
         <location filename="../src/domain/navigation/hints.py" line="130" />
         <location filename="../src/domain/navigation/hints.py" line="121" />
+        <location filename="../src/domain/navigation/hints.py" line="102" />
         <location filename="../src/domain/navigation/hints.py" line="92" />
         <source>Close</source>
         <translation>Close</translation>
@@ -1038,12 +1050,12 @@ Enable it now?</translation>
 </context><context>
     <name>OnboardingOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="110" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="64" />
         <source>Welcome — pick your apps</source>
         <translation>Welcome — pick your apps</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="139" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="80" />
         <source>Confirm</source>
         <translation>Confirm</translation>
     </message>

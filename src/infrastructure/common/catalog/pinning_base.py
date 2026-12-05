@@ -9,7 +9,6 @@ Windows derives it from the window's process), so each platform's adapter
 subclasses this and implements :meth:`pin`.
 """
 
-import configparser
 import logging
 import re
 from dataclasses import replace
@@ -19,7 +18,9 @@ from domain.catalog.app import App
 from domain.catalog.window import Window
 from domain.menu.ports import AppPinning
 
-from .app_config import _ordered_desktop_paths, _write_desktop, apps_dir  # noqa: F401 (re-exported)
+from .app_config import (  # noqa: F401 (re-exported)
+    _desktop_entry, _ordered_desktop_paths, _write_desktop, apps_dir, free_desktop_path, next_order,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,7 @@ class AppPinningBase(AppPinning):
             logger.error("Pin: cannot create apps dir %s: %s", directory, exc)
             return None
 
-        order = self._next_order(directory)
+        order = next_order(directory)
         path = self._unique_path(directory, window, app)
         try:
             _write_desktop(path, app.to_desktop_entry(order))
@@ -70,38 +71,12 @@ class AppPinningBase(AppPinning):
 
     # ── Placement / filename ─────────────────────────────────────────────────
 
-    def _next_order(self, directory: Path) -> int:
-        """One past the highest existing ``X-Kasual-Order`` so the pinned tile sorts
-        last. Uses the max (not the count) so a gap left by a prior unpin cannot
-        collide with an existing order and reshuffle the on-disk vs. live index."""
-        orders = [
-            int(value)
-            for path in directory.glob("*.desktop")
-            for value in [(self._read_entry(path) or {}).get("X-Kasual-Order")]
-            if value is not None and value.lstrip("-").isdigit()
-        ]
-        return max(orders, default=-1) + 1
-
-    def _unique_path(self, directory: Path, window: Window, app: App) -> Path:
-        base = _slugify(window.resource_class or window.desktop_file or app.name) or "app"
-        path = directory / f"{base}.desktop"
-        i = 2
-        while path.exists():
-            path = directory / f"{base}-{i}.desktop"
-            i += 1
-        return path
-
     @staticmethod
-    def _read_entry(path: Path) -> dict[str, str] | None:
-        try:
-            cp = configparser.RawConfigParser()
-            cp.optionxform = str
-            cp.read(path, encoding="utf-8")
-            if not cp.has_section("Desktop Entry"):
-                return None
-            return dict(cp["Desktop Entry"])
-        except Exception:
-            return None
+    def _unique_path(directory: Path, window: Window, app: App) -> Path:
+        return free_desktop_path(
+            directory, _slugify(window.resource_class or window.desktop_file or app.name) or "app")
+
+    _read_entry = staticmethod(_desktop_entry)
 
 
 _SLUG_STRIP = re.compile(r"[^a-z0-9._-]+")

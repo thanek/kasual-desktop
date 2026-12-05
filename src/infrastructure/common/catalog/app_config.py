@@ -21,7 +21,7 @@ from domain.input.vocabulary import Trigger
 from domain.menu.ports import TileSettingsStore, TileOrderStore
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import with_bundled_identity
-from domain.provisioning.ports import AppProvisioning
+from domain.provisioning.ports import AppProvisioning, PinnedApps
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +99,7 @@ def _parse_desktop(path: Path) -> "tuple[int, App] | None":
     return App.from_desktop_entry(dict(parser["Desktop Entry"]))
 
 
-class DesktopAppProvisioning(AppProvisioning):
+class DesktopAppProvisioning(AppProvisioning, PinnedApps):
     """Seed the user's app catalog by writing ``.desktop`` files + a marker.
 
     The write side of the app-loading seam: just as :func:`load_apps` reads the
@@ -132,6 +132,58 @@ class DesktopAppProvisioning(AppProvisioning):
             provisioned_marker().touch()
         except OSError as exc:
             logger.error("Cannot create provisioning marker: %s", exc)
+
+
+    def append(self, candidate: CandidateApp) -> App | None:
+        directory = apps_dir()
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            path = free_desktop_path(directory, candidate.key)
+            _write_desktop(path, candidate.app.to_desktop_entry(next_order(directory)))
+        except OSError as exc:
+            logger.error("Cannot add %s: %s", candidate.key, exc)
+            return None
+        logger.info("Added %r as %s", candidate.app.name, path.name)
+        return replace(candidate.app, id=path.stem)
+
+    def remove(self, app: App) -> None:
+        path = apps_dir() / f"{app.id}.desktop"
+        try:
+            path.unlink()
+            logger.info("Removed %s", path.name)
+        except OSError as exc:
+            logger.error("Cannot remove %s: %s", path, exc)
+
+
+def next_order(directory: Path) -> int:
+    orders = [
+        int(value)
+        for path in directory.glob("*.desktop")
+        for value in [(_desktop_entry(path) or {}).get("X-Kasual-Order")]
+        if value is not None and value.lstrip("-").isdigit()
+    ]
+    return max(orders, default=-1) + 1
+
+
+def free_desktop_path(directory: Path, base: str) -> Path:
+    path = directory / f"{base}.desktop"
+    suffix = 2
+    while path.exists():
+        path = directory / f"{base}-{suffix}.desktop"
+        suffix += 1
+    return path
+
+
+def _desktop_entry(path: Path) -> dict[str, str] | None:
+    try:
+        parser = configparser.RawConfigParser()
+        parser.optionxform = str
+        parser.read(path, encoding="utf-8")
+    except (OSError, configparser.Error):
+        return None
+    if not parser.has_section("Desktop Entry"):
+        return None
+    return dict(parser["Desktop Entry"])
 
 
 class DesktopTileOrderStore(TileOrderStore):

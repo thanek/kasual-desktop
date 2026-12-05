@@ -277,10 +277,7 @@ def main() -> None:
     provisioning_uc = Provisioning(
         provisioning, WhichAppDiscovery(), bundled_base=str(install_root),
     )
-    # The [＋] add-app tile reopens provisioning after first run: it offers every
-    # installed app (XDG .desktop scan), minus the apps already pinned, and
-    # persists the chosen ones through the same store as onboarding.
-    app_adder = AppAdder(XdgInstalledApps(), provisioning)
+    app_adder = AppAdder(XdgInstalledApps(), provisioning_uc, provisioning)
 
     gamepad_access_view = QtSetupView(gamepad, feedback)
     gamepad_access = _gamepad_access_gate(gamepad_access_view)

@@ -32,8 +32,8 @@ logger = logging.getLogger(__name__)
 class WindowsAppPinning(AppPinningBase):
     """Resolve a window to an :class:`App` via its process, then persist it.
 
-    Reuses the shared base for ``unpin`` and the file placement helpers
-    (``_next_order``/``_unique_path``); only ``pin``'s source resolution differs.
+    Reuses the shared base for ``unpin`` and the file placement; only ``pin``'s
+    source resolution differs.
     """
 
     def pin(self, window: Window) -> App | None:

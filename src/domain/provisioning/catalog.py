@@ -115,18 +115,19 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
     return candidates
 
 
-def unpinned_candidates(
-    candidates: Sequence[CandidateApp], existing: Sequence[App]
-) -> list[CandidateApp]:
-    """The *candidates* not already pinned. Identity is the launch command, not the
-    ``key``: the live catalog holds plain apps with no source filename, but the
-    command round-trips unchanged, so a re-offered Steam matches the pinned one."""
-    pinned = {_launch_identity(app) for app in existing}
-    return [c for c in candidates if _launch_identity(c.app) not in pinned]
+def pinned_index(candidate: CandidateApp, existing: Sequence[App]) -> int | None:
+    identity = _launch_identity(candidate.app)
+    return next((index for index, app in enumerate(existing)
+                 if _launch_identity(app) == identity), None)
+
+
+def is_pinned(candidate: CandidateApp, existing: Sequence[App]) -> bool:
+    return pinned_index(candidate, existing) is not None
 
 
 def _launch_identity(app: App) -> tuple[str, tuple[str, ...]]:
-    return (app.command, tuple(app.args))
+    command = app.command_basename if app.command_basename in BUNDLED_WM_CLASS else app.command
+    return (command, tuple(app.args))
 
 
 # Gaming launchers surfaced first (KD is gamepad-first); matched against a

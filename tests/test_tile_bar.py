@@ -361,6 +361,20 @@ class TestAddTile:
         all_tiles = bar._all_tiles()
         assert isinstance(all_tiles[len(bar._tiles)], AddTile)
 
+    def test_plus_takes_the_colour_of_the_dashed_border(self, qapp):
+        from infrastructure.common.qt.ui import styles
+        from infrastructure.common.qt.ui.theme import LIQUID_GLASS_THEME, SIMPLE_THEME
+        styles.use(LIQUID_GLASS_THEME)
+        try:
+            tile = AddTile()
+            image = tile._btn.icon().pixmap(64, 64).toImage()
+            ink = [image.pixelColor(x, y) for x in range(64) for y in range(64)
+                   if image.pixelColor(x, y).alpha() > 0]
+            assert ink and all((c.red(), c.green(), c.blue()) == (255, 255, 255) for c in ink)
+            assert max(c.alpha() for c in ink) == 110
+        finally:
+            styles.use(SIMPLE_THEME)
+
     def test_add_tile_present_even_when_catalog_empty(self, bar):
         # Empty catalog → the [＋] is the row's sole position (the start point).
         assert bar._total() == 1

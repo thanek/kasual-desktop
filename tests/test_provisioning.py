@@ -1,10 +1,10 @@
 """Tests for the pure provisioning domain: catalog, selection, use-case."""
 
 from domain.catalog.app import App
-from domain.provisioning.add_apps import AppAdder
+from domain.provisioning.add_apps import AppAdder, AppOffer
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import (
-    order_for_adding, starter_candidates, unpinned_candidates,
+    is_pinned, order_for_adding, pinned_index, starter_candidates,
 )
 from domain.provisioning.selection import AppSelection
 from domain.provisioning.provisioning import Provisioning, needs_provisioning
@@ -171,38 +171,44 @@ class TestProvisioningUseCase:
         assert fake.is_provisioned() is True
 
 
-# ── unpinned_candidates (the add-app picker filter) ─────────────────────────────
+# ── pinned_index (which offered app is already a tile) ──────────────────────────
 
-class TestUnpinnedCandidates:
+class TestPinnedIndex:
     def _candidates(self):
-        return starter_candidates(FakeDiscovery({"steam", "heroic"}), "/opt/kd")
+        return {c.key: c for c in starter_candidates(FakeDiscovery({"steam", "heroic"}), "/opt/kd")}
 
-    def test_drops_already_pinned_by_launch_command(self):
-        cands = self._candidates()
-        # An existing Steam tile (same command/args) filters the Steam candidate out.
-        existing = [App(name="Steam", command="steam",
-                        args=("steam://open/bigpicture",))]
-        keys = {c.key for c in unpinned_candidates(cands, existing)}
-        assert "steam" not in keys
-        assert {"files", "youtube", "heroic"} <= keys
+    def test_finds_the_tile_by_launch_command(self):
+        existing = [App(name="Files", command="/opt/kd/apps/file_browser/file_browser.sh"),
+                    App(name="Steam", command="steam", args=("steam://open/bigpicture",))]
+        assert pinned_index(self._candidates()["steam"], existing) == 1
 
-    def test_keeps_all_when_catalog_empty(self):
-        cands = self._candidates()
-        assert unpinned_candidates(cands, []) == cands
-
-    def test_matches_bundled_apps_by_absolute_command_path(self):
-        cands = self._candidates()
-        existing = [App(name="File Browser",
-                        command="/opt/kd/apps/file_browser/file_browser.sh")]
-        keys = {c.key for c in unpinned_candidates(cands, existing)}
-        assert "files" not in keys
+    def test_nothing_pinned_on_an_empty_catalog(self):
+        assert pinned_index(self._candidates()["steam"], []) is None
 
     def test_same_command_different_args_is_not_a_match(self):
-        cands = self._candidates()
-        # A bare `steam` tile must not mask the bigpicture Steam candidate.
         existing = [App(name="Steam", command="steam")]
-        keys = {c.key for c in unpinned_candidates(cands, existing)}
-        assert "steam" in keys
+        assert not is_pinned(self._candidates()["steam"], existing)
+
+    def test_bundled_apps_match_by_absolute_command_path(self):
+        existing = [App(name="File Browser", command="/opt/kd/apps/file_browser/file_browser.sh")]
+        assert is_pinned(self._candidates()["files"], existing)
+
+    def test_bundled_apps_match_wherever_kasual_desktop_runs_from(self):
+        existing = [App(name="File Browser",
+                        command="/usr/share/kasual-desktop/apps/file_browser/file_browser.sh"),
+                    App(name="YouTube", command="/usr/share/kasual-desktop/apps/yt/yt.sh")]
+        candidates = self._candidates()
+        assert is_pinned(candidates["files"], existing)
+        assert is_pinned(candidates["youtube"], existing)
+
+    def test_netflix_matches_only_with_its_own_address(self):
+        netflix = starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
+        netflix = next(c for c in netflix if c.key == "netflix")
+        elsewhere = "/usr/share/kasual-desktop/apps/vod/vod.sh"
+        assert is_pinned(netflix, [App(name="Netflix", command=elsewhere,
+                                       args=("https://www.netflix.com",))])
+        assert not is_pinned(netflix, [App(name="Disney+", command=elsewhere,
+                                           args=("https://www.disneyplus.com",))])
 
 
 # ── order_for_adding (well-known launchers first) ───────────────────────────────
@@ -241,11 +247,9 @@ class TestOrderForAdding:
         assert [c.app.name for c in out] == ["Alpha", "Beta"]
 
 
-# ── AppAdder (add apps after first run) ─────────────────────────────────────────
+# ── AppAdder (the [＋] tile) ───────────────────────────────────────────────────
 
 class FakeInstalledApps:
-    """An InstalledApps returning a fixed candidate list."""
-
     def __init__(self, candidates):
         self._candidates = list(candidates)
 
@@ -253,32 +257,90 @@ class FakeInstalledApps:
         return list(self._candidates)
 
 
+class FakeStarters:
+    def __init__(self, candidates):
+        self._candidates = list(candidates)
+
+    def candidates(self):
+        return list(self._candidates)
+
+
+class FakePinnedApps:
+    def __init__(self):
+        self.appended = []
+        self.removed = []
+
+    def append(self, candidate):
+        self.appended.append(candidate)
+        return App(name=candidate.app.name, command=candidate.app.command,
+                   args=candidate.app.args, id=f"{candidate.key}-file")
+
+    def remove(self, app):
+        self.removed.append(app)
+
+
+def _installed(key, name, command, args=(), wm_class=None):
+    return CandidateApp(key, App(name=name, command=command, args=args, wm_class=wm_class),
+                        order=10_000, default_selected=False)
+
+
 class TestAppAdder:
-    def _candidates(self):
+    def _starters(self):
         return starter_candidates(FakeDiscovery({"steam", "heroic"}), "/opt/kd")
 
-    def test_available_excludes_already_pinned(self):
-        adder = AppAdder(FakeInstalledApps(self._candidates()), FakeProvisioning(True))
-        existing = [App(name="Steam", command="steam",
-                        args=("steam://open/bigpicture",))]
-        keys = {c.key for c in adder.available(existing)}
-        assert "steam" not in keys and "heroic" in keys
+    def _adder(self, installed=(), store=None):
+        return AppAdder(FakeInstalledApps(installed), FakeStarters(self._starters()),
+                        store or FakePinnedApps())
 
-    def test_available_is_everything_when_nothing_pinned(self):
-        cands = self._candidates()
-        adder = AppAdder(FakeInstalledApps(cands), FakeProvisioning(True))
-        # Same set (nothing filtered), though re-ordered well-known-first.
-        assert {c.key for c in adder.available([])} == {c.key for c in cands}
+    def test_recommends_the_onboarding_apps_in_their_order(self):
+        offer = self._adder().offer()
+        assert [c.key for c in offer.recommended] == ["steam", "heroic", "youtube", "files"]
 
-    def test_available_orders_well_known_first(self):
-        cands = self._candidates()   # includes steam + heroic
-        adder = AppAdder(FakeInstalledApps(cands), FakeProvisioning(True))
-        keys = [c.key for c in adder.available([])]
-        assert keys[:2] == ["steam", "heroic"]
+    def test_others_are_the_installed_apps_well_known_first(self):
+        offer = self._adder([_installed("zed", "Zed", "zed"),
+                             _installed("ark", "Ark", "ark"),
+                             _installed("lutris", "Lutris", "lutris")]).offer()
+        assert [c.key for c in offer.others] == ["lutris", "ark", "zed"]
 
-    def test_add_persists_chosen(self):
-        fake = FakeProvisioning(provisioned=True)
-        cands = self._candidates()
-        adder = AppAdder(FakeInstalledApps(cands), fake)
-        adder.add(cands[:2])
-        assert fake.received == cands[:2]
+    def test_an_installed_app_already_recommended_is_not_offered_twice(self):
+        offer = self._adder([_installed("steam", "Steam", "/usr/bin/steam"),
+                             _installed("com.heroicgameslauncher.hgl", "Heroic",
+                                        "/usr/bin/flatpak", wm_class="heroic")]).offer()
+        assert offer.others == []
+
+    def test_a_steam_game_is_not_mistaken_for_steam(self):
+        game = _installed("game", "Game", "steam", args=("steam://rungameid/42",))
+        assert self._adder([game]).offer().others == [game]
+
+    def test_already_pinned_apps_stay_on_offer(self):
+        adder = self._adder()
+        existing = [App(name="Steam", command="steam", args=("steam://open/bigpicture",))]
+        steam = adder.offer().recommended[0]
+        assert steam in adder.offer().recommended
+        assert adder.is_pinned(steam, existing)
+
+    def test_pin_stores_the_app_and_returns_its_tile(self):
+        store = FakePinnedApps()
+        adder = self._adder(store=store)
+        steam = adder.offer().recommended[0]
+        app = adder.pin(steam)
+        assert store.appended == [steam]
+        assert app.id == "steam-file"
+
+    def test_unpin_removes_the_pinned_tile_and_reports_where_it_was(self):
+        store = FakePinnedApps()
+        adder = self._adder(store=store)
+        steam = adder.offer().recommended[0]
+        existing = [App(name="Files", command="files", id="files"),
+                    App(name="Steam", command="steam", args=("steam://open/bigpicture",), id="s")]
+        assert adder.unpin(steam, existing) == 1
+        assert store.removed == [existing[1]]
+
+    def test_unpin_of_an_unpinned_app_does_nothing(self):
+        store = FakePinnedApps()
+        adder = self._adder(store=store)
+        assert adder.unpin(adder.offer().recommended[0], []) is None
+        assert store.removed == []
+
+    def test_offer_is_empty_without_any_app(self):
+        assert AppOffer([], []).is_empty()

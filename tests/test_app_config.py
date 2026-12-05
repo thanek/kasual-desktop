@@ -214,6 +214,39 @@ class TestDesktopAppProvisioning:
         assert list(load_apps()) == []
         assert DesktopAppProvisioning().is_provisioned() is True
 
+    def _other(self, key, name):
+        return CandidateApp(key=key, app=App(name=name, command=key),
+                            order=10_000, default_selected=False)
+
+    def test_appended_app_lands_last_in_the_order_it_was_added(self, config_home):
+        store = DesktopAppProvisioning()
+        store.provision([self._candidate()])
+        store.append(self._other("zed", "Zed"))
+        store.append(self._other("ark", "Ark"))
+        assert [a.name for a in load_apps()] == ["Steam", "Zed", "Ark"]
+
+    def test_append_returns_the_tile_named_after_its_file(self, config_home):
+        app = DesktopAppProvisioning().append(self._other("zed", "Zed"))
+        assert app.id == "zed"
+        assert [a.id for a in load_apps()] == ["zed"]
+
+    def test_append_never_overwrites_an_existing_tile(self, config_home):
+        store = DesktopAppProvisioning()
+        store.provision([self._candidate()])
+        app = store.append(self._candidate())
+        assert app.id == "steam-2"
+        assert len(load_apps()) == 2
+
+    def test_remove_deletes_the_tile_file(self, config_home):
+        store = DesktopAppProvisioning()
+        store.provision([self._candidate()])
+        zed = store.append(self._other("zed", "Zed"))
+        store.remove(zed)
+        assert [a.name for a in load_apps()] == ["Steam"]
+
+    def test_removing_a_missing_tile_is_harmless(self, config_home):
+        DesktopAppProvisioning().remove(App(name="Gone", command="gone", id="gone"))
+
 
 # ── DesktopTileOrderStore ───────────────────────────────────────────────────
 

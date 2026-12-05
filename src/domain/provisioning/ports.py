@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import Protocol
 
+from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
 from domain.system.autostart import AutostartChoice
 
@@ -20,6 +21,12 @@ class AppProvisioning(Protocol):
         Called with an empty list when the user provisions zero apps — the
         marker is still created so first-run does not re-trigger."""
         ...
+
+
+class PinnedApps(Protocol):
+    def append(self, candidate: CandidateApp) -> App | None: ...
+
+    def remove(self, app: App) -> None: ...
 
 
 class AppDiscovery(Protocol):
@@ -52,7 +59,5 @@ class ProvisioningView(Protocol):
         self,
         candidates: list[CandidateApp],
         on_confirm: Callable[[list[CandidateApp]], None],
-        on_cancel: Callable[[], None] | None = None,
-        title: str | None = None,
         autostart: AutostartChoice | None = None,
     ) -> None: ...

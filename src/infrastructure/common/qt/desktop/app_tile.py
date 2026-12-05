@@ -287,7 +287,7 @@ class AddTile(HoverReporting, QWidget):
 
     def _apply_icon(self, selected: bool) -> None:
         color = styles.colors().accent if selected else styles.colors().outline_idle
-        self._btn.setIcon(qta.icon("fa5s.plus-circle", color=color))
+        self._btn.setIcon(qta.icon("fa5s.plus-circle", color=styles.qcolor(color)))
 
     def _refit(self, w: int, h: int, icon: int) -> None:
         ox = (TILE_SEL_W - w) // 2
