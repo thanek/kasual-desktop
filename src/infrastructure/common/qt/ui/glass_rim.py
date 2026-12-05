@@ -40,14 +40,20 @@ def light(widget: QWidget, rim: RimLight | None, radius: int) -> None:
 
 
 def _paint(widget: QWidget, rim: RimLight, radius: int) -> None:
-    bounds = QRectF(widget.rect()).adjusted(_INSET_PX, _INSET_PX, -_INSET_PX, -_INSET_PX)
-    corner = min(radius - _INSET_PX, bounds.height() / 2, bounds.width() / 2)
     painter = QPainter(widget)
+    stroke(painter, QRectF(widget.rect()), rim, radius)
+    painter.end()
+
+
+def stroke(painter: QPainter, area: QRectF, rim: RimLight, radius: float) -> None:
+    bounds = area.adjusted(_INSET_PX, _INSET_PX, -_INSET_PX, -_INSET_PX)
+    corner = min(radius - _INSET_PX, bounds.height() / 2, bounds.width() / 2)
+    painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(QPen(QBrush(_sweep(bounds, rim)), _WIDTH_PX))
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.drawRoundedRect(bounds, corner, corner)
-    painter.end()
+    painter.restore()
 
 
 def _sweep(bounds: QRectF, rim: RimLight) -> QConicalGradient:

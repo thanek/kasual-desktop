@@ -18,6 +18,7 @@ from domain.shared.text import truncate
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.target_screen import target_screen
+from infrastructure.common.qt.ui.scenery import Scenery
 from domain.lifecycle.tile_bar_view import TileBarView
 from domain.navigation.bar_views import TileFocusView, TileReorderView
 from .app_tile import AddTile, AppTile, TILE_H, TILE_SEL_H
@@ -51,9 +52,11 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
 
     def __init__(self, apps: LiveCatalog, app_manager: ProcessManager,
                  parent_of: Callable[[int], int | None] | None = None,
+                 scenery: Scenery | None = None,
                  parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._apps          = apps
+        self._scenery       = scenery
         self._app_manager   = app_manager
         self._icon_resolver = WindowIconResolver()
         # Parent-PID lookup for recall-trigger inheritance (a dynamic window
@@ -129,7 +132,8 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         """
         from infrastructure.common.qt.icons import resolve_app_icon
         qicon = resolve_app_icon(app)
-        tile = AppTile(name=app.name, icon_name=app.icon or "fa5s.desktop", color=app.color, qicon=qicon)
+        tile = AppTile(name=app.name, icon_name=app.icon or "fa5s.desktop", color=app.color, qicon=qicon,
+                       scenery=self._scenery)
         tile.clicked.connect(lambda t=tile: self._activate_index(self._static_index_of(t)))
         tile.hovered.connect(lambda t=tile: self._on_tile_hovered(self._static_index_of(t)))
         tile.right_clicked.connect(lambda t=tile: self._on_tile_right_clicked(self._static_index_of(t)))
@@ -459,6 +463,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             color=styles.colors().card_solid,
             qicon=self._icon_resolver.resolve_icon(w.desktop_file, w.resource_class, w.pid),
             full_name=combined,
+            scenery=self._scenery,
         )
         tile.set_running(True)
         tile.clicked.connect(lambda wid=w.id: self._on_dynamic_clicked(wid))

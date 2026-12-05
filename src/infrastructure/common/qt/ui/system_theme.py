@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from PyQt6.QtGui import QColor
 
 from domain.appearance.theme import SYSTEM
-from infrastructure.common.qt.ui.theme import Colors, Shapes, Theme
+from infrastructure.common.qt.ui.theme import Colors, Shapes, Theme, TileFace
 
 _HOVER_LIFT = 0.2
 _DIM = "rgba(0, 0, 0, 150)"
@@ -66,7 +66,8 @@ _LOOKS = {
 
 def system_theme(family: Family, accent: str | None) -> Theme:
     look = _LOOKS[family]
-    return Theme(id=SYSTEM, colors=_colors(look, accent or look.accent), shapes=look.shapes)
+    return Theme(id=SYSTEM, colors=_colors(look, accent or look.accent), shapes=look.shapes,
+                 tile_face=TileFace.ICON)
 
 
 def _colors(look: _Look, accent: str) -> Colors:

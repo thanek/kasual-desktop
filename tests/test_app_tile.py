@@ -117,16 +117,22 @@ class TestSetColor:
         tile.set_color("#ff0000")
         assert "#ff0000" in tile._btn.styleSheet()
 
-    def test_recolours_visible_marquee_clip(self, tile):
-        # Simulate a running marquee (long title scrolling): its clip is painted
-        # with the tile colour so the text blends into the tile.
-        tile._marquee_clip.setStyleSheet("background-color: #2e3440;")
-        tile._marquee_clip.show()
-        tile.set_color("#ff0000")
-        assert "#ff0000" in tile._marquee_clip.styleSheet()
 
-    def test_leaves_hidden_marquee_clip_untouched(self, tile):
-        tile._marquee_clip.setStyleSheet("background-color: #2e3440;")
-        tile._marquee_clip.hide()
-        tile.set_color("#ff0000")
-        assert "#ff0000" not in tile._marquee_clip.styleSheet()
+class TestMarquee:
+    @pytest.fixture
+    def long_tile(self, qapp):
+        return AppTile(name="Long", icon_name="fa5s.desktop", color="#2e3440",
+                       full_name="A title far too long to fit on one tile without scrolling")
+
+    def test_scrolling_title_stands_in_for_the_button_text(self, long_tile):
+        long_tile.set_selected(True)
+        long_tile._start_marquee()
+        assert not long_tile._marquee_clip.isHidden()
+        assert long_tile._btn.text().strip() == ""
+
+    def test_deselecting_brings_the_button_text_back(self, long_tile):
+        long_tile.set_selected(True)
+        long_tile._start_marquee()
+        long_tile.set_selected(False)
+        assert long_tile._marquee_clip.isHidden()
+        assert long_tile._btn.text() == "Long"

@@ -1,5 +1,6 @@
 """The look of Kasual Desktop's chrome: one value per colour and shape it draws with."""
 
+import enum
 from dataclasses import dataclass
 
 from domain.appearance.theme import LIQUID_GLASS, SIMPLE
@@ -82,6 +83,12 @@ class Rims:
     chosen: RimLight
 
 
+class TileFace(enum.Enum):
+    SOLID = "solid"
+    GLASS = "glass"
+    ICON = "icon"
+
+
 @dataclass(frozen=True)
 class Theme:
     id: str
@@ -89,6 +96,7 @@ class Theme:
     shapes: Shapes
     glass: Glass | None = None
     rims: Rims | None = None
+    tile_face: TileFace = TileFace.SOLID
 
 
 def _glass_face(*, top: int, middle: int, bottom: int) -> str:
@@ -210,6 +218,7 @@ LIQUID_GLASS_THEME = Theme(
                 highlight=0.4, highlight_saturation=2),
     rims=Rims(plain=RimLight(lit=150, shaded=25, counterlit=90),
               chosen=RimLight(lit=235, shaded=70, counterlit=190)),
+    tile_face=TileFace.GLASS,
 )
 
 _THEMES = {theme.id: theme for theme in (SIMPLE_THEME, LIQUID_GLASS_THEME)}

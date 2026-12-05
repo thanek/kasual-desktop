@@ -8,9 +8,12 @@ from PyQt6.QtCore import (Qt, QSize, QPoint, QEasingCurve,
 from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QWidget, QToolButton, QLabel
 
+from infrastructure.common.qt.desktop.glass_tile import GlassTile
 from infrastructure.common.qt.icons import fitted_icon
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import HoverReporting
+from infrastructure.common.qt.ui.scenery import Scenery
+from infrastructure.common.qt.ui.theme import TileFace
 
 TILE_W        = 180
 TILE_H        = 200
@@ -34,9 +37,12 @@ class AppTile(HoverReporting, QWidget):
     clicked       = pyqtSignal()
     right_clicked = pyqtSignal()
 
-    def __init__(self, name: str, icon_name: str, color: str, qicon=None, full_name: str | None = None, parent=None):
+    def __init__(self, name: str, icon_name: str, color: str, qicon=None, full_name: str | None = None,
+                 scenery: Scenery | None = None, parent=None):
         super().__init__(parent)
         self._color = color
+        self._glass = (GlassTile(scenery, color, self)
+                       if scenery is not None and styles.tile_face() is TileFace.GLASS else None)
 
         self._btn = QToolButton(self)
         self._btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
@@ -47,6 +53,7 @@ class AppTile(HoverReporting, QWidget):
                 self._btn.setIcon(qta.icon(icon_name, color=styles.colors().text))
             except Exception:
                 self._btn.setIcon(qta.icon("fa5s.desktop", color=styles.colors().text))
+        self._name = name
         self._btn.setText(name)
         self._btn.setStyleSheet(styles.tile_normal(color))
         self._btn.clicked.connect(self.clicked)
@@ -69,7 +76,7 @@ class AppTile(HoverReporting, QWidget):
 
         self.setFixedSize(TILE_SEL_W, TILE_SEL_H)
         self._refit(TILE_W, TILE_H, ICON_SIZE)
-        self._apply_shadow(selected=False)
+        styles.apply_tile_shadow(self, raised=False)
 
     # ── Public API ──────────────────────────────────────────────────────────
 
@@ -88,15 +95,12 @@ class AppTile(HoverReporting, QWidget):
         self._is_selected = selected
         if selected:
             self._btn.setStyleSheet(styles.tile_selected(self._color))
-            self._apply_shadow(selected=True)
+            styles.apply_tile_shadow(self, raised=True)
             self._animate_scale(to_selected=True)   # marquee starts once grow finishes
         else:
-            if self._marquee_seq is not None:
-                self._marquee_seq.stop()
-                self._marquee_seq = None
-            self._marquee_clip.hide()
+            self._stop_marquee()
             self._btn.setStyleSheet(styles.tile_normal(self._color))
-            self._apply_shadow(selected=False)
+            styles.apply_tile_shadow(self, raised=False)
             self._animate_scale(to_selected=False)
 
     def set_moving(self, moving: bool) -> None:
@@ -111,9 +115,8 @@ class AppTile(HoverReporting, QWidget):
         self._color = color
         style = styles.tile_selected if self._is_selected else styles.tile_normal
         self._btn.setStyleSheet(style(color))
-        # The marquee clip is also painted in the tile colour; keep it in sync.
-        if not self._marquee_clip.isHidden():
-            self._marquee_clip.setStyleSheet(f"background-color: {color};")
+        if self._glass is not None:
+            self._glass.set_color(color)
 
     def painted_color(self) -> str:
         return self._btn.palette().color(self._btn.backgroundRole()).name()
@@ -139,12 +142,6 @@ class AppTile(HoverReporting, QWidget):
 
     # ── Private helpers ─────────────────────────────────────────────────────
 
-    def _apply_shadow(self, selected: bool) -> None:
-        if selected:
-            styles.apply_card_shadow(self, offset_x=0, offset_y=0, blur=90, alpha=180, color=styles.colors().accent)
-        else:
-            styles.apply_card_shadow(self, offset_x=4, offset_y=6, blur=32, alpha=180)
-
     def _refit(self, w: int, h: int, icon: int) -> None:
         """Position and resize the button within the fixed TILE_SEL_W × TILE_SEL_H slot."""
         ox = (TILE_SEL_W - w) // 2
@@ -152,6 +149,8 @@ class AppTile(HoverReporting, QWidget):
         self._btn.move(ox, oy)
         self._btn.setFixedSize(w, h)
         self._btn.setIconSize(QSize(icon, icon))
+        if self._glass is not None:
+            self._glass.setGeometry(self._btn.geometry())
         bar_w = round(w * BAR_W_RATIO)
         self._status_bar.setFixedSize(bar_w, BAR_H)
         self._status_bar.move(ox + (w - bar_w) // 2, oy + h - BAR_H - BAR_MARGIN)
@@ -178,6 +177,8 @@ class AppTile(HoverReporting, QWidget):
         h    = round(TILE_H    + (TILE_SEL_H    - TILE_H)    * self._scale_t)
         icon = round(ICON_SIZE + (ICON_SIZE_SEL - ICON_SIZE) * self._scale_t)
         self._refit(w, h, icon)
+        if self._glass is not None:
+            self._glass.set_lift(self._scale_t)
 
     def _show_status_bar(self, color: str) -> None:
         self._status_bar.setStyleSheet(
@@ -210,7 +211,6 @@ class AppTile(HoverReporting, QWidget):
         clip_h = text_h
         clip_y = text_top
         self._marquee_clip.setGeometry(clip_x, clip_y, clip_w, clip_h)
-        self._marquee_clip.setStyleSheet(f"background-color: {self._color};")
 
         self._marquee_lbl.setFont(font)
         self._marquee_lbl.setStyleSheet(f"color: {styles.colors().text}; background: transparent;")
@@ -223,6 +223,7 @@ class AppTile(HoverReporting, QWidget):
             return
 
         self._marquee_lbl.move(0, 0)
+        self._btn.setText(" ")
         self._marquee_clip.show()
         if self._marquee_seq is not None:
             self._marquee_seq.stop()
@@ -236,6 +237,13 @@ class AppTile(HoverReporting, QWidget):
         seq.setLoopCount(-1)
         seq.start()
         self._marquee_seq = seq
+
+    def _stop_marquee(self) -> None:
+        if self._marquee_seq is not None:
+            self._marquee_seq.stop()
+            self._marquee_seq = None
+        self._marquee_clip.hide()
+        self._btn.setText(self._name)
 
     def _pos_anim(self, x0: int, x1: int, dur: int) -> QPropertyAnimation:
         anim = QPropertyAnimation(self._marquee_lbl, b"pos")

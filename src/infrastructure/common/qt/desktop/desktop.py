@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 from PyQt6.QtCore import Qt, QTimer, QEvent
-from PyQt6.QtGui import QPainter, QColor
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QApplication
 
 from domain.catalog.live_catalog import LiveCatalog
@@ -49,6 +49,7 @@ from domain.system.desktop_shell import DesktopShell
 from domain.shell.wallpaper import SystemWallpaper
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
+from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.target_screen import place_on_target_screen
 from .app_add_controller import AppAddController
@@ -155,7 +156,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._home_header.toggle_requested.connect(self._gamepad.trigger_btn_mode)
         self._topbar = self._home_header
         main.addStretch(1)
-        self._tilebar = TileBar(self._apps, self._app_manager, parent_of=parent_of)
+        self._scenery = Scenery(self._load_wallpaper_pixmap(), styles.colors().backdrop)
+        self._tilebar = TileBar(self._apps, self._app_manager, parent_of=parent_of, scenery=self._scenery)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
         self._tilebar.tile_context_menu.connect(self._on_tile_context_menu)
 
@@ -196,9 +198,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._status_timer = QTimer(self)
         self._status_timer.timeout.connect(self._tilebar.refresh_status)
         self._status_timer.start(500)
-
-        self._wallpaper: 'QPixmap | None' = self._load_wallpaper_pixmap()
-        self._wallpaper_scaled: 'QPixmap | None' = None
 
         self._wm.on_windows_updated(self._tilebar.update_windows)
 
@@ -504,7 +503,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        self._wallpaper_scaled = None
         if hasattr(self, '_tilebar'):
             QTimer.singleShot(0, self._tilebar.center_current)
 
@@ -512,7 +510,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._hintbar.use_family(family)
 
     def sync_screen(self) -> None:
-        self._wallpaper_scaled = None
         self.update()
         self._tilebar.sync_screen_metrics()
         if self._home_surface is not None:
@@ -520,11 +517,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._hintbar.position_at_bottom()
 
     def _load_wallpaper_pixmap(self) -> 'QPixmap | None':
-        """Render the domain wallpaper (a path) into a QPixmap for painting.
-
-        The domain decides *which* image is the background (the system
-        wallpaper); turning it into pixels is this view's concern.
-        """
         from PyQt6.QtGui import QPixmap
         wallpaper = self._system_wallpaper.current()
         if wallpaper is None:
@@ -533,19 +525,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def paintEvent(self, _) -> None:
         painter = QPainter(self)
-        if self._wallpaper and not self._wallpaper.isNull():
-            if self._wallpaper_scaled is None:
-                self._wallpaper_scaled = self._wallpaper.scaled(
-                    self.size(),
-                    Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                    Qt.TransformationMode.SmoothTransformation,
-                )
-            scaled = self._wallpaper_scaled
-            x = (self.width()  - scaled.width())  // 2
-            y = (self.height() - scaled.height()) // 2
-            painter.drawPixmap(x, y, scaled)
-        else:
-            painter.fillRect(self.rect(), QColor(styles.colors().backdrop))
+        self._scenery.fit(self.size())
+        self._scenery.paint(painter)
 
     def changeEvent(self, event) -> None:
         super().changeEvent(event)

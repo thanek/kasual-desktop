@@ -3,12 +3,15 @@
 import re
 
 from infrastructure.common.qt.ui import glass_rim
-from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Shapes, Theme
+from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Rims, Shapes, Theme, TileFace
 
 _MENU_FONT_PX = 24
 _FOCUS_RING = "3px solid"
 _FOCUS_GLOW_BLUR = 28
 _FOCUS_GLOW_ALPHA = 180
+_ICON_FACE_FILL_ALPHA = 90
+_ICON_FACE_RIM = "2px solid"
+_ICON_FACE_RIM_ALPHA = 220
 
 _CSS_RGBA = re.compile(r"rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
 
@@ -30,6 +33,14 @@ def shapes() -> Shapes:
 
 def glass() -> Glass | None:
     return _active.glass
+
+
+def rims() -> Rims | None:
+    return _active.rims
+
+
+def tile_face() -> TileFace:
+    return _active.tile_face
 
 
 def qcolor(color: str, alpha: int | None = None):
@@ -124,15 +135,48 @@ def _tile(color: str, border: str) -> str:
 
 
 def tile_normal(color: str) -> str:
-    return _tile(color, "none")
+    return _tile(_tile_fill(color, chosen=False), _tile_rim(chosen=False))
 
 
 def tile_selected(color: str) -> str:
-    return _tile(color, f"{_FOCUS_RING} {colors().text}")
+    return _tile(_tile_fill(color, chosen=True), _tile_rim(chosen=True))
 
 
 def tile_moving(color: str) -> str:
-    return _tile(color, f"3px dashed {colors().text}")
+    return _tile(_tile_fill(color, chosen=True), f"3px dashed {colors().text}")
+
+
+def _tile_fill(color: str, *, chosen: bool) -> str:
+    face = tile_face()
+    if face is TileFace.SOLID:
+        return color
+    if face is TileFace.ICON and chosen:
+        return with_alpha(colors().accent, _ICON_FACE_FILL_ALPHA)
+    return "transparent"
+
+
+def _tile_rim(*, chosen: bool) -> str:
+    face = tile_face()
+    if face is TileFace.SOLID:
+        return f"{_FOCUS_RING} {colors().text}" if chosen else "none"
+    if face is TileFace.ICON:
+        tone = with_alpha(colors().accent, _ICON_FACE_RIM_ALPHA) if chosen else "transparent"
+        return f"{_ICON_FACE_RIM} {tone}"
+    return "none"
+
+
+def apply_tile_shadow(widget, *, raised: bool) -> None:
+    face = tile_face()
+    if face is TileFace.ICON:
+        apply_card_shadow(widget, offset_x=0, offset_y=2, blur=8, alpha=200)
+    elif face is TileFace.GLASS and raised:
+        apply_card_shadow(widget, offset_x=0, offset_y=26, blur=64, alpha=150)
+    elif face is TileFace.GLASS:
+        apply_card_shadow(widget, offset_x=0, offset_y=8, blur=28, alpha=110)
+    elif raised:
+        apply_card_shadow(widget, offset_x=0, offset_y=0, blur=90, alpha=180, color=colors().accent)
+    else:
+        apply_card_shadow(widget, offset_x=4, offset_y=6, blur=32, alpha=180)
 
 
 def add_tile(selected: bool) -> str:
