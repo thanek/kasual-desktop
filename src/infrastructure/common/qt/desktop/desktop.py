@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 from PyQt6.QtCore import Qt, QTimer, QEvent
-from PyQt6.QtGui import QPainter, QPixmap
+from PyQt6.QtGui import QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QApplication
 
 from domain.catalog.live_catalog import LiveCatalog
@@ -46,9 +46,10 @@ from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.settings import AppearanceSettings
 from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
-from domain.shell.wallpaper import SystemWallpaper
+from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
+from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.target_screen import place_on_target_screen
@@ -83,7 +84,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         apps: LiveCatalog,
         gamepad: PadControl,
         window_manager: WindowManager,
-        wallpaper: SystemWallpaper,
+        wallpaper: WornWallpaper,
         feedback: Feedback,
         process_manager: ProcessManager,
         notifications: NotificationCenter,
@@ -103,7 +104,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._apps        = apps
         self._gamepad     = gamepad
         self._wm          = window_manager
-        self._system_wallpaper = wallpaper
+        self._wallpaper = wallpaper
         self._feedback    = feedback
         self._app_manager = process_manager
         self._notifications = notifications
@@ -156,7 +157,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._home_header.toggle_requested.connect(self._gamepad.trigger_btn_mode)
         self._topbar = self._home_header
         main.addStretch(1)
-        self._scenery = Scenery(self._load_wallpaper_pixmap(), styles.colors().backdrop)
+        self._backdrop: AnimatedBackdrop | None = None
+        self._scenery = Scenery(None, styles.colors().backdrop)
+        self.wear_wallpaper()
         glass_pane.show_home_through(self.grab, self.is_visible)
         self._tilebar = TileBar(self._apps, self._app_manager, parent_of=parent_of, scenery=self._scenery)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
@@ -451,6 +454,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def show_fullscreen(self) -> None:
         self._surface.show_fullscreen()
+        self._play_backdrop_only_while_in_front()
         self._chrome.sync()
         # Coming back from drop_below() re-raises without remapping, so
         # showEvent never fires — apply its cursor guard here as well.
@@ -463,13 +467,16 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def hide_view(self) -> None:
         self._surface.drop_below()
+        self._play_backdrop_only_while_in_front()
         self._chrome.sync()
 
     def sink_view(self, under_windows: bool) -> None:
         self._surface.sink(under_windows)
+        self._play_backdrop_only_while_in_front()
 
     def withdraw_view(self) -> None:
         self._surface.hide()
+        self._play_backdrop_only_while_in_front()
         self._chrome.sync()
 
     def take_input(self) -> None:
@@ -525,14 +532,28 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._hintbar.position_at_bottom()
 
     def wear_wallpaper(self) -> None:
-        self._scenery.wear(self._load_wallpaper_pixmap())
+        if self._backdrop is not None:
+            self._backdrop.close()
+            self._backdrop = None
+        wallpaper = self._wallpaper.current()
+        if isinstance(wallpaper, AnimatedWallpaper):
+            self._backdrop = animated_backdrop(wallpaper, self.size, self._show_backdrop_frame)
+            wallpaper = wallpaper.still if self._backdrop is None else None
+        self._scenery.wear(QPixmap(wallpaper.image_path) if wallpaper is not None else None)
+        self._play_backdrop_only_while_in_front()
         self.update()
 
-    def _load_wallpaper_pixmap(self) -> QPixmap | None:
-        wallpaper = self._system_wallpaper.current()
-        if wallpaper is None:
-            return None
-        return QPixmap(wallpaper.image_path)
+    def _show_backdrop_frame(self, frame: QImage) -> None:
+        self._scenery.show(frame)
+        self.update()
+
+    def _play_backdrop_only_while_in_front(self) -> None:
+        if self._backdrop is None:
+            return
+        if self._surface.is_visible():
+            self._backdrop.play()
+        else:
+            self._backdrop.pause()
 
     def paintEvent(self, _) -> None:
         painter = QPainter(self)

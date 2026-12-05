@@ -305,17 +305,22 @@ Install Firefox from a system package to use it.</translation>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="41" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="63" />
         <source>System wallpaper</source>
         <translation>System wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="75" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="65" />
+        <source>Animation: drifting lights</source>
+        <translation>Animation: drifting lights</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/wallpaper.py" line="112" />
         <source>Own picture…</source>
         <translation>Own picture…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="76" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="113" />
         <source>Own picture: {0}</source>
         <translation>Own picture: {0}</translation>
     </message>
@@ -849,7 +854,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="377" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="379" />
         <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="177" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
@@ -865,7 +870,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="345" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="347" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>

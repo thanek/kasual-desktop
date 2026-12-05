@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QLabel, QScrollArea
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
 from domain.appearance.settings import AppearanceSettings
-from domain.appearance.wallpaper import WallpaperSelection, WallpaperSource
+from domain.appearance.wallpaper import AnimatedWallpaper, WallpaperSelection, WallpaperSource
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
@@ -720,7 +720,7 @@ class TestWallpaper:
 
     def _on_the_wallpaper(self, mock_gamepad, own_picture=None):
         selection = WallpaperSelection(FakeWallpaperPreference(own_picture), FakeSystemWallpaper(),
-                                       lambda _path: True)
+                                       lambda _path: True, lambda _path: [])
         overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection)
         shown = []
         overlay.hints_changed.connect(shown.append)
@@ -734,7 +734,25 @@ class TestWallpaper:
     def test_offers_the_system_wallpaper_and_an_own_picture(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
         assert {"Wallpaper", "System wallpaper", "Own picture…"} <= set(_labels(overlay))
-        assert self._marked(overlay) == [True, False]
+        assert self._marked(overlay) == [True, False, False]
+
+    def test_comes_first_above_the_theme(self, mock_gamepad):
+        selection = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),
+                                       lambda _path: True, lambda _path: [])
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
+                           wallpaper_selection=selection)
+        labels = _labels(overlay)
+        assert labels.index("Wallpaper") < labels.index("Theme")
+
+    def test_the_appearance_opens_on_the_worn_wallpaper(self, mock_gamepad):
+        preference = FakeWallpaperPreference()
+        preference.set_source(WallpaperSource.ANIMATED)
+        selection = WallpaperSelection(preference, FakeSystemWallpaper(),
+                                       lambda _path: True, lambda _path: [])
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
+                           wallpaper_selection=selection)
+        _open(overlay, "Appearance")
+        assert overlay._row.frame.findChildren(QLabel)[-1].text() == "Animation: drifting lights"
 
     def test_own_picture_opens_the_picker_at_home(self, mock_gamepad, home):
         overlay, _selection, shown = self._on_the_wallpaper(mock_gamepad)
@@ -750,7 +768,7 @@ class TestWallpaper:
         mock_gamepad.top_handler()(Event.SELECT)
         assert selection.current() == Wallpaper(str(home / "beach.jpg"))
         assert "Own picture: beach.jpg" in _labels(overlay)
-        assert self._marked(overlay) == [False, True]
+        assert self._marked(overlay) == [False, True, False]
         assert mock_gamepad.top_handler() == overlay._handle_pad
         assert shown[-1] == hints.CONFIGURATION
 
@@ -771,21 +789,29 @@ class TestWallpaper:
         _press(overlay, Event.DOWN, Event.SELECT)
         mock_gamepad.top_handler()(Event.ACTIONS)
         assert selection.current() == FakeSystemWallpaper().current()
-        assert self._marked(overlay) == [True, False]
+        assert self._marked(overlay) == [True, False, False]
         assert shown[-1] == hints.CONFIGURATION
 
     def test_the_system_wallpaper_comes_back_and_stays_open(self, mock_gamepad):
         overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad, "/home/user/lake.png")
         _press(overlay, Event.UP, Event.SELECT)
         assert selection.current() == FakeSystemWallpaper().current()
-        assert self._marked(overlay) == [True, False]
+        assert self._marked(overlay) == [True, False, False]
         assert "Own picture: lake.png" in _labels(overlay)
+        assert overlay._handle_pad in mock_gamepad._stack
+
+    def test_the_animation_is_worn_at_once_and_stays_open(self, mock_gamepad):
+        overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
+        assert isinstance(selection.current(), AnimatedWallpaper)
+        assert "Animation: drifting lights" in _labels(overlay)
+        assert self._marked(overlay) == [False, False, True]
         assert overlay._handle_pad in mock_gamepad._stack
 
     def test_never_asks_to_restart(self, mock_gamepad):
         user = FakeUser()
         selection = WallpaperSelection(FakeWallpaperPreference("/a/b.png"), FakeSystemWallpaper(),
-                                       lambda _path: True)
+                                       lambda _path: True, lambda _path: [])
         overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection, user=user)
         _open(overlay, "Appearance")
         _press(overlay, Event.UP, Event.SELECT, Event.CANCEL, Event.CANCEL)

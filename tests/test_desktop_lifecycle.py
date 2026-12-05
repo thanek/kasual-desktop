@@ -4,6 +4,8 @@ Testy cyklu życia Desktop: pause().
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
 from domain.input.vocabulary import Trigger
@@ -52,7 +54,7 @@ class _FakeScheduler:
         pass
 
 
-def _make_desktop(mock_gamepad, apps=None):
+def _make_desktop(mock_gamepad, apps=None, wallpaper=None):
     """Tworzy Desktop z minimalnym zestawem mocków."""
     wm = MagicMock()
     wm.on_windows_updated = MagicMock()
@@ -64,7 +66,7 @@ def _make_desktop(mock_gamepad, apps=None):
     from domain.notifications.popups import UncontrolledPopups
     return build_desktop(
         apps=AppCatalog(tuple(apps or ())), gamepad=mock_gamepad, window_manager=wm,
-        wallpaper=_NoWallpaper(), feedback=MagicMock(),
+        wallpaper=wallpaper or _NoWallpaper(), feedback=MagicMock(),
         volume=_FakeVolume(), brightness=_FakeBrightness(),
         power=_FakePower(), scheduler=_FakeScheduler(),
         process_manager=AppManager(), notifications=NotificationCenter(),
@@ -77,6 +79,61 @@ def _make_desktop(mock_gamepad, apps=None):
         settings_store=MagicMock(),
         app_pinning=MagicMock(),
     )
+
+
+# ── animated wallpaper ────────────────────────────────────────────────────────
+
+class _SwitchableWallpaper:
+    def __init__(self):
+        from domain.appearance.palette import NIGHT_SKY
+        from domain.appearance.wallpaper import Animation, AnimatedWallpaper
+        self.worn = AnimatedWallpaper(Animation.DRIFTING_LIGHTS, NIGHT_SKY, None)
+
+    def current(self):
+        return self.worn
+
+
+class _FakeBackdrop:
+    def __init__(self):
+        self.playing = False
+        self.closed = False
+
+    def play(self):
+        self.playing = True
+
+    def pause(self):
+        self.playing = False
+
+    def close(self):
+        self.closed = True
+
+
+class TestAnimatedWallpaper:
+    @pytest.fixture
+    def backdrops(self, monkeypatch):
+        made = []
+
+        def build(_wallpaper, _size, _show_frame):
+            made.append(_FakeBackdrop())
+            return made[-1]
+        monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.animated_backdrop", build)
+        return made
+
+    def test_plays_only_while_the_desktop_is_in_front(self, mock_gamepad, backdrops):
+        desktop = _make_desktop(mock_gamepad, wallpaper=_SwitchableWallpaper())
+        assert not backdrops[0].playing
+        desktop.show_fullscreen()
+        assert backdrops[0].playing
+        desktop.withdraw_view()
+        assert not backdrops[0].playing
+
+    def test_a_still_wallpaper_puts_the_animation_away(self, mock_gamepad, backdrops):
+        wallpaper = _SwitchableWallpaper()
+        desktop = _make_desktop(mock_gamepad, wallpaper=wallpaper)
+        wallpaper.worn = None
+        desktop.wear_wallpaper()
+        assert backdrops[0].closed
+        assert len(backdrops) == 1
 
 
 # ── pause() ───────────────────────────────────────────────────────────────────

@@ -170,6 +170,9 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _appearance_groups(self, appearance: AppearanceSettings) -> list[tuple[str, _Fill]]:
         groups = []
+        if appearance.wallpaper is not None:
+            groups.append((translate("Kasual Desktop", "Wallpaper"),
+                           partial(self._add_wallpaper, appearance.wallpaper)))
         if appearance.theme is not None:
             groups.append((translate("Kasual Desktop", "Theme"),
                            partial(self._add_theme, appearance.theme)))
@@ -179,9 +182,6 @@ class ConfigurationOverlay(BaseOverlay):
         if appearance.roundness is not None:
             groups.append((translate("Kasual Desktop", "Rounded corners"),
                            partial(self._add_roundness, appearance.roundness)))
-        if appearance.wallpaper is not None:
-            groups.append((translate("Kasual Desktop", "Wallpaper"),
-                           partial(self._add_wallpaper, appearance.wallpaper)))
         return groups
 
     def _tab_column(self) -> QWidget:
@@ -325,17 +325,19 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _add_wallpaper(self, selection: WallpaperSelection, section: _Section) -> None:
         rows: list[_ChoiceWidgets] = []
-        wear = {WallpaperSource.SYSTEM: partial(self._wear_system_wallpaper, selection, rows),
-                WallpaperSource.OWN: partial(self._pick_own_wallpaper, selection, rows)}
+        wear = {WallpaperSource.SYSTEM: partial(self._wear_wallpaper, selection.wear_system, selection, rows),
+                WallpaperSource.OWN: partial(self._pick_own_wallpaper, selection, rows),
+                WallpaperSource.ANIMATED: partial(self._wear_wallpaper, selection.wear_animated,
+                                                  selection, rows)}
         for choice in selection.choices():
             widgets = self._choice_frame(choice)
             rows.append(widgets)
             self._add_row(section, _Row(widgets.frame, activate=wear[choice.value],
                                         pickable=choice.pickable, chosen=choice.chosen))
 
-    def _wear_system_wallpaper(self, selection: WallpaperSelection,
-                               rows: list[_ChoiceWidgets]) -> None:
-        selection.wear_system()
+    def _wear_wallpaper(self, wear: Callable[[], None], selection: WallpaperSelection,
+                        rows: list[_ChoiceWidgets]) -> None:
+        wear()
         self._show_wallpaper_choices(selection, rows)
         self._feedback.play(Cue.SELECT)
 

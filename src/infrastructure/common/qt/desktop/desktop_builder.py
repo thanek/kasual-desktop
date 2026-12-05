@@ -42,7 +42,7 @@ from domain.shell.desktop import Desktop as DesktopCoordinator
 from domain.shell.home_actions import HomeActions
 from domain.shell.home_chrome import HomeChrome
 from domain.shell.open_overlays import OpenOverlays
-from domain.shell.wallpaper import SystemWallpaper
+from domain.appearance.wallpaper import WornWallpaper
 from domain.system.action_view import make_action_confirm
 from domain.system.actions import ActionDeps
 from domain.appearance.settings import AppearanceSettings
@@ -70,7 +70,7 @@ def build_desktop(
     apps: AppCatalog,
     gamepad: PadControl,
     window_manager: WindowManager,
-    wallpaper: SystemWallpaper,
+    wallpaper: WornWallpaper,
     feedback: Feedback,
     volume: VolumeControl,
     brightness: BrightnessControl,

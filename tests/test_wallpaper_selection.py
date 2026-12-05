@@ -1,9 +1,11 @@
-"""The wallpaper Kasual Desktop shows: the system's own, or a picture the user picked."""
+"""The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or an animation in the system wallpaper's colours."""
 
-from domain.appearance.wallpaper import WallpaperSelection, WallpaperSource
+from domain.appearance.palette import NIGHT_SKY, palette_of
+from domain.appearance.wallpaper import Animation, AnimatedWallpaper, WallpaperSelection, WallpaperSource
 from domain.shell.wallpaper import Wallpaper
 
 SYSTEM_PICTURE = Wallpaper("/usr/share/backgrounds/default.jpg")
+SUNSET = [(200, 80, 20)] * 30 + [(60, 20, 90)] * 10
 
 
 class FakeWallpaperPreference:
@@ -25,14 +27,22 @@ class FakeWallpaperPreference:
 
 
 class FakeSystemWallpaper:
+    def __init__(self, picture=SYSTEM_PICTURE):
+        self._picture = picture
+
     def current(self):
-        return SYSTEM_PICTURE
+        return self._picture
 
 
-def _selection(preference=None, missing=()):
+def _pixels_of(path):
+    return SUNSET if path == SYSTEM_PICTURE.image_path else []
+
+
+def _selection(preference=None, missing=(), system=None):
     changes = []
-    selection = WallpaperSelection(preference or FakeWallpaperPreference(), FakeSystemWallpaper(),
-                                   lambda path: path not in missing)
+    selection = WallpaperSelection(preference or FakeWallpaperPreference(),
+                                   system or FakeSystemWallpaper(),
+                                   lambda path: path not in missing, _pixels_of)
     selection.on_change(lambda: changes.append(selection.current()))
     return selection, changes
 
@@ -47,10 +57,10 @@ class TestWallpaperSelection:
         assert selection.current() == SYSTEM_PICTURE
         assert _chosen(selection) == [WallpaperSource.SYSTEM]
 
-    def test_offers_the_system_wallpaper_and_an_own_picture(self):
+    def test_offers_the_system_wallpaper_an_own_picture_and_an_animation(self):
         selection, _changes = _selection()
         assert [choice.label for choice in selection.choices()] == [
-            "System wallpaper", "Own picture…"]
+            "System wallpaper", "Own picture…", "Animation: drifting lights"]
 
     def test_wearing_an_own_picture_shows_it_at_once(self):
         selection, changes = _selection()
@@ -99,3 +109,34 @@ class TestWallpaperSelection:
         preference = FakeWallpaperPreference(WallpaperSource.OWN, "/home/user/lake.png")
         selection, _changes = _selection(preference, missing={"/home/user/lake.png"})
         assert selection.folder_to_pick_from() == "/home/user"
+
+
+class TestAnimatedWallpaper:
+    def test_glows_in_the_colours_of_the_system_wallpaper(self):
+        selection, changes = _selection()
+        selection.wear_animated()
+        assert changes == [AnimatedWallpaper(Animation.DRIFTING_LIGHTS, palette_of(SUNSET),
+                                             SYSTEM_PICTURE)]
+        assert _chosen(selection) == [WallpaperSource.ANIMATED]
+
+    def test_without_a_system_wallpaper_glows_in_the_night_sky(self):
+        selection, _changes = _selection(system=FakeSystemWallpaper(None))
+        selection.wear_animated()
+        assert selection.current() == AnimatedWallpaper(Animation.DRIFTING_LIGHTS, NIGHT_SKY, None)
+
+    def test_does_not_lean_on_the_own_picture(self):
+        preference = FakeWallpaperPreference(WallpaperSource.ANIMATED, "/home/user/lake.png")
+        selection, _changes = _selection(preference, missing={"/home/user/lake.png"})
+        assert _chosen(selection) == [WallpaperSource.ANIMATED]
+
+    def test_wearing_it_twice_changes_nothing_the_second_time(self):
+        selection, changes = _selection()
+        selection.wear_animated()
+        selection.wear_animated()
+        assert len(changes) == 1
+
+    def test_the_system_wallpaper_takes_over_again(self):
+        selection, changes = _selection()
+        selection.wear_animated()
+        selection.wear_system()
+        assert changes[-1] == SYSTEM_PICTURE

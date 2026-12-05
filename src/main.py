@@ -113,6 +113,7 @@ from domain.appearance.settings import AppearanceSettings
 from domain.appearance.wallpaper import WallpaperSelection
 from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
 from infrastructure.common.qt.ui.system_theme import system_theme
 from infrastructure.linux.appearance_portal import PortalAppearance
@@ -353,7 +354,8 @@ def main() -> None:
             accent_preference, TILE_COLORS, session_restart, ask=ask_to_restart)
         appearance.on_change(accent_selection.system_accent_changed)
         wallpaper = WallpaperSelection(
-            DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile)
+            DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile,
+            picture_pixels)
         appearance_settings = AppearanceSettings(
             session_restart, ask_to_restart,
             theme=ThemeSelection(theme_preference), accent=accent_selection,
