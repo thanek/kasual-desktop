@@ -3,8 +3,13 @@
 import enum
 from dataclasses import dataclass
 
+from PyQt6.QtGui import QColor
+
+from domain.appearance.accent import DEFAULT_ACCENT_COLOR
 from domain.appearance.theme import LIQUID_GLASS, SIMPLE
 from kasual_kit import palette
+
+_HOVER_LIFT = 0.2
 
 
 @dataclass(frozen=True)
@@ -99,6 +104,37 @@ class Theme:
     tile_face: TileFace = TileFace.SOLID
 
 
+@dataclass(frozen=True)
+class Accent:
+    color: str
+    hover: str
+    ink: str
+    toggle: str
+
+
+def accent_of(color: str) -> Accent:
+    return Accent(color=color, hover=_lifted(color), ink=_ink_on(color), toggle=color)
+
+
+def _tint(accent: str | None, own: Accent) -> Accent:
+    return own if accent in (None, own.color) else accent_of(accent)
+
+
+def _lifted(color: str) -> str:
+    base = QColor(color)
+    return QColor(*(round(channel + (255 - channel) * _HOVER_LIFT)
+                    for channel in (base.red(), base.green(), base.blue()))).name()
+
+
+def _ink_on(color: str) -> str:
+    return "black" if QColor(color).lightnessF() > 0.6 else "white"
+
+
+def _rgb_of(color: str) -> str:
+    parsed = QColor(color)
+    return f"{parsed.red()}, {parsed.green()}, {parsed.blue()}"
+
+
 def _glass_face(*, top: int, middle: int, bottom: int) -> str:
     return ("qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,"
             f" stop: 0 rgba(255, 255, 255, {top}),"
@@ -113,116 +149,129 @@ def _tinted_face(rgb: str, *, top: int, middle: int, bottom: int) -> str:
             f" stop: 1 rgba({rgb}, {bottom}))")
 
 
-
-SIMPLE_THEME = Theme(
-    id=SIMPLE,
-    colors=Colors(
-        accent="#88c0d0",
-        accent_hover="#9fd6e2",
-        backdrop="#0b140e",
-        overlay_dim="rgba(0, 0, 0, 150)",
-        text="white",
-        text_on_accent="black",
-        text_soft=palette.HINT_TEXT,
-        text_info="#e5e9f0",
-        text_body="#cfd3da",
-        text_caption="#9aa0aa",
-        text_pending="#a7afbd",
-        text_unavailable="#6b717c",
-        outline_idle="#6b7280",
-        swatch_idle="#888888",
-        card="#2e3440",
-        card_border="none",
-        card_solid="#2e3440",
-        menu_item="#2e3440",
-        menu_item_rim="transparent",
-        chosen_face="#88c0d0",
-        chosen_hover="#9fd6e2",
-        chosen_ink="black",
-        chosen_rim="white",
-        chrome=palette.CHROME_BG,
-        surface_hi=palette.SURFACE_HI,
-        button="#434c5e",
-        button_chosen="#4c566a",
-        button_rim="transparent",
-        button_hover="#5b6884",
-        track="#4c566a",
-        toggle_on="#5e81ac",
-        badge="#43555f",
-        alert="#bf616a",
-        running="#a3be8c",
-        stopping="#d08770",
-        pad_absent="#555555",
-    ),
-    shapes=Shapes(
-        card_radius=40,
-        pill_radius=40,
-        tile_radius=32,
-        dialog_radius=25,
-        menu_radius=24,
-        row_radius=8,
-        tooltip_radius=6,
-    ),
-)
-
-LIQUID_GLASS_THEME = Theme(
-    id=LIQUID_GLASS,
-    colors=Colors(
-        accent="#a8dcff",
-        accent_hover="#c4e8ff",
-        backdrop="#0b140e",
-        overlay_dim="rgba(0, 0, 0, 25)",
-        text="white",
-        text_on_accent="#0b1a26",
-        text_soft="#e6ecf2",
-        text_info="#eef2f6",
-        text_body="#dde2e8",
-        text_caption="#dfe5ec",
-        text_pending="#b8c0ca",
-        text_unavailable="#8a919b",
-        outline_idle="rgba(255, 255, 255, 110)",
-        swatch_idle="#b4bcc6",
-        card="rgba(16, 20, 28, 33)",
-        card_border="1px solid rgba(255, 255, 255, 50)",
-        card_solid="rgba(40, 46, 58, 235)",
-        menu_item=_glass_face(top=26, middle=6, bottom=14),
-        menu_item_rim="transparent",
-        chosen_face=_tinted_face("168, 220, 255", top=130, middle=60, bottom=90),
-        chosen_hover=_tinted_face("168, 220, 255", top=160, middle=80, bottom=115),
-        chosen_ink="white",
-        chosen_rim="transparent",
-        chrome="rgba(16, 20, 28, 33)",
-        surface_hi="rgba(255, 255, 255, 40)",
-        button=_glass_face(top=48, middle=14, bottom=26),
-        button_chosen=_glass_face(top=110, middle=50, bottom=70),
-        button_rim="transparent",
-        button_hover="rgba(255, 255, 255, 60)",
-        track="rgba(255, 255, 255, 52)",
-        toggle_on="#5fb3e6",
-        badge="#4a6070",
-        alert="#ff6b6b",
-        running="#8fe388",
-        stopping="#ffb36b",
-        pad_absent="#6b7280",
-    ),
-    shapes=Shapes(
-        card_radius=44,
-        pill_radius=40,
-        tile_radius=32,
-        dialog_radius=28,
-        menu_radius=28,
-        row_radius=16,
-        tooltip_radius=10,
-    ),
-    glass=Glass(blur=8, refraction=27, bevel=52, dispersion=2.5, saturation=1.5,
-                highlight=0.4, highlight_saturation=2),
-    rims=Rims(plain=RimLight(lit=150, shaded=25, counterlit=90),
-              chosen=RimLight(lit=235, shaded=70, counterlit=190)),
-    tile_face=TileFace.GLASS,
-)
-
-_THEMES = {theme.id: theme for theme in (SIMPLE_THEME, LIQUID_GLASS_THEME)}
+_SIMPLE_ACCENT = Accent(color=DEFAULT_ACCENT_COLOR, hover="#9fd6e2", ink="black", toggle="#5e81ac")
+_LIQUID_GLASS_ACCENT = Accent(color="#a8dcff", hover="#c4e8ff", ink="#0b1a26", toggle="#5fb3e6")
 
 
-def theme_named(theme_id: str) -> Theme:
-    return _THEMES.get(theme_id, SIMPLE_THEME)
+def simple_theme(accent: str | None = None) -> Theme:
+    tint = _tint(accent, _SIMPLE_ACCENT)
+    return Theme(
+        id=SIMPLE,
+        colors=Colors(
+            accent=tint.color,
+            accent_hover=tint.hover,
+            backdrop="#0b140e",
+            overlay_dim="rgba(0, 0, 0, 150)",
+            text="white",
+            text_on_accent=tint.ink,
+            text_soft=palette.HINT_TEXT,
+            text_info="#e5e9f0",
+            text_body="#cfd3da",
+            text_caption="#9aa0aa",
+            text_pending="#a7afbd",
+            text_unavailable="#6b717c",
+            outline_idle="#6b7280",
+            swatch_idle="#888888",
+            card="#2e3440",
+            card_border="none",
+            card_solid="#2e3440",
+            menu_item="#2e3440",
+            menu_item_rim="transparent",
+            chosen_face=tint.color,
+            chosen_hover=tint.hover,
+            chosen_ink=tint.ink,
+            chosen_rim="white",
+            chrome=palette.CHROME_BG,
+            surface_hi=palette.SURFACE_HI,
+            button="#434c5e",
+            button_chosen="#4c566a",
+            button_rim="transparent",
+            button_hover="#5b6884",
+            track="#4c566a",
+            toggle_on=tint.toggle,
+            badge="#43555f",
+            alert="#bf616a",
+            running="#a3be8c",
+            stopping="#d08770",
+            pad_absent="#555555",
+        ),
+        shapes=Shapes(
+            card_radius=40,
+            pill_radius=40,
+            tile_radius=32,
+            dialog_radius=25,
+            menu_radius=24,
+            row_radius=8,
+            tooltip_radius=6,
+        ),
+    )
+
+
+def liquid_glass_theme(accent: str | None = None) -> Theme:
+    tint = _tint(accent, _LIQUID_GLASS_ACCENT)
+    tint_rgb = _rgb_of(tint.color)
+    return Theme(
+        id=LIQUID_GLASS,
+        colors=Colors(
+            accent=tint.color,
+            accent_hover=tint.hover,
+            backdrop="#0b140e",
+            overlay_dim="rgba(0, 0, 0, 25)",
+            text="white",
+            text_on_accent=tint.ink,
+            text_soft="#e6ecf2",
+            text_info="#eef2f6",
+            text_body="#dde2e8",
+            text_caption="#dfe5ec",
+            text_pending="#b8c0ca",
+            text_unavailable="#8a919b",
+            outline_idle="rgba(255, 255, 255, 110)",
+            swatch_idle="#b4bcc6",
+            card="rgba(16, 20, 28, 33)",
+            card_border="1px solid rgba(255, 255, 255, 50)",
+            card_solid="rgba(40, 46, 58, 235)",
+            menu_item=_glass_face(top=26, middle=6, bottom=14),
+            menu_item_rim="transparent",
+            chosen_face=_tinted_face(tint_rgb, top=130, middle=60, bottom=90),
+            chosen_hover=_tinted_face(tint_rgb, top=160, middle=80, bottom=115),
+            chosen_ink="white",
+            chosen_rim="transparent",
+            chrome="rgba(16, 20, 28, 33)",
+            surface_hi="rgba(255, 255, 255, 40)",
+            button=_glass_face(top=48, middle=14, bottom=26),
+            button_chosen=_glass_face(top=110, middle=50, bottom=70),
+            button_rim="transparent",
+            button_hover="rgba(255, 255, 255, 60)",
+            track="rgba(255, 255, 255, 52)",
+            toggle_on=tint.toggle,
+            badge="#4a6070",
+            alert="#ff6b6b",
+            running="#8fe388",
+            stopping="#ffb36b",
+            pad_absent="#6b7280",
+        ),
+        shapes=Shapes(
+            card_radius=44,
+            pill_radius=40,
+            tile_radius=32,
+            dialog_radius=28,
+            menu_radius=28,
+            row_radius=16,
+            tooltip_radius=10,
+        ),
+        glass=Glass(blur=8, refraction=27, bevel=52, dispersion=2.5, saturation=1.5,
+                    highlight=0.4, highlight_saturation=2),
+        rims=Rims(plain=RimLight(lit=150, shaded=25, counterlit=90),
+                  chosen=RimLight(lit=235, shaded=70, counterlit=190)),
+        tile_face=TileFace.GLASS,
+    )
+
+
+SIMPLE_THEME = simple_theme()
+LIQUID_GLASS_THEME = liquid_glass_theme()
+
+_THEMES = {SIMPLE: simple_theme, LIQUID_GLASS: liquid_glass_theme}
+
+
+def theme_named(theme_id: str, accent: str | None = None) -> Theme:
+    return _THEMES.get(theme_id, simple_theme)(accent)

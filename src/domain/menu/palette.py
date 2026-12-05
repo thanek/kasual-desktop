@@ -1,4 +1,8 @@
-"""The predefined tile-colour palette offered by the Tile Management Popover."""
+"""The predefined colour palette offered for tiles and the accent, and how a colour is named against it."""
+
+from collections.abc import Sequence
+
+from domain.shared.i18n import translate
 
 TILE_COLORS: tuple[str, ...] = (
     "#0B1220", # Midnight Blue
@@ -22,3 +26,9 @@ TILE_COLORS: tuple[str, ...] = (
     "#CA8A04", # Retro Gold
     "#16A34A"  # Neon Green
 )
+
+
+def palette_label(color: str | None, palette: Sequence[str] = TILE_COLORS) -> str:
+    if color is not None and color.lower() in (offered.lower() for offered in palette):
+        return translate("Kasual Desktop", "From the palette")
+    return translate("Kasual Desktop", "Custom")

@@ -66,11 +66,23 @@ class TestSnapshot:
         desktop._dialogs.show_tile_settings()
         overlay = desktop._dialogs.active_tile_settings
         overlay._handle_pad('section_next')
-        overlay._handle_pad('right')
 
         settings = desktop.snapshot().tile_settings
-        assert settings.open
-        assert settings.section == 'color'
+        assert (settings.open, settings.section, settings.picker_open) == (True, 'color', False)
+        assert settings.color == TILE_COLORS[0]
+
+    def test_an_open_color_picker_reports_where_its_cursor_is(self, mock_gamepad):
+        desktop = _make_desktop(
+            mock_gamepad, apps=[App(name='Netflix', command='vod', color=TILE_COLORS[0])])
+        desktop._dialogs.show_tile_settings()
+        overlay = desktop._dialogs.active_tile_settings
+        overlay._handle_pad('section_next')
+        overlay._handle_pad('select')
+        overlay.picker._handle_pad('right')
+
+        settings = desktop.snapshot().tile_settings
+        assert (settings.picker_open, settings.section) == (True, 'palette')
+        assert settings.colors == TILE_COLORS
         assert settings.focused_color == TILE_COLORS[1]
 
     def test_the_foreground_app_is_the_one_the_shell_believes_in(self, mock_gamepad):

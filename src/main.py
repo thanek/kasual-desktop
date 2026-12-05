@@ -2,6 +2,7 @@ import logging
 import os
 import signal
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
@@ -96,7 +97,8 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
-    DesktopOutputPreference, DesktopPowerPreference, DesktopThemePreference,
+    DesktopAccentPreference, DesktopOutputPreference, DesktopPowerPreference,
+    DesktopThemePreference,
 )
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
@@ -104,7 +106,9 @@ from infrastructure.common.qt.i18n import install_translations
 from infrastructure.linux.session_restart import ExecSessionRestart
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
+from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
+from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.theme import theme_named
 from infrastructure.common.qt.ui.system_theme import system_theme
@@ -187,12 +191,14 @@ def _hud_gate(view) -> SetupGate | None:
     return SetupGate(readiness, view)
 
 
-def _wear_the_chosen_theme(preference: ThemePreference, appearance: PortalAppearance) -> None:
+def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference,
+                           appearance: PortalAppearance) -> None:
     chosen = preference.chosen()
+    color = accent_color(accent.chosen(), appearance.accent())
     if chosen == SYSTEM:
-        theme = system_theme(system_look_family(COMPOSITOR), appearance.accent())
+        theme = system_theme(system_look_family(COMPOSITOR), color)
     else:
-        theme = theme_named(chosen)
+        theme = theme_named(chosen, color)
     styles.use(theme)
     if theme.glass is not None:
         glass.use(build_backdrop(COMPOSITOR, theme.glass))
@@ -247,8 +253,9 @@ def main() -> None:
 
     install_bundled_fontawesome5()
     theme_preference = DesktopThemePreference()
+    accent_preference = DesktopAccentPreference()
     appearance = PortalAppearance(parent=app)
-    _wear_the_chosen_theme(theme_preference, appearance)
+    _wear_the_chosen_theme(theme_preference, accent_preference, appearance)
 
     session_restart = ExecSessionRestart(app)
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
@@ -336,10 +343,13 @@ def main() -> None:
         hud = MangoHudControl()
         process_manager = AppManager()
         keep_launched_apps_on_kasual_screen(process_manager)
-        theme_selection = ThemeSelection(
-            theme_preference, session_restart,
-            ask=lambda question, agreed: desktop.show_confirm(question, agreed))
-        appearance.on_change(theme_selection.system_look_changed)
+        def ask_to_restart(question: str, agreed: Callable[[], None]) -> None:
+            desktop.show_confirm(question, agreed)
+
+        theme_selection = ThemeSelection(theme_preference, session_restart, ask=ask_to_restart)
+        accent_selection = AccentSelection(
+            accent_preference, TILE_COLORS, session_restart, ask=ask_to_restart)
+        appearance.on_change(accent_selection.system_accent_changed)
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
             wallpaper=build_system_wallpaper(COMPOSITOR), feedback=feedback,
@@ -353,6 +363,7 @@ def main() -> None:
             audio_output=kasual_output,
             autostart=autostart,
             theme_selection=theme_selection,
+            accent_selection=accent_selection,
             order_store=DesktopTileOrderStore(),
             settings_store=DesktopTileSettingsStore(),
             app_pinning=DesktopAppPinning(),

@@ -45,6 +45,7 @@ from domain.shell.open_overlays import OpenOverlays
 from domain.shell.wallpaper import SystemWallpaper
 from domain.system.action_view import make_action_confirm
 from domain.system.actions import ActionDeps
+from domain.appearance.accent import AccentSelection
 from domain.appearance.theme import ThemeSelection
 from domain.system.autostart import Autostart
 from domain.system.power_control import PowerControl
@@ -88,6 +89,7 @@ def build_desktop(
     app_pinning: AppPinning,
     autostart: Autostart | None = None,
     theme_selection: ThemeSelection | None = None,
+    accent_selection: AccentSelection | None = None,
     surface: DesktopSurface | None = None,
     deferred_hide_factory: HideFactory | None = None,
     deferred_show_factory: ShowFactory | None = None,
@@ -138,6 +140,7 @@ def build_desktop(
         overlays=overlays,
         autostart=autostart,
         theme_selection=theme_selection,
+        accent_selection=accent_selection,
         surface=surface,
         parent_of=parent_of,
         app_adder=app_adder,

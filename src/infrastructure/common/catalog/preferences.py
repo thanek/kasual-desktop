@@ -9,10 +9,12 @@ import json
 import logging
 from pathlib import Path
 
+from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.theme import SIMPLE, THEMES, ThemePreference
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
+from domain.menu.palette import TILE_COLORS
 from domain.preflight.hud import HudSetupMemory
 from domain.shell.background_hint import BackgroundHintMemory
 from domain.system.actions import POWER_ACTIONS, SLEEP
@@ -30,6 +32,7 @@ _AUDIO_OUTPUT_KEY = "audio_output"
 _AUDIO_OUTPUT_LABEL_KEY = "audio_output_label"
 _BORROWED_AUDIO_OUTPUT_KEY = "audio_output_borrowed_from_system"
 _THEME_KEY = "theme"
+_ACCENT_KEY = "accent"
 
 
 def _preferences_file() -> Path:
@@ -146,4 +149,15 @@ class DesktopThemePreference(ThemePreference):
     def set_chosen(self, theme: str) -> None:
         data = _read()
         data[_THEME_KEY] = theme
+        _write(data)
+
+
+class DesktopAccentPreference(AccentPreference):
+    def chosen(self) -> str:
+        accent = _read().get(_ACCENT_KEY)
+        return accent if accent in NAMED_ACCENTS or accent in TILE_COLORS else SYSTEM_ACCENT
+
+    def set_chosen(self, accent: str) -> None:
+        data = _read()
+        data[_ACCENT_KEY] = accent
         _write(data)

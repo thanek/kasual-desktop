@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from PyQt6.QtCore import QEvent, Qt
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 import pytest
 
@@ -11,7 +11,6 @@ from domain.input.vocabulary import Trigger
 from infrastructure.common.qt.overlays.tile_settings import TileSettings, _Group
 
 COLORS = ["#aaaaaa", "#bbbbbb", "#cccccc", "#dddddd"]
-TWO_ROWS = [f"#{i:02x}{i:02x}{i:02x}" for i in range(12)]
 
 
 def _make(mock_gamepad, colors=COLORS, color="#aaaaaa", trigger=Trigger.CLICK,
@@ -38,54 +37,103 @@ def _go_to_colors(overlay):
     _press(overlay, Event.SECTION_NEXT)
 
 
+def _pad(gamepad, *events):
+    for event in events:
+        gamepad.top_handler()(event)
+
+
 class TestChoosingColor:
-    def test_select_applies_the_color_at_once(self, mock_gamepad):
+    def test_selecting_the_color_opens_the_picker_over_the_settings(self, mock_gamepad):
+        overlay = _make(mock_gamepad)
+        _go_to_colors(overlay)
+        _press(overlay, Event.SELECT)
+        assert overlay.picker is not None
+        assert mock_gamepad.top_handler() == overlay.picker._handle_pad
+
+    def test_the_picker_offers_only_the_palette(self, mock_gamepad):
+        overlay = _make(mock_gamepad)
+        _go_to_colors(overlay)
+        _press(overlay, Event.SELECT)
+        assert (overlay.picker.palette, overlay.picker._extras) == (tuple(COLORS), ())
+
+    def test_picking_applies_the_color_at_once_and_returns_to_the_settings(self, mock_gamepad):
         on_color = MagicMock()
         overlay = _make(mock_gamepad, on_color_changed=on_color)
         _go_to_colors(overlay)
-        _press(overlay, Event.RIGHT, Event.SELECT)
+        _pad(mock_gamepad, Event.SELECT, Event.RIGHT, Event.SELECT)
         on_color.assert_called_once_with("#bbbbbb")
+        assert (overlay.picker, overlay.color) == (None, "#bbbbbb")
+        assert mock_gamepad.top_handler() == overlay._handle_pad
 
     def test_moving_the_cursor_applies_nothing(self, mock_gamepad):
         on_color = MagicMock()
         overlay = _make(mock_gamepad, on_color_changed=on_color)
         _go_to_colors(overlay)
-        _press(overlay, Event.RIGHT)
+        _pad(mock_gamepad, Event.SELECT, Event.RIGHT)
         on_color.assert_not_called()
 
     def test_choosing_the_current_color_applies_nothing(self, mock_gamepad):
         on_color = MagicMock()
         overlay = _make(mock_gamepad, on_color_changed=on_color)
         _go_to_colors(overlay)
-        _press(overlay, Event.SELECT)
+        _pad(mock_gamepad, Event.SELECT, Event.SELECT)
         on_color.assert_not_called()
 
-    def test_the_previous_color_can_be_chosen_back(self, mock_gamepad):
-        on_color = MagicMock()
-        overlay = _make(mock_gamepad, on_color_changed=on_color)
+    def test_the_picker_starts_on_the_current_color(self, mock_gamepad):
+        overlay = _make(mock_gamepad, color="#cccccc")
         _go_to_colors(overlay)
-        _press(overlay, Event.RIGHT, Event.SELECT, Event.LEFT, Event.SELECT)
-        assert [c.args for c in on_color.call_args_list] == [("#bbbbbb",), ("#aaaaaa",)]
-
-    def test_left_wraps_to_the_last_color(self, mock_gamepad):
-        on_color = MagicMock()
-        overlay = _make(mock_gamepad, on_color_changed=on_color)
-        _go_to_colors(overlay)
-        _press(overlay, Event.LEFT, Event.SELECT)
-        on_color.assert_called_once_with("#dddddd")
+        _press(overlay, Event.SELECT)
+        assert overlay.picker.color_under_cursor == "#cccccc"
 
     def test_a_color_outside_the_palette_starts_at_the_first_swatch(self, mock_gamepad):
         on_color = MagicMock()
         overlay = _make(mock_gamepad, color="#e50914", on_color_changed=on_color)
         _go_to_colors(overlay)
-        _press(overlay, Event.SELECT)
+        _pad(mock_gamepad, Event.SELECT, Event.SELECT)
         on_color.assert_called_once_with("#aaaaaa")
 
-    def test_clicking_a_swatch_applies_it(self, mock_gamepad):
-        on_color = MagicMock()
-        overlay = _make(mock_gamepad, on_color_changed=on_color)
-        overlay._swatches[2].click()
-        on_color.assert_called_once_with("#cccccc")
+    def test_backing_out_of_the_picker_keeps_the_color_and_the_settings(self, mock_gamepad):
+        on_color, on_closed = MagicMock(), MagicMock()
+        overlay = _make(mock_gamepad, on_color_changed=on_color, on_closed=on_closed)
+        _go_to_colors(overlay)
+        _pad(mock_gamepad, Event.SELECT, Event.RIGHT, Event.CANCEL)
+        on_color.assert_not_called()
+        on_closed.assert_not_called()
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+
+    def test_clicking_the_color_opens_the_picker(self, mock_gamepad):
+        overlay = _make(mock_gamepad)
+        overlay._color_field.mousePressEvent(None)
+        assert overlay.picker is not None
+
+    def test_the_settings_close_cleanly_after_the_picker_is_gone(self, mock_gamepad):
+        overlay = _make(mock_gamepad)
+        _go_to_colors(overlay)
+        _pad(mock_gamepad, Event.SELECT, Event.CANCEL)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        overlay.cancel()
+        assert overlay._handle_pad not in mock_gamepad._stack
+
+    def test_the_picker_leaves_with_the_settings(self, mock_gamepad):
+        overlay = _make(mock_gamepad)
+        overlay._color_field.mousePressEvent(None)
+        picker = overlay.picker
+        overlay.cancel()
+        assert picker._handle_pad not in mock_gamepad._stack
+
+
+class TestColorField:
+    def test_names_a_palette_color_as_such(self, mock_gamepad):
+        assert _make(mock_gamepad, color="#cccccc")._color_field.label == "From the palette"
+
+    def test_names_a_color_from_outside_the_palette_as_custom(self, mock_gamepad):
+        assert _make(mock_gamepad, color="#e50914")._color_field.label == "Custom"
+
+    def test_a_picked_color_renames_it(self, mock_gamepad):
+        overlay = _make(mock_gamepad, color="#e50914")
+        _go_to_colors(overlay)
+        _pad(mock_gamepad, Event.SELECT, Event.SELECT)
+        assert overlay._color_field.label == "From the palette"
 
 
 class TestChoosingRecallTrigger:
@@ -134,16 +182,6 @@ class TestNavigation:
         _press(overlay, *events)
         assert overlay._active_group == expected
 
-    def test_down_stops_at_the_last_row_of_the_grid(self, mock_gamepad):
-        on_color = MagicMock()
-        overlay = _make(mock_gamepad, colors=TWO_ROWS, color=TWO_ROWS[0],
-                        on_color_changed=on_color)
-        _go_to_colors(overlay)
-        _press(overlay, Event.DOWN, Event.SELECT)
-        on_color.assert_called_once_with(TWO_ROWS[10])
-        _press(overlay, Event.DOWN)
-        assert overlay.color_under_cursor == TWO_ROWS[10]
-
 
 def _close_with_b(overlay):
     _press(overlay, Event.CANCEL)
@@ -177,7 +215,7 @@ class TestClosing:
         on_color = MagicMock()
         overlay = _make(mock_gamepad, on_color_changed=on_color)
         _go_to_colors(overlay)
-        _press(overlay, Event.RIGHT, Event.SELECT, Event.CANCEL)
+        _pad(mock_gamepad, Event.SELECT, Event.RIGHT, Event.SELECT, Event.CANCEL)
         on_color.assert_called_once_with("#bbbbbb")
 
     def test_group_cancel_gives_the_pad_back_without_callbacks(self, mock_gamepad):

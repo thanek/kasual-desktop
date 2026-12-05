@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
+from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
 from domain.appearance.theme import ThemeSelection
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
@@ -25,35 +26,21 @@ from domain.shared.text import truncate
 from domain.system.actions import ACTIONS, CONFIGURATION
 from domain.system.autostart import Autostart, autostart_label
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.choice_row import (
+    MARK_SIZE, choice_row, choice_row_label, style_choice_row,
+)
+from infrastructure.common.qt.ui.color_field import ColorField
 from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from .base_overlay import BaseOverlay
+from .color_picker import ColorExtra, ColorPicker
 
 _CARD_WIDTH       = 640
 _ROWS_SHOWN_AT_ONCE = 3
 _ROW_SPACING      = 8
 _GAP_BEFORE_SCROLLBAR = 8
 _MAX_LABEL_CHARS  = 44
-_MARK_SIZE        = 18
 _MARK_GLYPH = "fa5s.check"
-
-_ROW_FONT_PX = 18
-
-
-def _style_row(frame: QFrame, *, selected: bool) -> None:
-    colors = styles.colors()
-    background, border = (colors.button, colors.accent) if selected else (colors.menu_item, colors.menu_item_rim)
-    radius = styles.shapes().row_radius
-    frame.setStyleSheet(
-        f"#choicerow {{ background-color: {background};"
-        f" border-radius: {radius}px; border: 2px solid {border}; }}"
-    )
-    styles.light_rim(frame, radius, lit=not selected)
-
-
-def _row_label(pickable: bool) -> str:
-    colors = styles.colors()
-    return styles.label(_ROW_FONT_PX, colors.text if pickable else colors.text_unavailable)
 
 
 @dataclass(frozen=True)
@@ -76,6 +63,7 @@ class ConfigurationOverlay(BaseOverlay):
         feedback: Feedback,
         autostart: Autostart | None = None,
         theme_selection: ThemeSelection | None = None,
+        accent_selection: AccentSelection | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
@@ -114,6 +102,9 @@ class ConfigurationOverlay(BaseOverlay):
             self._separate_sections()
             self._add_section(translate("Kasual Desktop", "Theme"),
                               theme_selection.choices(), theme_selection.choose)
+        if accent_selection is not None:
+            self._separate_sections()
+            self._add_accent_section(accent_selection)
         if autostart is not None:
             self._separate_sections()
             self._add_startup_section(autostart)
@@ -198,6 +189,21 @@ class ConfigurationOverlay(BaseOverlay):
         self._register(_Row(
             frame, section, activate=partial(self._flip, autostart, switch)))
 
+    def _add_accent_section(self, selection: AccentSelection) -> None:
+        section = self._open_section(translate("Kasual Desktop", "Accent colour"))
+        frame = ColorField(accent_label(selection.chosen()), accent_color(selection.chosen(), None))
+        self._sections.addWidget(frame)
+        self._register(_Row(frame, section, activate=partial(self._pick_accent, selection)))
+
+    def _pick_accent(self, selection: AccentSelection) -> None:
+        self.open_above(ColorPicker(
+            translate("Kasual Desktop", "Accent colour"), selection.palette, selection.chosen(),
+            lambda accent: self._close_and(partial(selection.choose, accent)),
+            self._gamepad, self._feedback,
+            extras=[ColorExtra(accent, accent_label(accent), accent_color(accent, None))
+                    for accent in NAMED_ACCENTS],
+            dim=False))
+
     def _separate_sections(self) -> None:
         self._sections.addSpacing(10)
         self._sections.addWidget(styles.separator())
@@ -216,34 +222,26 @@ class ConfigurationOverlay(BaseOverlay):
         return label
 
     @staticmethod
-    def _row_frame() -> tuple[QFrame, QHBoxLayout]:
-        frame = QFrame()
-        frame.setObjectName("choicerow")
-        _style_row(frame, selected=False)
-        layout = QHBoxLayout(frame)
-        layout.setContentsMargins(16, 10, 16, 10)
-        layout.setSpacing(12)
-        return frame, layout
-
-    def _switch_frame(self, text: str, switch: ToggleSwitch) -> QFrame:
-        frame, layout = self._row_frame()
+    def _switch_frame(text: str, switch: ToggleSwitch) -> QFrame:
+        frame, layout = choice_row()
         label = QLabel(text)
-        label.setStyleSheet(_row_label(pickable=True))
+        label.setStyleSheet(choice_row_label())
         layout.addWidget(label, 1)
         layout.addWidget(switch)
         return frame
 
-    def _choice_frame(self, choice: Choice) -> QFrame:
-        frame, layout = self._row_frame()
+    @staticmethod
+    def _choice_frame(choice: Choice) -> QFrame:
+        frame, layout = choice_row()
         mark = QLabel()
-        mark.setFixedSize(_MARK_SIZE, _MARK_SIZE)
+        mark.setFixedSize(MARK_SIZE, MARK_SIZE)
         mark.setStyleSheet("background: transparent;")
         if choice.chosen:
             mark.setPixmap(
-                qta.icon(_MARK_GLYPH, color=styles.colors().accent).pixmap(_MARK_SIZE, _MARK_SIZE))
+                qta.icon(_MARK_GLYPH, color=styles.colors().accent).pixmap(MARK_SIZE, MARK_SIZE))
         layout.addWidget(mark)
         label = QLabel(truncate(choice.label, _MAX_LABEL_CHARS))
-        label.setStyleSheet(_row_label(choice.pickable))
+        label.setStyleSheet(choice_row_label(pickable=choice.pickable))
         layout.addWidget(label, 1)
         return frame
 
@@ -256,7 +254,7 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _render_selection(self, index: int) -> None:
         for i, row in enumerate(self._rows):
-            _style_row(row.frame, selected=i == index)
+            style_choice_row(row.frame, selected=i == index)
         if 0 <= index < len(self._rows):
             self._row_to_return_to[self._rows[index].section] = index
             self._scroll_to(self._rows[index])

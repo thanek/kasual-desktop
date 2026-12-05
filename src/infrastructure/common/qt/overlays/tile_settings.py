@@ -6,26 +6,26 @@ from enum import IntEnum
 import qtawesome as qta
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon, QKeyEvent, QPainter, QPixmap
-from PyQt6.QtWidgets import (
-    QGridLayout, QHBoxLayout, QLabel, QLayout, QPushButton, QVBoxLayout, QWidget,
-)
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLayout, QPushButton, QVBoxLayout, QWidget
 
 from domain.input.pad_control import PadControl
 from kasual_kit.navigation import Event
 from domain.input.vocabulary import Trigger
-from domain.menu.grid_cursor import GridCursor
+from domain.menu.palette import palette_label
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from domain.shared.text import truncate
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.hover import bind_hover
+from infrastructure.common.qt.ui.choice_row import style_choice_row
+from infrastructure.common.qt.ui.color_field import ColorField
+from infrastructure.common.qt.ui.swatch_grid import SWATCH_GAP_PX, SWATCH_PX
 from .base_overlay import BaseOverlay
+from .color_picker import ColorPicker
 
-_SWATCH_PX = 88
-_SWATCH_RADIUS_PX = 16
-_SWATCH_GAP_PX = 16
-_MAX_SWATCHES_PER_ROW = 10
 _RECALL_BUTTON_WIDTH_PX = 400
 _CARD_SIDE_ROOM_PX = 160
+_ROW_WIDTH_PX = 2 * _RECALL_BUTTON_WIDTH_PX + SWATCH_GAP_PX
 _MAX_TITLE_CHARS = 40
 
 _RECALL_OPTIONS: tuple[tuple[str, str], ...] = (
@@ -86,13 +86,6 @@ def _section_label(text: str) -> QLabel:
     return label
 
 
-def _bind_hover(btn: QPushButton, on_enter: Callable[[], None]) -> None:
-    def _enter(event) -> None:
-        QPushButton.enterEvent(btn, event)
-        on_enter()
-    btn.enterEvent = _enter
-
-
 class TileSettings(BaseOverlay):
     def __init__(
         self,
@@ -108,7 +101,7 @@ class TileSettings(BaseOverlay):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(gamepad, self._handle_pad, feedback, parent)
-        self._colors = list(colors)
+        self._colors = tuple(colors)
         self._color = color
         self._trigger = trigger
         self._on_color_changed = on_color_changed
@@ -117,18 +110,9 @@ class TileSettings(BaseOverlay):
 
         self._active_group = _Group.RECALL
         self._recall_index = self._index_of_current_trigger()
-        self._color_cursor = GridCursor(
-            count=lambda: len(self._colors),
-            columns=_MAX_SWATCHES_PER_ROW,
-            render=self._refresh_swatches,
-            on_activate=self._choose_color,
-            on_dismiss=self._close,
-            feedback=feedback,
-        )
+        self._picker: ColorPicker | None = None
 
         self._build(app_name)
-        self._color_cursor.reset(
-            self._colors.index(color) if color in self._colors else 0)
         self._render_all()
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()
@@ -138,16 +122,12 @@ class TileSettings(BaseOverlay):
         return self._active_group.name.lower()
 
     @property
-    def colors(self) -> tuple[str, ...]:
-        return tuple(self._colors)
+    def color(self) -> str | None:
+        return self._color
 
     @property
-    def columns(self) -> int:
-        return _MAX_SWATCHES_PER_ROW
-
-    @property
-    def color_under_cursor(self) -> str:
-        return self._colors[self._color_cursor.index]
+    def picker(self) -> ColorPicker | None:
+        return self._picker
 
     # ── Layout ───────────────────────────────────────────────────────────────
 
@@ -164,14 +144,12 @@ class TileSettings(BaseOverlay):
         layout.addLayout(self._build_recall_row())
         layout.addWidget(styles.separator())
         layout.addWidget(_section_label(translate("Desktop", "Tile color:")))
-        layout.addLayout(self._build_swatch_grid())
+        layout.addWidget(self._build_color_field(), alignment=Qt.AlignmentFlag.AlignCenter)
         outer.addWidget(card)
 
-    def _card_width(self) -> int:
-        per_row = min(len(self._colors), _MAX_SWATCHES_PER_ROW)
-        swatches = per_row * (_SWATCH_PX + _SWATCH_GAP_PX)
-        recall = len(_RECALL_OPTIONS) * _RECALL_BUTTON_WIDTH_PX + _SWATCH_GAP_PX
-        return _CARD_SIDE_ROOM_PX + max(swatches, recall)
+    @staticmethod
+    def _card_width() -> int:
+        return _CARD_SIDE_ROOM_PX + _ROW_WIDTH_PX
 
     def _build_title(self, app_name: str) -> QLabel:
         title = QLabel(translate("Desktop", "Settings — {0}")
@@ -182,37 +160,28 @@ class TileSettings(BaseOverlay):
 
     def _build_recall_row(self) -> QLayout:
         row = QHBoxLayout()
-        row.setSpacing(_SWATCH_GAP_PX)
+        row.setSpacing(SWATCH_GAP_PX)
         row.setAlignment(Qt.AlignmentFlag.AlignCenter)
         home_icon = _home_glyph_on_dark_disc()
         self._recall_buttons: list[QPushButton] = []
         for i, (label, _trigger) in enumerate(_RECALL_OPTIONS):
             btn = QPushButton(translate("Desktop", label))
             _put_icon_after_label(btn, home_icon)
-            btn.setFixedSize(_RECALL_BUTTON_WIDTH_PX, _SWATCH_PX)
+            btn.setFixedSize(_RECALL_BUTTON_WIDTH_PX, SWATCH_PX)
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.clicked.connect(
                 lambda _checked=False, idx=i: self._choose_recall(idx))
-            _bind_hover(btn, lambda idx=i: self._focus_recall(idx))
+            bind_hover(btn, lambda idx=i: self._focus_recall(idx))
             row.addWidget(btn)
             self._recall_buttons.append(btn)
         return row
 
-    def _build_swatch_grid(self) -> QLayout:
-        grid = QGridLayout()
-        grid.setSpacing(_SWATCH_GAP_PX)
-        grid.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._swatches: list[QPushButton] = []
-        for i in range(len(self._colors)):
-            btn = QPushButton()
-            btn.setFixedSize(_SWATCH_PX, _SWATCH_PX)
-            btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            btn.clicked.connect(
-                lambda _checked=False, idx=i: self._choose_color(idx))
-            _bind_hover(btn, lambda idx=i: self._focus_color(idx))
-            grid.addWidget(btn, i // _MAX_SWATCHES_PER_ROW, i % _MAX_SWATCHES_PER_ROW)
-            self._swatches.append(btn)
-        return grid
+    def _build_color_field(self) -> ColorField:
+        self._color_field = ColorField(palette_label(self._color, self._colors), self._color)
+        self._color_field.setFixedWidth(_ROW_WIDTH_PX)
+        self._color_field.mousePressEvent = lambda _event: self._open_picker()
+        bind_hover(self._color_field, self._focus_color)
+        return self._color_field
 
     # ── Gamepad ──────────────────────────────────────────────────────────────
 
@@ -227,8 +196,8 @@ class TileSettings(BaseOverlay):
             self._activate()
         elif self._active_group == _Group.RECALL:
             self._recall_nav(event)
-        else:
-            self._color_nav(event)
+        elif event == Event.UP:
+            self._switch_group(-1)
 
     def _recall_nav(self, event: str) -> None:
         if event == Event.LEFT:
@@ -237,15 +206,6 @@ class TileSettings(BaseOverlay):
             self._choose_recall((self._recall_index + 1) % len(_RECALL_OPTIONS))
         elif event == Event.DOWN:
             self._switch_group(+1)
-
-    def _color_nav(self, event: str) -> None:
-        row = self._color_cursor.index // _MAX_SWATCHES_PER_ROW
-        last_row = (len(self._colors) - 1) // _MAX_SWATCHES_PER_ROW
-        nothing_below = event == Event.DOWN and row == last_row
-        if event == Event.UP and row == 0:
-            self._switch_group(-1)
-        elif not nothing_below:
-            self._color_cursor.handle_pad(event)
 
     # ── Keyboard / mouse ─────────────────────────────────────────────────────
 
@@ -273,16 +233,15 @@ class TileSettings(BaseOverlay):
         if self._active_group == _Group.RECALL:
             self._choose_recall(self._recall_index)
         else:
-            self._choose_color(self._color_cursor.index)
+            self._open_picker()
 
     def _focus_recall(self, index: int) -> None:
         self._move_focus(_Group.RECALL, changed=self._recall_index != index)
         self._recall_index = index
         self._render_all()
 
-    def _focus_color(self, index: int) -> None:
-        self._move_focus(_Group.COLOR, changed=self._color_cursor.index != index)
-        self._color_cursor.index = index
+    def _focus_color(self) -> None:
+        self._move_focus(_Group.COLOR, changed=False)
         self._render_all()
 
     def _move_focus(self, group: _Group, *, changed: bool) -> None:
@@ -306,14 +265,24 @@ class TileSettings(BaseOverlay):
         self._on_trigger_changed(trigger)
         self._feedback.play(Cue.CURSOR)
 
-    def _choose_color(self, index: int) -> None:
-        color = self._colors[index]
+    def _open_picker(self) -> None:
+        self._active_group = _Group.COLOR
+        self._render_all()
+        self._picker = ColorPicker(
+            translate("Desktop", "Tile color"), self._colors, self._color, self._choose_color,
+            self._gamepad, self._feedback, dim=False)
+        self._picker.closed.connect(self._forget_picker)
+        self.open_above(self._picker)
+
+    def _forget_picker(self) -> None:
+        self._picker = None
+
+    def _choose_color(self, color: str) -> None:
         if color == self._color:
             return
         self._color = color
-        self._refresh_swatches(self._color_cursor.index)
+        self._render_color_field()
         self._on_color_changed(color)
-        self._feedback.play(Cue.CURSOR)
 
     def _close(self) -> None:
         if self._dismiss(sound=Cue.POPUP_CLOSE):
@@ -323,7 +292,7 @@ class TileSettings(BaseOverlay):
 
     def _render_all(self) -> None:
         self._render_recall()
-        self._refresh_swatches(self._color_cursor.index)
+        self._render_color_field()
 
     def _render_recall(self) -> None:
         group_focused = self._active_group == _Group.RECALL
@@ -334,17 +303,6 @@ class TileSettings(BaseOverlay):
                 role="selected" if trigger == self._trigger else "secondary",
                 focused=group_focused and i == self._recall_index)
 
-    def _refresh_swatches(self, index: int) -> None:
-        group_focused = self._active_group == _Group.COLOR
-        for i, (btn, color) in enumerate(zip(self._swatches, self._colors)):
-            if group_focused and i == index:
-                border_color = styles.colors().text
-            elif color == self._color:
-                border_color = styles.colors().accent
-            else:
-                border_color = styles.colors().swatch_idle
-            btn.setStyleSheet(
-                f"QPushButton {{ background-color: {color};"
-                f" border: 3px solid {border_color};"
-                f" border-radius: {_SWATCH_RADIUS_PX}px; }}"
-            )
+    def _render_color_field(self) -> None:
+        self._color_field.show_color(palette_label(self._color, self._colors), self._color)
+        style_choice_row(self._color_field, selected=self._active_group == _Group.COLOR)

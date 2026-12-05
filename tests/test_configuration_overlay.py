@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QLabel, QScrollArea
 
+from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
@@ -70,11 +71,26 @@ class FakeAutostart:
             self._enabled = enabled
 
 
-def _overlay(mock_gamepad, displays, audio_output=None, autostart=None):
+class FakeAccentSelection:
+    palette = ("#1d4ed8", "#dc2626")
+
+    def __init__(self, chosen=SYSTEM_ACCENT):
+        self._chosen = chosen
+        self.choices = []
+
+    def chosen(self):
+        return self._chosen
+
+    def choose(self, accent):
+        self.choices.append(accent)
+
+
+def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
+             accent_selection=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
-        autostart=autostart)
+        autostart=autostart, accent_selection=accent_selection)
 
 
 def _labels(overlay):
@@ -368,3 +384,56 @@ class TestSectionSwitching:
     def test_the_hint_bar_mentions_the_bumpers(self):
         assert [hint.button for hint in hints.CONFIGURATION.bumpers] == [
             Button.LB, Button.RB]
+
+
+class TestAccentColour:
+    def test_is_left_out_without_an_accent_to_choose(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        assert "Accent colour" not in _labels(overlay)
+
+    def test_shows_that_the_system_accent_is_followed(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(),
+                           accent_selection=FakeAccentSelection())
+        assert {"Accent colour", "System"} <= set(_labels(overlay))
+
+    def test_shows_that_a_palette_colour_is_worn(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(),
+                           accent_selection=FakeAccentSelection("#dc2626"))
+        assert "From the palette" in _labels(overlay)
+
+    def test_shows_that_the_default_is_worn(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(),
+                           accent_selection=FakeAccentSelection(DEFAULT_ACCENT))
+        assert "Default" in _labels(overlay)
+
+    def _picker_over(self, mock_gamepad, selection):
+        overlay = _overlay(mock_gamepad, FakeDisplays(), accent_selection=selection)
+        closed = []
+        overlay.closed.connect(lambda: closed.append(True))
+        _press(overlay, Event.DOWN, Event.SELECT)
+        return overlay, closed
+
+    def test_selecting_it_opens_the_picker_over_the_configuration(self, mock_gamepad):
+        overlay, closed = self._picker_over(mock_gamepad, FakeAccentSelection())
+        assert closed == []
+        assert mock_gamepad.top_handler() != overlay._handle_pad
+
+    def test_the_picker_offers_the_system_and_the_default_before_the_palette(self, mock_gamepad):
+        overlay, _closed = self._picker_over(mock_gamepad, FakeAccentSelection())
+        picker = overlay._above
+        assert [extra.value for extra in picker._extras] == [SYSTEM_ACCENT, DEFAULT_ACCENT]
+        assert picker.palette == FakeAccentSelection.palette
+
+    def test_picking_closes_the_configuration_and_chooses(self, mock_gamepad):
+        selection = FakeAccentSelection()
+        _overlay_, closed = self._picker_over(mock_gamepad, selection)
+        mock_gamepad.top_handler()(Event.RIGHT)
+        mock_gamepad.top_handler()(Event.SELECT)
+        assert (selection.choices, closed) == ([DEFAULT_ACCENT], [True])
+
+    def test_backing_out_of_the_picker_returns_to_the_configuration(self, mock_gamepad):
+        selection = FakeAccentSelection()
+        overlay, closed = self._picker_over(mock_gamepad, selection)
+        mock_gamepad.top_handler()(Event.CANCEL)
+        assert (selection.choices, closed) == ([], [])
+        assert mock_gamepad.top_handler() == overlay._handle_pad

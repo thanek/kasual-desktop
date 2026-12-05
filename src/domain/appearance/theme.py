@@ -1,4 +1,4 @@
-"""The theme Kasual Desktop wears, and wearing another one, or the system's changed look, after a restart the user agrees to."""
+"""The theme Kasual Desktop wears, and wearing another one after a restart the user agrees to."""
 
 from collections.abc import Callable
 from typing import Protocol
@@ -53,12 +53,6 @@ class ThemeSelection:
             self._offer_restart(translate(
                 "Kasual Desktop",
                 "The new theme will be worn after a restart. Restart Kasual Desktop now?"))
-
-    def system_look_changed(self) -> None:
-        if self._worn == SYSTEM == self._preference.chosen():
-            self._offer_restart(translate(
-                "Kasual Desktop",
-                "The system's look has changed. Restart Kasual Desktop now to follow it?"))
 
     def _offer_restart(self, question: str) -> None:
         self._ask(question, self._restart.restart)

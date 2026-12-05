@@ -43,6 +43,7 @@ from domain.shell.introspection import (
     TileSettingsSnapshot, TileSnapshot,
 )
 from domain.shell.open_overlays import OpenOverlays
+from domain.appearance.accent import AccentSelection
 from domain.appearance.theme import ThemeSelection
 from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
@@ -93,6 +94,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         overlays: OpenOverlays,
         autostart: Autostart | None = None,
         theme_selection: ThemeSelection | None = None,
+        accent_selection: AccentSelection | None = None,
         surface: DesktopSurface | None = None,
         parent_of: 'Callable[[int], int | None] | None' = None,
         app_adder: AppAdder | None = None,
@@ -112,6 +114,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._audio_output = audio_output
         self._autostart = autostart
         self._theme_selection = theme_selection
+        self._accent_selection = accent_selection
         # System-action overlays (volume/brightness/…) and the dialog/popover
         # handles (confirm, tile settings, tile popover) are tracked as a group
         # in this shared registry.
@@ -306,12 +309,18 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         settings = self._dialogs.active_tile_settings if self._dialogs is not None else None
         if settings is None:
             return TileSettingsSnapshot(open=False)
+        picker = settings.picker
+        if picker is None:
+            return TileSettingsSnapshot(
+                open=True, section=settings.focused_section, color=settings.color or '')
         return TileSettingsSnapshot(
             open=True,
-            section=settings.focused_section,
-            colors=settings.colors,
-            columns=settings.columns,
-            focused_color=settings.color_under_cursor,
+            section=picker.focused_section,
+            color=settings.color or '',
+            picker_open=True,
+            colors=picker.palette,
+            columns=picker.columns,
+            focused_color=picker.color_under_cursor,
         )
 
     def _confirm_snapshot(self) -> ConfirmSnapshot:
@@ -648,6 +657,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         overlay = ConfigurationOverlay(
             self._gamepad, self._displays, self._audio_output, self._feedback,
             autostart=self._autostart, theme_selection=self._theme_selection,
+            accent_selection=self._accent_selection,
             parent=self, dim=False,
         )
         self._dialogs.present(overlay)

@@ -7,10 +7,13 @@ import pytest
 from domain.system.actions import SLEEP, RESTART, SHUTDOWN
 from domain.audio.output import AudioOutput
 from infrastructure.common.catalog.preferences import (
-    DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopDisplayPreference,
+    DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
+    DesktopDisplayPreference,
     DesktopOutputPreference, DesktopPowerPreference, DesktopThemePreference,
 )
+from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.theme import LIQUID_GLASS, SIMPLE
+from domain.menu.palette import TILE_COLORS
 
 
 @pytest.fixture
@@ -147,3 +150,20 @@ class TestThemePreference:
     def test_an_unknown_theme_falls_back_to_simple(self, cfg):
         (cfg / "preferences.json").write_text(json.dumps({"theme": "neon"}))
         assert DesktopThemePreference().chosen() == SIMPLE
+
+
+class TestAccentPreference:
+    def test_follows_the_system_until_a_colour_is_chosen(self, cfg):
+        assert DesktopAccentPreference().chosen() == SYSTEM_ACCENT
+
+    def test_remembers_the_chosen_colour(self, cfg):
+        DesktopAccentPreference().set_chosen(TILE_COLORS[3])
+        assert DesktopAccentPreference().chosen() == TILE_COLORS[3]
+
+    def test_remembers_the_default_accent(self, cfg):
+        DesktopAccentPreference().set_chosen(DEFAULT_ACCENT)
+        assert DesktopAccentPreference().chosen() == DEFAULT_ACCENT
+
+    def test_a_colour_outside_the_palette_falls_back_to_the_system(self, cfg):
+        (cfg / "preferences.json").write_text(json.dumps({"accent": "#123456"}))
+        assert DesktopAccentPreference().chosen() == SYSTEM_ACCENT

@@ -78,6 +78,8 @@ class TileMenuSnapshot:
 class TileSettingsSnapshot:
     open:          bool
     section:       str = ''
+    color:         str = ''
+    picker_open:   bool = False
     colors:        tuple[str, ...] = ()
     columns:       int = 1
     focused_color: str = ''

@@ -3,12 +3,9 @@
 import enum
 from dataclasses import dataclass
 
-from PyQt6.QtGui import QColor
-
 from domain.appearance.theme import SYSTEM
-from infrastructure.common.qt.ui.theme import Colors, Shapes, Theme, TileFace
+from infrastructure.common.qt.ui.theme import Accent, Colors, Shapes, Theme, TileFace, accent_of
 
-_HOVER_LIFT = 0.2
 _DIM = "rgba(0, 0, 0, 150)"
 
 
@@ -66,20 +63,18 @@ _LOOKS = {
 
 def system_theme(family: Family, accent: str | None) -> Theme:
     look = _LOOKS[family]
-    return Theme(id=SYSTEM, colors=_colors(look, accent or look.accent), shapes=look.shapes,
-                 tile_face=TileFace.ICON)
+    return Theme(id=SYSTEM, colors=_colors(look, accent_of(accent or look.accent)),
+                 shapes=look.shapes, tile_face=TileFace.ICON)
 
 
-def _colors(look: _Look, accent: str) -> Colors:
-    accent_hover = _lifted(accent)
-    ink = _ink_on(accent)
+def _colors(look: _Look, tint: Accent) -> Colors:
     return Colors(
-        accent=accent,
-        accent_hover=accent_hover,
+        accent=tint.color,
+        accent_hover=tint.hover,
         backdrop=look.window,
         overlay_dim=_DIM,
         text="white",
-        text_on_accent=ink,
+        text_on_accent=tint.ink,
         text_soft=look.soft,
         text_info=look.soft,
         text_body=look.soft,
@@ -93,9 +88,9 @@ def _colors(look: _Look, accent: str) -> Colors:
         card_solid=look.card,
         menu_item=look.button,
         menu_item_rim="transparent",
-        chosen_face=accent,
-        chosen_hover=accent_hover,
-        chosen_ink=ink,
+        chosen_face=tint.color,
+        chosen_hover=tint.hover,
+        chosen_ink=tint.ink,
         chosen_rim="white",
         chrome=look.card,
         surface_hi=look.button,
@@ -104,21 +99,11 @@ def _colors(look: _Look, accent: str) -> Colors:
         button_rim="transparent",
         button_hover=look.button_hover,
         track=look.button,
-        toggle_on=accent,
+        toggle_on=tint.toggle,
         badge=look.button_chosen,
         alert=look.alert,
         running=look.running,
         stopping=look.stopping,
         pad_absent=look.unavailable,
     )
-
-
-def _lifted(color: str) -> str:
-    base = QColor(color)
-    return QColor(*(round(channel + (255 - channel) * _HOVER_LIFT)
-                    for channel in (base.red(), base.green(), base.blue()))).name()
-
-
-def _ink_on(color: str) -> str:
-    return "black" if QColor(color).lightnessF() > 0.6 else "white"
 

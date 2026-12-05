@@ -449,9 +449,19 @@ def _step_towards(pad: VirtualPad, here: int, target: int, columns: int) -> None
         pad.right() if here_column < target_column else pad.left()
 
 
+def _open_the_color_picker(kd: KDClient, pad: VirtualPad) -> dict:
+    pad.confirm()
+    try:
+        return kd.wait_until(lambda s: s['tile_settings']['picker_open'], timeouts.TILE_SETTINGS,
+                             'the color picker')['tile_settings']
+    except TimeoutError as exc:
+        report('color picker open', 'FAIL', 'A pressed on the tile color, nothing opened')
+        raise ScenarioAborted('the color picker never opened') from exc
+
+
 def pick_tile_color(kd: KDClient, pad: VirtualPad, color: str) -> None:
     _focus_the_colors(kd, pad)
-    settings = kd.snapshot()['tile_settings']
+    settings = _open_the_color_picker(kd, pad)
     colors = [offered.lower() for offered in settings['colors']]
     target = colors.index(color)
 
@@ -459,7 +469,7 @@ def pick_tile_color(kd: KDClient, pad: VirtualPad, color: str) -> None:
         here = colors.index(settings['focused_color'].lower())
         if here == target:
             pad.confirm()
-            report(f'picked the color {color}', 'PASS', 'A pressed on its swatch')
+            _expect_the_picker_closed(kd, color)
             return
         before = settings['focused_color']
         _step_towards(pad, here, target, settings['columns'])
@@ -476,6 +486,16 @@ def pick_tile_color(kd: KDClient, pad: VirtualPad, color: str) -> None:
 
     report(f'picked the color {color}', 'FAIL', 'the cursor never reached it')
     raise ScenarioAborted(f'could not focus {color}')
+
+
+def _expect_the_picker_closed(kd: KDClient, color: str) -> None:
+    try:
+        kd.wait_until(lambda s: not s['tile_settings']['picker_open'], timeouts.TILE_SETTINGS,
+                      'the color picker to close')
+    except TimeoutError as exc:
+        report(f'picked the color {color}', 'FAIL', 'A pressed on its swatch, the picker stayed')
+        raise ScenarioAborted('the color picker never closed') from exc
+    report(f'picked the color {color}', 'PASS', 'A pressed on its swatch')
 
 
 def expect_tile_color(kd: KDClient, tile_id: str, color: str, when: str) -> None:

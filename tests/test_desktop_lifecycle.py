@@ -205,6 +205,7 @@ class TestTileSettings:
     def _pick_first_swatch(self, settings):
         settings._handle_pad("section_next")
         settings._handle_pad("select")
+        settings.picker._handle_pad("select")
 
     def test_color_picked_then_closed_with_b_stays(self, mock_gamepad):
         desktop = self._desktop_with_open_settings(mock_gamepad)

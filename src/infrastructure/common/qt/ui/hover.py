@@ -1,5 +1,8 @@
+from collections.abc import Callable
+
 from PyQt6.QtCore import QPoint, pyqtSignal
 from PyQt6.QtGui import QCursor
+from PyQt6.QtWidgets import QWidget
 
 
 class HoverReporting:
@@ -24,3 +27,10 @@ class HoverReporting:
     def leaveEvent(self, event) -> None:
         super().leaveEvent(event)
         self._pos_at_leave = QCursor.pos()
+
+
+def bind_hover(widget: QWidget, on_enter: Callable[[], None]) -> None:
+    def enter(event) -> None:
+        type(widget).enterEvent(widget, event)
+        on_enter()
+    widget.enterEvent = enter

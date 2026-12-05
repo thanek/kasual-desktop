@@ -53,6 +53,7 @@ class BaseOverlay(QWidget):
         self._closed  = False
         # Set by build_card(); used to detect clicks outside the card.
         self._card: QWidget | None = None
+        self._above: BaseOverlay | None = None
 
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -86,8 +87,16 @@ class BaseOverlay(QWidget):
             self.activateWindow()
             self.setFocus()
 
+    def open_above(self, child: "BaseOverlay") -> None:
+        self._above = child
+
+    def _open_above(self) -> "BaseOverlay | None":
+        return self._above if self._above is not None and not self._above._closed else None
+
     def pause(self) -> None:
         """Temporarily hide the overlay (e.g. when the Desktop is minimized)."""
+        if (above := self._open_above()) is not None:
+            above.pause()
         if not self._closed:
             self._gamepad.pop_handler(self._handler)
             self._hiding.hide()
@@ -96,6 +105,8 @@ class BaseOverlay(QWidget):
         """Restore the overlay after a pause."""
         if not self._closed:
             self._show()
+        if (above := self._open_above()) is not None:
+            above.resume()
 
     # ── Card / closing (shared by all centred dialogs) ───────────────────────
 
@@ -129,6 +140,8 @@ class BaseOverlay(QWidget):
 
         Idempotent and tolerant of an already-closed overlay: still ensures the
         widget leaves the screen and is given up."""
+        if (above := self._open_above()) is not None:
+            above.cancel()
         if not self._closed:
             self._closed = True
             self._gamepad.pop_handler(self._handler)

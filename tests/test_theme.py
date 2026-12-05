@@ -80,23 +80,3 @@ def test_returning_to_the_worn_theme_after_declining_asks_nothing():
     selection.choose(SIMPLE)
     assert (preference.stored, user.questions) == (SIMPLE, [])
 
-
-def test_a_changed_system_look_asks_to_restart_while_the_system_theme_is_worn():
-    selection, _preference, restart, user = build(SYSTEM)
-    selection.system_look_changed()
-    user.agrees()
-    assert restart.restarts == 1
-
-
-def test_a_changed_system_look_is_no_concern_of_another_theme():
-    selection, _preference, _restart, user = build(LIQUID_GLASS)
-    selection.system_look_changed()
-    assert user.questions == []
-
-
-def test_a_changed_system_look_is_no_concern_once_another_theme_waits_for_the_restart():
-    selection, _preference, _restart, user = build(SYSTEM)
-    selection.choose(SIMPLE)
-    user.declines()
-    selection.system_look_changed()
-    assert user.questions == []
