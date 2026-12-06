@@ -23,6 +23,8 @@ endif
 ifeq ($(strip $(VERSION)),)
 VERSION := $(shell grep -oP 'version\s*=\s*"\K[^"]+' pyproject.toml)
 endif
+# pacman's pkgver allows no hyphens: 1.3.0-27-gcf29ded -> 1.3.0.r27.gcf29ded (Arch's VCS convention).
+ARCH_VERSION := $(shell printf '%s' "$(VERSION)" | sed -E 's/-([0-9]+)-g([0-9a-f]+)$$/.r\1.g\2/; s/-//g')
 STAGE    := build/stage
 RPM_ONLY := build/stage-rpm
 APPROOT  := $(STAGE)/usr/share/kasual-desktop
@@ -87,7 +89,9 @@ rpm: stage
 
 arch: stage
 	@mkdir -p dist
-	KASUAL_VERSION=$(VERSION) nfpm pkg -f nfpm.yaml -p archlinux -t dist/
+	sed 's/^version: .*/&\nversion_schema: none/' nfpm.yaml > build/nfpm-arch.yaml
+	KASUAL_VERSION=$(ARCH_VERSION) nfpm pkg -f build/nfpm-arch.yaml -p archlinux -t dist/
+	python3 packaging/fix_arch_package.py dist/kasual-desktop-$(ARCH_VERSION)-1-any.pkg.tar.zst
 
 firefox-extension-tree:
 	mkdir -p $(DESTDIR)$(FIREFOX_EXT_DIR)/sounds
