@@ -9,6 +9,7 @@ from tests.behavioral.harness.product import REPO_ROOT
 
 GNOME_UUID = 'kasual-helper@consoledesktop.org'
 _GNOME_IN_REPO = REPO_ROOT / 'packaging' / 'gnome-extension' / GNOME_UUID
+GNOME_IN_PACKAGE = Path('/usr/share/gnome-shell/extensions') / GNOME_UUID
 
 _FIREFOX_IN_REPO = REPO_ROOT / 'packaging' / 'firefox-extension' / 'kasual-pad@consoledesktop.org'
 _FIREFOX_INSTALLED = Path(
@@ -41,6 +42,10 @@ def firefox_extension_in_use() -> str:
 def gnome_helper_is_the_repos() -> bool:
     loaded = loaded_gnome_helper()
     return loaded is not None and _has_the_files_of(_GNOME_IN_REPO, loaded)
+
+
+def gnome_helper_is_the_packages() -> bool:
+    return loaded_gnome_helper() == GNOME_IN_PACKAGE
 
 
 def loaded_gnome_helper() -> Path | None:

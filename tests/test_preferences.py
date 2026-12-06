@@ -15,7 +15,7 @@ from infrastructure.common.catalog.preferences import (
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
 from domain.appearance.theme import GLASS, SIMPLE
-from domain.appearance.wallpaper import WallpaperSource
+from domain.appearance.wallpaper import Animation, WallpaperSource
 from domain.menu.palette import TILE_COLORS
 
 
@@ -211,3 +211,13 @@ class TestWallpaperPreference:
     def test_an_unusable_own_picture_is_none(self, cfg, stored):
         (cfg / "preferences.json").write_text(json.dumps({"own_wallpaper": stored}))
         assert DesktopWallpaperPreference().own_picture() is None
+
+    def test_remembers_the_animation(self, cfg):
+        assert DesktopWallpaperPreference().animation() is Animation.DRIFTING_LIGHTS
+        DesktopWallpaperPreference().set_animation(Animation.LIGHT_WAVES)
+        assert DesktopWallpaperPreference().animation() is Animation.LIGHT_WAVES
+
+    @pytest.mark.parametrize("stored", ["aurora", 3, None])
+    def test_an_unknown_animation_is_the_drifting_lights(self, cfg, stored):
+        (cfg / "preferences.json").write_text(json.dumps({"wallpaper_animation": stored}))
+        assert DesktopWallpaperPreference().animation() is Animation.DRIFTING_LIGHTS

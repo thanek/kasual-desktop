@@ -13,10 +13,10 @@ from infrastructure.common.qt.ui.scenery import Scenery
 SIZE = QSize(320, 180)
 
 
-@pytest.fixture
-def frames():
+@pytest.fixture(params=list(Animation))
+def frames(request):
     shown = []
-    backdrop = animated_backdrop(AnimatedWallpaper(Animation.DRIFTING_LIGHTS, NIGHT_SKY, None),
+    backdrop = animated_backdrop(AnimatedWallpaper(request.param, NIGHT_SKY, None),
                                  lambda: SIZE, shown.append)
     if backdrop is None:
         pytest.skip("no desktop OpenGL on this platform")

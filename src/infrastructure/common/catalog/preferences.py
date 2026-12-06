@@ -12,7 +12,7 @@ from pathlib import Path
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
-from domain.appearance.wallpaper import WallpaperPreference, WallpaperSource
+from domain.appearance.wallpaper import Animation, WallpaperPreference, WallpaperSource
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
@@ -38,6 +38,7 @@ _ACCENT_KEY = "accent"
 _ROUNDNESS_KEY = "roundness"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
+_WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
 
 
 def _preferences_file() -> Path:
@@ -200,4 +201,13 @@ class DesktopWallpaperPreference(WallpaperPreference):
     def set_own_picture(self, path: str) -> None:
         data = _read()
         data[_OWN_WALLPAPER_KEY] = path
+        _write(data)
+
+    def animation(self) -> Animation:
+        stored = _read().get(_WALLPAPER_ANIMATION_KEY)
+        return Animation(stored) if stored in tuple(Animation) else Animation.DRIFTING_LIGHTS
+
+    def set_animation(self, animation: Animation) -> None:
+        data = _read()
+        data[_WALLPAPER_ANIMATION_KEY] = str(animation)
         _write(data)

@@ -1,4 +1,4 @@
-"""The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or an animation in the system wallpaper's colours, worn at once."""
+"""The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in the system wallpaper's colours, worn at once."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -20,6 +20,10 @@ class WallpaperSource(StrEnum):
 
 class Animation(StrEnum):
     DRIFTING_LIGHTS = "drifting_lights"
+    LIGHT_WAVES = "light_waves"
+
+
+WallpaperChoice = WallpaperSource | Animation
 
 
 @dataclass(frozen=True)
@@ -38,6 +42,8 @@ class WallpaperPreference(Protocol):
     def set_source(self, source: WallpaperSource) -> None: ...
     def own_picture(self) -> str | None: ...
     def set_own_picture(self, path: str) -> None: ...
+    def animation(self) -> Animation: ...
+    def set_animation(self, animation: Animation) -> None: ...
 
 
 class WallpaperSelection:
@@ -58,13 +64,15 @@ class WallpaperSelection:
             return self._animated()
         return self._system.current()
 
-    def choices(self) -> list[Choice[WallpaperSource]]:
-        worn = self._worn_source()
-        labels = {WallpaperSource.SYSTEM: translate("Kasual Desktop", "System wallpaper"),
-                  WallpaperSource.OWN: self._own_label(),
-                  WallpaperSource.ANIMATED: translate("Kasual Desktop", "Animation: drifting lights")}
-        return [Choice(label, source, pickable=True, chosen=worn is source)
-                for source, label in labels.items()]
+    def choices(self) -> list[Choice[WallpaperChoice]]:
+        labels: dict[WallpaperChoice, str] = {
+            WallpaperSource.SYSTEM: translate("Kasual Desktop", "System wallpaper"),
+            WallpaperSource.OWN: self._own_label(),
+            Animation.DRIFTING_LIGHTS: translate("Kasual Desktop", "Animation: drifting lights"),
+            Animation.LIGHT_WAVES: translate("Kasual Desktop", "Animation: light waves")}
+        worn = self._worn_choice()
+        return [Choice(label, choice, pickable=True, chosen=worn is choice)
+                for choice, label in labels.items()]
 
     def folder_to_pick_from(self) -> str | None:
         own = self._preference.own_picture()
@@ -73,8 +81,12 @@ class WallpaperSelection:
     def wear_system(self) -> None:
         self._wear(WallpaperSource.SYSTEM)
 
-    def wear_animated(self) -> None:
-        self._wear(WallpaperSource.ANIMATED)
+    def wear_animated(self, animation: Animation) -> None:
+        if self._worn_choice() is animation:
+            return
+        self._preference.set_animation(animation)
+        self._preference.set_source(WallpaperSource.ANIMATED)
+        self._announce()
 
     def wear_own(self, path: str) -> None:
         if self._worn_source() is WallpaperSource.OWN and self._preference.own_picture() == path:
@@ -91,6 +103,10 @@ class WallpaperSelection:
             self._preference.set_source(source)
             self._announce()
 
+    def _worn_choice(self) -> WallpaperChoice:
+        worn = self._worn_source()
+        return self._preference.animation() if worn is WallpaperSource.ANIMATED else worn
+
     def _worn_source(self) -> WallpaperSource:
         source = self._preference.source()
         if source is WallpaperSource.OWN and not self._own_picture_exists():
@@ -104,7 +120,7 @@ class WallpaperSelection:
     def _animated(self) -> AnimatedWallpaper:
         still = self._system.current()
         pixels = self._pixels_of(still.image_path) if still is not None else ()
-        return AnimatedWallpaper(Animation.DRIFTING_LIGHTS, palette_of(pixels), still)
+        return AnimatedWallpaper(self._preference.animation(), palette_of(pixels), still)
 
     def _own_label(self) -> str:
         own = self._preference.own_picture()

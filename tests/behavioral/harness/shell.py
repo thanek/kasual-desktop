@@ -343,12 +343,14 @@ UNPIN    = 'unpin'
 
 
 def expect_tile_running(kd: KDClient, tile_id: str, running: bool = True) -> None:
-    tile = kd.tile(tile_id)
-    if tile['running'] is running:
-        report(f'the {tile_id!r} tile reads as {_running_word(running)}', 'PASS')
+    step = f'the {tile_id!r} tile reads as {_running_word(running)}'
+    try:
+        kd.wait_until(lambda _: kd.tile(tile_id)['running'] is running, timeouts.EXIT,
+                      f'{step} — KD noticing the app\'s window and process')
+    except TimeoutError:
+        report(step, 'FAIL', f'KD says {_running_word(kd.tile(tile_id)["running"])}')
         return
-    report(f'the {tile_id!r} tile reads as {_running_word(running)}', 'FAIL',
-           f'KD says {_running_word(tile["running"])}')
+    report(step, 'PASS')
 
 
 def _running_word(running: bool) -> str:

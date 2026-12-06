@@ -16,7 +16,7 @@ from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_colo
 from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.theme import ThemeSelection
-from domain.appearance.wallpaper import WallpaperSelection, WallpaperSource
+from domain.appearance.wallpaper import Animation, WallpaperChoice, WallpaperSelection, WallpaperSource
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
@@ -330,10 +330,12 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _add_wallpaper(self, selection: WallpaperSelection, section: _Section) -> None:
         rows: list[_ChoiceWidgets] = []
-        wear = {WallpaperSource.SYSTEM: partial(self._wear_wallpaper, selection.wear_system, selection, rows),
-                WallpaperSource.OWN: partial(self._pick_own_wallpaper, selection, rows),
-                WallpaperSource.ANIMATED: partial(self._wear_wallpaper, selection.wear_animated,
-                                                  selection, rows)}
+        wear: dict[WallpaperChoice, Callable[[], None]] = {
+            WallpaperSource.SYSTEM: partial(self._wear_wallpaper, selection.wear_system, selection, rows),
+            WallpaperSource.OWN: partial(self._pick_own_wallpaper, selection, rows)}
+        wear |= {animation: partial(self._wear_wallpaper, partial(selection.wear_animated, animation),
+                                    selection, rows)
+                 for animation in Animation}
         for choice in selection.choices():
             widgets = self._choice_frame(choice)
             rows.append(widgets)

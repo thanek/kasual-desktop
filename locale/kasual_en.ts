@@ -26,12 +26,12 @@
 </context><context>
     <name>AddAppOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="66" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="68" />
         <source>Recommended</source>
         <translation>Recommended</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="66" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="68" />
         <source>Others</source>
         <translation>Others</translation>
     </message>
@@ -113,7 +113,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Pin to menu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="77" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="79" />
         <source>Add app</source>
         <translation>Add app</translation>
     </message>
@@ -305,22 +305,27 @@ Install Firefox from a system package to use it.</translation>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="63" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="69" />
         <source>System wallpaper</source>
         <translation>System wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="65" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="71" />
         <source>Animation: drifting lights</source>
         <translation>Animation: drifting lights</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="112" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="72" />
+        <source>Animation: light waves</source>
+        <translation>Animation: light waves</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/wallpaper.py" line="128" />
         <source>Own picture…</source>
         <translation>Own picture…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="113" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="129" />
         <source>Own picture: {0}</source>
         <translation>Own picture: {0}</translation>
     </message>
@@ -829,53 +834,53 @@ Install Firefox from a system package to use it.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="151" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="153" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="154" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="156" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="158" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="160" />
         <source>Appearance</source>
         <translation>Appearance</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="161" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="163" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="174" />
-        <source>Theme</source>
-        <translation>Theme</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="379" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="177" />
-        <source>Accent colour</source>
-        <translation>Accent colour</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="180" />
-        <source>Rounded corners</source>
-        <translation>Rounded corners</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="183" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="176" />
         <source>Wallpaper</source>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="347" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="179" />
+        <source>Theme</source>
+        <translation>Theme</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="386" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="182" />
+        <source>Accent colour</source>
+        <translation>Accent colour</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="185" />
+        <source>Rounded corners</source>
+        <translation>Rounded corners</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="354" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="142" />
+        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="143" />
         <source>Nothing to pick here</source>
         <translation>Nothing to pick here</translation>
     </message>

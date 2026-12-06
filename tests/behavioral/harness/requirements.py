@@ -351,19 +351,23 @@ def compositor_ready() -> Requirement:
     )
 
 
-def gnome_helper_from_the_repo() -> Requirement:
-    def loaded_from_the_repo(_kd: KDClient | None) -> bool:
+def gnome_helper_under_test() -> Requirement:
+    def loaded_with_what_is_tested(_kd: KDClient | None) -> bool:
         from infrastructure.linux.compositor import Compositor, detect_compositor
-        if detect_compositor() is not Compositor.GNOME or _testing_the_package():
+        if detect_compositor() is not Compositor.GNOME:
             return True
+        if _testing_the_package():
+            return extensions.gnome_helper_is_the_packages()
         return extensions.gnome_helper_is_the_repos()
 
     return Requirement(
-        'testing the repo on GNOME: the Kasual Helper extension GNOME Shell loaded is '
-        'the repo\'s',
-        loaded_from_the_repo,
+        'GNOME only: the Kasual Helper extension GNOME Shell loaded comes with the '
+        'Kasual Desktop under test — the repo\'s, or the package\'s',
+        loaded_with_what_is_tested,
         needs_kd=True,
-        remedy='tools/reinstall_gnome_extension.sh, then log in again',
+        remedy='testing the repo: tools/reinstall_gnome_extension.sh; testing the '
+               f'package: remove ~/.local/share/gnome-shell/extensions/{extensions.GNOME_UUID}, '
+               f'which shadows {extensions.GNOME_IN_PACKAGE}; then log in again',
     )
 
 
@@ -371,7 +375,7 @@ BASE: tuple[Requirement, ...] = (
     kd_running(),
     kd_test_api(),
     compositor_ready(),
-    gnome_helper_from_the_repo(),
+    gnome_helper_under_test(),
     writable('/dev/uinput',
              '/dev/uinput is writable (the `input` group, or a udev rule)'),
     no_physical_gamepad(),
