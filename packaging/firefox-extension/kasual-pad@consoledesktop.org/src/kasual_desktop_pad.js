@@ -27,6 +27,7 @@
     #held = new Set();
     #pressedSinceLastLook = new Set();
     #analogs = new Map();
+    #dpadSinceLastLook = new Set();
 
     followKasualDesktop({ feedsThePad, holdsThePad }) {
       this.#fed = feedsThePad;
@@ -40,6 +41,7 @@
       }
       for (const name of letGo) this.#held.delete(name);
       for (const [name, value] of Object.entries(analogs)) this.#analogs.set(name, value);
+      for (const direction of this.#dpadPressed()) this.#dpadSinceLastLook.add(direction);
     }
 
     readPads = () => (this.#fed ? [this.#asGamepad()] : KasualPad.connectedGamepads());
@@ -48,6 +50,7 @@
       this.#held.clear();
       this.#pressedSinceLastLook.clear();
       this.#analogs.clear();
+      this.#dpadSinceLastLook.clear();
     }
 
     #asGamepad() {
@@ -67,12 +70,21 @@
     }
 
     #pressDpad(buttons) {
+      for (const direction of new Set([...this.#dpadPressed(), ...this.#dpadSinceLastLook])) {
+        buttons[direction] = PRESSED;
+      }
+      this.#dpadSinceLastLook.clear();
+    }
+
+    #dpadPressed() {
       const x = this.#analogs.get("dpad_x") ?? 0;
       const y = this.#analogs.get("dpad_y") ?? 0;
-      if (y <= -DPAD_PRESSED_BEYOND) buttons[Button.DPAD_UP] = PRESSED;
-      if (y >= DPAD_PRESSED_BEYOND) buttons[Button.DPAD_DOWN] = PRESSED;
-      if (x <= -DPAD_PRESSED_BEYOND) buttons[Button.DPAD_LEFT] = PRESSED;
-      if (x >= DPAD_PRESSED_BEYOND) buttons[Button.DPAD_RIGHT] = PRESSED;
+      return [
+        ...(y <= -DPAD_PRESSED_BEYOND ? [Button.DPAD_UP] : []),
+        ...(y >= DPAD_PRESSED_BEYOND ? [Button.DPAD_DOWN] : []),
+        ...(x <= -DPAD_PRESSED_BEYOND ? [Button.DPAD_LEFT] : []),
+        ...(x >= DPAD_PRESSED_BEYOND ? [Button.DPAD_RIGHT] : []),
+      ];
     }
   };
 }
