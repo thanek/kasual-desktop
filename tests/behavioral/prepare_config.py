@@ -14,8 +14,9 @@
 Only the ``export`` line goes to stdout, so the eval above is safe; everything
 else is on stderr.
 
-The config also comes with Kasual Desktop's HUD setup card marked as seen. No card
-may interrupt a run, and the fix it offers is one the run must not take: MangoHud in
+The config also comes with Kasual Desktop's HUD setup card and its background hint
+marked as seen. No card may interrupt a run, and no notification may sit among the
+popups a scenario counts. The fix the card offers is one the run must not take: MangoHud in
 the session's environment loads it into every app the scenarios launch, the bundled
 File Browser included, where it aborts them. Each scenario arms its own game instead.
 """
@@ -147,9 +148,11 @@ def main() -> int:
         print(f'empty {target} — first launch will run onboarding', file=sys.stderr)
 
     from infrastructure.common.catalog.preferences import (
-        DesktopDisplayPreference, DesktopHudSetupMemory, DesktopThemePreference,
+        DesktopBackgroundHintMemory, DesktopDisplayPreference, DesktopHudSetupMemory,
+        DesktopThemePreference,
     )
     DesktopHudSetupMemory().mark_shown()
+    DesktopBackgroundHintMemory().mark_shown()
     if args.display is not None:
         DesktopDisplayPreference().set_preferred(args.display)
     if args.theme is not None:
