@@ -126,6 +126,9 @@ Options:
 
 - `--provisioning`: removes the first-run marker and shows the app list again.
 - `--version`: prints the version and exits.
+- `show` / `hide`: brings up or minimizes the Desktop of the Kasual Desktop that is
+  already running (Linux only), the same as Show in the tray menu or Minimize
+  Kasual Desktop in the Home menu.
 
 Running from sources enables the test API automatically (`KD_TEST_API`), which
 the behavioral suite talks to.

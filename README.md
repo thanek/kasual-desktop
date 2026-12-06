@@ -113,6 +113,9 @@ is available later in the Configuration menu too.
 To see the list again, run `kasual-desktop --provisioning` (`.\kasual.ps1
 --provisioning` on Windows).
 
+On Linux, `kasual-desktop show` and `kasual-desktop hide` bring up or minimize an
+already running Kasual Desktop, e.g. from a keyboard shortcut.
+
 ## Adding your own tiles
 
 ### From the pad

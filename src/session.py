@@ -119,6 +119,20 @@ def follow_chosen_display(app: QApplication, placement: DisplayPlacement) -> Dis
     return selection
 
 
+def greeted_show(feedback, desktop) -> Callable[[], None]:
+    def show() -> None:
+        feedback.play(Cue.START)
+        desktop.show_desktop()
+    return show
+
+
+def minimize_if_visible(desktop) -> Callable[[], None]:
+    def minimize() -> None:
+        if desktop.is_visible():
+            desktop.pause()
+    return minimize
+
+
 def build_tray(
     *,
     feedback,
@@ -135,7 +149,7 @@ def build_tray(
         keep_alive(AboutOverlay(version, gamepad, feedback))
 
     return SystemTray(
-        on_show=lambda: (feedback.play(Cue.START), desktop.show_desktop()),
+        on_show=greeted_show(feedback, desktop),
         on_logs=log_viewer.open,
         on_about=on_about,
         on_quit=quit_fn,

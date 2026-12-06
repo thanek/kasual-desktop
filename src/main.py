@@ -11,6 +11,10 @@ if sys.argv[1:] == ["--version"]:
     print(f"Kasual Desktop {get_version()}")
     sys.exit(0)
 
+from infrastructure.linux.desktop_remote import is_remote_command, tell_running_desktop
+if is_remote_command(sys.argv[1:]):
+    sys.exit(tell_running_desktop(sys.argv[1]))
+
 from infrastructure.linux.compositor import (
     CEDE_BY_SINKING, Compositor, build_autostart, build_desktop_surface,
     build_display_placement, build_notification_popups, build_pointer_hiding,
@@ -38,8 +42,8 @@ from PyQt6.QtWidgets import QApplication
 from version import get_version, test_api_enabled
 from session import (
     build_controller, build_tray, defer_start, expire_popups_while_a_gamepad_drives,
-    follow_chosen_display, hide_idle_pointer_while_a_gamepad_drives,
-    run_onboarding_or_start, setup_logging, wire_notification_badge,
+    follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
+    minimize_if_visible, run_onboarding_or_start, setup_logging, wire_notification_badge,
 )
 from infrastructure.common.audio.feedback import SoundFeedback
 from infrastructure.common.single_instance import SingleInstanceGuard
@@ -102,6 +106,7 @@ from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
 from infrastructure.common.qt.i18n import install_translations
 from infrastructure.linux.session_restart import ExecSessionRestart
+from infrastructure.linux.desktop_remote import DesktopRemote
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 
@@ -389,6 +394,9 @@ def main() -> None:
             version=version, gamepad=gamepad, displays=display_selection,
             quit_fn=app.quit, icon_for=build_tray_icon_source(),
         )
+
+        DesktopRemote(show=greeted_show(feedback, desktop),
+                      hide=minimize_if_visible(desktop), parent=app)
 
         controller = build_controller(
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,
