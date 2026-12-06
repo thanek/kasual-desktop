@@ -392,6 +392,8 @@ class Helper {
         this._primaryLent = false;
         this._primaryOwner = '';
         this._pinned = new Set();
+        this._mapOrder = new WeakMap();
+        this._mapsSoFar = 0;
         this._unredirectApi = null;
         this._restackedId = 0;
         this._syncSourceId = 0;
@@ -515,8 +517,10 @@ class Helper {
     }
 
     _onShown(win) {
-        if (this._isOurs(win))
+        if (this._isOurs(win)) {
+            this._mapOrder.set(win, ++this._mapsSoFar);
             leaveOverview();
+        }
         this._liftOverlayMappedWithoutFocus(win);
     }
 
@@ -910,9 +914,10 @@ class Helper {
             return;
 
         const layerOf = w => this._roleOf(w)?.layer ?? DEFAULT_LAYER;
+        const mappedAt = w => this._mapOrder.get(w) ?? 0;
         const ordered = (this._ceded ? ours.filter(w => this._isOverlay(w)) : ours)
             .map((w, depth) => ({w, depth}))
-            .sort((a, b) => layerOf(a.w) - layerOf(b.w) || a.depth - b.depth)
+            .sort((a, b) => layerOf(a.w) - layerOf(b.w) || mappedAt(a.w) - mappedAt(b.w) || a.depth - b.depth)
             .map(({w}) => w);
         if (!ordered.length)
             return;

@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
 from domain.input.pad_control import PadControl
@@ -18,6 +18,24 @@ logger = logging.getLogger(__name__)
 
 _HOME_TINT_TOP_ALPHA = 70
 _HOME_TINT_BOTTOM_ALPHA = 45
+
+
+class _PointerShield(QWidget):
+    def __init__(self, overlay: QWidget) -> None:
+        super().__init__(overlay)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.setGeometry(overlay.rect())
+        self.raise_()
+        self.show()
+
+    def mousePressEvent(self, event) -> None:
+        event.accept()
+
+    def mouseReleaseEvent(self, event) -> None:
+        event.accept()
+
+    def mouseDoubleClickEvent(self, event) -> None:
+        event.accept()
 
 
 class BaseOverlay(QWidget):
@@ -37,6 +55,8 @@ class BaseOverlay(QWidget):
       2. Build the UI
       3. Call self._show() at the end of __init__ (optionally after a sound)
     """
+
+    gone = pyqtSignal()
 
     def __init__(
         self,
@@ -92,6 +112,8 @@ class BaseOverlay(QWidget):
 
     def open_above(self, child: "BaseOverlay") -> None:
         self._above = child
+        shield = _PointerShield(self)
+        child.gone.connect(shield.deleteLater)
 
     def _open_above(self) -> "BaseOverlay | None":
         return self._above if self._above is not None and not self._above._closed else None
@@ -138,6 +160,7 @@ class BaseOverlay(QWidget):
         if sound is not None:
             self._feedback.play(sound)
         self._hiding.retire()
+        self.gone.emit()
         return True
 
     def cancel(self) -> None:
@@ -151,6 +174,7 @@ class BaseOverlay(QWidget):
         if not self._closed:
             self._closed = True
             self._gamepad.pop_handler(self._handler)
+            self.gone.emit()
         self._hiding.retire()
 
     def _on_outside_click(self) -> None:

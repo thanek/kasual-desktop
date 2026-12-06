@@ -270,8 +270,8 @@ class SteamGame:
 
     # ── a launcher that waits to be used ─────────────────────────────────────
 
-    def activate_launcher(self, what: str, launcher: dict, max_presses: int = 3,
-                          settle_s: float = 25.0) -> None:
+    def activate_launcher(self, what: str, launcher: dict, max_presses: int = 6,
+                          settle_s: float = 8.0) -> None:
         presses = 0
         next_press = 0.0
         gone = _GoneForGood()

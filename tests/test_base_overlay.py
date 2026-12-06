@@ -34,3 +34,55 @@ class TestScreenCover:
             overlay._show()
         assert overlay.minimumSize() == size
         assert overlay.maximumSize() == size
+
+
+def _press(widget, pos):
+    from PyQt6.QtCore import QPointF, Qt
+    from PyQt6.QtGui import QMouseEvent
+    from PyQt6.QtWidgets import QApplication
+    target = widget.childAt(pos) or widget
+    event = QMouseEvent(QMouseEvent.Type.MouseButtonPress, QPointF(target.mapFrom(widget, pos)),
+                        QPointF(target.mapToGlobal(target.mapFrom(widget, pos))),
+                        Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton,
+                        Qt.KeyboardModifier.NoModifier)
+    QApplication.sendEvent(target, event)
+
+
+class TestOverlayAbove:
+    @pytest.fixture
+    def below(self, mock_gamepad, qapp):
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtWidgets import QWidget
+        overlay = BaseOverlay(mock_gamepad, lambda _: None, MagicMock())
+        overlay.resize(400, 300)
+        overlay.button = QWidget(overlay)
+        overlay.button.setGeometry(100, 100, 50, 50)
+        overlay.presses = []
+        overlay.button.mousePressEvent = lambda _event: overlay.presses.append(1)
+        overlay.button_at = QPoint(120, 120)
+        return overlay
+
+    @pytest.fixture
+    def above(self, mock_gamepad, qapp):
+        return BaseOverlay(mock_gamepad, lambda _: None, MagicMock())
+
+    def test_pointer_does_not_reach_what_lies_under_an_open_overlay(self, below, above):
+        below.open_above(above)
+        _press(below, below.button_at)
+        assert below.presses == []
+
+    def test_pointer_comes_back_once_the_overlay_above_is_dismissed(self, below, above, qapp):
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        below.open_above(above)
+        above._dismiss()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        _press(below, below.button_at)
+        assert below.presses == [1]
+
+    def test_pointer_comes_back_once_the_overlay_above_is_cancelled(self, below, above, qapp):
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        below.open_above(above)
+        above.cancel()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        _press(below, below.button_at)
+        assert below.presses == [1]
