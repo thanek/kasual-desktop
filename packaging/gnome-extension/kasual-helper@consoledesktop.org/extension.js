@@ -128,6 +128,11 @@ function activationTime() {
     return global.display.get_current_time_roundtrip();
 }
 
+function leaveOverview() {
+    if (Main.overview.visible)
+        Main.overview.hide();
+}
+
 // Meta.Window.raise() became raise_and_make_recent() on newer Mutter.
 function raiseWindow(w) {
     if (typeof w.raise_and_make_recent === 'function') w.raise_and_make_recent();
@@ -471,6 +476,10 @@ class Helper {
                 this._emitWindows('class');
             }),
             win.connect('notify::title', syncIfOurs),
+<<<<<<< Updated upstream
+=======
+            win.connect('shown', () => this._onShown(win)),
+>>>>>>> Stashed changes
             // Fullscreen toggles change what must sit over a ceded Desktop.
             win.connect('notify::fullscreen', () => {
                 if (this._isOurs(win))
@@ -499,6 +508,22 @@ class Helper {
         this._emitWindows('added');
     }
 
+<<<<<<< Updated upstream
+=======
+    _onShown(win) {
+        if (this._isOurs(win))
+            leaveOverview();
+        this._liftOverlayMappedWithoutFocus(win);
+    }
+
+    _liftOverlayMappedWithoutFocus(win) {
+        if (this._isOurs(win) && this._isOverlay(win)) {
+            raiseWindow(win);
+            this._scheduleSync();
+        }
+    }
+
+>>>>>>> Stashed changes
     _isOurs(win) {
         return !!this._appClass && win.get_wm_class() === this._appClass;
     }
@@ -679,6 +704,8 @@ class Helper {
         const launchedApp = !this._isOurs(win)
             && win.get_window_type() === Meta.WindowType.NORMAL
             && this._launchedByKasual(win);
+        if (launchedApp)
+            leaveOverview();
         const kasualMonitor = this._kasualMonitor();
         if (launchedApp && kasualMonitor !== NO_MONITOR && win.get_monitor() !== kasualMonitor)
             win.move_to_monitor(kasualMonitor);
@@ -1070,6 +1097,7 @@ class Helper {
     ActivateWindow(id) {
         const w = this._byId(id);
         if (w) {
+            leaveOverview();
             w.unminimize();
             w.activate(activationTime());
         }
@@ -1166,6 +1194,7 @@ class Helper {
         const win = this._ourWindows().find(w => w.get_title() === this._pendingFocus);
         if (!win)
             return false;
+        leaveOverview();
         win.unminimize();
         win.activate(activationTime());
         this._reassertStacking();
