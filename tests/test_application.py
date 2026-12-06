@@ -187,12 +187,16 @@ class FakeWM:
     def __init__(self):
         self.minimized: list = []
         self.raised: list = []
+        self.refreshed_blocking = 0
 
     def minimize_windows_for_pids(self, pids):
         self.minimized.append(pids)
 
     def raise_self(self):
         self.raised.append("self")
+
+    def refresh_blocking(self):
+        self.refreshed_blocking += 1
 
 
 class FakeTray:
@@ -251,6 +255,18 @@ class TestBtnModeOverlay:
         assert overlay.is_showing()
         items, on_select, _ = overlay.shown_with
         assert on_select == controller._dispatch_home
+
+    def test_overlay_names_the_window_that_took_focus_since_the_last_poll(self):
+        desktop = FakeDesktop(current="Steam")
+
+        class WindowListCatchingUp(FakeWM):
+            def refresh_blocking(self):
+                desktop._current = "The Witcher 3"
+
+        _, _, gamepad, factory, _, _ = make_app(desktop=desktop, wm=WindowListCatchingUp())
+        gamepad.fire_btn_mode()
+        foreground, _, _ = factory.created[0].shown_with
+        assert foreground == "The Witcher 3"
 
     def test_overlay_is_told_which_process_the_game_renders_through(self):
         """The HUD toggle is offered only where the HUD is loaded into that

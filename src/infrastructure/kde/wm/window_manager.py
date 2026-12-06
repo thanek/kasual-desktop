@@ -287,6 +287,9 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
     def refresh_now(self) -> None:
         self._request_list_refresh()
 
+    def refresh_blocking(self) -> None:
+        self._request_list_refresh()
+
     def get_active_window_id(self) -> str | None:
         return self._active_window_id
 

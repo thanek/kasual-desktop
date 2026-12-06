@@ -98,6 +98,7 @@ class Application:
         # other overlays so they aren't merely covered.
         self._desktop.dismiss_overlays()
 
+        self._wm.refresh_blocking()
         current = self._app_control.current_app()
         # cancel (B button) returns to the running app when one is foreground;
         # on the bare Desktop it just closes the overlay (None).

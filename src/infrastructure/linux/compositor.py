@@ -160,6 +160,9 @@ class NullWindowManager(WindowManager):
     def refresh_now(self) -> None:
         pass
 
+    def refresh_blocking(self) -> None:
+        pass
+
     def get_active_window_id(self) -> str | None:
         return None
 

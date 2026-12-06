@@ -177,6 +177,9 @@ class WindowsWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
     def refresh_now(self) -> None:
         self._request_list_refresh()
 
+    def refresh_blocking(self) -> None:
+        self._do_refresh()
+
     def _request_list_refresh(self) -> None:
         if self._refresh_pending:
             return
