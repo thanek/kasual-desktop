@@ -22,6 +22,7 @@ import argparse
 import importlib
 import pkgutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -75,6 +76,10 @@ def _run(chosen: list[Scenario], left_out: list[tuple[str, Scenario, str]]) -> i
 def _left_out(scenario: Scenario) -> tuple[str, Scenario, str] | None:
     if scenario.ignored_because:
         return 'IGNORED', scenario, scenario.ignored_because
+    return _skipped(scenario)
+
+
+def _skipped(scenario: Scenario) -> tuple[str, Scenario, str] | None:
     skipped = scenario.skipped_because()
     if skipped:
         return 'SKIPPED', scenario, skipped
@@ -102,9 +107,17 @@ def main() -> int:
         _print_list(scenarios)
         return 0
     if args.scenario:
-        return _run([scenarios[name] for name in dict.fromkeys(args.scenario)], [])
-    left_out = {scenario.name: _left_out(scenario) for scenario in scenarios.values()}
-    return _run([s for s in scenarios.values() if left_out[s.name] is None],
+        return _run_without_left_out([scenarios[name] for name in dict.fromkeys(args.scenario)],
+                                     _skipped)
+    return _run_without_left_out(list(scenarios.values()), _left_out)
+
+
+def _run_without_left_out(
+    candidates: list[Scenario],
+    leaves_out: Callable[[Scenario], tuple[str, Scenario, str] | None],
+) -> int:
+    left_out = {scenario.name: leaves_out(scenario) for scenario in candidates}
+    return _run([s for s in candidates if left_out[s.name] is None],
                 [entry for entry in left_out.values() if entry is not None])
 
 

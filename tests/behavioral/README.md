@@ -399,9 +399,9 @@ A scenario that fails for a reason outside Kasual Desktop sets `ignored_because`
 
 A scenario whose feature Kasual Desktop does not implement on some desktops yet lists
 them in `not_implemented_on` (compositor names, as `detect_compositor()` reports them): a
-full run on one of them reports it as `SKIPPED`, which fails nothing, and naming it still
-runs it  -  the way to work on the feature. `notification_popups` and `pointer_hiding`
-skip COSMIC. A scenario can also name a machine it does not support at all in
+run on one of them reports it as `SKIPPED`, which fails nothing, even when it is named  - 
+work on the feature starts by taking the desktop off that list. `notification_popups` and
+`pointer_hiding` skip COSMIC. A scenario can also name a machine it does not support at all in
 `unsupported_when`, a check that returns why: `vod_kiosk` skips where Firefox is a snap
 (Ubuntu's default), which Kasual Desktop refuses to run VOD with  -  it shows the user why
 instead of launching the tile.
@@ -534,7 +534,7 @@ Then, in another terminal, `run`  -  its arguments pass straight to `run.py`:
 
 ```
 ./tests_behav.sh run                # all but the ignored and skipped ones, one after another
-./tests_behav.sh run w3             # just this one, ignored or not
+./tests_behav.sh run w3             # just this one, ignored or not; a skipped one still skips
 ./tests_behav.sh run w3 w3_cold     # these, in this order, with a summary at the end
 ./tests_behav.sh run --list         # what there is and what it needs; runs nothing
 ```
