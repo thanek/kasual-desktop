@@ -10,8 +10,8 @@ model); here we test the surface's lifecycle and side effects.
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtWidgets import QApplication, QLabel
 
 from domain.audio.output import AudioOutput
 from domain.catalog.target import AppTarget
@@ -768,6 +768,17 @@ class TestGrabHandleDocking:
         assert handle._focused is False
 
 
+class _ShownWindows(QObject):
+    def __init__(self):
+        super().__init__()
+        self.labels: list[str] = []
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Show and isinstance(obj, QLabel) and obj.isWindow():
+            self.labels.append(obj.text())
+        return False
+
+
 class TestActiveAudioOutput:
     SPEAKERS = AudioOutput("usb:speaker", "Speakers – USB Audio")
 
@@ -789,6 +800,20 @@ class TestActiveAudioOutput:
     def test_hides_the_name_when_no_output_is_known(self, qapp, qtbot):
         label = self._output_name(qapp, qtbot, FakeAudioOutputs())
         assert label.isHidden()
+
+    def test_a_known_name_never_shows_as_a_window_of_its_own(self, qapp, qtbot):
+        audio_outputs = FakeAudioOutputs([self.SPEAKERS], active="usb:speaker")
+        surface, _ = _surface(qapp, audio_outputs=audio_outputs)
+        surface.expand()
+        qtbot.waitUntil(lambda: surface._content._last_output_name is not None, timeout=1000)
+        surface.collapse_immediately()
+        shown_as_windows = _ShownWindows()
+        qapp.installEventFilter(shown_as_windows)
+        try:
+            surface.expand()
+        finally:
+            qapp.removeEventFilter(shown_as_windows)
+        assert shown_as_windows.labels == []
 
 
 class TestGamepadAccessCard:

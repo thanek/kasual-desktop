@@ -302,11 +302,11 @@ class HomeMenuContent(QWidget):
             value = self._last_values.get(item.action) or self._default_value(item.action)
             slider = self._slider(zone_index, row_i, maximum=100, value=value.value)
             vlabel = self._value_label(f"{value.value}%")
-            if item.action == VOLUME:
-                middle = self._with_caption_below(slider, self._output_name_caption())
-            else:
-                middle = slider
+            caption = self._output_name_caption() if item.action == VOLUME else None
+            middle = slider if caption is None else self._with_caption_below(slider, caption)
             rows.append(self._slider_row(zone_index, row_i, item.icon, middle, vlabel))
+            if caption is not None:
+                self._show_output_name(self._last_output_name)
             self._quick_state.append(_QuickRow(control, value, slider, vlabel))
             self._fetch_value_async(item.action, control, len(self._quick_state) - 1)
         self._add_slider_rows(rows)
@@ -418,7 +418,6 @@ class HomeMenuContent(QWidget):
 
     def _output_name_caption(self) -> QLabel:
         self._output_name = self._caption()
-        self._show_output_name(self._last_output_name)
         self._fetch_output_name_async()
         return self._output_name
 
