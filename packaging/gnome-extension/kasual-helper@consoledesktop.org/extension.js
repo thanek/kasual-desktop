@@ -134,6 +134,11 @@ function activationTime() {
     return global.display.get_current_time_roundtrip();
 }
 
+function leaveOverview() {
+    if (Main.overview.visible)
+        Main.overview.hide();
+}
+
 // Meta.Window.raise() became raise_and_make_recent() on newer Mutter.
 function raiseWindow(w) {
     if (typeof w.raise_and_make_recent === 'function') w.raise_and_make_recent();
@@ -479,7 +484,7 @@ class Helper {
                 this._emitWindows('class');
             }),
             win.connect('notify::title', syncIfOurs),
-            win.connect('shown', () => this._liftOverlayMappedWithoutFocus(win)),
+            win.connect('shown', () => this._onShown(win)),
             // Fullscreen toggles change what must sit over a ceded Desktop.
             win.connect('notify::fullscreen', () => {
                 if (this._isOurs(win))
@@ -506,6 +511,12 @@ class Helper {
         this._applyFocusPolicy(win);
         this._scheduleSync();
         this._emitWindows('added');
+    }
+
+    _onShown(win) {
+        if (this._isOurs(win))
+            leaveOverview();
+        this._liftOverlayMappedWithoutFocus(win);
     }
 
     _liftOverlayMappedWithoutFocus(win) {
@@ -695,6 +706,8 @@ class Helper {
         const launchedApp = !this._isOurs(win)
             && win.get_window_type() === Meta.WindowType.NORMAL
             && this._launchedByKasual(win);
+        if (launchedApp)
+            leaveOverview();
         const kasualMonitor = this._kasualMonitor();
         if (launchedApp && kasualMonitor !== NO_MONITOR && win.get_monitor() !== kasualMonitor)
             win.move_to_monitor(kasualMonitor);
@@ -1087,6 +1100,7 @@ class Helper {
     ActivateWindow(id) {
         const w = this._byId(id);
         if (w) {
+            leaveOverview();
             w.unminimize();
             w.activate(activationTime());
         }
@@ -1183,6 +1197,7 @@ class Helper {
         const win = this._ourWindows().find(w => w.get_title() === this._pendingFocus);
         if (!win)
             return false;
+        leaveOverview();
         win.unminimize();
         win.activate(activationTime());
         this._reassertStacking();
