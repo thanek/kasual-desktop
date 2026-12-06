@@ -73,34 +73,58 @@ colour = clamp(mix(lit, vivid, sheen), 0.0, 1.0);
 cogl_color_out = vec4(colour, 1.0) * coverage;
 `;
 
+function snippetLens() {
+    return GObject.registerClass(
+    class SnippetLens extends Clutter.ShaderEffect {
+        vfunc_get_static_snippet() {
+            return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, LENS_DECLARATIONS, LENS_CODE);
+        }
+
+        setUniform(name, components, values) {
+            this.set_uniform_float(name, components, values);
+        }
+    });
+}
+
+function pipelineLens() {
+    return GObject.registerClass(
+    class PipelineLens extends Shell.GLSLEffect {
+        vfunc_build_pipeline() {
+            this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT, LENS_DECLARATIONS, LENS_CODE, false);
+        }
+
+        setUniform(name, components, values) {
+            this.set_uniform_float(this.get_uniform_location(name), components, values);
+        }
+    });
+}
+
+const LensFoundation = Shell.GLSLEffect ? pipelineLens() : snippetLens();
+
 const GlassLens = GObject.registerClass(
-class GlassLens extends Clutter.ShaderEffect {
+class GlassLens extends LensFoundation {
     constructor(width, height, radius, look, onScreen) {
         super();
         this._target = [0, 0];
-        this.set_uniform_float('sample_min', 2, [onScreen.minX, onScreen.minY]);
-        this.set_uniform_float('sample_max', 2, [onScreen.maxX, onScreen.maxY]);
-        this.set_uniform_float('pane_width', 1, [width]);
-        this.set_uniform_float('pane_height', 1, [height]);
-        this.set_uniform_float('corner_radius', 1, [radius]);
-        this.set_uniform_float('refraction', 1, [look.refraction]);
-        this.set_uniform_float('bevel', 1, [Math.max(look.bevel, 1)]);
-        this.set_uniform_float('dispersion', 1, [look.dispersion]);
-        this.set_uniform_float('saturation', 1, [look.saturation]);
-        this.set_uniform_float('highlight', 1, [look.highlight]);
-        this.set_uniform_float('highlight_saturation', 1, [look.highlight_saturation ?? 1]);
-    }
-
-    vfunc_get_static_snippet() {
-        return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, LENS_DECLARATIONS, LENS_CODE);
+        this.setUniform('sample_min', 2, [onScreen.minX, onScreen.minY]);
+        this.setUniform('sample_max', 2, [onScreen.maxX, onScreen.maxY]);
+        this.setUniform('pane_width', 1, [width]);
+        this.setUniform('pane_height', 1, [height]);
+        this.setUniform('corner_radius', 1, [radius]);
+        this.setUniform('refraction', 1, [look.refraction]);
+        this.setUniform('bevel', 1, [Math.max(look.bevel, 1)]);
+        this.setUniform('dispersion', 1, [look.dispersion]);
+        this.setUniform('saturation', 1, [look.saturation]);
+        this.setUniform('highlight', 1, [look.highlight]);
+        this.setUniform('highlight_saturation', 1, [look.highlight_saturation ?? 1]);
     }
 
     vfunc_paint_target(node, paintContext) {
         const [, width, height] = this.get_target_size();
         if (width !== this._target[0] || height !== this._target[1]) {
             this._target = [width, height];
-            this.set_uniform_float('target_width', 1, [width]);
-            this.set_uniform_float('target_height', 1, [height]);
+            this.setUniform('target_width', 1, [width]);
+            this.setUniform('target_height', 1, [height]);
         }
         super.vfunc_paint_target(node, paintContext);
     }
