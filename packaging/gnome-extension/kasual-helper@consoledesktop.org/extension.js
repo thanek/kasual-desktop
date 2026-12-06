@@ -485,6 +485,7 @@ class Helper {
             }),
             win.connect('notify::title', syncIfOurs),
             win.connect('shown', () => this._onShown(win)),
+
             // Fullscreen toggles change what must sit over a ceded Desktop.
             win.connect('notify::fullscreen', () => {
                 if (this._isOurs(win))
