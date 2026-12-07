@@ -13,7 +13,8 @@ _DIALOG_PADDING_PX = (14, 24)
 _FOCUS_GLOW_BLUR = 28
 _FOCUS_GLOW_ALPHA = 180
 _ICON_FACE_FILL_ALPHA = 90
-_ICON_FACE_RIM = "2px solid"
+_ICON_FACE_RIM_PX = 2
+_ICON_FACE_RIM = f"{_ICON_FACE_RIM_PX}px solid"
 _ICON_FACE_RIM_ALPHA = 220
 _SLIDER_RAIL_ALPHA = 60
 
@@ -180,6 +181,15 @@ def _tile_rim(*, chosen: bool) -> str:
         tone = with_alpha(colors().accent, _ICON_FACE_RIM_ALPHA) if chosen else "transparent"
         return f"{_ICON_FACE_RIM} {tone}"
     return "none"
+
+
+def tile_rim_px() -> int:
+    face = tile_face()
+    if face is TileFace.SOLID:
+        return _FOCUS_RING_PX
+    if face is TileFace.ICON:
+        return _ICON_FACE_RIM_PX
+    return 0
 
 
 def apply_tile_shadow(widget, *, raised: bool) -> None:

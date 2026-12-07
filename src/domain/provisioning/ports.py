@@ -5,6 +5,7 @@ from typing import Protocol
 
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.game_library import GameShelf
 from domain.system.autostart import AutostartChoice
 
 
@@ -50,6 +51,10 @@ class InstalledApps(Protocol):
 
     def scan(self) -> list[CandidateApp]:
         ...
+
+
+class GameLibrary(Protocol):
+    def shelf(self) -> GameShelf: ...
 
 
 class ProvisioningView(Protocol):

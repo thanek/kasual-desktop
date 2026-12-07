@@ -26,12 +26,17 @@
 </context><context>
     <name>AddAppOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="59" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="60" />
         <source>Recommended</source>
         <translation>Recommended</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="59" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="61" />
+        <source>{launcher} library</source>
+        <translation>{launcher} library</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="63" />
         <source>Others</source>
         <translation>Others</translation>
     </message>
@@ -39,18 +44,18 @@
     <name>BackgroundSound</name>
     <message>
         <location filename="../src/domain/audio/background_sound.py" line="31" />
+        <source>The Long Pause</source>
+        <translation>The Long Pause</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/audio/background_sound.py" line="33" />
         <source>Drops</source>
         <translation>Drops</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="32" />
+        <location filename="../src/domain/audio/background_sound.py" line="34" />
         <source>Moonlight</source>
         <translation>Moonlight</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/audio/background_sound.py" line="33" />
-        <source>The Long Pause</source>
-        <translation>The Long Pause</translation>
     </message>
 </context><context>
     <name>ConfirmDialog</name>
@@ -130,7 +135,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Pin to menu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="70" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="75" />
         <source>Add app</source>
         <translation>Add app</translation>
     </message>
@@ -352,17 +357,17 @@ Install Firefox from a system package to use it.</translation>
         <translation>Own picture: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="71" />
+        <location filename="../src/domain/audio/background_sound.py" line="75" />
         <source>No background sound</source>
         <translation>No background sound</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="152" />
+        <location filename="../src/domain/audio/background_sound.py" line="156" />
         <source>Own sound…</source>
         <translation>Own sound…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="153" />
+        <location filename="../src/domain/audio/background_sound.py" line="157" />
         <source>Own sound: {0}</source>
         <translation>Own sound: {0}</translation>
     </message>

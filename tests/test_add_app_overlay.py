@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 from domain.catalog.app import App
 from domain.provisioning.add_apps import AppOffer
 from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.game_library import GameShelf
 from infrastructure.common.qt.overlays.add_app_overlay import AddAppOverlay
 from kasual_kit.navigation import Event
 
@@ -48,6 +49,12 @@ class TestShowing:
         overlay, _ = _overlay(mock_gamepad)
         assert [row.text().strip() for row in overlay._rows] == ["Steam", "Files", "Gimp", "Zed"]
         assert _captions(overlay) == ["Recommended", "Others"]
+
+    def test_each_game_library_sits_between_recommended_and_others(self, mock_gamepad):
+        offer = AppOffer([STEAM], [GIMP], [GameShelf("Steam", [ZED])])
+        overlay, _ = _overlay(mock_gamepad, offer=offer)
+        assert [row.text().strip() for row in overlay._rows] == ["Steam", "Zed", "Gimp"]
+        assert _captions(overlay) == ["Recommended", "Steam library", "Others"]
 
     def test_a_group_with_nothing_to_offer_is_left_out(self, mock_gamepad):
         overlay, _ = _overlay(mock_gamepad, offer=AppOffer([], [GIMP]))

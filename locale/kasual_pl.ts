@@ -26,12 +26,17 @@
 </context><context>
     <name>AddAppOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="59" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="60" />
         <source>Recommended</source>
         <translation>Polecane</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="59" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="61" />
+        <source>{launcher} library</source>
+        <translation>Biblioteka {launcher}</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="63" />
         <source>Others</source>
         <translation>Pozostałe</translation>
     </message>
@@ -39,18 +44,18 @@
     <name>BackgroundSound</name>
     <message>
         <location filename="../src/domain/audio/background_sound.py" line="31" />
+        <source>The Long Pause</source>
+        <translation>Długa pauza</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/audio/background_sound.py" line="33" />
         <source>Drops</source>
         <translation>Krople</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="32" />
+        <location filename="../src/domain/audio/background_sound.py" line="34" />
         <source>Moonlight</source>
         <translation>Światło księżyca</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/audio/background_sound.py" line="33" />
-        <source>The Long Pause</source>
-        <translation>Długa pauza</translation>
     </message>
 </context><context>
     <name>ConfirmDialog</name>
@@ -129,7 +134,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Przypnij do menu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="70" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="75" />
         <source>Add app</source>
         <translation>Dodaj aplikację</translation>
     </message>
@@ -351,17 +356,17 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Własny obraz: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="71" />
+        <location filename="../src/domain/audio/background_sound.py" line="75" />
         <source>No background sound</source>
         <translation>Bez dźwięku tła</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="152" />
+        <location filename="../src/domain/audio/background_sound.py" line="156" />
         <source>Own sound…</source>
         <translation>Własny dźwięk…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="153" />
+        <location filename="../src/domain/audio/background_sound.py" line="157" />
         <source>Own sound: {0}</source>
         <translation>Własny dźwięk: {0}</translation>
     </message>

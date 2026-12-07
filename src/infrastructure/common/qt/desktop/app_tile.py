@@ -9,18 +9,20 @@ from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QWidget, QToolButton, QLabel
 
 from infrastructure.common.qt.desktop.glass_tile import GlassTile
-from infrastructure.common.qt.icons import fitted_icon
+from infrastructure.common.qt.desktop.tile_button import TileButton
+from infrastructure.common.qt.icons import fitted_icon, tile_artwork
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import HoverReporting
 from infrastructure.common.qt.ui.glass_pane import glass_drawn_in_qt
 from infrastructure.common.qt.ui.scenery import Scenery
 
+SELECTED_SCALE = 1.20
 TILE_W        = 180
-TILE_H        = 200
-TILE_SEL_W    = round(TILE_W * 1.20)    # 216
-TILE_SEL_H    = round(TILE_H * 1.20)    # 240
-ICON_SIZE     = 84
-ICON_SIZE_SEL = round(ICON_SIZE * 1.20) # 101
+TILE_H        = round(TILE_W * 3 / 2)
+TILE_SEL_W    = round(TILE_W * SELECTED_SCALE)
+TILE_SEL_H    = round(TILE_H * SELECTED_SCALE)
+ICON_SIZE     = 112
+ICON_SIZE_SEL = round(ICON_SIZE * SELECTED_SCALE)
 BAR_W_RATIO   = 0.7
 BAR_H         = 8
 BAR_MARGIN    = 12
@@ -43,9 +45,12 @@ class AppTile(HoverReporting, QWidget):
         self._color = color
         self._glass = GlassTile(scenery, color, self) if glass_drawn_in_qt(scenery) else None
 
-        self._btn = QToolButton(self)
+        self._btn = TileButton(self)
         self._btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        if qicon is not None and not qicon.isNull():
+        artwork = tile_artwork(qicon)
+        if artwork is not None:
+            self._btn.show_artwork(artwork)
+        elif qicon is not None and not qicon.isNull():
             self._btn.setIcon(fitted_icon(qicon, ICON_SIZE_SEL))
         else:
             try:
@@ -55,6 +60,7 @@ class AppTile(HoverReporting, QWidget):
         self._name = name
         self._btn.setText(name)
         self._btn.setStyleSheet(styles.tile_normal(color))
+        self._btn.shade_backdrop_like(color)
         self._btn.clicked.connect(self.clicked)
 
         self._full_name   = full_name if full_name is not None else name
@@ -92,6 +98,7 @@ class AppTile(HoverReporting, QWidget):
         if selected == self._is_selected:
             return
         self._is_selected = selected
+        self._btn.show_cover_title(selected)
         if selected:
             self._btn.setStyleSheet(styles.tile_selected(self._color))
             styles.apply_tile_shadow(self, raised=True)
@@ -109,11 +116,10 @@ class AppTile(HoverReporting, QWidget):
         )
 
     def set_color(self, color: str) -> None:
-        """Recolour the tile, keeping its current selected/normal styling so the new
-        colour shows immediately either way."""
         self._color = color
         style = styles.tile_selected if self._is_selected else styles.tile_normal
         self._btn.setStyleSheet(style(color))
+        self._btn.shade_backdrop_like(color)
         if self._glass is not None:
             self._glass.set_color(color)
 
@@ -142,7 +148,6 @@ class AppTile(HoverReporting, QWidget):
     # ── Private helpers ─────────────────────────────────────────────────────
 
     def _refit(self, w: int, h: int, icon: int) -> None:
-        """Position and resize the button within the fixed TILE_SEL_W × TILE_SEL_H slot."""
         ox = (TILE_SEL_W - w) // 2
         oy = (TILE_SEL_H - h) // 2
         self._btn.move(ox, oy)
@@ -155,7 +160,6 @@ class AppTile(HoverReporting, QWidget):
         self._status_bar.move(ox + (w - bar_w) // 2, oy + h - BAR_H - BAR_MARGIN)
 
     def _animate_scale(self, to_selected: bool) -> None:
-        """Interpolate the button/icon size between normal and selected."""
         target = 1.0 if to_selected else 0.0
         if self._scale_anim is not None:
             self._scale_anim.stop()
@@ -196,20 +200,9 @@ class AppTile(HoverReporting, QWidget):
         fm = QFontMetrics(font)
         text_h = fm.height()
 
-        # Match where QToolButton draws the title: it centres the icon+gap+text
-        # block within the padded area, not top-aligned under the icon.
-        gap = 4
-        content_top, content_bottom = 12, 16   # tile_* stylesheet vertical padding
-        content_h = TILE_SEL_H - content_top - content_bottom
-        block_h = ICON_SIZE_SEL + gap + text_h
-        center_offset = max(0, (content_h - block_h) // 2)
-        text_top = content_top + center_offset + ICON_SIZE_SEL + gap
-
         clip_x = 4
         clip_w = TILE_SEL_W - 8
-        clip_h = text_h
-        clip_y = text_top
-        self._marquee_clip.setGeometry(clip_x, clip_y, clip_w, clip_h)
+        self._marquee_clip.setGeometry(clip_x, self._title_top(text_h), clip_w, text_h)
 
         self._marquee_lbl.setFont(font)
         self._marquee_lbl.setStyleSheet(f"color: {styles.colors().text}; background: transparent;")
@@ -217,7 +210,7 @@ class AppTile(HoverReporting, QWidget):
 
         text_w    = fm.horizontalAdvance(self._full_name) + 16
         max_scroll = text_w - clip_w
-        self._marquee_lbl.setFixedSize(max(text_w, clip_w), clip_h)
+        self._marquee_lbl.setFixedSize(max(text_w, clip_w), text_h)
         if max_scroll <= 0:
             return
 
@@ -236,6 +229,9 @@ class AppTile(HoverReporting, QWidget):
         seq.setLoopCount(-1)
         seq.start()
         self._marquee_seq = seq
+
+    def _title_top(self, text_h: int) -> int:
+        return self._btn.title_top(QSize(TILE_SEL_W, TILE_SEL_H), ICON_SIZE_SEL, text_h)
 
     def _stop_marquee(self) -> None:
         if self._marquee_seq is not None:

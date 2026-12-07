@@ -2,6 +2,8 @@
 
 from domain.catalog.app import App
 from domain.provisioning.add_apps import AppAdder, AppOffer
+from domain.provisioning.game_library import GameShelf
+from domain.provisioning.steam_games import SteamInstall, steam_game
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import (
     is_pinned, order_for_adding, pinned_index, starter_candidates,
@@ -279,6 +281,18 @@ class FakePinnedApps:
         self.removed.append(app)
 
 
+class FakeLibrary:
+    def __init__(self, launcher, games):
+        self._shelf = GameShelf(launcher, list(games))
+
+    def shelf(self):
+        return self._shelf
+
+
+def _game(app_id, name):
+    return steam_game(SteamInstall(app_id, name, state_flags=4))
+
+
 def _installed(key, name, command, args=(), wm_class=None):
     return CandidateApp(key, App(name=name, command=command, args=args, wm_class=wm_class),
                         order=10_000, default_selected=False)
@@ -288,9 +302,9 @@ class TestAppAdder:
     def _starters(self):
         return starter_candidates(FakeDiscovery({"steam", "heroic"}), "/opt/kd")
 
-    def _adder(self, installed=(), store=None):
+    def _adder(self, installed=(), store=None, libraries=()):
         return AppAdder(FakeInstalledApps(installed), FakeStarters(self._starters()),
-                        store or FakePinnedApps())
+                        store or FakePinnedApps(), libraries)
 
     def test_recommends_the_onboarding_apps_in_their_order(self):
         offer = self._adder().offer()
@@ -344,3 +358,22 @@ class TestAppAdder:
 
     def test_offer_is_empty_without_any_app(self):
         assert AppOffer([], []).is_empty()
+
+    def test_a_library_with_games_is_offered_as_its_own_shelf(self):
+        offer = self._adder(libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])]).offer()
+        assert [(s.launcher, [g.key for g in s.games]) for s in offer.libraries] == [("Steam", ["steam_1"])]
+        assert not offer.is_empty()
+
+    def test_an_empty_library_is_left_out(self):
+        assert self._adder(libraries=[FakeLibrary("Steam", [])]).offer().libraries == []
+
+    def test_a_game_shortcut_among_installed_apps_is_offered_only_in_its_library(self):
+        shortcut = _installed("Cyberpunk", "Cyberpunk", "steam", args=("steam://rungameid/1",))
+        offer = self._adder([shortcut], libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])]).offer()
+        assert offer.others == []
+
+    def test_a_library_game_pinned_from_its_shortcut_counts_as_pinned(self):
+        adder = self._adder(libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])])
+        game = adder.offer().libraries[0].games[0]
+        existing = [App(name="Cyberpunk", command="steam", args=("steam://rungameid/1",))]
+        assert adder.is_pinned(game, existing)

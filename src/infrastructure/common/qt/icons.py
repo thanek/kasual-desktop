@@ -6,7 +6,7 @@ from pathlib import Path
 import qtawesome
 from qtawesome.iconic_font import IconicFont
 from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QIcon, QPixmap
 
 from infrastructure.common.bundled import bundled_dir
 from infrastructure.common.qt.ui import styles
@@ -35,17 +35,43 @@ def fitted_icon(icon: QIcon | None, size: int) -> QIcon | None:
     return QIcon(scaled)
 
 
+WIDE_ARTWORK_ASPECT = 1.5
+TALL_ARTWORK_ASPECT = 0.8
+_ASPECT_PROBE = QSize(1024, 1024)
+
+
+def aspect_ratio(icon: QIcon) -> float:
+    size = icon.actualSize(_ASPECT_PROBE)
+    return size.width() / size.height() if size.height() > 0 else 1.0
+
+
+def tile_artwork(icon: QIcon | None) -> QPixmap | None:
+    if icon is None or icon.isNull():
+        return None
+    aspect = aspect_ratio(icon)
+    if TALL_ARTWORK_ASPECT < aspect < WIDE_ARTWORK_ASPECT:
+        return None
+    return icon.pixmap(icon.actualSize(_ASPECT_PROBE))
+
+
 def resolve_app_icon(app) -> QIcon | None:
-    if app.icon_theme:
-        themed = QIcon.fromTheme(app.icon_theme)
-        if not themed.isNull():
-            return themed
+    named = _icon_named_by(app.icon_theme) if app.icon_theme else None
+    if named is not None:
+        return named
     if app.icon:
         try:
             return qtawesome.icon(app.icon, color=styles.colors().text)
         except Exception as exc:
             logger.debug("qtawesome icon %r unavailable: %s", app.icon, exc)
     return shell_icon(app.command)
+
+
+def _icon_named_by(icon_entry: str) -> QIcon | None:
+    if Path(icon_entry).is_absolute():
+        artwork = QPixmap(icon_entry)
+        return None if artwork.isNull() else QIcon(artwork)
+    themed = QIcon.fromTheme(icon_entry)
+    return None if themed.isNull() else themed
 
 
 def shell_icon(path: str) -> QIcon | None:

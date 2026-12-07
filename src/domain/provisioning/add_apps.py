@@ -1,11 +1,12 @@
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import is_pinned, order_for_adding, pinned_index
-from domain.provisioning.ports import InstalledApps, PinnedApps
+from domain.provisioning.game_library import GameShelf
+from domain.provisioning.ports import GameLibrary, InstalledApps, PinnedApps
 
 
 class StarterApps(Protocol):
@@ -16,22 +17,27 @@ class StarterApps(Protocol):
 class AppOffer:
     recommended: list[CandidateApp]
     others: list[CandidateApp]
+    libraries: list[GameShelf] = field(default_factory=list)
 
     def is_empty(self) -> bool:
-        return not self.recommended and not self.others
+        return not self.recommended and not self.others and not self.libraries
 
 
 class AppAdder:
-    def __init__(self, installed: InstalledApps, starters: StarterApps, store: PinnedApps) -> None:
+    def __init__(self, installed: InstalledApps, starters: StarterApps, store: PinnedApps,
+                 libraries: Sequence[GameLibrary] = ()) -> None:
         self._installed = installed
         self._starters = starters
         self._store = store
+        self._libraries = libraries
 
     def offer(self) -> AppOffer:
         recommended = sorted(self._starters.candidates(), key=lambda c: c.order)
+        shelves = [shelf for shelf in (library.shelf() for library in self._libraries) if shelf.games]
+        offered_above = [*recommended, *(game for shelf in shelves for game in shelf.games)]
         others = [c for c in self._installed.scan()
-                  if not any(_same_app(c.app, starter.app) for starter in recommended)]
-        return AppOffer(recommended, order_for_adding(others))
+                  if not any(_same_app(c.app, offered.app) for offered in offered_above)]
+        return AppOffer(recommended, order_for_adding(others), shelves)
 
     @staticmethod
     def is_pinned(candidate: CandidateApp, apps: Sequence[App]) -> bool:

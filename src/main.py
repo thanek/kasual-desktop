@@ -67,6 +67,7 @@ from infrastructure.linux.autostart import launcher_for
 from infrastructure.linux.catalog.app_discovery import WhichAppDiscovery
 from infrastructure.linux.catalog.app_pinning import DesktopAppPinning
 from infrastructure.linux.catalog.installed_apps import XdgInstalledApps
+from infrastructure.linux.catalog.steam_library import SteamLibrary
 from domain.provisioning.provisioning import Provisioning
 from domain.provisioning.add_apps import AppAdder
 from domain.input_access.recipes import all_recipes as input_access_recipes
@@ -291,7 +292,8 @@ def main() -> None:
     provisioning_uc = Provisioning(
         provisioning, WhichAppDiscovery(), bundled_base=str(install_root),
     )
-    app_adder = AppAdder(XdgInstalledApps(), provisioning_uc, provisioning)
+    app_adder = AppAdder(XdgInstalledApps(), provisioning_uc, provisioning,
+                         libraries=[SteamLibrary()])
 
     gamepad_access_view = QtSetupView(gamepad, feedback)
     gamepad_access = _gamepad_access_gate(gamepad_access_view)

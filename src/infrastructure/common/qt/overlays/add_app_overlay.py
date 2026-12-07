@@ -56,7 +56,12 @@ class AddAppOverlay(BaseOverlay):
         layout.addWidget(self._scroll)
         outer.addWidget(card)
 
-        groups = [(self.tr("Recommended"), offer.recommended), (self.tr("Others"), offer.others)]
+        groups = [
+            (self.tr("Recommended"), offer.recommended),
+            *((self.tr("{launcher} library").format(launcher=shelf.launcher), shelf.games)
+              for shelf in offer.libraries),
+            (self.tr("Others"), offer.others),
+        ]
         for caption, candidates in groups:
             if candidates:
                 self._add_group(rows, caption, candidates, is_on, flip)

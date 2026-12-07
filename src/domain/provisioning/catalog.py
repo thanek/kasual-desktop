@@ -9,6 +9,7 @@ from domain.catalog.app import App
 from domain.input.vocabulary import Trigger
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import AppDiscovery
+from domain.provisioning.steam_games import STEAM_COLOR
 
 
 # What Kasual Desktop's own apps announce themselves as (their Wayland app_id). Keyed 
@@ -87,7 +88,7 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
                 command="steam",
                 args=("steam://open/bigpicture",),
                 icon="fa5b.steam",
-                color="#1b2838",
+                color=STEAM_COLOR,
                 recall_menu_trigger=Trigger.HOLD_1S,
                 launch_hide_grace_ms=500,
                 categories=("Game",),

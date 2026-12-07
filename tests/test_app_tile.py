@@ -7,10 +7,11 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, QPointF
-from PyQt6.QtGui import QEnterEvent
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QSize
+from PyQt6.QtGui import QEnterEvent, QIcon, QPixmap
 
-from infrastructure.common.qt.desktop.app_tile import AppTile
+from infrastructure.common.qt.desktop.app_tile import ICON_SIZE, TILE_H, TILE_W, AppTile
+from infrastructure.common.qt.desktop.tile_button import TITLE_GAP
 
 
 @pytest.fixture
@@ -136,3 +137,98 @@ class TestMarquee:
         long_tile.set_selected(False)
         assert long_tile._marquee_clip.isHidden()
         assert long_tile._btn.text() == "Long"
+
+
+def _header_artwork(tmp_path, width=460, height=215) -> str:
+    from PyQt6.QtGui import QImage
+    path = tmp_path / "header.jpg"
+    image = QImage(width, height, QImage.Format.Format_RGB32)
+    image.fill(0x336699)
+    image.save(str(path))
+    return str(path)
+
+
+class TestArtwork:
+    def test_a_file_named_as_the_icon_is_loaded_from_disk(self, qapp, tmp_path):
+        from domain.catalog.app import App
+        from infrastructure.common.qt.icons import resolve_app_icon
+        app = App(name="Game", command="steam", icon_theme=_header_artwork(tmp_path))
+        assert resolve_app_icon(app).actualSize(QSize(1024, 1024)) == QSize(460, 215)
+
+    def test_a_missing_artwork_file_falls_back_to_the_glyph(self, qapp, tmp_path):
+        from domain.catalog.app import App
+        from infrastructure.common.qt.icons import resolve_app_icon
+        app = App(name="Game", command="steam", icon="fa5b.steam", icon_theme=str(tmp_path / "gone.jpg"))
+        assert not resolve_app_icon(app).isNull()
+
+    def test_wide_artwork_spans_the_whole_tile_width_keeping_its_proportions(self, qapp, tmp_path):
+        from infrastructure.common.qt.ui import styles
+        tile = AppTile(name="Game", icon_name="fa5b.steam", color="#1b2838",
+                       qicon=QIcon(QPixmap(_header_artwork(tmp_path))))
+        frame_width = TILE_W - 2 * styles.tile_rim_px()
+        assert tile._btn.has_artwork
+        assert tile._btn.artwork_height(TILE_W) == round(frame_width * 215 / 460)
+
+    def test_the_title_is_centred_below_a_header(self, qapp, tmp_path):
+        tile = AppTile(name="Game", icon_name="fa5b.steam", color="#1b2838",
+                       qicon=QIcon(QPixmap(_header_artwork(tmp_path))))
+        button, banner = QSize(TILE_W, TILE_H), tile._btn.artwork_height(TILE_W)
+        title_top = tile._btn.title_top(button, ICON_SIZE, 20)
+        assert abs((title_top - banner) - (TILE_H - (title_top + 20))) <= 1
+
+    def test_the_icon_and_title_are_centred_together(self, tile):
+        title_top = tile._btn.title_top(QSize(TILE_W, TILE_H), ICON_SIZE, 20)
+        block_top = title_top - TITLE_GAP - ICON_SIZE
+        assert abs(block_top - (TILE_H - (title_top + 20))) <= 1
+
+    def test_every_tile_is_two_by_three(self, tile):
+        assert tile._btn.size() == QSize(TILE_W, TILE_W * 3 // 2)
+
+    def test_a_cover_fills_a_tile_as_big_as_any_other(self, qapp, tmp_path, tile):
+        cover = AppTile(name="Game", icon_name="fa5b.steam", color="#1b2838",
+                        qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=600, height=900))))
+        assert cover._btn.has_cover
+        assert cover._btn.size() == tile._btn.size()
+
+    def test_a_cover_shows_its_title_only_while_selected(self, qapp, tmp_path):
+        tile = AppTile(name="Game", icon_name="fa5b.steam", color="#1b2838",
+                       qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=600, height=900))))
+        assert tile._btn._cover_title_shown is False
+        tile.set_selected(True)
+        assert tile._btn._cover_title_shown is True
+        tile.set_selected(False)
+        assert tile._btn._cover_title_shown is False
+
+    def test_a_square_icon_keeps_the_icon_size(self, tile):
+        assert tile._btn.iconSize() == QSize(ICON_SIZE, ICON_SIZE)
+
+
+class TestIconBackdrop:
+    def test_the_backdrop_is_built_once_and_reused_while_the_tile_resizes(self, tile):
+        tile.grab()
+        first = tile._btn._icon_backdrop()
+        tile.set_selected(True)
+        tile._apply_scale(1.0)
+        tile.grab()
+        assert tile._btn._icon_backdrop() is first
+
+    def test_the_backdrop_fills_the_tile(self, tile):
+        tile.grab()
+        assert tile._btn._icon_backdrop().size() == tile._btn.size()
+
+    def test_a_white_glyph_is_shaded_like_the_tile_behind_its_icon(self, tile):
+        assert tile._btn.has_colorful_icon is False
+
+    def test_a_colourful_icon_keeps_its_colours_behind_the_icon(self, qapp, tmp_path):
+        colourful = AppTile(name="App", icon_name="fa5s.desktop", color="#2e3440",
+                            qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=64, height=64))))
+        assert colourful._btn.has_colorful_icon is True
+        title_top = colourful._btn.title_top(QSize(TILE_W, TILE_H), ICON_SIZE, 20)
+        block_top = title_top - TITLE_GAP - ICON_SIZE
+        assert abs(block_top - (TILE_H - (title_top + 20))) <= 1
+
+    def test_recolouring_the_tile_reshades_the_backdrop(self, tile):
+        tile.grab()
+        before = tile._btn._icon_backdrop()
+        tile.set_color("#c0392b")
+        assert tile._btn._icon_backdrop() is not before

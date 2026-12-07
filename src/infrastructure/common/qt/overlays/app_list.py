@@ -21,8 +21,16 @@ def app_row(candidate: CandidateApp, is_on: Callable[[], bool], flip: Callable[[
     icon = candidate_icon(candidate)
     if icon is not None:
         row.setIcon(icon)
-        row.setIconSize(QSize(_ROW_ICON_PX, _ROW_ICON_PX))
+        row.setIconSize(_row_icon_size(icon))
     return row
+
+
+def _row_icon_size(icon: QIcon) -> QSize:
+    from infrastructure.common.qt.icons import WIDE_ARTWORK_ASPECT, aspect_ratio
+    aspect = aspect_ratio(icon)
+    if aspect < WIDE_ARTWORK_ASPECT:
+        return QSize(_ROW_ICON_PX, _ROW_ICON_PX)
+    return QSize(round(_ROW_ICON_PX * aspect), _ROW_ICON_PX)
 
 
 def candidate_icon(candidate: CandidateApp) -> QIcon | None:
