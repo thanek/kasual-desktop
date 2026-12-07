@@ -3,8 +3,6 @@
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
@@ -432,15 +430,6 @@ class TestSectionSwitching:
         _press(overlay, Event.SECTION_PREV, Event.UP)
         overlay._feedback.play.assert_not_called()
 
-    def test_brackets_stand_in_for_the_bumpers(self, mock_gamepad):
-        overlay = self._overlay(mock_gamepad)
-        visited = []
-        for key in (Qt.Key.Key_BracketRight, Qt.Key.Key_BracketLeft):
-            overlay.keyPressEvent(QKeyEvent(
-                QKeyEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
-            visited.append(overlay._tab_cursor.index)
-        assert visited == [1, 0]
-
     def test_clicking_a_tab_shows_its_section(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
         _press(overlay, Event.SELECT)
@@ -860,6 +849,33 @@ class TestWallpaper:
         assert shown[-1] == hints.ANIMATION_COLORS
         assert [field.label for field in colors.fields] == [
             "Background", "Light 1", "Light 2", "Light 3", "Light 4", "Light 5"]
+
+    def test_right_steps_onto_the_options_and_a_opens_them(self, mock_gamepad):
+        from infrastructure.common.qt.overlays.animation_colors import AnimationColors
+        overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.DOWN, Event.RIGHT, Event.SELECT)
+        assert isinstance(overlay._above, AnimationColors)
+
+    def test_left_steps_back_from_the_options_to_the_animation(self, mock_gamepad):
+        overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.DOWN, Event.RIGHT, Event.LEFT, Event.SELECT)
+        assert overlay._above is None
+        assert isinstance(selection.current(), AnimatedWallpaper)
+
+    def test_the_options_stay_chosen_from_one_animation_to_the_next(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.DOWN, Event.RIGHT, Event.DOWN)
+        assert overlay._on_the_options
+
+    def test_a_row_without_options_takes_the_choice_back(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.DOWN, Event.RIGHT, Event.UP)
+        assert not overlay._on_the_options
+
+    def test_right_where_there_are_no_options_stays_put(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.RIGHT)
+        assert overlay._in_section and not overlay._on_the_options
 
     def test_a_colour_picked_from_the_palette_recolours_the_animation(self, mock_gamepad):
         overlay, colors, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)

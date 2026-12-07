@@ -36,6 +36,10 @@ _TRIGGER_EVENTS: dict[PadTrigger, Event] = {
     PadTrigger.RIGHT: Event.VOLUME_UP,
 }
 
+PAD_EVENTS: frozenset[Event] = frozenset(
+    {*_BUTTON_EVENTS.values(), *_TRIGGER_EVENTS.values(),
+     *(event for pair in _AXIS_EVENTS.values() for event in pair)})
+
 
 class PadInterpreter:
     def __init__(

@@ -15,6 +15,7 @@ from domain.preflight.extension import (
 )
 from domain.preflight.extension_recipes import all_recipes
 from domain.setup.gate import SetupGate
+from kasual_kit.navigation import Event
 from domain.setup.plan import MachineProfile, Readiness
 from domain.setup.readiness import SetupReadiness
 from infrastructure.gnome.extension import GnomeExtensionProbe
@@ -256,17 +257,13 @@ class TestCard:
         card._activate(0)
         assert done == [True]
 
-    def test_escape_quits_rather_than_starting_a_session_that_cannot_work(
+    def test_b_quits_rather_than_starting_a_session_that_cannot_work(
         self, mock_gamepad
     ):
-        from PyQt6.QtCore import Qt
-        from PyQt6.QtGui import QKeyEvent
         went = []
         card = self._present(
             mock_gamepad, _Probe(ExtensionState.ABSENT),
             on_abort=lambda: went.append("quit"),
         )
-        card.keyPressEvent(
-            QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape,
-                      Qt.KeyboardModifier.NoModifier))
+        card._handle_pad(Event.CANCEL)
         assert went == ["quit"]

@@ -1,7 +1,6 @@
 from typing import Callable
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import (
     QPushButton, QLabel, QVBoxLayout, QWidget,
 )
@@ -58,10 +57,6 @@ class InfoDialog(BaseOverlay):
 
     def _handle_pad(self, event: str) -> None:
         if event in (Event.SELECT, Event.CANCEL, Event.ACTIONS):
-            self._confirm()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape):
             self._confirm()
 
     def _confirm(self) -> None:

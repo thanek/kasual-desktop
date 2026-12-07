@@ -10,7 +10,6 @@ when it is enabled.
 
 import qtawesome as qta
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton,
 )
@@ -104,13 +103,6 @@ class NetworkOverlay(BaseOverlay):
         if event == Event.SELECT:
             self._activate()
         elif event in (Event.CANCEL, Event.ACTIONS):
-            self._close()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        key = event.key()
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self._activate()
-        elif key == Qt.Key.Key_Escape:
             self._close()
 
     def _on_outside_click(self) -> None:

@@ -7,11 +7,10 @@ behaviour rather than any one requirement's wording.
 
 from unittest.mock import MagicMock
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from domain.setup.gate import SetupGate
+from kasual_kit.navigation import Event
 from domain.setup.plan import (
     GOAL_REACHED, Assessment, MachineProfile, Recipe, Remedy, StatusLine, Step,
     Subject, Verification,
@@ -200,11 +199,10 @@ class TestLeaving:
         card._activate(len(card._buttons) - 1)
         assert went == ["on"]
 
-    def test_escape_continues_rather_than_trapping_the_user(self, mock_gamepad):
+    def test_b_continues_rather_than_trapping_the_user(self, mock_gamepad):
         went = []
         card = _card(mock_gamepad, _UNMET, on_done=lambda: went.append("on"))
-        card.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape,
-                                     Qt.KeyboardModifier.NoModifier))
+        card._handle_pad(Event.CANCEL)
         assert went == ["on"]
 
     def test_a_passable_card_stays_up_when_a_recheck_clears_it(self, mock_gamepad):

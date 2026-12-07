@@ -56,6 +56,7 @@ from infrastructure.linux.qt.desktop.cede_depth import CedeDepthWatcher
 from infrastructure.linux.qt.desktop.deferred_hide import DeferredHide
 from infrastructure.linux.qt.desktop.deferred_show import DeferredShow
 from infrastructure.common.qt.cursor_auto_hide import CursorAutoHide
+from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
 from infrastructure.common.qt.icons import install_bundled_fontawesome5
 from infrastructure.common.catalog.app_config import (
     DesktopAppProvisioning, DesktopTileSettingsStore, DesktopTileOrderStore,
@@ -274,6 +275,7 @@ def main() -> None:
     display_selection = follow_chosen_display(app, build_display_placement(relaunch, COMPOSITOR))
 
     gamepad = GamepadWatcher()
+    keyboard = KeyboardPad(gamepad, app)
     screensaver_waker = build_screensaver_waker(COMPOSITOR)
     gamepad.on_activity(screensaver_waker.poke)
     hide_idle_pointer_while_a_gamepad_drives(app, gamepad, build_pointer_hiding(COMPOSITOR))
@@ -399,6 +401,7 @@ def main() -> None:
                 CedeDepthWatcher(wm_, pm_, on_sink=on_sink),
         )
         wallpaper.on_change(desktop.wear_wallpaper)
+        keyboard.let_escape_mean(desktop.escape_meaning)
         # Subscribed after `record` above, so the count is already updated when
         # this runs; delivered on the GUI thread by the monitor's signal hop.
         wire_notification_badge(notification_monitor, desktop)

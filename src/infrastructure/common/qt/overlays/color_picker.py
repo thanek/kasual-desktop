@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QIcon, QKeyEvent, QPainter, QPixmap
+from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from domain.input.pad_control import PadControl
@@ -13,7 +13,6 @@ from domain.menu.grid_cursor import GridCursor
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import bind_hover
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.swatch_grid import (
     COLUMNS, SWATCH_GAP_PX, SWATCH_PX, SwatchGrid, grid_width, is_in_bottom_row, is_in_top_row,
 )
@@ -204,17 +203,6 @@ class ColorPicker(BaseOverlay):
                 focused=on_extras and index == self._extra_index)
         self._swatches.render(focused=None if on_extras else self._cursor.index,
                               chosen=self._chosen)
-
-    _KEY_MAP = {
-        **nav_key_map(),
-        Qt.Key.Key_BracketLeft:  Event.SECTION_PREV,
-        Qt.Key.Key_BracketRight: Event.SECTION_NEXT,
-    }
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        mapped = self._KEY_MAP.get(event.key())
-        if mapped is not None:
-            self._handle_pad(mapped)
 
     def _on_outside_click(self) -> None:
         self._close()

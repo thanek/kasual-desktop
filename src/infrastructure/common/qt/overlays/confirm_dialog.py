@@ -1,7 +1,6 @@
 from typing import Callable
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import (
     QPushButton, QLabel, QHBoxLayout, QVBoxLayout, QWidget,
 )
@@ -116,21 +115,10 @@ class ConfirmDialog(BaseOverlay):
         else:
             self._cursor.handle_pad(event)
 
-    # ── Keyboard ───────────────────────────────────────────────────────────
+    # ── Pointer ──────────────────────────────────────────────────────────────
 
     def _on_outside_click(self) -> None:
         self._cancel()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        key = event.key()
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self._cursor.handle_pad(Event.SELECT)
-        elif key == Qt.Key.Key_Escape:
-            self._cursor.handle_pad(Event.CANCEL)
-        elif key == Qt.Key.Key_Left:
-            self._cursor.handle_pad(Event.UP)
-        elif key == Qt.Key.Key_Right:
-            self._cursor.handle_pad(Event.DOWN)
 
     # ── Actions ────────────────────────────────────────────────────────────
 

@@ -8,8 +8,8 @@ needs no real display.
 
 from unittest.mock import MagicMock
 
-from PyQt6.QtCore import Qt, QPointF
-from PyQt6.QtGui import QEnterEvent, QKeyEvent
+from PyQt6.QtCore import QPointF
+from PyQt6.QtGui import QEnterEvent
 
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
@@ -33,10 +33,6 @@ def _present(mock_gamepad, on_confirm=None):
         on_confirm=on_confirm or (lambda chosen: None),
     )
     return overlay
-
-
-def _key(code):
-    return QKeyEvent(QKeyEvent.Type.KeyPress, code, Qt.KeyboardModifier.NoModifier)
 
 
 class TestPresent:
@@ -134,36 +130,6 @@ class TestConfirmOnly:
         overlay._on_outside_click()
         assert overlay._closed is False
         assert confirmed == []
-
-
-class TestKeyboard:
-    def test_arrows_navigate(self, mock_gamepad):
-        overlay = _present(mock_gamepad)
-        assert overlay._cursor.index == 0
-        overlay.keyPressEvent(_key(Qt.Key.Key_Down))
-        assert overlay._cursor.index == 1
-
-    def test_space_toggles_current_row(self, mock_gamepad):
-        overlay = _present(mock_gamepad)
-        overlay.keyPressEvent(_key(Qt.Key.Key_Space))   # row 0 (files, default on)
-        assert overlay._selection.is_selected(0) is False
-
-    def test_space_on_confirm_row_is_noop(self, mock_gamepad):
-        confirmed = []
-        overlay = _present(mock_gamepad, on_confirm=lambda c: confirmed.append(c))
-        overlay.keyPressEvent(_key(Qt.Key.Key_Down))    # → row 1
-        overlay.keyPressEvent(_key(Qt.Key.Key_Down))    # → Confirm
-        overlay.keyPressEvent(_key(Qt.Key.Key_Space))   # no checkbox here
-        assert confirmed == []
-        assert overlay._closed is False
-
-    def test_enter_on_confirm_confirms(self, mock_gamepad):
-        confirmed = []
-        overlay = _present(mock_gamepad, on_confirm=lambda c: confirmed.append(c))
-        overlay.keyPressEvent(_key(Qt.Key.Key_Down))
-        overlay.keyPressEvent(_key(Qt.Key.Key_Down))
-        overlay.keyPressEvent(_key(Qt.Key.Key_Return))
-        assert [c.key for c in confirmed[0]] == ["files"]
 
 
 class TestHover:

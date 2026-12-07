@@ -7,7 +7,7 @@ from pathlib import Path
 
 import qtawesome as qta
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
-from PyQt6.QtGui import QKeyEvent, QShowEvent
+from PyQt6.QtGui import QShowEvent
 from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QScrollArea, QSlider, QStackedWidget, QVBoxLayout, QWidget,
 )
@@ -37,7 +37,6 @@ from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, lay_out_as_choice_row, style_choice_row,
 )
 from infrastructure.common.qt.ui.color_field import ColorField
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
@@ -70,6 +69,7 @@ class _Row:
     chosen: bool = False
     adjust: Callable[[int], None] | None = None
     options: Callable[[], None] | None = None
+    options_button: QFrame | None = None
     group: int = 0
 
 
@@ -119,6 +119,7 @@ class ConfigurationOverlay(BaseOverlay):
         super().__init__(gamepad, self._handle_pad, feedback, parent, dim=dim)
         self._sections: list[_Section] = []
         self._in_section = False
+        self._on_the_options = False
         self._appearance = appearance
         self._look_changed = False
         self._hints = home_hints.CONFIGURATION_SECTIONS
@@ -303,12 +304,16 @@ class ConfigurationOverlay(BaseOverlay):
         if row.pickable:
             row.frame.mousePressEvent = (
                 lambda _event: self._activate_by_pointer(section_index, index))
-        section.rows.addWidget(row.frame if row.options is None
-                               else self._with_options_beside(row.frame, row.options))
+        if row.options is None:
+            section.rows.addWidget(row.frame)
+        else:
+            button = self._options_button(row.options)
+            section.rows.addWidget(self._side_by_side(row.frame, button))
+            row = replace(row, options_button=button)
         section.content.append(replace(row, group=len(section.group_rows_to_return_to) - 1))
 
     @staticmethod
-    def _with_options_beside(frame: QFrame, options: Callable[[], None]) -> QWidget:
+    def _options_button(options: Callable[[], None]) -> QFrame:
         button, layout = choice_row()
         button.setFixedWidth(_OPTIONS_WIDTH)
         icon = QLabel()
@@ -316,6 +321,10 @@ class ConfigurationOverlay(BaseOverlay):
         icon.setPixmap(qta.icon(_OPTIONS_GLYPH, color=styles.colors().text).pixmap(MARK_SIZE, MARK_SIZE))
         layout.addWidget(icon, 0, Qt.AlignmentFlag.AlignCenter)
         button.mousePressEvent = lambda _event: options()
+        return button
+
+    @staticmethod
+    def _side_by_side(frame: QFrame, button: QFrame) -> QWidget:
         side_by_side = QWidget()
         side_by_side.setStyleSheet("background: transparent;")
         row = QHBoxLayout(side_by_side)
@@ -498,10 +507,12 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _show_section(self, index: int) -> None:
         self._settle_the_look()
+        self._on_the_options = False
         self._row_cursor.index = self._sections[index].row_to_return_to
         self._render()
 
     def _show_row(self, index: int) -> None:
+        self._on_the_options = self._on_the_options and self._row.options is not None
         self._section.row_to_return_to = index
         self._section.group_rows_to_return_to[self._row.group] = index
         self._render()
@@ -511,8 +522,10 @@ class ConfigurationOverlay(BaseOverlay):
             current = index == self._tab_cursor.index
             self._style_tab(section.tab, focused=current and not self._in_section, current=current)
             for row_index, row in enumerate(section.content):
-                style_choice_row(row.frame, selected=(
-                    current and self._in_section and row_index == self._row_cursor.index))
+                selected = current and self._in_section and row_index == self._row_cursor.index
+                style_choice_row(row.frame, selected=selected and not self._on_the_options)
+                if row.options_button is not None:
+                    style_choice_row(row.options_button, selected=selected and self._on_the_options)
         if self._sections:
             self._pages.setCurrentWidget(self._section.page)
             self._scroll_to(self._section, self._row)
@@ -567,14 +580,26 @@ class ConfigurationOverlay(BaseOverlay):
         adjust = self._row.adjust
         if event in (Event.LEFT, Event.RIGHT) and adjust is not None:
             adjust(-1 if event == Event.LEFT else +1)
+        elif event == Event.RIGHT and self._row.options is not None:
+            self._step_onto_the_options(True)
+        elif event == Event.LEFT and self._on_the_options:
+            self._step_onto_the_options(False)
         elif event == Event.LEFT:
             self._leave_section()
+        elif event == Event.SELECT and self._on_the_options:
+            self._row.options()
         elif event == Event.ACTIONS and self._row.options is not None:
             self._row.options()
         elif event in SCROLL_EVENTS:
             self._scroll_with_stick(event)
         else:
             self._row_cursor.handle_pad(event)
+
+    def _step_onto_the_options(self, onto: bool) -> None:
+        if self._on_the_options != onto:
+            self._on_the_options = onto
+            self._feedback.play(Cue.CURSOR)
+            self._render()
 
     def _scroll_with_stick(self, event: str) -> None:
         section = self._section
@@ -611,20 +636,10 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _leave_section(self) -> None:
         self._in_section = False
+        self._on_the_options = False
         self._feedback.play(Cue.CURSOR)
         self._render()
         self._settle_the_look()
-
-    _KEY_MAP = {
-        **nav_key_map(),
-        Qt.Key.Key_BracketLeft:  Event.SECTION_PREV,
-        Qt.Key.Key_BracketRight: Event.SECTION_NEXT,
-    }
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        mapped = self._KEY_MAP.get(event.key())
-        if mapped is not None:
-            self._handle_pad(mapped)
 
     def _on_outside_click(self) -> None:
         self._close()
@@ -637,6 +652,7 @@ class ConfigurationOverlay(BaseOverlay):
     def _point_at(self, section_index: int, row_index: int) -> None:
         self._tab_cursor.hover(section_index)
         self._in_section = True
+        self._on_the_options = False
         self._row_cursor.hover(row_index)
         self._render()
 

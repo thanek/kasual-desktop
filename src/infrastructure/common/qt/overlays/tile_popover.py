@@ -15,7 +15,6 @@ from domain.menu.item import MenuItem
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import glass, glass_pane, styles
 from infrastructure.common.qt.ui.popover_surface import PopoverSurface
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +106,6 @@ class TilePopoverMenu(QWidget):
             card_layout.addWidget(row)
             self._rows.append(row)
 
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         # Open focused on *initial_index* (e.g. the current default power action),
         # so the dropdown lands on it — highlighted — with no separate marker.
         self._cursor.reset(initial_index)
@@ -145,7 +143,6 @@ class TilePopoverMenu(QWidget):
         self.move(x, max(0, y))
         self.show()
         self.raise_()
-        self.setFocus()
 
     # ── Gamepad handler ────────────────────────────────────────────────────
 
@@ -166,16 +163,6 @@ class TilePopoverMenu(QWidget):
                 self._feedback.play(Cue.POPUP_CLOSE)
             self.closed.emit()
             self._tear_down()
-
-    _KEY_MAP = {
-        **nav_key_map(),
-        Qt.Key.Key_Q: Event.CANCEL,
-    }
-
-    def keyPressEvent(self, event) -> None:
-        mapped = self._KEY_MAP.get(event.key())
-        if mapped is not None:
-            self._handle_pad(mapped)   # same path as the pad (ACTIONS toggles closed)
 
     def eventFilter(self, obj, event) -> bool:
         if (event.type() == QEvent.Type.MouseButtonPress

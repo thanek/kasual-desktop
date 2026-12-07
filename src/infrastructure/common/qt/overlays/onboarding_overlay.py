@@ -5,7 +5,7 @@ from collections.abc import Callable
 from functools import partial
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon, QKeyEvent
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QPushButton, QVBoxLayout, QLabel, QSizePolicy
 
 from domain.input.pad_control import PadControl
@@ -159,23 +159,6 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
             self._cursor.hover(min(self._row_left_for_confirm, len(self._rows) - 1))
             return
         self._cursor.handle_pad(event)
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        key = event.key()
-        if key == Qt.Key.Key_Up:
-            self._handle_pad(Event.UP)
-        elif key == Qt.Key.Key_Down:
-            self._handle_pad(Event.DOWN)
-        elif key == Qt.Key.Key_Left:
-            self._handle_pad(Event.LEFT)
-        elif key == Qt.Key.Key_Right:
-            self._handle_pad(Event.RIGHT)
-        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self._cursor.handle_pad(Event.SELECT)
-        elif key == Qt.Key.Key_Space:
-            index = self._cursor.index
-            if index < len(self._rows):
-                self._toggle(index)
 
     def _row_clicked(self, index: int) -> None:
         self._cursor.hover(index)

@@ -6,7 +6,6 @@ Esc/Enter, or a click outside the card.
 """
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout
 
 import qtawesome as qta
@@ -92,8 +91,4 @@ class AboutOverlay(BaseOverlay):
 
     def _handle_pad(self, event: str) -> None:
         if event in (Event.SELECT, Event.CANCEL, Event.ACTIONS):
-            self._close()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape):
             self._close()

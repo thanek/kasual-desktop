@@ -2,8 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from PyQt6.QtCore import QCoreApplication, QEvent, Qt
-from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtCore import QCoreApplication, QEvent
 import pytest
 
 from kasual_kit.navigation import Event
@@ -191,18 +190,13 @@ def _close_with_a_click_outside(overlay):
     overlay._on_outside_click()
 
 
-def _close_with_escape(overlay):
-    overlay.keyPressEvent(QKeyEvent(
-        QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier))
-
-
 class TestClosing:
     def test_takes_the_pad_while_open(self, mock_gamepad):
         overlay = _make(mock_gamepad)
         assert overlay._handle_pad in mock_gamepad._stack
 
     @pytest.mark.parametrize("close", [
-        _close_with_b, _close_with_a_click_outside, _close_with_escape,
+        _close_with_b, _close_with_a_click_outside,
     ])
     def test_closes_once_and_gives_the_pad_back(self, mock_gamepad, close):
         on_closed = MagicMock()

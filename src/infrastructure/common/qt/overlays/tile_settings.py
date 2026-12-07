@@ -5,7 +5,7 @@ from enum import IntEnum
 
 import qtawesome as qta
 from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtGui import QIcon, QKeyEvent, QPainter, QPixmap
+from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLayout, QPushButton, QVBoxLayout, QWidget
 
 from domain.input.pad_control import PadControl
@@ -37,19 +37,6 @@ _HINT_BAR_HOME_GLYPH = "fa5s.home"
 _GLYPH_DISC_PX = 40
 _GLYPH_INNER_PX = 22
 _GAP_BETWEEN_LABEL_AND_GLYPH_PX = 14
-
-_KEY_EVENTS = {
-    Qt.Key.Key_Return:       Event.SELECT,
-    Qt.Key.Key_Enter:        Event.SELECT,
-    Qt.Key.Key_Escape:       Event.CANCEL,
-    Qt.Key.Key_Left:         Event.LEFT,
-    Qt.Key.Key_Right:        Event.RIGHT,
-    Qt.Key.Key_Up:           Event.UP,
-    Qt.Key.Key_Down:         Event.DOWN,
-    Qt.Key.Key_BracketLeft:  Event.SECTION_PREV,
-    Qt.Key.Key_BracketRight: Event.SECTION_NEXT,
-}
-
 
 class _Group(IntEnum):
     RECALL = 0
@@ -207,15 +194,10 @@ class TileSettings(BaseOverlay):
         elif event == Event.DOWN:
             self._switch_group(+1)
 
-    # ── Keyboard / mouse ─────────────────────────────────────────────────────
+    # ── Pointer ──────────────────────────────────────────────────────────────
 
     def _on_outside_click(self) -> None:
         self._close()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        mapped = _KEY_EVENTS.get(event.key())
-        if mapped is not None:
-            self._handle_pad(mapped)
 
     # ── Focus groups ─────────────────────────────────────────────────────────
 

@@ -6,7 +6,6 @@ from functools import partial
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from domain.appearance.palette import Rgb, from_hex, to_hex
@@ -21,7 +20,6 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import style_choice_row
 from infrastructure.common.qt.ui.color_field import ColorField
 from infrastructure.common.qt.ui.hover import bind_hover
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from kasual_kit.navigation import Event
 from .base_overlay import BaseOverlay
 from .color_picker import ColorPicker
@@ -190,13 +188,6 @@ class AnimationColors(BaseOverlay):
                                        focused=on_sources and index == self._source_index)
         for index, field in enumerate(self._fields):
             style_choice_row(field, selected=not on_sources and index == self._cursor.index)
-
-    _KEY_MAP = nav_key_map()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        mapped = self._KEY_MAP.get(event.key())
-        if mapped is not None:
-            self._handle_pad(mapped)
 
     def _on_outside_click(self) -> None:
         self._close()

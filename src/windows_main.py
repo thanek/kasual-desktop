@@ -66,6 +66,7 @@ def main():
     version = get_version()
 
     from infrastructure.common.qt.ui.screen_placement import RepositioningPlacement
+    from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
     display_selection = follow_chosen_display(app, RepositioningPlacement())
 
     # ── OS-specific adapters ────────────────────────────────────────────────
@@ -77,6 +78,7 @@ def main():
 
     surface = WindowsDesktopSurface()
     gamepad = WindowsGamepadWatcher()
+    keyboard = KeyboardPad(gamepad, app)
     wm = WindowsWindowManager()
     wallpaper = WindowsSystemWallpaper()
     process_manager = WindowsAppManager()
@@ -193,6 +195,7 @@ def main():
                 TimedLaunchHide(on_hide=surface.hide_for_launch),
             power_preference=power_preference,
         )
+        keyboard.let_escape_mean(desktop.escape_meaning)
 
         # In-process log viewer (Windows has no layer-shell, so unlike Linux we
         # don't need a separate process — see LogWindow). Owned by start_session

@@ -1,8 +1,5 @@
 from unittest.mock import MagicMock
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
-
 from domain.catalog.app import App
 from domain.provisioning.add_apps import AppOffer
 from domain.provisioning.candidate import CandidateApp
@@ -39,10 +36,6 @@ def _overlay(mock_gamepad, shelf=None, offer=None, closed=None):
         on_close=lambda: (closed if closed is not None else []).append(1),
     )
     return overlay, shelf
-
-
-def _key(code):
-    return QKeyEvent(QKeyEvent.Type.KeyPress, code, Qt.KeyboardModifier.NoModifier)
 
 
 def _captions(overlay):
@@ -92,12 +85,6 @@ class TestFlipping:
         assert shelf.flips == ["gimp"]
         assert overlay._cursor.index == 2
 
-    def test_space_flips_the_row(self, mock_gamepad):
-        overlay, shelf = _overlay(mock_gamepad)
-        overlay.keyPressEvent(_key(Qt.Key.Key_Space))
-        assert shelf.flips == ["steam"]
-
-
 class TestNavigation:
     def test_down_walks_across_both_groups(self, mock_gamepad):
         overlay, _ = _overlay(mock_gamepad)
@@ -133,12 +120,6 @@ class TestClosing:
         assert closed == [1]
         assert shelf.flips == []
         assert overlay._handle_pad not in mock_gamepad._stack
-
-    def test_escape_closes(self, mock_gamepad):
-        closed = []
-        overlay, _ = _overlay(mock_gamepad, closed=closed)
-        overlay.keyPressEvent(_key(Qt.Key.Key_Escape))
-        assert closed == [1]
 
     def test_outside_click_closes(self, mock_gamepad):
         closed = []

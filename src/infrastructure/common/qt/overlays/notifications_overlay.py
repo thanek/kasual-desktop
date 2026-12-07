@@ -12,7 +12,7 @@ from datetime import datetime
 
 import qtawesome as qta
 from PyQt6.QtCore import Qt, QUrl, pyqtSignal
-from PyQt6.QtGui import QIcon, QKeyEvent, QPixmap
+from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QScrollArea, QSizePolicy,
 )
@@ -26,7 +26,6 @@ from domain.shared.text import truncate
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from .base_overlay import BaseOverlay
 
 _MAX_ROWS        = 12     # how many recent notifications to show
@@ -262,13 +261,6 @@ class NotificationsOverlay(BaseOverlay):
             row.setStyleSheet(_row_style(selected=i == index, unread=self._is_unread(i)))
         if 0 <= index < len(self._rows):
             self._scroll.ensureWidgetVisible(self._rows[index])
-
-    _KEY_MAP = nav_key_map()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        mapped = self._KEY_MAP.get(event.key())
-        if mapped is not None:
-            self._cursor.handle_pad(mapped)
 
     def _on_outside_click(self) -> None:
         self._close()

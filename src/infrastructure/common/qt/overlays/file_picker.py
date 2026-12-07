@@ -7,7 +7,7 @@ from pathlib import Path
 
 import qtawesome as qta
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QImageReader, QKeyEvent
+from PyQt6.QtGui import QImageReader
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from domain.input.pad_control import PadControl
@@ -20,7 +20,6 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, style_choice_row,
 )
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
@@ -212,13 +211,6 @@ class FilePicker(BaseOverlay):
 
     def _margin_around_rows(self) -> int:
         return self._rows[0].frame.sizeHint().height() + _ROW_SPACING if self._rows else 0
-
-    _KEY_MAP = nav_key_map()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        mapped = self._KEY_MAP.get(event.key())
-        if mapped is not None:
-            self._handle_pad(mapped)
 
     def _on_outside_click(self) -> None:
         self._close()

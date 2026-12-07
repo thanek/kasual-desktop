@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 import qtawesome
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QFont, QFontMetrics, QKeyEvent, QPainter, QPen
+from PyQt6.QtGui import QFont, QFontMetrics, QPainter, QPen
 from PyQt6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
     QSizePolicy, QVBoxLayout, QWidget,
@@ -503,17 +503,6 @@ class _SetupDialog(BaseOverlay):
             self._cursor.handle_pad(Event.DOWN)
         else:
             self._cursor.handle_pad(event)
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        key = event.key()
-        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self._cursor.handle_pad(Event.SELECT)
-        elif key == Qt.Key.Key_Escape:
-            self._leave()
-        elif key in (Qt.Key.Key_Left, Qt.Key.Key_Up):
-            self._cursor.handle_pad(Event.UP)
-        elif key in (Qt.Key.Key_Right, Qt.Key.Key_Down):
-            self._cursor.handle_pad(Event.DOWN)
 
 
 class _Timeline(QWidget):

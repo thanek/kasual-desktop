@@ -2,7 +2,6 @@ from collections.abc import Callable
 from functools import partial
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout
 
 from domain.input.pad_control import PadControl
@@ -14,7 +13,6 @@ from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import bind_hover
 from infrastructure.common.qt.ui.layer_shell import Keyboard
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
 from infrastructure.common.qt.ui.toggle_row import ToggleRow
 from kasual_kit.navigation import Event
@@ -29,13 +27,6 @@ _MARGIN_AROUND_ROWS = 50
 
 
 class AddAppOverlay(BaseOverlay):
-    _KEY_MAP = {
-        **nav_key_map(),
-        Qt.Key.Key_Space:        Event.SELECT,
-        Qt.Key.Key_BracketLeft:  Event.SECTION_PREV,
-        Qt.Key.Key_BracketRight: Event.SECTION_NEXT,
-    }
-
     def __init__(self, gamepad: PadControl, feedback: Feedback, offer: AppOffer,
                  is_on: Callable[[CandidateApp], bool],
                  flip: Callable[[CandidateApp], None],
@@ -131,11 +122,6 @@ class AddAppOverlay(BaseOverlay):
         current = max(g for g, start in enumerate(self._group_starts) if start <= self._cursor.index)
         target = min(max(current + delta, 0), len(self._group_starts) - 1)
         self._cursor.hover(self._group_starts[target])
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        mapped = self._KEY_MAP.get(event.key())
-        if mapped is not None:
-            self._handle_pad(mapped)
 
     def _row_clicked(self, index: int) -> None:
         self._cursor.hover(index)

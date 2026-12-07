@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 from PyQt6.QtCore import Qt, QTimer, QEvent
 from PyQt6.QtGui import QImage, QPainter, QPixmap
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QApplication
+from PyQt6.QtWidgets import QWidget, QVBoxLayout
 
 from domain.catalog.live_catalog import LiveCatalog
 from domain.shell.desktop_state import DesktopState
@@ -48,7 +48,6 @@ from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
 from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
 from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
@@ -62,19 +61,6 @@ from .power_popover_controller import PowerPopoverController
 from .tile_bar import TileBar
 from infrastructure.common.qt.overlays.home_header import HomeHeader
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
-
-# Keyboard keys → navigation events, so a keyboard drives the same handler
-# stack (injected via the gamepad). The directional + confirm/dispatch core is
-# shared (see nav_key_map); here we add the desktop-only shortcuts.
-_KEY_MAP = {
-    **nav_key_map(),
-    Qt.Key.Key_Q:               Event.ACTIONS,
-    Qt.Key.Key_BracketLeft:    Event.SECTION_PREV,   # LB
-    Qt.Key.Key_BracketRight:   Event.SECTION_NEXT,   # RB
-    Qt.Key.Key_Minus:          Event.VOLUME_DOWN,    # LT
-    Qt.Key.Key_Equal:          Event.VOLUME_UP,      # RT
-}
-
 
 class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=ProtocolQtMeta):
     """Main environment window — always fullscreen."""
@@ -256,8 +242,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             lambda e: self._lifecycle.on_app_finished(e.app_id))
         self._app_manager.on_launch_failed(
             lambda e: self._lifecycle.on_app_launch_failed(e.app_id, e.error))
-
-        QApplication.instance().installEventFilter(self)
 
     def _activate_tile(self, target) -> None:
         # A ceded Desktop keeps its surface mapped, and once sunk under a launcher
@@ -570,23 +554,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     # ── Gamepad handler ────────────────────────────────────────────────────
 
-    def eventFilter(self, obj, event) -> bool:
-        if event.type() != QEvent.Type.KeyPress or not self.isActiveWindow():
-            return False
-        key = event.key()
-        # Escape in tiles mode with no overlay open → open Home Overlay
-        # (ESCAPE_HOME); the top_handler guard restricts this to when the
-        # Desktop itself owns the pad, else Escape falls through to CANCEL.
-        if (key == Qt.Key.Key_Escape
-                and self._nav.in_tiles
-                and self._gamepad.top_handler() == self._handle_pad):
-            self._gamepad.inject(Event.ESCAPE_HOME)
-            return True
-        mapped = _KEY_MAP.get(key)
-        if mapped:
-            self._gamepad.inject(mapped)
-            return True
-        return False
+    def escape_meaning(self) -> Event:
+        owns_the_pad = self._gamepad.top_handler() == self._handle_pad
+        return Event.ESCAPE_HOME if self._nav.in_tiles and owns_the_pad else Event.CANCEL
 
     def _handle_pad(self, event: str) -> None:
         # Thin wrapper kept on the Desktop so its identity stays stable on the
