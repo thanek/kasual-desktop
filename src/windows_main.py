@@ -27,7 +27,7 @@ def main():
 
     from session import (
         build_controller, build_tray, defer_start, follow_chosen_display,
-        run_onboarding_or_start, setup_logging, wire_notification_badge,
+        draw_the_controls_in_hand, run_onboarding_or_start, setup_logging, wire_notification_badge,
     )
 
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "kasual-desktop"
@@ -196,6 +196,7 @@ def main():
             power_preference=power_preference,
         )
         keyboard.let_escape_mean(desktop.escape_meaning)
+        draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
 
         # In-process log viewer (Windows has no layer-shell, so unlike Linux we
         # don't need a separate process — see LogWindow). Owned by start_session

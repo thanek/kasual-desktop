@@ -37,3 +37,14 @@ class TestTruncate:
         result = truncate(text, 10)
         assert len(result) == 10
         assert result.endswith("…")
+
+
+@pytest.mark.parametrize("role", ["primary", "secondary", "selected"])
+def test_a_dialog_button_keeps_its_size_when_focused(qapp, role):
+    from PyQt6.QtWidgets import QPushButton
+    from infrastructure.common.qt.ui.styles import style_dialog_button
+    button = QPushButton("Take colours from a picture")
+    style_dialog_button(button, role=role, focused=False)
+    idle = button.sizeHint()
+    style_dialog_button(button, role=role, focused=True)
+    assert button.sizeHint() == idle

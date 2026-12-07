@@ -5,7 +5,11 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QPlainTextEdit, QScrollArea, QVBoxLayout, QWidget
 
-from infrastructure.common.qt.ui.keyboard_pad import KEY_EVENTS, KeyboardPad
+from domain.navigation import hints
+from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
+from kasual_kit.glyphs import keyboard_key
+from kasual_kit.hints import Button, Hints
+from kasual_kit.keyboard import KEY_EVENTS
 from kasual_kit.navigation import Event
 from kasual_kit.pad_interpreter import PAD_EVENTS
 from tests.test_configuration_overlay import MONITORS, FakeAutostart, FakeDisplays, _overlay
@@ -41,6 +45,18 @@ def test_every_pad_event_has_a_key():
     assert PAD_EVENTS <= set(KEY_EVENTS.values())
 
 
+def _buttons_in(hint_set: Hints) -> set[Button]:
+    shown = [hint_set.overlay, *hint_set.actions, *hint_set.bumpers, *hint_set.triggers]
+    return {hint.button for hint in shown if hint is not None}
+
+
+def test_every_button_a_screen_hints_at_has_a_key():
+    every_hint_set = [value for value in vars(hints).values() if isinstance(value, Hints)]
+    hinted = set().union(*map(_buttons_in, every_hint_set))
+    drawn_as_icons = {Button.HOME, Button.START}
+    assert {button for button in hinted - drawn_as_icons if keyboard_key(button) is None} == set()
+
+
 def test_space_stands_for_the_actions_button():
     assert KEY_EVENTS[Qt.Key.Key_Space] is Event.ACTIONS
 
@@ -57,6 +73,23 @@ def test_a_focused_scroll_area_does_not_swallow_the_arrows(keyboard, heard, qapp
     _shown(window, qapp)
     _press(window.focusWidget(), Qt.Key.Key_Up)
     assert heard == [Event.UP]
+
+
+def test_a_key_tells_the_keyboard_is_in_hand(keyboard, heard, qapp):
+    used = []
+    keyboard.on_keys_used(lambda: used.append("keys"))
+    window = _shown(QWidget(), qapp)
+    _press(window, Qt.Key.Key_Down)
+    _press(window, Qt.Key.Key_A)
+    assert used == ["keys"]
+
+
+def test_the_pad_is_in_hand_only_when_pressed_not_when_the_keyboard_injects(mock_gamepad, heard):
+    used = []
+    mock_gamepad.on_pad_used(lambda: used.append("pad"))
+    mock_gamepad.inject(Event.DOWN)
+    mock_gamepad._hop_nav(Event.UP)
+    assert (used, heard) == (["pad"], [Event.DOWN, Event.UP])
 
 
 def test_keys_without_a_pad_meaning_pass_through(keyboard, heard, qapp):

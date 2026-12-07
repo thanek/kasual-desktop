@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QWidget, QVBoxLayout
 from domain.catalog.live_catalog import LiveCatalog
 from domain.shell.desktop_state import DesktopState
 from kasual_kit.navigation import Event
-from kasual_kit.pad_controls import PadFamily
+from kasual_kit.glyph_set import GlyphSet
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from infrastructure.common.qt.overlays.info_dialog import InfoDialog
@@ -505,8 +505,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         if hasattr(self, '_tilebar'):
             QTimer.singleShot(0, self._tilebar.center_current)
 
-    def show_glyphs_for(self, family: PadFamily) -> None:
-        self._hintbar.use_family(family)
+    def show_glyphs_for(self, glyphs: GlyphSet) -> None:
+        self._hintbar.use_family(glyphs)
 
     def sync_screen(self) -> None:
         self.update()

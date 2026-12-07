@@ -9,7 +9,8 @@ import qtawesome as qta
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
-from kasual_kit.glyphs import FACE_BUTTONS, SHOULDER_BUTTONS, glyph_text
+from kasual_kit.glyph_set import KEYBOARD, GlyphSet
+from kasual_kit.glyphs import FACE_BUTTONS, SHOULDER_BUTTONS, glyph_text, keyboard_key
 from kasual_kit.hint_bar_geometry import BAR_HEIGHT, CARD_WIDTH, GLYPH_SIZE, kasual_desktop_bottom_margin
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 from kasual_kit.pad_controls import PadFamily
@@ -19,6 +20,8 @@ SIDE_MARGIN = 16
 
 ICON_PX    = 15
 BAR_RADIUS = BAR_HEIGHT // 2
+KEYCAP_RADIUS = 6
+KEYCAP_PADDING_PX = 8
 
 _CLUSTER_GAP = 20
 _ACTION_GAP  = 22
@@ -56,9 +59,11 @@ class HintBarWidget(QWidget):
         self._translate = translate
         self._shows_triggers = shows_triggers
         self._look = look
-        self._family = PadFamily.XBOX
+        self._family: GlyphSet = PadFamily.XBOX
+        self._pad_family = PadFamily.XBOX
         self._hints: Hints | None = None
         self._triggers_now = shows_triggers
+        self._keys_are_ours = True
         self.setObjectName("hintbar")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(BAR_HEIGHT)
@@ -68,25 +73,33 @@ class HintBarWidget(QWidget):
         self._row.setSpacing(0)
 
     @property
-    def family(self) -> PadFamily:
+    def family(self) -> GlyphSet:
         return self._family
 
-    def show_hints(self, hints: Hints, *, shows_triggers: bool | None = None) -> None:
+    def show_hints(self, hints: Hints, *, shows_triggers: bool | None = None,
+                   keys_are_ours: bool = True) -> None:
         triggers_now = self._shows_triggers if shows_triggers is None else shows_triggers
-        if hints is self._hints and triggers_now == self._triggers_now:
+        if (hints is self._hints and triggers_now == self._triggers_now
+                and keys_are_ours == self._keys_are_ours):
             return
         self._hints = hints
         self._triggers_now = triggers_now
+        self._keys_are_ours = keys_are_ours
         self._rebuild()
 
-    def use_family(self, family: PadFamily) -> None:
+    def use_family(self, family: GlyphSet) -> None:
         if family is self._family:
             return
         self._family = family
+        if isinstance(family, PadFamily):
+            self._pad_family = family
         self._rebuild()
 
     def glyph_text(self, button: Button) -> str:
-        return glyph_text(button, self._family)
+        return glyph_text(button, self._glyphs_now())
+
+    def _glyphs_now(self) -> GlyphSet:
+        return self._family if self._keys_are_ours else self._pad_family
 
     def _rebuild(self) -> None:
         self._clear()
@@ -142,11 +155,17 @@ class HintBarWidget(QWidget):
                        spacing=4, gap_before_last=4)
 
     def _button_glyph(self, button: Button) -> QLabel:
-        face = FACE_BUTTONS[self._family].get(button)
+        key = keyboard_key(button) if self._glyphs_now() is KEYBOARD else None
+        if key is not None:
+            return _keycap(key, self._look.glyph)
+        return self._pad_glyph(button)
+
+    def _pad_glyph(self, button: Button) -> QLabel:
+        face = FACE_BUTTONS[self._pad_family].get(button)
         if face is not None:
             letter, background, foreground = face
             return _disc_letter(letter, background or self._look.glyph, foreground)
-        shoulder = SHOULDER_BUTTONS[self._family].get(button)
+        shoulder = SHOULDER_BUTTONS[self._pad_family].get(button)
         if shoulder is not None:
             return _pill(shoulder, self._look.glyph)
         return _disc_icon(_ICON_BUTTONS[button], self._look.glyph)
@@ -212,6 +231,18 @@ def _pill(text: str, background: str) -> QLabel:
     label.setStyleSheet(
         f"background-color: {background}; color: white; border-radius: {GLYPH_SIZE // 2}px;"
         " font-weight: bold; font-size: 12px;"
+    )
+    return label
+
+
+def _keycap(text: str, background: str) -> QLabel:
+    label = QLabel(text)
+    label.setFixedHeight(GLYPH_SIZE)
+    label.setMinimumWidth(GLYPH_SIZE)
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setStyleSheet(
+        f"background-color: {background}; color: white; border-radius: {KEYCAP_RADIUS}px;"
+        f" padding: 0 {KEYCAP_PADDING_PX}px; font-weight: bold; font-size: 12px;"
     )
     return label
 

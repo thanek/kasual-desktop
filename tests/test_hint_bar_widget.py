@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QWidget
 
 from kasual_kit.hint_bar import BAR_HEIGHT, BottomDock, HintBarLook, HintBarWidget
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
+from kasual_kit.glyph_set import KEYBOARD
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pygame_layout import family_from_name
 
@@ -125,3 +126,39 @@ def test_the_bar_wears_the_look_it_is_given(qapp):
     assert ("#36363a" in widget.styleSheet(), "18px" in widget.styleSheet(),
             "#e8e8e8" in styles, "#48484c" in styles) == (True, True, True, True)
     widget.deleteLater()
+
+
+KEYBOARD_HINTS = Hints(
+    directions=(Direction.UP, Direction.DOWN),
+    overlay=ButtonHint(Button.HOME, "Menu"),
+    actions=(ButtonHint(Button.A, "Open"), ButtonHint(Button.Y, "Options"), ButtonHint(Button.B, "Back")),
+    bumpers=(ButtonHint(Button.LB, "Section"), ButtonHint(Button.RB, "Section")),
+)
+
+
+def test_the_keyboard_shows_the_keys_that_stand_in_for_the_buttons(bar):
+    bar.use_family(KEYBOARD)
+    assert [bar.glyph_text(b) for b in (Button.A, Button.B, Button.Y, Button.LB, Button.RB,
+                                        Button.LT, Button.RT)] == [
+        "Enter", "Esc", "Space", "[", "]", "-", "="]
+
+
+def test_switching_to_the_keyboard_redraws_what_is_shown(bar):
+    bar.show_hints(KEYBOARD_HINTS)
+    bar.use_family(KEYBOARD)
+    assert {"Enter", "Space", "Esc", "[", "]"} <= set(texts(bar))
+    assert "A" not in texts(bar)
+
+
+def test_a_button_without_a_key_keeps_the_glyph_of_the_pad(bar):
+    bar.use_family(PadFamily.PLAYSTATION)
+    bar.use_family(KEYBOARD)
+    bar.show_hints(HINTS)
+    assert {"Enter", "Space", "□"} <= set(texts(bar))
+
+
+def test_an_apps_hints_keep_the_pad_glyphs_since_its_keys_are_its_own(bar):
+    bar.use_family(KEYBOARD)
+    bar.show_hints(HINTS, keys_are_ours=False)
+    assert {"A", "X", "Y", "LB"} <= set(texts(bar))
+    assert "Enter" not in texts(bar)

@@ -15,7 +15,7 @@ PULL_RESET     = 0.2
 SCROLL_FIRST_REPEAT = 0.2
 SCROLL_PACES = ((0.9, 0.04), (0.6, 0.08), (0.0, 0.14))
 
-_BUTTON_EVENTS: dict[PadButton, Event] = {
+BUTTON_EVENTS: dict[PadButton, Event] = {
     PadButton.SOUTH: Event.SELECT,
     PadButton.EAST:  Event.CANCEL,
     PadButton.NORTH: Event.ACTIONS,
@@ -37,7 +37,7 @@ _TRIGGER_EVENTS: dict[PadTrigger, Event] = {
 }
 
 PAD_EVENTS: frozenset[Event] = frozenset(
-    {*_BUTTON_EVENTS.values(), *_TRIGGER_EVENTS.values(),
+    {*BUTTON_EVENTS.values(), *_TRIGGER_EVENTS.values(),
      *(event for pair in _AXIS_EVENTS.values() for event in pair)})
 
 
@@ -58,7 +58,7 @@ class PadInterpreter:
 
     def press(self, button: PadButton) -> None:
         self._held.add(button)
-        event = _BUTTON_EVENTS.get(button)
+        event = BUTTON_EVENTS.get(button)
         if event is not None:
             self._on_event(event)
         elif button is PadButton.START and PadButton.SELECT in self._held:

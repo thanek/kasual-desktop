@@ -1,9 +1,14 @@
-"""How each family of pads prints its buttons, which every hint bar draws by position."""
+"""How each family of pads prints its buttons, and which key stands in for each, which every hint bar draws by position."""
 
 from __future__ import annotations
 
+from PyQt6.QtGui import QKeySequence
+
+from kasual_kit.glyph_set import KEYBOARD, GlyphSet
 from kasual_kit.hints import Button
-from kasual_kit.pad_controls import PadFamily
+from kasual_kit.keyboard import KEY_EVENTS
+from kasual_kit.pad_controls import PadButton, PadFamily
+from kasual_kit.pad_interpreter import BUTTON_EVENTS
 
 FACE_BUTTONS: dict[PadFamily, dict[Button, tuple[str, str | None, str]]] = {
     PadFamily.XBOX: {
@@ -33,7 +38,27 @@ SHOULDER_BUTTONS: dict[PadFamily, dict[Button, str]] = {
 }
 
 
-def glyph_text(button: Button, family: PadFamily) -> str:
+_PAD_BUTTON_AT: dict[Button, PadButton] = {
+    Button.A:  PadButton.SOUTH,
+    Button.B:  PadButton.EAST,
+    Button.X:  PadButton.WEST,
+    Button.Y:  PadButton.NORTH,
+    Button.LB: PadButton.TL,
+    Button.RB: PadButton.TR,
+    Button.LT: PadButton.TL2,
+    Button.RT: PadButton.TR2,
+}
+
+
+def keyboard_key(button: Button) -> str | None:
+    event = BUTTON_EVENTS.get(_PAD_BUTTON_AT.get(button))
+    key = next((key for key, stands_for in KEY_EVENTS.items() if stands_for is event), None)
+    return None if key is None else QKeySequence(key).toString(QKeySequence.SequenceFormat.NativeText)
+
+
+def glyph_text(button: Button, family: GlyphSet) -> str:
+    if family is KEYBOARD:
+        return keyboard_key(button) or ""
     if button in FACE_BUTTONS[family]:
         return FACE_BUTTONS[family][button][0]
     return SHOULDER_BUTTONS[family].get(button, "")

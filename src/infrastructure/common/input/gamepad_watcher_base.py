@@ -38,6 +38,7 @@ class BaseGamepadWatcher(
 
     _nav_hop          = pyqtSignal(str)
     _btn_mode_hop     = pyqtSignal()
+    _pad_btn_mode_hop = pyqtSignal()
     _connected_hop    = pyqtSignal(object)
     _disconnected_hop = pyqtSignal()
 
@@ -51,13 +52,15 @@ class BaseGamepadWatcher(
         self._connected_emitter    = EventEmitter[GamepadConnected]()
         self._disconnected_emitter = EventEmitter[GamepadDisconnected]()
         self._activity_emitter     = EventEmitter[None]()
+        self._pad_used_emitter     = EventEmitter[None]()
         self._pad_holder_emitter   = EventEmitter[bool]()
         self._kasual_desktop_holds_the_pad = False
 
         # Bound-method slots (not lambdas) so each fan-out runs on the GUI thread
         # and is individually testable.
-        self._nav_hop.connect(self._dispatch)
+        self._nav_hop.connect(self._on_pad_nav_hop)
         self._btn_mode_hop.connect(self._on_btn_mode_hop)
+        self._pad_btn_mode_hop.connect(self._on_pad_btn_mode_hop)
         self._connected_hop.connect(self._on_connected_hop)
         self._disconnected_hop.connect(self._on_disconnected_hop)
 
@@ -67,7 +70,7 @@ class BaseGamepadWatcher(
         self._nav_hop.emit(event)
 
     def _hop_btn_mode(self) -> None:
-        self._btn_mode_hop.emit()
+        self._pad_btn_mode_hop.emit()
 
     def _hop_connected(self, family: PadFamily = PadFamily.XBOX) -> None:
         self._connected_hop.emit(family)
@@ -81,6 +84,14 @@ class BaseGamepadWatcher(
         """Deliver a navigation event to the active handler (on the GUI thread)."""
         self._activity_emitter.emit(None)
         self._stack.dispatch(event)
+
+    def _on_pad_nav_hop(self, event: str) -> None:
+        self._pad_used_emitter.emit(None)
+        self._dispatch(event)
+
+    def _on_pad_btn_mode_hop(self) -> None:
+        self._pad_used_emitter.emit(None)
+        self._on_btn_mode_hop()
 
     def _on_btn_mode_hop(self) -> None:
         self._activity_emitter.emit(None)
@@ -103,6 +114,9 @@ class BaseGamepadWatcher(
 
     def on_activity(self, handler: Callable[[], None]) -> Unsubscribe:
         return self._activity_emitter.subscribe(lambda _evt: handler())
+
+    def on_pad_used(self, handler: Callable[[], None]) -> Unsubscribe:
+        return self._pad_used_emitter.subscribe(lambda _evt: handler())
 
     def on_connected(
         self, handler: Callable[[GamepadConnected], None]

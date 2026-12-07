@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import QApplication
 from application import Application
 from domain.display.display import DisplayPlacement
 from domain.display.selection import DisplaySelection
+from domain.input.controls_in_hand import ControlsInHand, GlyphsView
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.pointer_hiding import PointerHiding
 from domain.notifications.popups import NotificationPopups
@@ -31,6 +32,7 @@ from domain.system.autostart import Autostart, AutostartChoice
 from infrastructure.common.qt.overlays.about_overlay import AboutOverlay
 from infrastructure.common.qt.overlays.onboarding_overlay import OnboardingOverlayFactory
 from infrastructure.common.catalog.preferences import DesktopDisplayPreference
+from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
 from infrastructure.common.qt.ui.screen_placement import QtDisplays
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.tray import SystemTray, TrayIconFor, glyph_icon
@@ -185,6 +187,16 @@ def hide_idle_pointer_while_a_gamepad_drives(
     gamepad.on_connected(lambda _event: pointer.hide_while_idle())
     gamepad.on_disconnected(lambda _event: pointer.keep_visible())
     app.aboutToQuit.connect(pointer.keep_visible)
+
+
+def draw_the_controls_in_hand(
+    gamepad: GamepadSignals, keyboard: KeyboardPad, view: GlyphsView, *, pad_connected: bool,
+) -> None:
+    controls = ControlsInHand(view, pad_connected=pad_connected)
+    gamepad.on_connected(lambda event: controls.pad_connected(event.family))
+    gamepad.on_disconnected(lambda _event: controls.pad_disconnected())
+    gamepad.on_pad_used(controls.pad_used)
+    keyboard.on_keys_used(controls.keys_used)
 
 
 def wire_notification_badge(source, desktop) -> None:

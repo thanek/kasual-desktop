@@ -6,7 +6,10 @@ from infrastructure.common.qt.ui import glass as backdrop, glass_rim
 from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Rims, ScrollEdge, Shapes, Theme, TileFace
 
 _MENU_FONT_PX = 24
-_FOCUS_RING = "3px solid"
+_FOCUS_RING_PX = 3
+_FOCUS_RING = f"{_FOCUS_RING_PX}px solid"
+_DIALOG_RIM_PX = 2
+_DIALOG_PADDING_PX = (14, 24)
 _FOCUS_GLOW_BLUR = 28
 _FOCUS_GLOW_ALPHA = 180
 _ICON_FACE_FILL_ALPHA = 90
@@ -208,16 +211,18 @@ def add_tile(selected: bool) -> str:
 
 def _dialog_button(bg: str, fg: str, hover_bg: str, *,
                    focused: bool, border: str | None = None) -> str:
-    ring = f"{_FOCUS_RING} {colors().text}" if focused else f"2px solid {border or colors().button_rim}"
+    ring_px = _FOCUS_RING_PX if focused else _DIALOG_RIM_PX
+    ring_color = colors().text if focused else border or colors().button_rim
+    vertical, horizontal = (padding - (ring_px - _DIALOG_RIM_PX) for padding in _DIALOG_PADDING_PX)
     return f"""
         QPushButton {{
             font-size: 22px;
             font-weight: 600;
-            padding: 14px 24px;
+            padding: {vertical}px {horizontal}px;
             background-color: {bg};
             color: {fg};
             border-radius: {shapes().dialog_radius}px;
-            border: {ring};
+            border: {ring_px}px solid {ring_color};
         }}
         QPushButton:hover {{ background-color: {hover_bg}; }}
     """

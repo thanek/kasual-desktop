@@ -27,7 +27,7 @@ from infrastructure.common.qt.ui.top_surface import (
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
 from kasual_kit.hint_bar import BAR_HEIGHT, BAR_RADIUS, HintBarLook, HintBarWidget
 from kasual_kit.hints import Hints
-from kasual_kit.pad_controls import PadFamily
+from kasual_kit.glyph_set import GlyphSet
 
 SURFACE_H  = BAR_HEIGHT + GNOME_PANEL_CLEARANCE
 _ANCHORS   = Anchor.BOTTOM | Anchor.LEFT | Anchor.RIGHT
@@ -142,13 +142,13 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
 
     def show_app_hints(self, hints: Hints) -> None:
         self._shows_app_hints = True
-        self._bar.show_hints(hints, shows_triggers=True)
+        self._bar.show_hints(hints, shows_triggers=True, keys_are_ours=False)
         self._repaint_now()
 
     def shows_app_hints(self) -> bool:
         return self._shows_app_hints
 
-    def use_family(self, family: PadFamily) -> None:
+    def use_family(self, family: GlyphSet) -> None:
         self._bar.use_family(family)
         self._repaint_now()
 

@@ -44,7 +44,8 @@ from version import get_version, test_api_enabled
 from session import (
     build_controller, build_tray, defer_start, expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
-    minimize_if_visible, run_onboarding_or_start, setup_logging, wire_notification_badge,
+    draw_the_controls_in_hand, minimize_if_visible, run_onboarding_or_start, setup_logging,
+    wire_notification_badge,
 )
 from infrastructure.common.audio.feedback import SoundFeedback
 from infrastructure.common.single_instance import SingleInstanceGuard
@@ -449,7 +450,7 @@ def main() -> None:
             power=power, hud=hud, sound=kasual_output,
         )
 
-        gamepad.on_connected(lambda event: desktop.show_glyphs_for(event.family))
+        draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
         apps_channel = AppsChannel(
             gamepad.on_app_frame, gamepad.on_connected, gamepad.on_pad_holder_changed,
             desktop.app_control.foreground_pid, process_manager.all_running_pids, parent_pid,
