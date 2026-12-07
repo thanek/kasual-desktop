@@ -103,7 +103,8 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
-    DesktopAccentPreference, DesktopOutputPreference, DesktopPowerPreference,
+    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopOutputPreference,
+    DesktopPowerPreference,
     DesktopRoundnessPreference, DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.shell.background_hint import BackgroundHint
@@ -118,6 +119,8 @@ from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.wallpaper import WallpaperSelection
+from domain.audio.background_sound import BackgroundSoundSelection
+from infrastructure.common.bundled import bundled_dir
 from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
@@ -364,6 +367,9 @@ def main() -> None:
         wallpaper = WallpaperSelection(
             DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile,
             picture_pixels)
+        background_sound = BackgroundSoundSelection(
+            DesktopBackgroundSoundPreference(), lambda file: str(bundled_dir("sounds") / "bg" / file),
+            os.path.isfile)
         appearance_settings = AppearanceSettings(
             session_restart, ask_to_restart,
             theme=ThemeSelection(theme_preference), accent=accent_selection,
@@ -381,6 +387,7 @@ def main() -> None:
             audio_output=kasual_output,
             autostart=autostart,
             appearance_settings=appearance_settings,
+            background_sound=background_sound,
             order_store=DesktopTileOrderStore(),
             settings_store=DesktopTileSettingsStore(),
             app_pinning=DesktopAppPinning(),
@@ -402,6 +409,7 @@ def main() -> None:
                 CedeDepthWatcher(wm_, pm_, on_sink=on_sink),
         )
         wallpaper.on_change(desktop.wear_wallpaper)
+        background_sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
         # Subscribed after `record` above, so the count is already updated when
         # this runs; delivered on the GUI thread by the monitor's signal hop.

@@ -16,6 +16,7 @@ from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 from infrastructure.common.qt.overlays.notifications_overlay import NotificationsOverlay
 from infrastructure.common.qt.overlays.network_overlay import NetworkOverlay
 from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
+from domain.audio.background_sound import BackgroundSoundSelection
 from domain.audio.kasual_output import OutputPicker
 from domain.display.selection import DisplaySelection
 from domain.notifications.center import NotificationCenter
@@ -47,6 +48,7 @@ from domain.appearance.settings import AppearanceSettings
 from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
 from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
+from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
 from infrastructure.common.qt.ui.scenery import Scenery
@@ -80,6 +82,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         overlays: OpenOverlays,
         autostart: Autostart | None = None,
         appearance_settings: AppearanceSettings | None = None,
+        background_sound: BackgroundSoundSelection | None = None,
         surface: DesktopSurface | None = None,
         parent_of: 'Callable[[int], int | None] | None' = None,
         app_adder: AppAdder | None = None,
@@ -99,6 +102,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._audio_output = audio_output
         self._autostart = autostart
         self._appearance_settings = appearance_settings
+        self._background_sound = background_sound
+        self._background_sound_player = (
+            BackgroundSoundPlayer(self) if background_sound is not None else None)
         # System-action overlays (volume/brightness/…) and the dialog/popover
         # handles (confirm, tile settings, tile popover) are tracked as a group
         # in this shared registry.
@@ -146,6 +152,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._backdrop: AnimatedBackdrop | None = None
         self._scenery = Scenery(None, styles.colors().backdrop)
         self.wear_wallpaper()
+        self.hear_background_sound()
         glass_pane.show_home_through(self.grab, self.is_visible)
         self._tilebar = TileBar(self._apps, self._app_manager, parent_of=parent_of, scenery=self._scenery)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
@@ -438,7 +445,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def show_fullscreen(self) -> None:
         self._surface.show_fullscreen()
-        self._play_backdrop_only_while_in_front()
+        self._play_scenery_only_while_in_front()
         self._chrome.sync()
         # Coming back from drop_below() re-raises without remapping, so
         # showEvent never fires — apply its cursor guard here as well.
@@ -451,16 +458,16 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def hide_view(self) -> None:
         self._surface.drop_below()
-        self._play_backdrop_only_while_in_front()
+        self._play_scenery_only_while_in_front()
         self._chrome.sync()
 
     def sink_view(self, under_windows: bool) -> None:
         self._surface.sink(under_windows)
-        self._play_backdrop_only_while_in_front()
+        self._play_scenery_only_while_in_front()
 
     def withdraw_view(self) -> None:
         self._surface.hide()
-        self._play_backdrop_only_while_in_front()
+        self._play_scenery_only_while_in_front()
         self._chrome.sync()
 
     def take_input(self) -> None:
@@ -524,20 +531,25 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._backdrop = animated_backdrop(wallpaper, self.size, self._show_backdrop_frame)
             wallpaper = wallpaper.still if self._backdrop is None else None
         self._scenery.wear(QPixmap(wallpaper.image_path) if wallpaper is not None else None)
-        self._play_backdrop_only_while_in_front()
+        self._play_scenery_only_while_in_front()
         self.update()
 
     def _show_backdrop_frame(self, frame: QImage) -> None:
         self._scenery.show(frame)
         self.update()
 
-    def _play_backdrop_only_while_in_front(self) -> None:
-        if self._backdrop is None:
-            return
-        if self._surface.is_visible():
-            self._backdrop.play()
-        else:
-            self._backdrop.pause()
+    def hear_background_sound(self) -> None:
+        if self._background_sound_player is not None:
+            self._background_sound_player.hear(self._background_sound.heard())
+            self._play_scenery_only_while_in_front()
+
+    def _play_scenery_only_while_in_front(self) -> None:
+        in_front = self._surface.is_visible()
+        for part in (self._backdrop, self._background_sound_player):
+            if part is not None and in_front:
+                part.play()
+            elif part is not None:
+                part.pause()
 
     def paintEvent(self, _) -> None:
         painter = QPainter(self)
@@ -650,7 +662,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         overlay = ConfigurationOverlay(
             self._gamepad, self._displays, self._audio_output, self._feedback,
             autostart=self._autostart, appearance=self._appearance_settings,
-            parent=self, dim=False,
+            background_sound=self._background_sound, parent=self, dim=False,
         )
         overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
         self._dialogs.present(overlay, overlay.hints)

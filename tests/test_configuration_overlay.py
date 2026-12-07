@@ -11,6 +11,7 @@ from domain.appearance.settings import AppearanceSettings
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
 from domain.menu.palette import TILE_COLORS
 from domain.appearance.wallpaper import Animation, AnimatedWallpaper, WallpaperSelection, WallpaperSource
+from domain.audio.background_sound import LIBRARY, BackgroundSoundSelection, SoundSource
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
@@ -138,14 +139,14 @@ class FakeUser:
 
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
-             wallpaper_selection=None):
+             wallpaper_selection=None, background_sound=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
         MagicMock(), (user or FakeUser()).ask, theme=theme_selection,
         accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
-        autostart=autostart, appearance=appearance)
+        autostart=autostart, appearance=appearance, background_sound=background_sound)
 
 
 def _labels(overlay):
@@ -452,12 +453,12 @@ class TestAppearance:
 
     def test_gathers_the_theme_the_accent_and_the_corners_under_one_tab(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        assert _tab_titles(overlay) == ["Screen", "Appearance", "Startup"]
+        assert _tab_titles(overlay) == ["Screen", "Personalization", "Startup"]
         assert {"Theme", "Accent colour", "Rounded corners"} <= set(_labels(overlay))
 
     def test_is_left_out_without_anything_to_change(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays())
-        assert "Appearance" not in _tab_titles(overlay)
+        assert "Personalization" not in _tab_titles(overlay)
 
     def test_shows_only_what_can_be_changed(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad, theme=False)
@@ -466,12 +467,12 @@ class TestAppearance:
 
     def test_opens_on_the_worn_theme(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         assert overlay._row_cursor.index == self.SIMPLE
 
     def test_up_and_down_cross_between_its_sections(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         visited = []
         for event in (Event.DOWN, Event.DOWN, Event.UP):
             _press(overlay, event)
@@ -480,7 +481,7 @@ class TestAppearance:
 
     def test_bumpers_walk_its_sections_before_the_next_tab(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         visited = []
         for event in [Event.SECTION_NEXT] * 3 + [Event.SECTION_PREV] * 4:
             _press(overlay, event)
@@ -491,28 +492,28 @@ class TestAppearance:
 
     def test_bumpers_come_back_to_the_row_left_in_a_section(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         _press(overlay, Event.UP, Event.SECTION_NEXT, Event.SECTION_PREV)
         assert overlay._row_cursor.index == 0
 
     def test_picking_a_theme_chooses_it_and_stays_open(self, mock_gamepad):
         theme = FakeThemeSelection()
         overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=theme)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         _press(overlay, Event.UP, Event.SELECT)
         assert theme.choices_made == ["system"]
         assert overlay._handle_pad in mock_gamepad._stack
 
     def test_the_picked_theme_takes_the_mark(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection())
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         _press(overlay, Event.UP, Event.SELECT)
         marks = [row.frame.findChildren(QLabel)[0] for row in overlay._section.content]
         assert [not mark.pixmap().isNull() for mark in marks] == [True, False]
 
     def _changed_corners(self, mock_gamepad, user):
         overlay = self._overlay(mock_gamepad, user=user)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         _press(overlay, Event.DOWN, Event.DOWN, Event.LEFT)
         return overlay
 
@@ -539,7 +540,7 @@ class TestAppearance:
     def test_leaving_it_untouched_asks_nothing(self, mock_gamepad):
         user = FakeUser()
         overlay = self._overlay(mock_gamepad, user=user)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         _press(overlay, Event.CANCEL, Event.CANCEL)
         assert user.questions == []
 
@@ -592,7 +593,7 @@ class TestAccentColour:
         overlay = _overlay(mock_gamepad, FakeDisplays(), accent_selection=selection)
         closed = []
         overlay.closed.connect(lambda: closed.append(True))
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         _press(overlay, Event.SELECT)
         return overlay, closed
 
@@ -624,12 +625,116 @@ class TestAccentColour:
         assert mock_gamepad.top_handler() == overlay._handle_pad
 
 
+class TestBackgroundSound:
+    @pytest.fixture
+    def home(self, tmp_path, monkeypatch):
+        (tmp_path / "Music").mkdir()
+        (tmp_path / "rain.ogg").write_bytes(b"")
+        monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
+        return tmp_path
+
+    def _on_the_sound(self, mock_gamepad):
+        from test_background_sound import FakePreference
+        selection = BackgroundSoundSelection(FakePreference(), lambda file: f"/lib/{file}",
+                                             lambda _path: True)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), background_sound=selection)
+        shown = []
+        overlay.hints_changed.connect(shown.append)
+        _open(overlay, "Personalization")
+        return overlay, selection, shown
+
+    def _marked(self, overlay):
+        return [index for index, row in enumerate(overlay._section.content)
+                if row.adjust is None and not row.frame.findChildren(QLabel)[0].pixmap().isNull()]
+
+    def _slider(self, overlay):
+        from PyQt6.QtWidgets import QSlider
+        return overlay.findChild(QSlider)
+
+    def test_sits_between_the_wallpaper_and_the_theme(self, mock_gamepad):
+        from test_background_sound import FakePreference
+        wallpaper = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),
+                                       lambda _path: True, lambda _path: [])
+        sound = BackgroundSoundSelection(FakePreference(), lambda file: file, lambda _path: True)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
+                           wallpaper_selection=wallpaper, background_sound=sound)
+        labels = _labels(overlay)
+        assert labels.index("Wallpaper") < labels.index("Background sound") < labels.index("Theme")
+        assert _tab_titles(overlay) == ["Screen", "Personalization"]
+
+    def test_offers_silence_the_library_an_own_sound_and_the_volume(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_sound(mock_gamepad)
+        assert {"Background sound", "No background sound", "Drops", "Own sound…",
+                "30%"} <= set(_labels(overlay))
+        assert self._marked(overlay) == [0]
+        assert self._slider(overlay).value() == 30
+
+    def test_a_library_sound_plays_at_once_and_the_overlay_stays(self, mock_gamepad):
+        overlay, selection, _shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        assert selection.heard().path == f"/lib/{LIBRARY[0].file}"
+        assert self._marked(overlay) == [1]
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+
+    def test_left_and_right_step_the_volume(self, mock_gamepad):
+        overlay, selection, shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, *[Event.DOWN] * (len(LIBRARY) + 2), Event.LEFT, Event.LEFT, Event.RIGHT)
+        assert selection.volume() == 25
+        assert "25%" in _labels(overlay)
+        assert self._slider(overlay).value() == 25
+        assert shown[-1] == hints.CONFIGURATION_SLIDER
+
+    def test_the_volume_stops_at_full(self, mock_gamepad):
+        overlay, selection, _shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, *[Event.DOWN] * (len(LIBRARY) + 2), *[Event.RIGHT] * 16)
+        assert selection.volume() == 100
+
+    def test_dragging_the_slider_sets_the_volume(self, mock_gamepad):
+        overlay, selection, _shown = self._on_the_sound(mock_gamepad)
+        self._slider(overlay).setValue(80)
+        assert selection.volume() == 80
+        assert "80%" in _labels(overlay)
+
+    def test_own_sound_opens_a_picker_of_sounds(self, mock_gamepad, home):
+        overlay, _selection, shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, *[Event.DOWN] * (len(LIBRARY) + 1), Event.SELECT)
+        picker = overlay._above
+        assert picker.folder == home
+        assert [row.path.name for row in picker._rows] == [home.parent.name, "Music", "rain.ogg"]
+        assert shown[-1] == hints.FILE_PICKER
+
+    def test_a_picked_sound_plays_and_is_named(self, mock_gamepad, home):
+        overlay, selection, shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, *[Event.DOWN] * (len(LIBRARY) + 1), Event.SELECT)
+        mock_gamepad.top_handler()(Event.DOWN)
+        mock_gamepad.top_handler()(Event.SELECT)
+        assert selection.heard().path == str(home / "rain.ogg")
+        assert "Own sound: rain.ogg" in _labels(overlay)
+        assert self._marked(overlay) == [len(LIBRARY) + 1]
+        assert shown[-1] == hints.CONFIGURATION
+
+    def test_closing_the_picker_ends_the_audition(self, mock_gamepad, home):
+        overlay, selection, _shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, *[Event.DOWN] * (len(LIBRARY) + 1), Event.SELECT)
+        selection.audition(str(home / "rain.ogg"))
+        mock_gamepad.top_handler()(Event.CANCEL)
+        assert selection.heard().path is None
+        assert self._marked(overlay) == [0]
+
+    def test_cancelling_the_picker_ends_the_audition(self, mock_gamepad, home):
+        overlay, selection, _shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, *[Event.DOWN] * (len(LIBRARY) + 1), Event.SELECT)
+        selection.audition(str(home / "rain.ogg"))
+        overlay.cancel()
+        assert selection.heard().path is None
+
+
 class TestRoundedCorners:
     def _on_the_slider(self, mock_gamepad, selection):
         overlay = _overlay(mock_gamepad, FakeDisplays(), roundness_selection=selection)
         shown = []
         overlay.hints_changed.connect(shown.append)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         return overlay, shown
 
     def _slider(self, overlay):
@@ -653,6 +758,12 @@ class TestRoundedCorners:
         assert selection.chosen() is Roundness.MEDIUM
         assert "Medium" in _labels(overlay)
         assert self._slider(overlay).value() == Roundness.MEDIUM
+
+    def test_stepping_stops_at_square_corners(self, mock_gamepad):
+        selection = FakeRoundnessSelection(Roundness.MINIMAL)
+        overlay, _shown = self._on_the_slider(mock_gamepad, selection)
+        _press(overlay, Event.LEFT, Event.LEFT)
+        assert selection.chosen() is Roundness.OFF
 
     def test_left_and_right_leave_the_other_rows_alone(self, mock_gamepad):
         selection = FakeRoundnessSelection()
@@ -729,7 +840,7 @@ class TestWallpaper:
         overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection)
         shown = []
         overlay.hints_changed.connect(shown.append)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         return overlay, selection, shown
 
     def _marked(self, overlay):
@@ -756,7 +867,7 @@ class TestWallpaper:
                                        lambda _path: True, lambda _path: [])
         overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
                            wallpaper_selection=selection)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         assert overlay._row.frame.findChildren(QLabel)[-1].text() == "Animation: drifting lights"
 
     def test_own_picture_opens_the_picker_at_home(self, mock_gamepad, home):
@@ -792,7 +903,7 @@ class TestWallpaper:
     def test_closing_the_picker_keeps_the_wallpaper(self, mock_gamepad, home):
         overlay, selection, shown = self._on_the_wallpaper(mock_gamepad)
         _press(overlay, Event.DOWN, Event.SELECT)
-        mock_gamepad.top_handler()(Event.ACTIONS)
+        mock_gamepad.top_handler()(Event.CANCEL)
         assert selection.current() == FakeSystemWallpaper().current()
         assert self._marked(overlay) == [True, False, False, False]
         assert shown[-1] == hints.CONFIGURATION
@@ -919,7 +1030,7 @@ class TestWallpaper:
                            roundness_selection=FakeRoundnessSelection(),
                            wallpaper_selection=selection)
         overlay.show()
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         scrollbar = overlay._section.page.verticalScrollBar()
         _press(overlay, *[Event.DOWN] * len(overlay._section.content))
         assert scrollbar.value() > 0
@@ -934,7 +1045,7 @@ class TestWallpaper:
                            roundness_selection=FakeRoundnessSelection(),
                            wallpaper_selection=selection)
         overlay.show()
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         scrollbar = overlay._section.page.verticalScrollBar()
         _press(overlay, *[Event.SCROLL_DOWN] * 10)
         assert scrollbar.value() == scrollbar.maximum() > 0
@@ -947,6 +1058,6 @@ class TestWallpaper:
         selection = WallpaperSelection(FakeWallpaperPreference("/a/b.png"), FakeSystemWallpaper(),
                                        lambda _path: True, lambda _path: [])
         overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection, user=user)
-        _open(overlay, "Appearance")
+        _open(overlay, "Personalization")
         _press(overlay, Event.UP, Event.SELECT, Event.CANCEL, Event.CANCEL)
         assert user.questions == []

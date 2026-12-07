@@ -29,18 +29,6 @@ def test_the_levels_lie_evenly_between_square_and_the_themes_own(roundness, scal
     assert roundness.scale == pytest.approx(scale)
 
 
-def test_adjusting_stops_at_square_corners():
-    assert Roundness.OFF.adjusted(-1) is Roundness.OFF
-
-
-def test_adjusting_stops_at_the_themes_own_corners():
-    assert Roundness.MAXIMAL.adjusted(+1) is Roundness.MAXIMAL
-
-
-def test_adjusting_steps_one_level():
-    assert Roundness.MEDIUM.adjusted(-1) is Roundness.MINIMAL
-
-
 def test_every_level_is_named():
     assert [level.label for level in Roundness] == ["Off", "Minimal", "Medium", "Maximal"]
 

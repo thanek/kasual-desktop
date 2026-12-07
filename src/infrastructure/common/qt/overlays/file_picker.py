@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import Protocol
 
 import qtawesome as qta
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
@@ -20,7 +21,6 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, style_choice_row,
 )
-from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
 from kasual_kit.navigation import Event
@@ -36,11 +36,37 @@ _MAX_NAME_CHARS = 60
 _MAX_FOLDER_CHARS = 70
 _UP_GLYPH = "fa5s.level-up-alt"
 _FOLDER_GLYPH = "fa5s.folder"
-_FILE_GLYPH = "fa5s.image"
+_PICTURE_GLYPH = "fa5s.image"
+_SOUND_GLYPH = "fa5s.music"
+_PLAYABLE_SOUND_SUFFIXES = frozenset({"mp3", "ogg", "oga", "opus", "flac", "wav", "m4a", "aac", "wma"})
+
+
+class FilePreview(Protocol):
+    @property
+    def shown(self) -> Path | None: ...
+    def show_file(self, path: Path | None) -> None: ...
+
+
+@dataclass(frozen=True)
+class FileKind:
+    accepts: Callable[[Path], bool]
+    glyph: str
 
 
 def is_picture(path: Path) -> bool:
-    return path.suffix.lower().lstrip(".") in _readable_picture_suffixes()
+    return _suffix(path) in _readable_picture_suffixes()
+
+
+def is_sound(path: Path) -> bool:
+    return _suffix(path) in _PLAYABLE_SOUND_SUFFIXES
+
+
+def _suffix(path: Path) -> str:
+    return path.suffix.lower().lstrip(".")
+
+
+PICTURES = FileKind(is_picture, _PICTURE_GLYPH)
+SOUNDS = FileKind(is_sound, _SOUND_GLYPH)
 
 
 def folder_or_home(remembered: str | None) -> Path:
@@ -69,17 +95,17 @@ class FilePicker(BaseOverlay):
         self,
         title: str,
         folder: Path,
-        accepts: Callable[[Path], bool],
+        kind: FileKind,
         on_pick: Callable[[Path], None],
         gamepad: PadControl,
         feedback: Feedback,
         parent: QWidget | None = None,
         dim: bool = True,
-        preview: bool = False,
+        preview: Callable[[QSize], FilePreview] | None = None,
     ) -> None:
         super().__init__(gamepad, self._handle_pad, feedback, parent, dim=dim)
-        self._preview = PicturePreview(_PREVIEW_BOX) if preview else None
-        self._accepts = accepts
+        self._preview = preview(_PREVIEW_BOX) if preview is not None else None
+        self._kind = kind
         self._on_pick = on_pick
         self._folder = folder
         self._rows: list[_Row] = []
@@ -140,10 +166,10 @@ class FilePicker(BaseOverlay):
         self._clear_rows()
         if folder.parent != folder:
             self._add_row(folder.parent, is_folder=True, label="..", glyph=_UP_GLYPH, leads_up=True)
-        for entry in folder_entries(folder, self._accepts):
+        for entry in folder_entries(folder, self._kind.accepts):
             self._add_row(entry.path, is_folder=entry.is_folder,
                           label=truncate(entry.path.name, _MAX_NAME_CHARS),
-                          glyph=_FOLDER_GLYPH if entry.is_folder else _FILE_GLYPH)
+                          glyph=_FOLDER_GLYPH if entry.is_folder else self._kind.glyph)
         if not self._rows:
             empty = QLabel(translate("Kasual Desktop", "Nothing to pick here"))
             empty.setStyleSheet(choice_row_label(pickable=False))
@@ -194,10 +220,8 @@ class FilePicker(BaseOverlay):
             self._preview.show_file(file_in_focus)
 
     def _handle_pad(self, event: str) -> None:
-        if event == Event.CANCEL:
+        if event == Event.ACTIONS:
             self._go_up()
-        elif event == Event.ACTIONS:
-            self._close()
         elif event in SCROLL_EVENTS:
             self._scroll_with_stick(event)
         else:
@@ -234,15 +258,15 @@ class FilePicker(BaseOverlay):
     def _go_up(self) -> None:
         at_the_root = self._folder.parent == self._folder
         if at_the_root:
-            self._close()
             return
         self._feedback.play(Cue.SELECT)
         self._open_folder(self._folder.parent, focus_on=self._folder)
 
     def _pick(self, path: Path) -> None:
-        if self._dismiss(sound=Cue.SELECT):
-            self.closed.emit()
+        if not self._closed:
             self._on_pick(path)
+            self._dismiss(sound=Cue.SELECT)
+            self.closed.emit()
 
     def _close(self) -> None:
         if self._dismiss(sound=Cue.POPUP_CLOSE):

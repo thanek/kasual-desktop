@@ -14,6 +14,10 @@ from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPrefere
 from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
 from domain.appearance.wallpaper import Animation, WallpaperPreference, WallpaperSource
+from domain.audio.background_sound import (
+    DEFAULT_LIBRARY_SOUND, DEFAULT_SOURCE, DEFAULT_VOLUME, FULL_VOLUME, SILENT,
+    BackgroundSoundPreference, SoundSource,
+)
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
@@ -41,6 +45,10 @@ _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
 _WALLPAPER_PALETTES_KEY = "wallpaper_palettes"
+_BACKGROUND_SOUND_SOURCE_KEY = "background_sound"
+_LIBRARY_BACKGROUND_SOUND_KEY = "library_background_sound"
+_OWN_BACKGROUND_SOUND_KEY = "own_background_sound"
+_BACKGROUND_SOUND_VOLUME_KEY = "background_sound_volume"
 
 
 def _preferences_file() -> Path:
@@ -232,3 +240,42 @@ class DesktopWallpaperPreference(WallpaperPreference):
             palettes[str(animation)] = [to_hex(color) for color in palette.colors]
         data[_WALLPAPER_PALETTES_KEY] = palettes
         _write(data)
+
+
+class DesktopBackgroundSoundPreference(BackgroundSoundPreference):
+    def source(self) -> SoundSource:
+        stored = _read().get(_BACKGROUND_SOUND_SOURCE_KEY)
+        return SoundSource(stored) if stored in tuple(SoundSource) else DEFAULT_SOURCE
+
+    def set_source(self, source: SoundSource) -> None:
+        _store(_BACKGROUND_SOUND_SOURCE_KEY, str(source))
+
+    def library_sound(self) -> str:
+        return _stored_text(_LIBRARY_BACKGROUND_SOUND_KEY) or DEFAULT_LIBRARY_SOUND.file
+
+    def set_library_sound(self, file: str) -> None:
+        _store(_LIBRARY_BACKGROUND_SOUND_KEY, file)
+
+    def own_sound(self) -> str | None:
+        return _stored_text(_OWN_BACKGROUND_SOUND_KEY)
+
+    def set_own_sound(self, path: str) -> None:
+        _store(_OWN_BACKGROUND_SOUND_KEY, path)
+
+    def volume(self) -> int:
+        stored = _read().get(_BACKGROUND_SOUND_VOLUME_KEY)
+        return stored if type(stored) is int and SILENT <= stored <= FULL_VOLUME else DEFAULT_VOLUME
+
+    def set_volume(self, volume: int) -> None:
+        _store(_BACKGROUND_SOUND_VOLUME_KEY, volume)
+
+
+def _stored_text(key: str) -> str | None:
+    stored = _read().get(key)
+    return stored if isinstance(stored, str) and stored else None
+
+
+def _store(key: str, value: str | int) -> None:
+    data = _read()
+    data[key] = value
+    _write(data)

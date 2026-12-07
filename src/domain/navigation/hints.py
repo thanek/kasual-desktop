@@ -178,8 +178,8 @@ FILE_PICKER = Hints(
     overlay=_HOME_MENU,
     actions=(
         ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Folder up")),
-        ButtonHint(Button.Y, translate("HintBar", "Close")),
+        ButtonHint(Button.B, translate("HintBar", "Close")),
+        ButtonHint(Button.Y, translate("HintBar", "Folder up")),
     ),
 )
 

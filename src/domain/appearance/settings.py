@@ -29,9 +29,6 @@ class AppearanceSettings:
     def _parts(self) -> list[_Worn]:
         return [part for part in (self.theme, self.accent, self.roundness) if part is not None]
 
-    def is_empty(self) -> bool:
-        return not self._parts() and self.wallpaper is None
-
     def offer_restart(self) -> None:
         if any(part.awaits_restart() for part in self._parts()):
             self._ask(translate(

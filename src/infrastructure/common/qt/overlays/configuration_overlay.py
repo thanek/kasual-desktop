@@ -17,6 +17,10 @@ from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.theme import ThemeSelection
 from domain.appearance.wallpaper import Animation, WallpaperChoice, WallpaperSelection, WallpaperSource
+from domain.audio.background_sound import (
+    FULL_VOLUME, SILENT, VOLUME_STEP, BackgroundSoundChoice, BackgroundSoundSelection, LibrarySound,
+    SoundSource, volume_label,
+)
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
@@ -37,11 +41,13 @@ from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, lay_out_as_choice_row, style_choice_row,
 )
 from infrastructure.common.qt.ui.color_field import ColorField
+from infrastructure.common.qt.ui.picture_preview import PicturePreview
+from infrastructure.common.qt.ui.sound_preview import SoundPreview
 from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
 from .animation_colors import AnimationColors
-from .file_picker import FilePicker, folder_or_home, is_picture
+from .file_picker import PICTURES, SOUNDS, FilePicker, folder_or_home
 
 _CARD_WIDTH = 1100
 _CARD_HEIGHT = 620
@@ -54,10 +60,11 @@ _MARK_GLYPH = "fa5s.check"
 _OPTIONS_GLYPH = "fa5s.cog"
 _OPTIONS_WIDTH = 56
 _SLIDER_VALUE_WIDTH = 150
+_VOLUME_GLYPH = "fa5s.volume-down"
 
 _SCREEN_ICON = "fa5s.desktop"
 _AUDIO_ICON = "fa5s.volume-up"
-_APPEARANCE_ICON = "fa5s.palette"
+_PERSONALIZATION_ICON = "fa5s.palette"
 _STARTUP_ICON = "fa5s.power-off"
 
 
@@ -113,6 +120,7 @@ class ConfigurationOverlay(BaseOverlay):
         feedback: Feedback,
         autostart: Autostart | None = None,
         appearance: AppearanceSettings | None = None,
+        background_sound: BackgroundSoundSelection | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
@@ -161,9 +169,9 @@ class ConfigurationOverlay(BaseOverlay):
             self._add_section(translate("Kasual Desktop", "Audio output"), _AUDIO_ICON, [
                 (None, partial(self._add_choices, output_choices(audio_output),
                                audio_output.choose))])
-        if appearance is not None and not appearance.is_empty():
-            self._add_section(translate("Kasual Desktop", "Appearance"), _APPEARANCE_ICON,
-                              self._appearance_groups(appearance))
+        if personalization := self._personalization_groups(appearance, background_sound):
+            self._add_section(translate("Kasual Desktop", "Personalization"), _PERSONALIZATION_ICON,
+                              personalization)
         if autostart is not None:
             self._add_section(translate("Kasual Desktop", "Startup"), _STARTUP_ICON, [
                 (None, partial(self._add_startup, autostart))])
@@ -175,20 +183,26 @@ class ConfigurationOverlay(BaseOverlay):
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()
 
-    def _appearance_groups(self, appearance: AppearanceSettings) -> list[tuple[str, _Fill]]:
+    def _personalization_groups(self, appearance: AppearanceSettings | None,
+                                background_sound: BackgroundSoundSelection | None,
+                                ) -> list[tuple[str, _Fill]]:
+        look = appearance or AppearanceSettings(None, None)
         groups = []
-        if appearance.wallpaper is not None:
+        if look.wallpaper is not None:
             groups.append((translate("Kasual Desktop", "Wallpaper"),
-                           partial(self._add_wallpaper, appearance.wallpaper)))
-        if appearance.theme is not None:
+                           partial(self._add_wallpaper, look.wallpaper)))
+        if background_sound is not None:
+            groups.append((translate("Kasual Desktop", "Background sound"),
+                           partial(self._add_background_sound, background_sound)))
+        if look.theme is not None:
             groups.append((translate("Kasual Desktop", "Theme"),
-                           partial(self._add_theme, appearance.theme)))
-        if appearance.accent is not None:
+                           partial(self._add_theme, look.theme)))
+        if look.accent is not None:
             groups.append((translate("Kasual Desktop", "Accent colour"),
-                           partial(self._add_accent, appearance.accent)))
-        if appearance.roundness is not None:
+                           partial(self._add_accent, look.accent)))
+        if look.roundness is not None:
             groups.append((translate("Kasual Desktop", "Rounded corners"),
-                           partial(self._add_roundness, appearance.roundness)))
+                           partial(self._add_roundness, look.roundness)))
         return groups
 
     def _tab_column(self) -> QWidget:
@@ -388,16 +402,16 @@ class ConfigurationOverlay(BaseOverlay):
     def _wear_wallpaper(self, wear: Callable[[], None], selection: WallpaperSelection,
                         rows: list[_ChoiceWidgets]) -> None:
         wear()
-        self._show_wallpaper_choices(selection, rows)
+        self._show_choices(selection.choices(), rows)
         self._feedback.play(Cue.SELECT)
 
     def _pick_own_wallpaper(self, selection: WallpaperSelection,
                             rows: list[_ChoiceWidgets]) -> None:
         picker = FilePicker(
             translate("Kasual Desktop", "Own picture"),
-            folder_or_home(selection.folder_to_pick_from()), is_picture,
+            folder_or_home(selection.folder_to_pick_from()), PICTURES,
             partial(self._wear_own_wallpaper, selection, rows),
-            self._gamepad, self._feedback, dim=False, preview=True)
+            self._gamepad, self._feedback, dim=False, preview=PicturePreview)
         picker.closed.connect(lambda: self._show_hints(self._current_hints()))
         self.open_above(picker)
         self._show_hints(home_hints.FILE_PICKER)
@@ -405,13 +419,56 @@ class ConfigurationOverlay(BaseOverlay):
     def _wear_own_wallpaper(self, selection: WallpaperSelection, rows: list[_ChoiceWidgets],
                             picture: Path) -> None:
         selection.wear_own(str(picture))
-        self._show_wallpaper_choices(selection, rows)
+        self._show_choices(selection.choices(), rows)
 
-    def _show_wallpaper_choices(self, selection: WallpaperSelection,
-                                rows: list[_ChoiceWidgets]) -> None:
-        for widgets, choice in zip(rows, selection.choices()):
+    def _show_choices(self, choices: list[Choice], rows: list[_ChoiceWidgets]) -> None:
+        for widgets, choice in zip(rows, choices):
             self._show_mark(widgets.mark, choice.chosen)
             widgets.label.setText(truncate(choice.label, _MAX_LABEL_CHARS))
+
+    def _add_background_sound(self, selection: BackgroundSoundSelection, section: _Section) -> None:
+        rows: list[_ChoiceWidgets] = []
+        for choice in selection.choices():
+            widgets = self._choice_frame(choice)
+            rows.append(widgets)
+            self._add_row(section, _Row(
+                widgets.frame, activate=self._background_sound_action(selection, choice.value, rows),
+                pickable=choice.pickable, chosen=choice.chosen))
+        self._add_slider(section, range(SILENT, FULL_VOLUME + 1, VOLUME_STEP), selection.volume,
+                         volume_label, selection.set_volume, glyph=_VOLUME_GLYPH)
+
+    def _background_sound_action(self, selection: BackgroundSoundSelection,
+                                 choice: BackgroundSoundChoice,
+                                 rows: list[_ChoiceWidgets]) -> Callable[[], None]:
+        if choice is SoundSource.OWN:
+            return partial(self._pick_own_sound, selection, rows)
+        play = (partial(selection.play_from_library, choice) if isinstance(choice, LibrarySound)
+                else selection.play_nothing)
+        return partial(self._play_background_sound, play, selection, rows)
+
+    def _play_background_sound(self, play: Callable[[], None], selection: BackgroundSoundSelection,
+                               rows: list[_ChoiceWidgets]) -> None:
+        play()
+        self._show_choices(selection.choices(), rows)
+        self._feedback.play(Cue.SELECT)
+
+    def _pick_own_sound(self, selection: BackgroundSoundSelection,
+                        rows: list[_ChoiceWidgets]) -> None:
+        picker = FilePicker(
+            translate("Kasual Desktop", "Own sound"),
+            folder_or_home(selection.folder_to_pick_from()), SOUNDS,
+            partial(self._play_own_sound, selection, rows),
+            self._gamepad, self._feedback, dim=False,
+            preview=partial(SoundPreview, listen=partial(_audition, selection)))
+        picker.gone.connect(selection.end_audition)
+        picker.closed.connect(lambda: self._show_hints(self._current_hints()))
+        self.open_above(picker)
+        self._show_hints(home_hints.FILE_PICKER)
+
+    def _play_own_sound(self, selection: BackgroundSoundSelection, rows: list[_ChoiceWidgets],
+                        sound: Path) -> None:
+        selection.play_own(str(sound))
+        self._show_choices(selection.choices(), rows)
 
     def _add_startup(self, autostart: Autostart, section: _Section) -> None:
         switch = ToggleSwitch()
@@ -439,29 +496,45 @@ class ConfigurationOverlay(BaseOverlay):
         self._look_changed = True
 
     def _add_roundness(self, selection: RoundnessSelection, section: _Section) -> None:
+        self._add_slider(section, range(Roundness.OFF, Roundness.MAXIMAL + 1), selection.chosen,
+                         lambda raw: Roundness(raw).label,
+                         partial(self._choose_roundness, selection))
+
+    def _choose_roundness(self, selection: RoundnessSelection, raw: int) -> bool:
+        chosen = selection.choose(Roundness(raw))
+        self._look_changed = self._look_changed or chosen
+        return chosen
+
+    def _add_slider(self, section: _Section, steps: range, chosen: Callable[[], int],
+                    label_of: Callable[[int], str], choose: Callable[[int], bool],
+                    glyph: str | None = None) -> None:
+        lowest, highest = steps[0], steps[-1]
         frame, layout = choice_row()
+        if glyph is not None:
+            icon = QLabel()
+            icon.setFixedSize(MARK_SIZE, MARK_SIZE)
+            icon.setStyleSheet("background: transparent;")
+            icon.setPixmap(qta.icon(glyph, color=styles.colors().text).pixmap(MARK_SIZE, MARK_SIZE))
+            layout.addWidget(icon)
         slider = QSlider(Qt.Orientation.Horizontal)
-        slider.setRange(Roundness.OFF, Roundness.MAXIMAL)
-        slider.setPageStep(1)
-        slider.setValue(selection.chosen())
+        slider.setRange(lowest, highest)
+        slider.setSingleStep(steps.step)
+        slider.setPageStep(steps.step)
+        slider.setValue(chosen())
         slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         slider.setStyleSheet(styles.slider())
-        value = QLabel(selection.chosen().label)
+        value = QLabel(label_of(chosen()))
         value.setFixedWidth(_SLIDER_VALUE_WIDTH)
         value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         value.setStyleSheet(choice_row_label())
         layout.addWidget(slider, 1)
         layout.addWidget(value)
 
-        def show(roundness: Roundness) -> None:
-            with QSignalBlocker(slider):
-                slider.setValue(roundness)
-            value.setText(roundness.label)
-
-        def choose(roundness: Roundness) -> None:
-            if selection.choose(roundness):
-                show(roundness)
-                self._look_changed = True
+        def take(raw: int) -> None:
+            if choose(raw):
+                with QSignalBlocker(slider):
+                    slider.setValue(raw)
+                value.setText(label_of(raw))
                 self._feedback.play(Cue.CURSOR)
 
         section_index = len(self._sections) - 1
@@ -469,11 +542,13 @@ class ConfigurationOverlay(BaseOverlay):
 
         def drag(raw: int) -> None:
             self._point_at(section_index, row_index)
-            choose(Roundness(raw))
+            take(raw)
+
+        def adjust(step: int) -> None:
+            take(max(lowest, min(highest, chosen() + step * steps.step)))
 
         slider.valueChanged.connect(drag)
-        self._add_row(section, _Row(frame, activate=lambda: None,
-                                    adjust=lambda step: choose(selection.chosen().adjusted(step))))
+        self._add_row(section, _Row(frame, activate=lambda: None, adjust=adjust))
 
     @staticmethod
     def _switch_frame(text: str, switch: ToggleSwitch) -> QFrame:
@@ -683,3 +758,7 @@ class ConfigurationOverlay(BaseOverlay):
         if self._look_changed:
             self._look_changed = False
             self._appearance.offer_restart()
+
+
+def _audition(selection: BackgroundSoundSelection, sound: Path | None) -> None:
+    selection.audition(str(sound) if sound is not None else None)

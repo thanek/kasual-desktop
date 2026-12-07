@@ -20,10 +20,11 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import style_choice_row
 from infrastructure.common.qt.ui.color_field import ColorField
 from infrastructure.common.qt.ui.hover import bind_hover
+from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from kasual_kit.navigation import Event
 from .base_overlay import BaseOverlay
 from .color_picker import ColorPicker
-from .file_picker import FilePicker, folder_or_home, is_picture
+from .file_picker import PICTURES, FilePicker, folder_or_home
 
 _CARD_WIDTH = 900
 _ROW_SPACING = 8
@@ -118,8 +119,9 @@ class AnimationColors(BaseOverlay):
     def _pick_picture(self) -> None:
         picker = FilePicker(
             translate("Kasual Desktop", "Take colours from a picture"),
-            folder_or_home(self._selection.folder_to_pick_from()), is_picture,
-            self._take_from_picture, self._gamepad, self._feedback, dim=False, preview=True)
+            folder_or_home(self._selection.folder_to_pick_from()), PICTURES,
+            self._take_from_picture, self._gamepad, self._feedback, dim=False,
+            preview=PicturePreview)
         picker.closed.connect(lambda: self.hints_changed.emit(hints.ANIMATION_COLORS))
         self.open_above(picker)
         self.hints_changed.emit(hints.FILE_PICKER)

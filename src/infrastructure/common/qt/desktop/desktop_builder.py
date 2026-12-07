@@ -43,6 +43,7 @@ from domain.shell.home_actions import HomeActions
 from domain.shell.home_chrome import HomeChrome
 from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.wallpaper import WornWallpaper
+from domain.audio.background_sound import BackgroundSoundSelection
 from domain.system.action_view import make_action_confirm
 from domain.system.actions import ActionDeps
 from domain.appearance.settings import AppearanceSettings
@@ -88,6 +89,7 @@ def build_desktop(
     app_pinning: AppPinning,
     autostart: Autostart | None = None,
     appearance_settings: AppearanceSettings | None = None,
+    background_sound: BackgroundSoundSelection | None = None,
     surface: DesktopSurface | None = None,
     deferred_hide_factory: HideFactory | None = None,
     deferred_show_factory: ShowFactory | None = None,
@@ -138,6 +140,7 @@ def build_desktop(
         overlays=overlays,
         autostart=autostart,
         appearance_settings=appearance_settings,
+        background_sound=background_sound,
         surface=surface,
         parent_of=parent_of,
         app_adder=app_adder,

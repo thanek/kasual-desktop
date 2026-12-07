@@ -7,7 +7,9 @@ import pytest
 from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtWidgets import QLabel
 
-from infrastructure.common.qt.overlays.file_picker import FilePicker, is_picture
+from infrastructure.common.qt.overlays.file_picker import PICTURES, SOUNDS, FilePicker
+from infrastructure.common.qt.ui.picture_preview import PicturePreview
+from infrastructure.common.qt.ui.sound_preview import SoundPreview
 from kasual_kit.navigation import Event
 
 
@@ -23,10 +25,10 @@ def home(tmp_path):
     return tmp_path
 
 
-def _picker(mock_gamepad, folder, preview=False):
+def _picker(mock_gamepad, folder, preview=False, kind=PICTURES):
     picked, closed = [], []
-    picker = FilePicker("Own picture", folder, is_picture, picked.append,
-                        mock_gamepad, MagicMock(), preview=preview)
+    picker = FilePicker("Own picture", folder, kind, picked.append,
+                        mock_gamepad, MagicMock(), preview=PicturePreview if preview else None)
     picker.closed.connect(lambda: closed.append(True))
     return picker, picked, closed
 
@@ -62,9 +64,9 @@ class TestWalking:
         assert _names(picker) == ["..", "lake.png"]
         assert picked == []
 
-    def test_back_goes_up_and_lands_on_the_folder_it_left(self, mock_gamepad, home):
+    def test_y_goes_up_and_lands_on_the_folder_it_left(self, mock_gamepad, home):
         picker, _picked, closed = _picker(mock_gamepad, home)
-        _press(picker, Event.DOWN, Event.SELECT, Event.CANCEL)
+        _press(picker, Event.DOWN, Event.SELECT, Event.ACTIONS)
         assert picker.folder == home
         assert _names(picker)[picker._cursor.index] == "Pictures"
         assert closed == []
@@ -74,10 +76,10 @@ class TestWalking:
         _press(picker, Event.UP, Event.SELECT)
         assert picker.folder == home
 
-    def test_back_at_the_root_closes(self, mock_gamepad):
+    def test_y_at_the_root_stays_put(self, mock_gamepad):
         picker, picked, closed = _picker(mock_gamepad, Path("/"))
-        _press(picker, Event.CANCEL)
-        assert (picked, closed) == ([], [True])
+        _press(picker, Event.ACTIONS)
+        assert (picker.folder, picked, closed) == (Path("/"), [], [])
 
 
 class TestPicking:
@@ -91,9 +93,9 @@ class TestPicking:
         picker._activate_by_pointer(3)
         assert picked == [home / "Beach.JPG"]
 
-    def test_y_closes_without_picking(self, mock_gamepad, home):
-        picker, picked, closed = _picker(mock_gamepad, home)
-        _press(picker, Event.ACTIONS)
+    def test_back_closes_without_picking(self, mock_gamepad, home):
+        picker, picked, closed = _picker(mock_gamepad, home / "Pictures")
+        _press(picker, Event.CANCEL)
         assert (picked, closed) == ([], [True])
         assert mock_gamepad.top_handler() != picker._handle_pad
 
@@ -165,3 +167,48 @@ class TestPreview:
         picker, picked, _closed = _picker(mock_gamepad, gallery, preview=True)
         _press(picker, Event.DOWN, Event.DOWN, Event.SELECT)
         assert picked == [gallery / "lake.png"]
+
+
+class TestSounds:
+    @pytest.fixture
+    def music(self, tmp_path):
+        (tmp_path / "Album").mkdir()
+        (tmp_path / "rain.OGG").write_bytes(b"")
+        (tmp_path / "waves.mp3").write_bytes(b"")
+        (tmp_path / "cover.png").write_bytes(b"")
+        return tmp_path
+
+    def _picker(self, mock_gamepad, folder):
+        heard = []
+        picked = []
+        picker = FilePicker("Own sound", folder, SOUNDS, picked.append, mock_gamepad, MagicMock(),
+                            preview=lambda box: SoundPreview(box, listen=heard.append))
+        return picker, picked, heard
+
+    def _settled(self, qtbot, picker):
+        qtbot.waitUntil(lambda: not picker._preview._rest.isActive())
+
+    def test_offers_only_sounds(self, mock_gamepad, music):
+        picker, *_ = self._picker(mock_gamepad, music)
+        assert _names(picker) == ["..", "Album", "rain.OGG", "waves.mp3"]
+
+    def test_listens_to_the_sound_the_cursor_rests_on(self, mock_gamepad, music, qtbot):
+        picker, _picked, heard = self._picker(mock_gamepad, music)
+        _press(picker, Event.DOWN, Event.DOWN)
+        self._settled(qtbot, picker)
+        assert heard[-1] == music / "waves.mp3"
+
+    def test_a_folder_is_heard_as_nothing(self, mock_gamepad, music, qtbot):
+        picker, _picked, heard = self._picker(mock_gamepad, music)
+        _press(picker, Event.DOWN)
+        self._settled(qtbot, picker)
+        _press(picker, Event.UP)
+        self._settled(qtbot, picker)
+        assert heard == [music / "rain.OGG", None]
+
+    def test_picks_before_it_closes(self, mock_gamepad, music):
+        picker, picked, _heard = self._picker(mock_gamepad, music)
+        order = []
+        picker.closed.connect(lambda: order.append(list(picked)))
+        _press(picker, Event.DOWN, Event.DOWN, Event.SELECT)
+        assert order == [[music / "waves.mp3"]]

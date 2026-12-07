@@ -50,8 +50,3 @@ def test_a_look_already_worn_asks_nothing():
     settings, restart, user = build(theme=FakePart(), accent=FakePart())
     settings.offer_restart()
     assert (user.questions, restart.restarts) == ([], 0)
-
-
-def test_is_empty_without_any_part_to_set():
-    assert build()[0].is_empty()
-    assert not build(accent=FakePart())[0].is_empty()

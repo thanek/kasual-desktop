@@ -25,9 +25,6 @@ class Roundness(IntEnum):
             Roundness.MAXIMAL: translate("Roundness", "Maximal"),
         }[self]
 
-    def adjusted(self, step: int) -> "Roundness":
-        return Roundness(max(Roundness.OFF, min(Roundness.MAXIMAL, self + step)))
-
 
 class RoundnessPreference(Protocol):
     def chosen(self) -> Roundness: ...
