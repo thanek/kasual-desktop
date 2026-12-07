@@ -1,4 +1,4 @@
-"""The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in the system wallpaper's colours, worn at once."""
+"""The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in colours the user can change, worn at once."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -44,6 +44,8 @@ class WallpaperPreference(Protocol):
     def set_own_picture(self, path: str) -> None: ...
     def animation(self) -> Animation: ...
     def set_animation(self, animation: Animation) -> None: ...
+    def animation_palette(self, animation: Animation) -> Palette | None: ...
+    def set_animation_palette(self, animation: Animation, palette: Palette | None) -> None: ...
 
 
 class WallpaperSelection:
@@ -95,8 +97,25 @@ class WallpaperSelection:
         self._preference.set_source(WallpaperSource.OWN)
         self._announce()
 
+    def colors_of(self, animation: Animation) -> Palette:
+        return self._preference.animation_palette(animation) or self._system_palette()
+
+    def recolor(self, animation: Animation, place: int, color: Rgb) -> None:
+        self._paint(animation, self.colors_of(animation).with_color(place, color))
+
+    def take_colors_from_system(self, animation: Animation) -> None:
+        self._paint(animation, None)
+
+    def take_colors_from_picture(self, animation: Animation, path: str) -> None:
+        self._paint(animation, palette_of(self._pixels_of(path)))
+
     def on_change(self, listener: Callable[[], None]) -> None:
         self._listeners.append(listener)
+
+    def _paint(self, animation: Animation, palette: Palette | None) -> None:
+        self._preference.set_animation_palette(animation, palette)
+        if self._worn_choice() is animation:
+            self._announce()
 
     def _wear(self, source: WallpaperSource) -> None:
         if self._worn_source() is not source:
@@ -118,9 +137,12 @@ class WallpaperSelection:
         return own is not None and self._picture_exists(own)
 
     def _animated(self) -> AnimatedWallpaper:
+        animation = self._preference.animation()
+        return AnimatedWallpaper(animation, self.colors_of(animation), self._system.current())
+
+    def _system_palette(self) -> Palette:
         still = self._system.current()
-        pixels = self._pixels_of(still.image_path) if still is not None else ()
-        return AnimatedWallpaper(self._preference.animation(), palette_of(pixels), still)
+        return palette_of(self._pixels_of(still.image_path) if still is not None else ())
 
     def _own_label(self) -> str:
         own = self._preference.own_picture()

@@ -1,6 +1,6 @@
 """The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in the system wallpaper's colours."""
 
-from domain.appearance.palette import NIGHT_SKY, palette_of
+from domain.appearance.palette import NIGHT_SKY, Palette, from_hex, palette_of, to_hex
 from domain.appearance.wallpaper import Animation, AnimatedWallpaper, WallpaperSelection, WallpaperSource
 from domain.shell.wallpaper import Wallpaper
 
@@ -13,6 +13,7 @@ class FakeWallpaperPreference:
         self._source = source
         self._own_picture = own_picture
         self._animation = animation
+        self._palettes = {}
 
     def source(self):
         return self._source
@@ -32,6 +33,12 @@ class FakeWallpaperPreference:
     def set_animation(self, animation):
         self._animation = animation
 
+    def animation_palette(self, animation):
+        return self._palettes.get(animation)
+
+    def set_animation_palette(self, animation, palette):
+        self._palettes[animation] = palette
+
 
 class FakeSystemWallpaper:
     def __init__(self, picture=SYSTEM_PICTURE):
@@ -41,8 +48,13 @@ class FakeSystemWallpaper:
         return self._picture
 
 
+SEA = [(10, 60, 140)] * 30 + [(200, 220, 240)] * 10
+SEA_PICTURE = "/home/user/Pictures/sea.png"
+RED = (200, 0, 0)
+
+
 def _pixels_of(path):
-    return SUNSET if path == SYSTEM_PICTURE.image_path else []
+    return {SYSTEM_PICTURE.image_path: SUNSET, SEA_PICTURE: SEA}.get(path, [])
 
 
 def _selection(preference=None, missing=(), system=None):
@@ -167,3 +179,57 @@ class TestAnimatedWallpaper:
         selection.wear_animated(Animation.DRIFTING_LIGHTS)
         selection.wear_system()
         assert changes[-1] == SYSTEM_PICTURE
+
+
+class TestAnimationColours:
+    def test_follow_the_system_wallpaper_at_first(self):
+        selection, _changes = _selection()
+        assert selection.colors_of(Animation.LIGHT_WAVES) == palette_of(SUNSET)
+
+    def test_a_recoloured_light_shows_at_once_on_the_worn_animation(self):
+        selection, changes = _selection()
+        selection.wear_animated(Animation.LIGHT_WAVES)
+        selection.recolor(Animation.LIGHT_WAVES, 2, RED)
+        assert changes[-1].palette.lights[1] == RED
+        assert changes[-1].palette.ground == palette_of(SUNSET).ground
+
+    def test_the_background_is_the_first_colour(self):
+        selection, _changes = _selection()
+        selection.recolor(Animation.LIGHT_WAVES, 0, RED)
+        assert selection.colors_of(Animation.LIGHT_WAVES).ground == RED
+
+    def test_each_animation_keeps_its_own_colours(self):
+        selection, changes = _selection()
+        selection.recolor(Animation.LIGHT_WAVES, 1, RED)
+        assert selection.colors_of(Animation.DRIFTING_LIGHTS) == palette_of(SUNSET)
+        assert changes == []
+
+    def test_can_be_taken_from_a_picture(self):
+        selection, changes = _selection()
+        selection.wear_animated(Animation.DRIFTING_LIGHTS)
+        selection.take_colors_from_picture(Animation.DRIFTING_LIGHTS, SEA_PICTURE)
+        assert changes[-1].palette == palette_of(SEA)
+
+    def test_go_back_to_the_system_wallpaper(self):
+        selection, changes = _selection()
+        selection.wear_animated(Animation.DRIFTING_LIGHTS)
+        selection.take_colors_from_picture(Animation.DRIFTING_LIGHTS, SEA_PICTURE)
+        selection.take_colors_from_system(Animation.DRIFTING_LIGHTS)
+        assert changes[-1].palette == palette_of(SUNSET)
+
+
+class TestPalette:
+    def test_lists_the_background_before_the_lights(self):
+        palette = Palette((1, 2, 3), ((4, 5, 6), (7, 8, 9)))
+        assert palette.colors == ((1, 2, 3), (4, 5, 6), (7, 8, 9))
+
+    def test_changes_one_colour_at_a_time(self):
+        assert NIGHT_SKY.with_color(1, RED).lights == (RED, *NIGHT_SKY.lights[1:])
+
+    def test_writes_and_reads_hex(self):
+        assert to_hex((255, 8, 160)) == "#ff08a0"
+        assert from_hex("#FF08A0") == (255, 8, 160)
+
+    def test_rejects_what_is_not_a_colour(self):
+        assert from_hex("#fff") is None
+        assert from_hex("blue12") is None

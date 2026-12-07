@@ -41,7 +41,8 @@ from infrastructure.common.qt.ui.nav_key_map import nav_key_map
 from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
-from .file_picker import FilePicker, is_picture
+from .animation_colors import AnimationColors
+from .file_picker import FilePicker, folder_or_home, is_picture
 
 _CARD_WIDTH = 1100
 _CARD_HEIGHT = 620
@@ -51,6 +52,8 @@ _ROW_SPACING = 8
 _GAP_BEFORE_SCROLLBAR = 8
 _MAX_LABEL_CHARS = 44
 _MARK_GLYPH = "fa5s.check"
+_OPTIONS_GLYPH = "fa5s.cog"
+_OPTIONS_WIDTH = 56
 _SLIDER_VALUE_WIDTH = 150
 
 _SCREEN_ICON = "fa5s.desktop"
@@ -66,6 +69,7 @@ class _Row:
     pickable: bool = True
     chosen: bool = False
     adjust: Callable[[int], None] | None = None
+    options: Callable[[], None] | None = None
     group: int = 0
 
 
@@ -299,8 +303,27 @@ class ConfigurationOverlay(BaseOverlay):
         if row.pickable:
             row.frame.mousePressEvent = (
                 lambda _event: self._activate_by_pointer(section_index, index))
-        section.rows.addWidget(row.frame)
+        section.rows.addWidget(row.frame if row.options is None
+                               else self._with_options_beside(row.frame, row.options))
         section.content.append(replace(row, group=len(section.group_rows_to_return_to) - 1))
+
+    @staticmethod
+    def _with_options_beside(frame: QFrame, options: Callable[[], None]) -> QWidget:
+        button, layout = choice_row()
+        button.setFixedWidth(_OPTIONS_WIDTH)
+        icon = QLabel()
+        icon.setStyleSheet("background: transparent;")
+        icon.setPixmap(qta.icon(_OPTIONS_GLYPH, color=styles.colors().text).pixmap(MARK_SIZE, MARK_SIZE))
+        layout.addWidget(icon, 0, Qt.AlignmentFlag.AlignCenter)
+        button.mousePressEvent = lambda _event: options()
+        side_by_side = QWidget()
+        side_by_side.setStyleSheet("background: transparent;")
+        row = QHBoxLayout(side_by_side)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(_ROW_SPACING)
+        row.addWidget(frame, 1)
+        row.addWidget(button)
+        return side_by_side
 
     def _add_choices(self, choices: list[Choice], pick: Callable, section: _Section) -> None:
         for choice in choices:
@@ -339,8 +362,19 @@ class ConfigurationOverlay(BaseOverlay):
         for choice in selection.choices():
             widgets = self._choice_frame(choice)
             rows.append(widgets)
+            options = (partial(self._open_animation_colors, selection, choice.value, choice.label)
+                       if isinstance(choice.value, Animation) else None)
             self._add_row(section, _Row(widgets.frame, activate=wear[choice.value],
-                                        pickable=choice.pickable, chosen=choice.chosen))
+                                        pickable=choice.pickable, chosen=choice.chosen,
+                                        options=options))
+
+    def _open_animation_colors(self, selection: WallpaperSelection, animation: Animation,
+                               title: str) -> None:
+        colors = AnimationColors(title, selection, animation, self._gamepad, self._feedback, dim=False)
+        colors.hints_changed.connect(self._show_hints)
+        colors.closed.connect(lambda: self._show_hints(self._current_hints()))
+        self.open_above(colors)
+        self._show_hints(home_hints.ANIMATION_COLORS)
 
     def _wear_wallpaper(self, wear: Callable[[], None], selection: WallpaperSelection,
                         rows: list[_ChoiceWidgets]) -> None:
@@ -352,7 +386,7 @@ class ConfigurationOverlay(BaseOverlay):
                             rows: list[_ChoiceWidgets]) -> None:
         picker = FilePicker(
             translate("Kasual Desktop", "Own picture"),
-            _existing_folder(selection.folder_to_pick_from()), is_picture,
+            folder_or_home(selection.folder_to_pick_from()), is_picture,
             partial(self._wear_own_wallpaper, selection, rows),
             self._gamepad, self._feedback, dim=False, preview=True)
         picker.closed.connect(lambda: self._show_hints(self._current_hints()))
@@ -496,6 +530,8 @@ class ConfigurationOverlay(BaseOverlay):
             return home_hints.CONFIGURATION_SECTIONS
         if self._row.adjust is not None:
             return home_hints.CONFIGURATION_SLIDER
+        if self._row.options is not None:
+            return home_hints.CONFIGURATION_WITH_OPTIONS
         return home_hints.CONFIGURATION
 
     def _show_hints(self, hints: Hints) -> None:
@@ -533,6 +569,8 @@ class ConfigurationOverlay(BaseOverlay):
             adjust(-1 if event == Event.LEFT else +1)
         elif event == Event.LEFT:
             self._leave_section()
+        elif event == Event.ACTIONS and self._row.options is not None:
+            self._row.options()
         elif event in SCROLL_EVENTS:
             self._scroll_with_stick(event)
         else:
@@ -629,9 +667,3 @@ class ConfigurationOverlay(BaseOverlay):
         if self._look_changed:
             self._look_changed = False
             self._appearance.offer_restart()
-
-
-def _existing_folder(remembered: str | None) -> Path:
-    if remembered is not None and Path(remembered).is_dir():
-        return Path(remembered)
-    return Path.home()

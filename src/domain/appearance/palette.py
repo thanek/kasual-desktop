@@ -1,4 +1,4 @@
-"""The colours an animated wallpaper glows in, drawn from the colours of a picture."""
+"""The colours an animated wallpaper glows in, drawn from the colours of a picture or picked one by one."""
 
 import colorsys
 from collections.abc import Sequence
@@ -7,6 +7,7 @@ from dataclasses import dataclass
 Rgb = tuple[int, int, int]
 
 _LIGHT_COUNT = 5
+COLOR_COUNT = 1 + _LIGHT_COUNT
 _DARKEST_LIGHT = 0.28
 _BRIGHTEST_LIGHT = 0.58
 _LEAST_SATURATION = 0.45
@@ -19,6 +20,35 @@ _GROUND_SATURATION = 0.6
 class Palette:
     ground: Rgb
     lights: tuple[Rgb, ...]
+
+    @property
+    def colors(self) -> tuple[Rgb, ...]:
+        return self.ground, *self.lights
+
+    def with_color(self, place: int, color: Rgb) -> "Palette":
+        colors = list(self.colors)
+        colors[place] = color
+        return palette_from(colors)
+
+
+def palette_from(colors: Sequence[Rgb]) -> Palette:
+    ground, *lights = colors
+    return Palette(ground, tuple(lights))
+
+
+def to_hex(color: Rgb) -> str:
+    return "#{:02x}{:02x}{:02x}".format(*color)
+
+
+def from_hex(text: str) -> Rgb | None:
+    digits = text.removeprefix("#")
+    if len(digits) != 6:
+        return None
+    try:
+        value = int(digits, 16)
+    except ValueError:
+        return None
+    return value >> 16, (value >> 8) & 0xFF, value & 0xFF
 
 
 NIGHT_SKY = Palette(ground=(8, 10, 22),

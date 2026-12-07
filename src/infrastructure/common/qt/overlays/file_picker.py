@@ -44,6 +44,12 @@ def is_picture(path: Path) -> bool:
     return path.suffix.lower().lstrip(".") in _readable_picture_suffixes()
 
 
+def folder_or_home(remembered: str | None) -> Path:
+    if remembered is not None and Path(remembered).is_dir():
+        return Path(remembered)
+    return Path.home()
+
+
 @cache
 def _readable_picture_suffixes() -> frozenset[str]:
     return frozenset(bytes(suffix).decode().lower() for suffix in QImageReader.supportedImageFormats())

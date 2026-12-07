@@ -190,11 +190,13 @@ Install Firefox from a system package to use it.</translation>
         <translation>Show/Hide menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="219" />
-        <location filename="../src/domain/navigation/hints.py" line="206" />
-        <location filename="../src/domain/navigation/hints.py" line="195" />
-        <location filename="../src/domain/navigation/hints.py" line="170" />
-        <location filename="../src/domain/navigation/hints.py" line="160" />
+        <location filename="../src/domain/navigation/hints.py" line="239" />
+        <location filename="../src/domain/navigation/hints.py" line="226" />
+        <location filename="../src/domain/navigation/hints.py" line="215" />
+        <location filename="../src/domain/navigation/hints.py" line="190" />
+        <location filename="../src/domain/navigation/hints.py" line="180" />
+        <location filename="../src/domain/navigation/hints.py" line="159" />
+        <location filename="../src/domain/navigation/hints.py" line="148" />
         <location filename="../src/domain/navigation/hints.py" line="138" />
         <location filename="../src/domain/navigation/hints.py" line="129" />
         <location filename="../src/domain/navigation/hints.py" line="120" />
@@ -227,13 +229,16 @@ Install Firefox from a system package to use it.</translation>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="220" />
+        <location filename="../src/domain/navigation/hints.py" line="240" />
+        <location filename="../src/domain/navigation/hints.py" line="149" />
         <location filename="../src/domain/navigation/hints.py" line="64" />
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="148" />
+        <location filename="../src/domain/navigation/hints.py" line="168" />
+        <location filename="../src/domain/navigation/hints.py" line="160" />
+        <location filename="../src/domain/navigation/hints.py" line="150" />
         <location filename="../src/domain/navigation/hints.py" line="139" />
         <location filename="../src/domain/navigation/hints.py" line="83" />
         <location filename="../src/domain/navigation/hints.py" line="73" />
@@ -246,12 +251,12 @@ Install Firefox from a system package to use it.</translation>
         <translation>Close menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="221" />
-        <location filename="../src/domain/navigation/hints.py" line="207" />
-        <location filename="../src/domain/navigation/hints.py" line="196" />
+        <location filename="../src/domain/navigation/hints.py" line="241" />
+        <location filename="../src/domain/navigation/hints.py" line="227" />
+        <location filename="../src/domain/navigation/hints.py" line="216" />
+        <location filename="../src/domain/navigation/hints.py" line="202" />
+        <location filename="../src/domain/navigation/hints.py" line="191" />
         <location filename="../src/domain/navigation/hints.py" line="182" />
-        <location filename="../src/domain/navigation/hints.py" line="171" />
-        <location filename="../src/domain/navigation/hints.py" line="162" />
         <location filename="../src/domain/navigation/hints.py" line="130" />
         <location filename="../src/domain/navigation/hints.py" line="121" />
         <location filename="../src/domain/navigation/hints.py" line="102" />
@@ -260,7 +265,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="161" />
+        <location filename="../src/domain/navigation/hints.py" line="181" />
         <source>Folder up</source>
         <translation>Folder up</translation>
     </message>
@@ -305,27 +310,27 @@ Install Firefox from a system package to use it.</translation>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="69" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="71" />
         <source>System wallpaper</source>
         <translation>System wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="71" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="73" />
         <source>Animation: drifting lights</source>
         <translation>Animation: drifting lights</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="72" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="74" />
         <source>Animation: light waves</source>
         <translation>Animation: light waves</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="128" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="150" />
         <source>Own picture…</source>
         <translation>Own picture…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="129" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="151" />
         <source>Own picture: {0}</source>
         <translation>Own picture: {0}</translation>
     </message>
@@ -833,54 +838,75 @@ Install Firefox from a system package to use it.</translation>
         <translation>Performance overlay</translation>
     </message>
     <message>
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="101" />
+        <source>Take colours from the system wallpaper</source>
+        <translation>Take colours from the system wallpaper</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="122" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="103" />
+        <source>Take colours from a picture</source>
+        <translation>Take colours from a picture</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="211" />
+        <source>Background</source>
+        <translation>Background</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="212" />
+        <source>Light {0}</source>
+        <translation>Light {0}</translation>
+    </message>
+    <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="153" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="157" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="156" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="160" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="160" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="164" />
         <source>Appearance</source>
         <translation>Appearance</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="163" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="167" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="176" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="180" />
         <source>Wallpaper</source>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="179" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="183" />
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="386" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="182" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="420" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="186" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="185" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="189" />
         <source>Rounded corners</source>
         <translation>Rounded corners</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="354" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="388" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="143" />
+        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="149" />
         <source>Nothing to pick here</source>
         <translation>Nothing to pick here</translation>
     </message>

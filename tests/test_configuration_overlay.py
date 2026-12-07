@@ -10,6 +10,8 @@ from PyQt6.QtWidgets import QLabel, QScrollArea
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
 from domain.appearance.settings import AppearanceSettings
+from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
+from domain.menu.palette import TILE_COLORS
 from domain.appearance.wallpaper import Animation, AnimatedWallpaper, WallpaperSelection, WallpaperSource
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
@@ -691,6 +693,7 @@ class FakeWallpaperPreference:
         self._source = WallpaperSource.OWN if own_picture else WallpaperSource.SYSTEM
         self._own_picture = own_picture
         self._animation = Animation.DRIFTING_LIGHTS
+        self._palettes = {}
 
     def source(self):
         return self._source
@@ -710,6 +713,12 @@ class FakeWallpaperPreference:
     def set_animation(self, animation):
         self._animation = animation
 
+    def animation_palette(self, animation):
+        return self._palettes.get(animation)
+
+    def set_animation_palette(self, animation, palette):
+        self._palettes[animation] = palette
+
 
 class FakeSystemWallpaper:
     def current(self):
@@ -725,9 +734,9 @@ class TestWallpaper:
         monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
         return tmp_path
 
-    def _on_the_wallpaper(self, mock_gamepad, own_picture=None):
+    def _on_the_wallpaper(self, mock_gamepad, own_picture=None, pixels_of=lambda _path: []):
         selection = WallpaperSelection(FakeWallpaperPreference(own_picture), FakeSystemWallpaper(),
-                                       lambda _path: True, lambda _path: [])
+                                       lambda _path: True, pixels_of)
         overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection)
         shown = []
         overlay.hints_changed.connect(shown.append)
@@ -820,6 +829,71 @@ class TestWallpaper:
         _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT, Event.DOWN, Event.SELECT)
         assert selection.current().animation is Animation.LIGHT_WAVES
         assert self._marked(overlay) == [False, False, False, True]
+
+    def _on_the_light_waves_colours(self, mock_gamepad, pixels_of=lambda _path: []):
+        overlay, selection, shown = self._on_the_wallpaper(mock_gamepad, pixels_of=pixels_of)
+        _press(overlay, Event.DOWN, Event.DOWN, Event.DOWN, Event.ACTIONS)
+        return overlay, overlay._above, selection, shown
+
+    def test_only_the_animations_have_options(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        assert [row.options is not None for row in overlay._section.content] == [
+            False, False, True, True]
+
+    def test_an_animation_hints_at_its_options(self, mock_gamepad):
+        overlay, _selection, shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.DOWN)
+        assert shown[-1] == hints.CONFIGURATION_WITH_OPTIONS
+        assert Button.Y in [action.button for action in shown[-1].actions]
+
+    def test_y_elsewhere_still_goes_back(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.ACTIONS)
+        assert overlay._above is None
+        assert not overlay._in_section
+
+    def test_y_opens_the_colours_of_the_animation(self, mock_gamepad):
+        from infrastructure.common.qt.overlays.animation_colors import AnimationColors
+        _overlay, colors, _selection, shown = self._on_the_light_waves_colours(mock_gamepad)
+        assert isinstance(colors, AnimationColors)
+        assert mock_gamepad.top_handler() == colors._handle_pad
+        assert shown[-1] == hints.ANIMATION_COLORS
+        assert [field.label for field in colors.fields] == [
+            "Background", "Light 1", "Light 2", "Light 3", "Light 4", "Light 5"]
+
+    def test_a_colour_picked_from_the_palette_recolours_the_animation(self, mock_gamepad):
+        overlay, colors, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        _press(colors, Event.DOWN, Event.SELECT)
+        mock_gamepad.top_handler()(Event.SELECT)
+        assert selection.colors_of(Animation.LIGHT_WAVES).lights[0] == from_hex(TILE_COLORS[0])
+        assert selection.colors_of(Animation.DRIFTING_LIGHTS) == NIGHT_SKY
+        assert mock_gamepad.top_handler() == colors._handle_pad
+
+    def test_the_colours_of_a_picture_are_taken(self, mock_gamepad, home):
+        sea = [(10, 60, 140)] * 30 + [(200, 220, 240)] * 10
+        overlay, colors, selection, shown = self._on_the_light_waves_colours(
+            mock_gamepad, pixels_of=lambda path: sea if path.endswith("beach.jpg") else [])
+        _press(colors, Event.UP, Event.RIGHT, Event.SELECT)
+        assert colors._above.folder == home
+        assert shown[-1] == hints.FILE_PICKER
+        mock_gamepad.top_handler()(Event.DOWN)
+        mock_gamepad.top_handler()(Event.SELECT)
+        assert selection.colors_of(Animation.LIGHT_WAVES) == palette_of(sea)
+        assert colors.fields[0].label == "Background"
+        assert mock_gamepad.top_handler() == colors._handle_pad
+        assert shown[-1] == hints.ANIMATION_COLORS
+
+    def test_the_system_wallpaper_gives_its_colours_back(self, mock_gamepad):
+        overlay, colors, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        selection.recolor(Animation.LIGHT_WAVES, 0, (200, 0, 0))
+        _press(colors, Event.UP, Event.SELECT)
+        assert selection.colors_of(Animation.LIGHT_WAVES) == NIGHT_SKY
+
+    def test_closing_the_colours_goes_back_to_the_wallpaper(self, mock_gamepad):
+        overlay, colors, _selection, shown = self._on_the_light_waves_colours(mock_gamepad)
+        _press(colors, Event.CANCEL)
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+        assert shown[-1] == hints.CONFIGURATION_WITH_OPTIONS
 
     def test_back_at_the_top_shows_the_title_of_the_panel(self, mock_gamepad):
         selection = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),

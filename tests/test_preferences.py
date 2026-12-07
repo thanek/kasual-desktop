@@ -15,6 +15,7 @@ from infrastructure.common.catalog.preferences import (
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.roundness import Roundness
 from domain.appearance.theme import GLASS, SIMPLE
+from domain.appearance.palette import NIGHT_SKY
 from domain.appearance.wallpaper import Animation, WallpaperSource
 from domain.menu.palette import TILE_COLORS
 
@@ -221,3 +222,23 @@ class TestWallpaperPreference:
     def test_an_unknown_animation_is_the_drifting_lights(self, cfg, stored):
         (cfg / "preferences.json").write_text(json.dumps({"wallpaper_animation": stored}))
         assert DesktopWallpaperPreference().animation() is Animation.DRIFTING_LIGHTS
+
+    def test_an_animation_follows_the_system_colours_until_given_its_own(self, cfg):
+        assert DesktopWallpaperPreference().animation_palette(Animation.LIGHT_WAVES) is None
+
+    def test_remembers_each_animations_colours_apart(self, cfg):
+        DesktopWallpaperPreference().set_animation_palette(Animation.LIGHT_WAVES, NIGHT_SKY)
+        assert DesktopWallpaperPreference().animation_palette(Animation.LIGHT_WAVES) == NIGHT_SKY
+        assert DesktopWallpaperPreference().animation_palette(Animation.DRIFTING_LIGHTS) is None
+
+    def test_forgets_the_colours_given_back_to_the_system(self, cfg):
+        DesktopWallpaperPreference().set_animation_palette(Animation.LIGHT_WAVES, NIGHT_SKY)
+        DesktopWallpaperPreference().set_animation_palette(Animation.LIGHT_WAVES, None)
+        assert DesktopWallpaperPreference().animation_palette(Animation.LIGHT_WAVES) is None
+
+    @pytest.mark.parametrize("stored", [
+        "#ffffff", ["#ffffff"] * 5, ["#ffffff"] * 5 + ["blue"], ["#ffffff"] * 5 + [7], {"a": 1}])
+    def test_unusable_colours_follow_the_system(self, cfg, stored):
+        (cfg / "preferences.json").write_text(
+            json.dumps({"wallpaper_palettes": {"light_waves": stored}}))
+        assert DesktopWallpaperPreference().animation_palette(Animation.LIGHT_WAVES) is None

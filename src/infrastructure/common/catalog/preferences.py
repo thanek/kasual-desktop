@@ -9,6 +9,7 @@ import json
 import logging
 from pathlib import Path
 
+from domain.appearance.palette import COLOR_COUNT, Palette, from_hex, palette_from, to_hex
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
@@ -39,6 +40,7 @@ _ROUNDNESS_KEY = "roundness"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
+_WALLPAPER_PALETTES_KEY = "wallpaper_palettes"
 
 
 def _preferences_file() -> Path:
@@ -210,4 +212,23 @@ class DesktopWallpaperPreference(WallpaperPreference):
     def set_animation(self, animation: Animation) -> None:
         data = _read()
         data[_WALLPAPER_ANIMATION_KEY] = str(animation)
+        _write(data)
+
+    def animation_palette(self, animation: Animation) -> Palette | None:
+        stored = _read().get(_WALLPAPER_PALETTES_KEY, {})
+        hexes = stored.get(str(animation)) if isinstance(stored, dict) else None
+        if not isinstance(hexes, list) or len(hexes) != COLOR_COUNT:
+            return None
+        colors = [from_hex(text) if isinstance(text, str) else None for text in hexes]
+        return None if None in colors else palette_from(colors)
+
+    def set_animation_palette(self, animation: Animation, palette: Palette | None) -> None:
+        data = _read()
+        palettes = data.get(_WALLPAPER_PALETTES_KEY)
+        palettes = palettes if isinstance(palettes, dict) else {}
+        if palette is None:
+            palettes.pop(str(animation), None)
+        else:
+            palettes[str(animation)] = [to_hex(color) for color in palette.colors]
+        data[_WALLPAPER_PALETTES_KEY] = palettes
         _write(data)
