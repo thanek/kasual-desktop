@@ -57,6 +57,11 @@
         <source>Moonlight</source>
         <translation>Światło księżyca</translation>
     </message>
+    <message>
+        <location filename="../src/domain/audio/background_sound.py" line="35" />
+        <source>Pulse</source>
+        <translation>Puls</translation>
+    </message>
 </context><context>
     <name>ConfirmDialog</name>
     <message>
@@ -356,17 +361,17 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Własny obraz: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="75" />
+        <location filename="../src/domain/audio/background_sound.py" line="76" />
         <source>No background sound</source>
         <translation>Bez dźwięku tła</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="156" />
+        <location filename="../src/domain/audio/background_sound.py" line="157" />
         <source>Own sound…</source>
         <translation>Własny dźwięk…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="157" />
+        <location filename="../src/domain/audio/background_sound.py" line="158" />
         <source>Own sound: {0}</source>
         <translation>Własny dźwięk: {0}</translation>
     </message>

@@ -57,6 +57,11 @@
         <source>Moonlight</source>
         <translation>Moonlight</translation>
     </message>
+    <message>
+        <location filename="../src/domain/audio/background_sound.py" line="35" />
+        <source>Pulse</source>
+        <translation>Pulse</translation>
+    </message>
 </context><context>
     <name>ConfirmDialog</name>
     <message>
@@ -357,17 +362,17 @@ Install Firefox from a system package to use it.</translation>
         <translation>Own picture: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="75" />
+        <location filename="../src/domain/audio/background_sound.py" line="76" />
         <source>No background sound</source>
         <translation>No background sound</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="156" />
+        <location filename="../src/domain/audio/background_sound.py" line="157" />
         <source>Own sound…</source>
         <translation>Own sound…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="157" />
+        <location filename="../src/domain/audio/background_sound.py" line="158" />
         <source>Own sound: {0}</source>
         <translation>Own sound: {0}</translation>
     </message>
