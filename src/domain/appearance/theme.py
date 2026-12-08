@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Protocol
 
-from domain.shared.choice import Choice
+from domain.appearance.worn_after_restart import LookPreference, WornAfterRestart
 from domain.shared.i18n import translate
 
 SIMPLE = "simple"
@@ -13,10 +13,7 @@ THEMES = (SIMPLE, GLASS, SYSTEM)
 
 AskToConfirm = Callable[[str, Callable[[], None]], None]
 
-
-class ThemePreference(Protocol):
-    def chosen(self) -> str: ...
-    def set_chosen(self, theme: str) -> None: ...
+ThemePreference = LookPreference
 
 
 class Restart(Protocol):
@@ -31,22 +28,6 @@ def theme_label(theme: str) -> str:
     }[theme]
 
 
-class ThemeSelection:
+class ThemeSelection(WornAfterRestart):
     def __init__(self, preference: ThemePreference) -> None:
-        self._preference = preference
-        self._worn = preference.chosen()
-
-    @property
-    def worn(self) -> str:
-        return self._worn
-
-    def choices(self) -> list[Choice[str]]:
-        chosen = self._preference.chosen()
-        return [Choice(theme_label(theme), theme, pickable=True, chosen=theme == chosen)
-                for theme in THEMES]
-
-    def choose(self, theme: str) -> None:
-        self._preference.set_chosen(theme)
-
-    def awaits_restart(self) -> bool:
-        return self._preference.chosen() != self._worn
+        super().__init__(preference, THEMES, theme_label)

@@ -6,6 +6,7 @@ import pytest
 from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
+from domain.appearance.font import UBUNTU_MONO, FontSelection
 from domain.appearance.roundness import Roundness
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
@@ -129,6 +130,17 @@ class FakeThemeSelection:
         return self._chosen != self._worn
 
 
+class FakeFontPreference:
+    def __init__(self):
+        self.stored = "system"
+
+    def chosen(self):
+        return self.stored
+
+    def set_chosen(self, font):
+        self.stored = font
+
+
 class FakeUser:
     def __init__(self):
         self.questions = []
@@ -139,10 +151,10 @@ class FakeUser:
 
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
-             wallpaper_selection=None, background_sound=None):
+             wallpaper_selection=None, background_sound=None, font_selection=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
-        MagicMock(), (user or FakeUser()).ask, theme=theme_selection,
+        MagicMock(), (user or FakeUser()).ask, theme=theme_selection, font=font_selection,
         accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
@@ -510,6 +522,21 @@ class TestAppearance:
         _press(overlay, Event.UP, Event.SELECT)
         marks = [row.frame.findChildren(QLabel)[0] for row in overlay._section.content]
         assert [not mark.pixmap().isNull() for mark in marks] == [True, False]
+
+    def test_offers_the_fonts_after_the_theme(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
+                           font_selection=FontSelection(FakeFontPreference()))
+        labels = _labels(overlay)
+        assert labels.index("Theme") < labels.index("Fonts")
+        assert {"Adwaita Sans", "Satoshi", "Ubuntu Mono"} <= set(labels)
+
+    def test_picking_a_font_asks_to_restart_on_leaving(self, mock_gamepad):
+        user, preference = FakeUser(), FakeFontPreference()
+        overlay = _overlay(mock_gamepad, FakeDisplays(),
+                           font_selection=FontSelection(preference), user=user)
+        _open(overlay, "Personalization")
+        _press(overlay, Event.DOWN, Event.DOWN, Event.DOWN, Event.SELECT, Event.CANCEL)
+        assert (preference.stored, len(user.questions)) == (UBUNTU_MONO, 1)
 
     def _changed_corners(self, mock_gamepad, user):
         overlay = self._overlay(mock_gamepad, user=user)

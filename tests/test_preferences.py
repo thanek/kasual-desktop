@@ -9,11 +9,12 @@ from domain.audio.output import AudioOutput
 from infrastructure.common.catalog.preferences import (
     DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBackgroundSoundPreference,
     DesktopBorrowedOutputMemory,
-    DesktopDisplayPreference,
+    DesktopDisplayPreference, DesktopFontPreference,
     DesktopOutputPreference, DesktopPowerPreference, DesktopRoundnessPreference,
     DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
+from domain.appearance.font import SATOSHI, SYSTEM_FONT
 from domain.appearance.roundness import Roundness
 from domain.appearance.theme import GLASS, SIMPLE
 from domain.appearance.palette import NIGHT_SKY
@@ -177,6 +178,19 @@ class TestAccentPreference:
     def test_a_colour_outside_the_palette_falls_back_to_the_system(self, cfg):
         (cfg / "preferences.json").write_text(json.dumps({"accent": "#123456"}))
         assert DesktopAccentPreference().chosen() == SYSTEM_ACCENT
+
+
+class TestFontPreference:
+    def test_writes_with_the_system_font_until_another_is_chosen(self, cfg):
+        assert DesktopFontPreference().chosen() == SYSTEM_FONT
+
+    def test_remembers_the_chosen_font(self, cfg):
+        DesktopFontPreference().set_chosen(SATOSHI)
+        assert DesktopFontPreference().chosen() == SATOSHI
+
+    def test_an_unknown_font_falls_back_to_the_system_one(self, cfg):
+        (cfg / "preferences.json").write_text(json.dumps({"font": "comic_sans"}))
+        assert DesktopFontPreference().chosen() == SYSTEM_FONT
 
 
 class TestRoundnessPreference:

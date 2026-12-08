@@ -110,7 +110,6 @@ Install Firefox from a system package to use it.</translation>
         <translation>Add to favorites</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="61" />
         <location filename="../src/domain/menu/tile.py" line="41" />
         <source>Launch</source>
         <translation>Launch</translation>
@@ -146,12 +145,12 @@ Install Firefox from a system package to use it.</translation>
         <translation>Pin to menu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/desktop/library_shelves.py" line="34" />
+        <location filename="../src/infrastructure/common/qt/desktop/library_shelves.py" line="35" />
         <source>{0} library</source>
         <translation>{0} library</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/desktop/shelf_page.py" line="36" />
+        <location filename="../src/infrastructure/common/qt/desktop/shelf_page.py" line="39" />
         <source>Favorites</source>
         <translation>Favorites</translation>
     </message>
@@ -328,7 +327,8 @@ Install Firefox from a system package to use it.</translation>
 </context><context>
     <name>Kasual Desktop</name>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="30" />
+        <location filename="../src/domain/appearance/theme.py" line="27" />
+        <location filename="../src/domain/appearance/font.py" line="16" />
         <location filename="../src/domain/appearance/accent.py" line="27" />
         <source>System</source>
         <translation>System</translation>
@@ -344,17 +344,17 @@ Install Firefox from a system package to use it.</translation>
         <translation>The system's look has changed. Restart Kasual Desktop now to follow it?</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/settings.py" line="34" />
+        <location filename="../src/domain/appearance/settings.py" line="37" />
         <source>The new look will be worn after a restart. Restart Kasual Desktop now?</source>
         <translation>The new look will be worn after a restart. Restart Kasual Desktop now?</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="28" />
+        <location filename="../src/domain/appearance/theme.py" line="25" />
         <source>Simple</source>
         <translation>Simple</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="29" />
+        <location filename="../src/domain/appearance/theme.py" line="26" />
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
@@ -959,23 +959,28 @@ Install Firefox from a system package to use it.</translation>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="486" />
         <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="201" />
+        <source>Fonts</source>
+        <translation>Fonts</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="490" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="204" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="204" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="207" />
         <source>Rounded corners</source>
         <translation>Rounded corners</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="411" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="415" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="458" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="462" />
         <source>Own sound</source>
         <translation>Own sound</translation>
     </message>

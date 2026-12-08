@@ -16,7 +16,7 @@ from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from .app_tile import AppTile, tile_for_app
 
-_TITLE_PX = 26
+_TITLE_PX = 32
 _SHELF_SPACING = 12
 _ROOM_FOR_THE_GLOW = 40
 
@@ -28,7 +28,7 @@ class ShelfTitle(QLabel):
 
     def set_focused(self, focused: bool) -> None:
         color = styles.colors().text if focused else styles.colors().text_soft
-        self.setStyleSheet(styles.label(_TITLE_PX, color, weight="bold"))
+        self.setStyleSheet(styles.label(_TITLE_PX, color))
 
 
 def library_title(launcher: str) -> str:

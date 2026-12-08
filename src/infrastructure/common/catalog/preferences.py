@@ -11,6 +11,7 @@ from pathlib import Path
 
 from domain.appearance.palette import COLOR_COUNT, Palette, from_hex, palette_from, to_hex
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
+from domain.appearance.font import FONTS, SYSTEM_FONT, FontPreference
 from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
 from domain.appearance.wallpaper import Animation, WallpaperPreference, WallpaperSource
@@ -41,6 +42,7 @@ _BORROWED_AUDIO_OUTPUT_KEY = "audio_output_borrowed_from_system"
 _THEME_KEY = "theme"
 _ACCENT_KEY = "accent"
 _ROUNDNESS_KEY = "roundness"
+_FONT_KEY = "font"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
@@ -191,6 +193,17 @@ class DesktopRoundnessPreference(RoundnessPreference):
     def set_chosen(self, roundness: Roundness) -> None:
         data = _read()
         data[_ROUNDNESS_KEY] = int(roundness)
+        _write(data)
+
+
+class DesktopFontPreference(FontPreference):
+    def chosen(self) -> str:
+        stored = _read().get(_FONT_KEY)
+        return stored if stored in FONTS else SYSTEM_FONT
+
+    def set_chosen(self, font: str) -> None:
+        data = _read()
+        data[_FONT_KEY] = font
         _write(data)
 
 

@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
 from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
 from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.settings import AppearanceSettings
-from domain.appearance.theme import ThemeSelection
+from domain.appearance.worn_after_restart import WornAfterRestart
 from domain.appearance.wallpaper import Animation, WallpaperChoice, WallpaperSelection, WallpaperSource
 from domain.audio.background_sound import (
     FULL_VOLUME, SILENT, VOLUME_STEP, BackgroundSoundChoice, BackgroundSoundSelection, LibrarySound,
@@ -196,7 +196,10 @@ class ConfigurationOverlay(BaseOverlay):
                            partial(self._add_background_sound, background_sound)))
         if look.theme is not None:
             groups.append((translate("Kasual Desktop", "Theme"),
-                           partial(self._add_theme, look.theme)))
+                           partial(self._add_look_choices, look.theme)))
+        if look.font is not None:
+            groups.append((translate("Kasual Desktop", "Fonts"),
+                           partial(self._add_look_choices, look.font)))
         if look.accent is not None:
             groups.append((translate("Kasual Desktop", "Accent colour"),
                            partial(self._add_accent, look.accent)))
@@ -357,18 +360,19 @@ class ConfigurationOverlay(BaseOverlay):
                 chosen=choice.chosen,
             ))
 
-    def _add_theme(self, selection: ThemeSelection, section: _Section) -> None:
+    def _add_look_choices(self, selection: WornAfterRestart, section: _Section) -> None:
         choices = selection.choices()
         marks = []
         for choice in choices:
             widgets = self._choice_frame(choice)
             marks.append(widgets.mark)
             self._add_row(section, _Row(
-                widgets.frame, activate=partial(self._wear_theme, selection, choice.value, marks),
+                widgets.frame, activate=partial(self._wear_after_restart, selection, choice.value, marks),
                 pickable=choice.pickable, chosen=choice.chosen))
 
-    def _wear_theme(self, selection: ThemeSelection, theme: str, marks: list[QLabel]) -> None:
-        selection.choose(theme)
+    def _wear_after_restart(self, selection: WornAfterRestart, look: str,
+                            marks: list[QLabel]) -> None:
+        selection.choose(look)
         for mark, choice in zip(marks, selection.choices()):
             self._show_mark(mark, choice.chosen)
         self._feedback.play(Cue.SELECT)

@@ -106,7 +106,8 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
-    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopOutputPreference,
+    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopFontPreference,
+    DesktopOutputPreference,
     DesktopPowerPreference,
     DesktopRoundnessPreference, DesktopThemePreference, DesktopWallpaperPreference,
 )
@@ -118,6 +119,7 @@ from infrastructure.linux.desktop_remote import DesktopRemote
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
+from domain.appearance.font import FontSelection
 from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from domain.appearance.settings import AppearanceSettings
@@ -128,6 +130,7 @@ from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
+from infrastructure.common.qt.ui.typeface import write_with
 from infrastructure.common.qt.ui.system_theme import system_theme
 from infrastructure.linux.appearance_portal import PortalAppearance
 
@@ -276,6 +279,8 @@ def main() -> None:
     roundness_preference = DesktopRoundnessPreference()
     appearance = PortalAppearance(parent=app)
     _wear_the_chosen_theme(theme_preference, accent_preference, roundness_preference, appearance)
+    font_preference = DesktopFontPreference()
+    write_with(app, font_preference.chosen())
 
     session_restart = ExecSessionRestart(app)
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
@@ -376,7 +381,8 @@ def main() -> None:
             os.path.isfile)
         appearance_settings = AppearanceSettings(
             session_restart, ask_to_restart,
-            theme=ThemeSelection(theme_preference), accent=accent_selection,
+            theme=ThemeSelection(theme_preference), font=FontSelection(font_preference),
+            accent=accent_selection,
             roundness=RoundnessSelection(roundness_preference), wallpaper=wallpaper)
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
