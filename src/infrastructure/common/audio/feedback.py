@@ -14,11 +14,11 @@ from PyQt6.QtCore import QByteArray, QBuffer, QIODevice, QTimer
 from PyQt6.QtMultimedia import QAudio, QAudioFormat, QAudioSink
 
 from domain.shared.feedback import Cue, Feedback
-from infrastructure.common.bundled import bundled_dir
+from infrastructure.common.bundled import asset_dir
 
 logger = logging.getLogger(__name__)
 
-_SOUNDS_DIR = bundled_dir("sounds")
+_SOUNDS_DIR = asset_dir("sounds")
 _SOUND_NAMES = tuple(c.value for c in Cue)
 
 

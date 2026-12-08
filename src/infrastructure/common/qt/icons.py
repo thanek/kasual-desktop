@@ -8,7 +8,7 @@ from qtawesome.iconic_font import IconicFont
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon, QPixmap
 
-from infrastructure.common.bundled import bundled_dir
+from infrastructure.common.bundled import asset_dir
 from infrastructure.common.qt.ui import styles
 
 logger = logging.getLogger(__name__)
@@ -94,7 +94,7 @@ def shell_icon(path: str) -> QIcon | None:
     icon = _icon_provider.icon(info)
     return icon if not icon.isNull() else None
 
-_FONTS_DIR = bundled_dir("fonts")
+_FONTS_DIR = asset_dir("fonts")
 
 _FA5_FONTS = {
     "fa5": ("fontawesome5-regular-webfont-5.15.4.ttf", "fontawesome5-regular-webfont-charmap-5.15.4.json"),

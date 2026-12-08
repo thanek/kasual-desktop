@@ -31,7 +31,7 @@ Kasual Desktop draws the hint bar, in its own theme and with the glyphs of the p
 
 An extension cannot reach the session bus, so `apps/vod/kasual_desktop_bridge.py` attaches to Kasual Desktop's apps channel there (see `lib/kasual_kit/README.md`), passes on over native messaging who holds the pad, its family, the hint bar margin and, in the Netflix tile, the pad frames, and hands the extension's hints to Kasual Desktop. Firefox starts the bridge from the `org.consoledesktop.kasual_desktop` host manifest: `make stage` puts it in `/usr/lib/mozilla/native-messaging-hosts/` and `/usr/lib64/mozilla/native-messaging-hosts/`, and `tools/reinstall_firefox_extension.sh` installs one that points at the repository. Without the bridge there is no hint bar.
 
-Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copies them from the repository's `sounds/` (Firefox does not serve symlinks leading out of an extension). The background script plays them, which keeps them clear of the page's CSP and autoplay policy.
+Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copies them from the repository's `assets/sounds/` (Firefox does not serve symlinks leading out of an extension). The background script plays them, which keeps them clear of the page's CSP and autoplay policy.
 
 Through the Gamepad API, for the 8BitDo Ultimate, Firefox on Linux reports the top face button (Y) as standard index 2 and the left one (X) as 3, the reverse of the W3C layout. The extension follows what Firefox reports: index 2 is Actions (Y), index 3 is Close (X).
 

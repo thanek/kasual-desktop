@@ -127,7 +127,7 @@ from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.wallpaper import WallpaperSelection
 from domain.audio.background_sound import BackgroundSoundSelection
-from infrastructure.common.bundled import bundled_dir
+from infrastructure.common.bundled import asset_dir
 from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
@@ -381,7 +381,7 @@ def main() -> None:
             DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile,
             picture_pixels)
         background_sound = BackgroundSoundSelection(
-            DesktopBackgroundSoundPreference(), lambda file: str(bundled_dir("sounds") / "bg" / file),
+            DesktopBackgroundSoundPreference(), lambda file: str(asset_dir("sounds") / "bg" / file),
             os.path.isfile)
         appearance_settings = AppearanceSettings(
             session_restart, ask_to_restart,

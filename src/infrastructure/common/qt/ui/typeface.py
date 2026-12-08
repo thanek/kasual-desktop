@@ -7,7 +7,7 @@ from PyQt6.QtGui import QFont, QFontDatabase
 from PyQt6.QtWidgets import QApplication
 
 from domain.appearance.font import ADWAITA_SANS, SATOSHI, UBUNTU_MONO
-from infrastructure.common.bundled import bundled_dir
+from infrastructure.common.bundled import asset_dir
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ def write_with(app: QApplication, font: str) -> None:
     folder = _BUNDLED_FOLDERS.get(font)
     if folder is None:
         return
-    families = _load_families(bundled_dir("fonts") / "ui" / folder)
+    families = _load_families(asset_dir("fonts") / "ui" / folder)
     if not families:
         logger.warning("No font loaded from %s, staying with the system font", folder)
         return

@@ -218,17 +218,17 @@ etc. are *runtime* deps, not required to build).
 
 2. Build:
    ```bash
-   make deb      # -> dist/kasual-desktop_<version>_all.deb
-   make rpm      # -> dist/kasual-desktop-<version>.noarch.rpm
-   make arch     # -> dist/kasual-desktop-<version>-1-any.pkg.tar.zst
+   make deb      # -> build/dist/kasual-desktop_<version>_all.deb
+   make rpm      # -> build/dist/kasual-desktop-<version>.noarch.rpm
+   make arch     # -> build/dist/kasual-desktop-<version>-1-any.pkg.tar.zst
    make all      # all three
-   make clean    # remove build/ and dist/
+   make clean    # remove build/
    ```
 
    `make` first stages the runnable tree under `build/stage/` (what actually
    gets packaged, see `make stage`), including the GNOME extension, the Firefox
    extension and its native messaging host, then runs `nfpm` for each format.
-   Output lands in `dist/`.
+   Output lands in `build/dist/`.
 
 Publishing a GitHub Release triggers `.github/workflows/release.yml`, which runs
 `make all` on a clean runner and attaches the resulting packages to the release.

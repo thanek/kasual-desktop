@@ -3,7 +3,6 @@ __pycache__
 others
 venv
 build
-dist
 src/_version.txt
 btn_mode_daemon
 .idea

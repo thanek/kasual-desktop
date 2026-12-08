@@ -1,10 +1,10 @@
 # nfpm descriptor — single source for both .deb and .rpm.
-#   nfpm pkg -p deb -t dist/
-#   nfpm pkg -p rpm -t dist/
+#   nfpm pkg -p deb -t build/dist/
+#   nfpm pkg -p rpm -t build/dist/
 # Version is derived from git tags by the Makefile (KASUAL_VERSION).
 # The whole runnable tree is staged under build/stage/usr by `make stage`, so
 # this file just packs that staging dir — keeping __file__-relative resource
-# paths (src/apps/sounds/locale all under /usr/share/kasual-desktop) intact.
+# paths (src/apps/assets/locale all under /usr/share/kasual-desktop) intact.
 name: kasual-desktop
 arch: all
 platform: linux

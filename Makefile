@@ -1,8 +1,8 @@
 # Build .deb / .rpm packages with nfpm.
 #
-#   make deb     # -> dist/kasual-desktop_<version>_all.deb
-#   make rpm     # -> dist/kasual-desktop-<version>.noarch.rpm
-#   make arch    # -> dist/kasual-desktop-<version>-1-any.pkg.tar.zst
+#   make deb     # -> build/dist/kasual-desktop_<version>_all.deb
+#   make rpm     # -> build/dist/kasual-desktop-<version>.noarch.rpm
+#   make arch    # -> build/dist/kasual-desktop-<version>-1-any.pkg.tar.zst
 #   make stage   # populate build/stage/ (what gets packaged)
 #   make firefox-extension  # copy the feedback cues and kasual_kit's hint bar height into the Firefox extension
 #   make firefox-extension-tree DESTDIR=<dir>  # the installed Firefox extension and its native host, under <dir>
@@ -27,6 +27,7 @@ endif
 ARCH_VERSION := $(shell printf '%s' "$(VERSION)" | sed -E 's/-([0-9]+)-g([0-9a-f]+)$$/.r\1.g\2/; s/-//g')
 STAGE    := build/stage
 RPM_ONLY := build/stage-rpm
+DIST     := build/dist
 APPROOT  := $(STAGE)/usr/share/kasual-desktop
 EXT_UUID := kasual-helper@consoledesktop.org
 EXTROOT  := $(STAGE)/usr/share/gnome-shell/extensions/$(EXT_UUID)
@@ -58,7 +59,7 @@ stage:
 	@echo "==> Staging kasual-desktop $(VERSION)"
 	rm -rf $(STAGE) $(RPM_ONLY)
 	mkdir -p $(APPROOT)
-	rsync -a $(RSYNC_EXCLUDES) src lib apps sounds locale fonts $(APPROOT)/
+	rsync -a $(RSYNC_EXCLUDES) src lib apps assets locale $(APPROOT)/
 	cp pyproject.toml $(APPROOT)/
 	printf '%s' "$(VERSION)" > $(APPROOT)/src/_version.txt
 	find $(APPROOT) -type d -exec chmod 0755 {} +
@@ -80,30 +81,30 @@ stage:
 	install -Dm644 $(FIREFOX_NATIVE_HOST) $(RPM_ONLY)$(FIREFOX_NATIVE_HOST_DIR_LIB64)/$(notdir $(FIREFOX_NATIVE_HOST))
 
 deb: stage
-	@mkdir -p dist
-	KASUAL_VERSION=$(VERSION) nfpm pkg -f nfpm.yaml -p deb -t dist/
+	@mkdir -p $(DIST)
+	KASUAL_VERSION=$(VERSION) nfpm pkg -f nfpm.yaml -p deb -t $(DIST)/
 
 rpm: stage
-	@mkdir -p dist
-	KASUAL_VERSION=$(VERSION) nfpm pkg -f nfpm.yaml -p rpm -t dist/
+	@mkdir -p $(DIST)
+	KASUAL_VERSION=$(VERSION) nfpm pkg -f nfpm.yaml -p rpm -t $(DIST)/
 
 arch: stage
-	@mkdir -p dist
+	@mkdir -p $(DIST)
 	sed 's/^version: .*/&\nversion_schema: none/' nfpm.yaml > build/nfpm-arch.yaml
-	KASUAL_VERSION=$(ARCH_VERSION) nfpm pkg -f build/nfpm-arch.yaml -p archlinux -t dist/
-	python3 packaging/fix_arch_package.py dist/kasual-desktop-$(ARCH_VERSION)-1-any.pkg.tar.zst
+	KASUAL_VERSION=$(ARCH_VERSION) nfpm pkg -f build/nfpm-arch.yaml -p archlinux -t $(DIST)/
+	python3 packaging/fix_arch_package.py $(DIST)/kasual-desktop-$(ARCH_VERSION)-1-any.pkg.tar.zst
 
 firefox-extension-tree:
 	mkdir -p $(DESTDIR)$(FIREFOX_EXT_DIR)/sounds
 	rsync -a --exclude='sounds' --exclude='README.md' $(FIREFOX_EXT)/ $(DESTDIR)$(FIREFOX_EXT_DIR)/
-	install -m644 $(FIREFOX_EXT_CUES:%=sounds/%.wav) $(DESTDIR)$(FIREFOX_EXT_DIR)/sounds/
+	install -m644 $(FIREFOX_EXT_CUES:%=assets/sounds/%.wav) $(DESTDIR)$(FIREFOX_EXT_DIR)/sounds/
 	python3 $(FIREFOX_KIT_JS) $(DESTDIR)$(FIREFOX_EXT_DIR)/src/kasual_kit.js
 	for dir in $(FIREFOX_NATIVE_HOST_DIRS); do install -Dm644 $(FIREFOX_NATIVE_HOST) $(DESTDIR)$$dir/$(notdir $(FIREFOX_NATIVE_HOST)); done
 
 firefox-extension:
 	install -d $(FIREFOX_EXT)/sounds
-	install -m644 $(FIREFOX_EXT_CUES:%=sounds/%.wav) $(FIREFOX_EXT)/sounds/
+	install -m644 $(FIREFOX_EXT_CUES:%=assets/sounds/%.wav) $(FIREFOX_EXT)/sounds/
 	python3 $(FIREFOX_KIT_JS) $(FIREFOX_EXT)/src/kasual_kit.js
 
 clean:
-	rm -rf build dist $(FIREFOX_EXT)/sounds $(FIREFOX_EXT)/src/kasual_kit.js
+	rm -rf build $(FIREFOX_EXT)/sounds $(FIREFOX_EXT)/src/kasual_kit.js

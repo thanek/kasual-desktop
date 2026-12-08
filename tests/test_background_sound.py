@@ -7,7 +7,7 @@ from domain.audio.background_sound import (
 )
 
 DROPS = LIBRARY[0]
-LIBRARY_FOLDER = "/usr/share/kasual-desktop/sounds/bg"
+LIBRARY_FOLDER = "/usr/share/kasual-desktop/assets/sounds/bg"
 
 
 class FakePreference:

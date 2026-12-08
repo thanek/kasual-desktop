@@ -9,7 +9,7 @@ from qtawesome.iconic_font import IconicFont
 logger = logging.getLogger(__name__)
 
 _INSTALL_ROOT = Path(__file__).resolve().parents[3]
-_FONTS_DIR = _INSTALL_ROOT / "fonts"
+_FONTS_DIR = _INSTALL_ROOT / "assets" / "fonts"
 
 _FA5_FONTS = {
     "fa5": ("fontawesome5-regular-webfont-5.15.4.ttf", "fontawesome5-regular-webfont-charmap-5.15.4.json"),
