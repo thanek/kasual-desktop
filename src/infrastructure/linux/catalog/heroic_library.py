@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from domain.provisioning.game_library import GameShelf
-from domain.provisioning.heroic_games import HeroicInstall, heroic_shelf
+from domain.provisioning.heroic_games import HEROIC, HeroicInstall, heroic_shelf
 from domain.provisioning.ports import GameLibrary
 
 logger = logging.getLogger(__name__)
@@ -67,6 +67,8 @@ _AS_HEROIC_GRID_REQUESTS_IT = ("?h=400&resize=1&w=300", "")
 
 
 class HeroicLibrary(GameLibrary):
+    launcher = HEROIC.name
+
     def __init__(self, configs: Sequence[HeroicConfig] = (_NATIVE, _FLATPAK)) -> None:
         self._configs = configs
 

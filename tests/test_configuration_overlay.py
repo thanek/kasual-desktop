@@ -151,14 +151,15 @@ class FakeUser:
 
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
-             wallpaper_selection=None, background_sound=None, font_selection=None):
+             wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
         MagicMock(), (user or FakeUser()).ask, theme=theme_selection, font=font_selection,
         accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
-        autostart=autostart, appearance=appearance, background_sound=background_sound)
+        autostart=autostart, appearance=appearance, background_sound=background_sound,
+        libraries=libraries)
 
 
 def _labels(overlay):
@@ -321,6 +322,67 @@ class TestAudioSection:
         _open(overlay, "Audio output")
         _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
         assert outputs.choices == ["alsa.hdmi"]
+
+
+class TestLibrariesSection:
+    def _overlay(self, mock_gamepad, order=(), hidden=()):
+        from domain.provisioning.library_arrangement import LibraryArrangement
+        from tests.test_library_arrangement import FakePreference
+        preference = FakePreference(order, hidden)
+        arrangement = LibraryArrangement(preference, ["Steam", "Heroic"])
+        overlay = _overlay(mock_gamepad, FakeDisplays(), libraries=arrangement)
+        _open(overlay, "Libraries")
+        return overlay, preference
+
+    @staticmethod
+    def _shown(overlay):
+        from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
+        return [(row.frame.findChildren(QLabel)[0].text(), row.frame.findChild(ToggleSwitch).isChecked())
+                for row in overlay._section.content]
+
+    def test_is_left_out_without_libraries(self, mock_gamepad):
+        assert "Libraries" not in _tab_titles(_overlay(mock_gamepad, FakeDisplays()))
+
+    def test_lists_each_library_in_the_chosen_order_with_its_visibility(self, mock_gamepad):
+        overlay, _preference = self._overlay(mock_gamepad, order=["Heroic", "Steam"], hidden=["Steam"])
+        assert self._shown(overlay) == [("Heroic", True), ("Steam", False)]
+
+    def test_a_hides_the_library(self, mock_gamepad):
+        overlay, preference = self._overlay(mock_gamepad)
+        _press(overlay, Event.SELECT)
+        assert preference.stored_hidden == {"Steam"}
+        assert self._shown(overlay) == [("Steam", False), ("Heroic", True)]
+
+    def test_right_steps_past_the_greyed_up_button_onto_down(self, mock_gamepad):
+        overlay, _preference = self._overlay(mock_gamepad)
+        _press(overlay, Event.RIGHT)
+        assert overlay._side == 2
+        assert overlay.hints is hints.CONFIGURATION_WITH_BUTTONS
+
+    def test_moving_down_carries_the_cursor_with_the_library(self, mock_gamepad):
+        overlay, preference = self._overlay(mock_gamepad)
+        _press(overlay, Event.RIGHT, Event.SELECT)
+        assert preference.stored_order == ["Heroic", "Steam"]
+        assert self._shown(overlay) == [("Heroic", True), ("Steam", True)]
+        assert (overlay._row_cursor.index, overlay._side) == (1, 1)
+
+    def test_moving_up_brings_it_back(self, mock_gamepad):
+        overlay, preference = self._overlay(mock_gamepad)
+        _press(overlay, Event.RIGHT, Event.SELECT, Event.SELECT)
+        assert preference.stored_order == ["Steam", "Heroic"]
+        assert overlay._row_cursor.index == 0
+
+    def test_every_change_is_announced_at_once(self, mock_gamepad):
+        overlay, _preference = self._overlay(mock_gamepad)
+        changes = []
+        overlay.libraries_changed.connect(lambda: changes.append(overlay._row_cursor.index))
+        _press(overlay, Event.SELECT, Event.RIGHT, Event.SELECT, Event.LEFT, Event.UP)
+        assert changes == [0, 1]
+
+    def test_left_from_the_buttons_comes_back_to_the_switch(self, mock_gamepad):
+        overlay, _preference = self._overlay(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.RIGHT, Event.LEFT)
+        assert overlay._in_section and overlay._side == 0
 
 
 class TestStartupSection:
@@ -1003,17 +1065,17 @@ class TestWallpaper:
     def test_the_options_stay_chosen_from_one_animation_to_the_next(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
         _press(overlay, Event.DOWN, Event.DOWN, Event.RIGHT, Event.DOWN)
-        assert overlay._on_the_options
+        assert (overlay._side > 0)
 
     def test_a_row_without_options_takes_the_choice_back(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
         _press(overlay, Event.DOWN, Event.DOWN, Event.RIGHT, Event.UP)
-        assert not overlay._on_the_options
+        assert not (overlay._side > 0)
 
     def test_right_where_there_are_no_options_stays_put(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
         _press(overlay, Event.RIGHT)
-        assert overlay._in_section and not overlay._on_the_options
+        assert overlay._in_section and not (overlay._side > 0)
 
     def test_a_colour_picked_from_the_palette_recolours_the_animation(self, mock_gamepad):
         overlay, colors, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)

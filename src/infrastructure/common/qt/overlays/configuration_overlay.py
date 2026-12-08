@@ -26,6 +26,7 @@ from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
+from domain.provisioning.library_arrangement import LibraryArrangement
 from kasual_kit.hints import Hints
 from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
@@ -61,11 +62,21 @@ _OPTIONS_GLYPH = "fa5s.cog"
 _OPTIONS_WIDTH = 56
 _SLIDER_VALUE_WIDTH = 150
 _VOLUME_GLYPH = "fa5s.volume-down"
+_MOVE_UP_GLYPH = "fa5s.arrow-up"
+_MOVE_DOWN_GLYPH = "fa5s.arrow-down"
 
 _SCREEN_ICON = "fa5s.desktop"
 _AUDIO_ICON = "fa5s.volume-up"
 _PERSONALIZATION_ICON = "fa5s.palette"
 _STARTUP_ICON = "fa5s.power-off"
+_LIBRARIES_ICON = "fa5s.th-large"
+
+
+@dataclass(frozen=True)
+class _Side:
+    glyph: str
+    press: Callable[[], None]
+    enabled: bool = True
 
 
 @dataclass(frozen=True)
@@ -76,7 +87,8 @@ class _Row:
     chosen: bool = False
     adjust: Callable[[int], None] | None = None
     options: Callable[[], None] | None = None
-    options_button: QFrame | None = None
+    sides: tuple[_Side, ...] = ()
+    side_buttons: tuple[QFrame, ...] = ()
     group: int = 0
 
 
@@ -111,6 +123,7 @@ _Fill = Callable[["_Section"], None]
 class ConfigurationOverlay(BaseOverlay):
     closed = pyqtSignal()
     hints_changed = pyqtSignal(object)
+    libraries_changed = pyqtSignal()
 
     def __init__(
         self,
@@ -121,13 +134,14 @@ class ConfigurationOverlay(BaseOverlay):
         autostart: Autostart | None = None,
         appearance: AppearanceSettings | None = None,
         background_sound: BackgroundSoundSelection | None = None,
+        libraries: LibraryArrangement | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
         super().__init__(gamepad, self._handle_pad, feedback, parent, dim=dim)
         self._sections: list[_Section] = []
         self._in_section = False
-        self._on_the_options = False
+        self._side = 0
         self._appearance = appearance
         self._look_changed = False
         self._hints = home_hints.CONFIGURATION_SECTIONS
@@ -172,6 +186,9 @@ class ConfigurationOverlay(BaseOverlay):
         if personalization := self._personalization_groups(appearance, background_sound):
             self._add_section(translate("Kasual Desktop", "Personalization"), _PERSONALIZATION_ICON,
                               personalization)
+        if libraries is not None:
+            self._add_section(translate("Kasual Desktop", "Libraries"), _LIBRARIES_ICON, [
+                (None, partial(self._add_libraries, libraries))])
         if autostart is not None:
             self._add_section(translate("Kasual Desktop", "Startup"), _STARTUP_ICON, [
                 (None, partial(self._add_startup, autostart))])
@@ -321,34 +338,39 @@ class ConfigurationOverlay(BaseOverlay):
         if row.pickable:
             row.frame.mousePressEvent = (
                 lambda _event: self._activate_by_pointer(section_index, index))
-        if row.options is None:
+        if not row.sides:
             section.rows.addWidget(row.frame)
         else:
-            button = self._options_button(row.options)
-            section.rows.addWidget(self._side_by_side(row.frame, button))
-            row = replace(row, options_button=button)
+            buttons = tuple(
+                self._side_button(side, partial(self._press_side_by_pointer, section_index, index, place))
+                for place, side in enumerate(row.sides, start=1))
+            section.rows.addWidget(self._side_by_side(row.frame, buttons))
+            row = replace(row, side_buttons=buttons)
         section.content.append(replace(row, group=len(section.group_rows_to_return_to) - 1))
 
     @staticmethod
-    def _options_button(options: Callable[[], None]) -> QFrame:
+    def _side_button(side: _Side, press: Callable[[], None]) -> QFrame:
         button, layout = choice_row()
         button.setFixedWidth(_OPTIONS_WIDTH)
         icon = QLabel()
         icon.setStyleSheet("background: transparent;")
-        icon.setPixmap(qta.icon(_OPTIONS_GLYPH, color=styles.colors().text).pixmap(MARK_SIZE, MARK_SIZE))
+        color = styles.colors().text if side.enabled else styles.colors().text_unavailable
+        icon.setPixmap(qta.icon(side.glyph, color=color).pixmap(MARK_SIZE, MARK_SIZE))
         layout.addWidget(icon, 0, Qt.AlignmentFlag.AlignCenter)
-        button.mousePressEvent = lambda _event: options()
+        if side.enabled:
+            button.mousePressEvent = lambda _event: press()
         return button
 
     @staticmethod
-    def _side_by_side(frame: QFrame, button: QFrame) -> QWidget:
+    def _side_by_side(frame: QFrame, buttons: tuple[QFrame, ...]) -> QWidget:
         side_by_side = QWidget()
         side_by_side.setStyleSheet("background: transparent;")
         row = QHBoxLayout(side_by_side)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(_ROW_SPACING)
         row.addWidget(frame, 1)
-        row.addWidget(button)
+        for button in buttons:
+            row.addWidget(button)
         return side_by_side
 
     def _add_choices(self, choices: list[Choice], pick: Callable, section: _Section) -> None:
@@ -391,9 +413,10 @@ class ConfigurationOverlay(BaseOverlay):
             rows.append(widgets)
             options = (partial(self._open_animation_colors, selection, choice.value, choice.label)
                        if isinstance(choice.value, Animation) else None)
+            sides = (_Side(_OPTIONS_GLYPH, options),) if options is not None else ()
             self._add_row(section, _Row(widgets.frame, activate=wear[choice.value],
                                         pickable=choice.pickable, chosen=choice.chosen,
-                                        options=options))
+                                        options=options, sides=sides))
 
     def _open_animation_colors(self, selection: WallpaperSelection, animation: Animation,
                                title: str) -> None:
@@ -475,11 +498,44 @@ class ConfigurationOverlay(BaseOverlay):
         self._show_choices(selection.choices(), rows)
 
     def _add_startup(self, autostart: Autostart, section: _Section) -> None:
-        switch = ToggleSwitch()
-        switch.setFixedSize(switch.size())
-        switch.set_on(autostart.is_enabled(), animate=False)
-        self._add_row(section, _Row(self._switch_frame(autostart_label(), switch),
-                                    activate=partial(self._flip, autostart, switch)))
+        frame, _label, switch = self._labelled_switch(autostart_label(), autostart.is_enabled())
+        self._add_row(section, _Row(frame, activate=partial(self._flip, autostart, switch)))
+
+    def _add_libraries(self, arrangement: LibraryArrangement, section: _Section) -> None:
+        rows: list[tuple[QLabel, ToggleSwitch]] = []
+        last = len(arrangement.libraries()) - 1
+        for place, library in enumerate(arrangement.libraries()):
+            frame, label, switch = self._labelled_switch(library.launcher, library.visible)
+            rows.append((label, switch))
+            self._add_row(section, _Row(
+                frame, activate=partial(self._flip_library, arrangement, place, rows),
+                sides=(_Side(_MOVE_UP_GLYPH, partial(self._move_library, arrangement, place, -1, rows),
+                             enabled=place > 0),
+                       _Side(_MOVE_DOWN_GLYPH, partial(self._move_library, arrangement, place, +1, rows),
+                             enabled=place < last))))
+
+    def _flip_library(self, arrangement: LibraryArrangement, place: int,
+                      rows: list[tuple[QLabel, ToggleSwitch]]) -> None:
+        arrangement.flip(arrangement.libraries()[place].launcher)
+        self._show_libraries(arrangement, rows)
+        self._feedback.play(Cue.SELECT)
+        self.libraries_changed.emit()
+
+    def _move_library(self, arrangement: LibraryArrangement, place: int, step: int,
+                      rows: list[tuple[QLabel, ToggleSwitch]]) -> None:
+        if not arrangement.move(arrangement.libraries()[place].launcher, step):
+            return
+        self._show_libraries(arrangement, rows, animate=False)
+        self._feedback.play(Cue.SELECT)
+        self._row_cursor.reset(self._row_cursor.index + step)
+        self.libraries_changed.emit()
+
+    @staticmethod
+    def _show_libraries(arrangement: LibraryArrangement, rows: list[tuple[QLabel, ToggleSwitch]],
+                        animate: bool = True) -> None:
+        for (label, switch), library in zip(rows, arrangement.libraries()):
+            label.setText(library.launcher)
+            switch.set_on(library.visible, animate=animate)
 
     def _add_accent(self, selection: AccentSelection, section: _Section) -> None:
         frame = ColorField(accent_label(selection.chosen()), accent_color(selection.chosen(), None))
@@ -555,13 +611,16 @@ class ConfigurationOverlay(BaseOverlay):
         self._add_row(section, _Row(frame, activate=lambda: None, adjust=adjust))
 
     @staticmethod
-    def _switch_frame(text: str, switch: ToggleSwitch) -> QFrame:
+    def _labelled_switch(text: str, on: bool) -> tuple[QFrame, QLabel, ToggleSwitch]:
         frame, layout = choice_row()
         label = QLabel(text)
         label.setStyleSheet(choice_row_label())
+        switch = ToggleSwitch()
+        switch.setFixedSize(switch.size())
+        switch.set_on(on, animate=False)
         layout.addWidget(label, 1)
         layout.addWidget(switch)
-        return frame
+        return frame, label, switch
 
     @classmethod
     def _choice_frame(cls, choice: Choice) -> _ChoiceWidgets:
@@ -586,12 +645,12 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _show_section(self, index: int) -> None:
         self._settle_the_look()
-        self._on_the_options = False
+        self._side = 0
         self._row_cursor.index = self._sections[index].row_to_return_to
         self._render()
 
     def _show_row(self, index: int) -> None:
-        self._on_the_options = self._on_the_options and self._row.options is not None
+        self._side = self._nearest_side(min(self._side, len(self._row.sides)), -1)
         self._section.row_to_return_to = index
         self._section.group_rows_to_return_to[self._row.group] = index
         self._render()
@@ -602,9 +661,9 @@ class ConfigurationOverlay(BaseOverlay):
             self._style_tab(section.tab, focused=current and not self._in_section, current=current)
             for row_index, row in enumerate(section.content):
                 selected = current and self._in_section and row_index == self._row_cursor.index
-                style_choice_row(row.frame, selected=selected and not self._on_the_options)
-                if row.options_button is not None:
-                    style_choice_row(row.options_button, selected=selected and self._on_the_options)
+                style_choice_row(row.frame, selected=selected and self._side == 0)
+                for place, button in enumerate(row.side_buttons, start=1):
+                    style_choice_row(button, selected=selected and self._side == place)
         if self._sections:
             self._pages.setCurrentWidget(self._section.page)
             self._scroll_to(self._section, self._row)
@@ -624,6 +683,8 @@ class ConfigurationOverlay(BaseOverlay):
             return home_hints.CONFIGURATION_SLIDER
         if self._row.options is not None:
             return home_hints.CONFIGURATION_WITH_OPTIONS
+        if self._row.sides:
+            return home_hints.CONFIGURATION_WITH_BUTTONS
         return home_hints.CONFIGURATION
 
     def _show_hints(self, hints: Hints) -> None:
@@ -659,14 +720,14 @@ class ConfigurationOverlay(BaseOverlay):
         adjust = self._row.adjust
         if event in (Event.LEFT, Event.RIGHT) and adjust is not None:
             adjust(-1 if event == Event.LEFT else +1)
-        elif event == Event.RIGHT and self._row.options is not None:
-            self._step_onto_the_options(True)
-        elif event == Event.LEFT and self._on_the_options:
-            self._step_onto_the_options(False)
+        elif event == Event.RIGHT and self._nearest_side(self._side + 1, +1) > self._side:
+            self._step_to_side(self._nearest_side(self._side + 1, +1))
+        elif event == Event.LEFT and self._side > 0:
+            self._step_to_side(self._nearest_side(self._side - 1, -1))
         elif event == Event.LEFT:
             self._leave_section()
-        elif event == Event.SELECT and self._on_the_options:
-            self._row.options()
+        elif event == Event.SELECT and self._side > 0:
+            self._row.sides[self._side - 1].press()
         elif event == Event.ACTIONS and self._row.options is not None:
             self._row.options()
         elif event in SCROLL_EVENTS:
@@ -674,9 +735,15 @@ class ConfigurationOverlay(BaseOverlay):
         else:
             self._row_cursor.handle_pad(event)
 
-    def _step_onto_the_options(self, onto: bool) -> None:
-        if self._on_the_options != onto:
-            self._on_the_options = onto
+    def _nearest_side(self, place: int, step: int) -> int:
+        sides = self._row.sides
+        while 0 < place <= len(sides) and not sides[place - 1].enabled:
+            place += step
+        return place if 0 <= place <= len(sides) else self._side
+
+    def _step_to_side(self, place: int) -> None:
+        if self._side != place:
+            self._side = place
             self._feedback.play(Cue.CURSOR)
             self._render()
 
@@ -715,7 +782,7 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _leave_section(self) -> None:
         self._in_section = False
-        self._on_the_options = False
+        self._side = 0
         self._feedback.play(Cue.CURSOR)
         self._render()
         self._settle_the_look()
@@ -731,13 +798,19 @@ class ConfigurationOverlay(BaseOverlay):
     def _point_at(self, section_index: int, row_index: int) -> None:
         self._tab_cursor.hover(section_index)
         self._in_section = True
-        self._on_the_options = False
+        self._side = 0
         self._row_cursor.hover(row_index)
         self._render()
 
     def _activate_by_pointer(self, section_index: int, row_index: int) -> None:
         self._point_at(section_index, row_index)
         self._activate(row_index)
+
+    def _press_side_by_pointer(self, section_index: int, row_index: int, place: int) -> None:
+        self._point_at(section_index, row_index)
+        self._side = place
+        self._render()
+        self._row.sides[place - 1].press()
 
     def _activate(self, index: int) -> None:
         self._section.content[index].activate()

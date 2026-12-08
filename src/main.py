@@ -107,7 +107,7 @@ from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
     DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopFontPreference,
-    DesktopOutputPreference,
+    DesktopLibraryPreference, DesktopOutputPreference,
     DesktopPowerPreference,
     DesktopRoundnessPreference, DesktopThemePreference, DesktopWallpaperPreference,
 )
@@ -120,6 +120,7 @@ from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
 from domain.appearance.font import FontSelection
+from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from domain.appearance.settings import AppearanceSettings
@@ -299,8 +300,10 @@ def main() -> None:
     provisioning_uc = Provisioning(
         provisioning, WhichAppDiscovery(), bundled_base=str(install_root),
     )
-    app_adder = AppAdder(XdgInstalledApps(), provisioning_uc, provisioning,
-                         libraries=[SteamLibrary(), HeroicLibrary()])
+    libraries = [SteamLibrary(), HeroicLibrary()]
+    app_adder = AppAdder(XdgInstalledApps(), provisioning_uc, provisioning, libraries=libraries,
+                         arrangement=LibraryArrangement(
+                             DesktopLibraryPreference(), [library.launcher for library in libraries]))
 
     gamepad_access_view = QtSetupView(gamepad, feedback)
     gamepad_access = _gamepad_access_gate(gamepad_access_view)

@@ -9,7 +9,7 @@ from domain.audio.output import AudioOutput
 from infrastructure.common.catalog.preferences import (
     DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBackgroundSoundPreference,
     DesktopBorrowedOutputMemory,
-    DesktopDisplayPreference, DesktopFontPreference,
+    DesktopDisplayPreference, DesktopFontPreference, DesktopLibraryPreference,
     DesktopOutputPreference, DesktopPowerPreference, DesktopRoundnessPreference,
     DesktopThemePreference, DesktopWallpaperPreference,
 )
@@ -191,6 +191,23 @@ class TestFontPreference:
     def test_an_unknown_font_falls_back_to_the_system_one(self, cfg):
         (cfg / "preferences.json").write_text(json.dumps({"font": "comic_sans"}))
         assert DesktopFontPreference().chosen() == SYSTEM_FONT
+
+
+class TestLibraryPreference:
+    def test_keeps_no_order_and_hides_nothing_at_first(self, cfg):
+        assert (DesktopLibraryPreference().order(), DesktopLibraryPreference().hidden()) == ([], set())
+
+    def test_remembers_the_order_and_the_hidden_libraries(self, cfg):
+        DesktopLibraryPreference().set_order(["Heroic", "Steam"])
+        DesktopLibraryPreference().set_hidden({"Steam"})
+        assert DesktopLibraryPreference().order() == ["Heroic", "Steam"]
+        assert DesktopLibraryPreference().hidden() == {"Steam"}
+
+    def test_ignores_what_is_not_a_list_of_names(self, cfg):
+        (cfg / "preferences.json").write_text(
+            json.dumps({"library_order": "Steam", "hidden_libraries": [1, "Heroic"]}))
+        assert DesktopLibraryPreference().order() == []
+        assert DesktopLibraryPreference().hidden() == {"Heroic"}
 
 
 class TestRoundnessPreference:

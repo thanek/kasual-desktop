@@ -6,7 +6,7 @@ from pathlib import Path
 
 from domain.provisioning.game_library import GameShelf
 from domain.provisioning.ports import GameLibrary
-from domain.provisioning.steam_games import SteamInstall, steam_shelf
+from domain.provisioning.steam_games import STEAM, SteamInstall, steam_shelf
 from infrastructure.common.catalog.vdf import VdfNode, parse_vdf
 
 logger = logging.getLogger(__name__)
@@ -26,6 +26,8 @@ _HEADER_ARTWORK = ("{app_id}/*header.jpg", "{app_id}/*/*header.jpg", "{app_id}_h
 
 
 class SteamLibrary(GameLibrary):
+    launcher = STEAM.name
+
     def __init__(self, roots: Sequence[Path] | None = None) -> None:
         self._roots = roots if roots is not None else [Path.home() / r for r in _STEAM_ROOTS]
 

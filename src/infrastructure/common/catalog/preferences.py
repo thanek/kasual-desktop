@@ -24,6 +24,7 @@ from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
 from domain.menu.palette import TILE_COLORS
 from domain.preflight.hud import HudSetupMemory
+from domain.provisioning.library_arrangement import LibraryPreference
 from domain.shell.background_hint import BackgroundHintMemory
 from domain.system.actions import POWER_ACTIONS, SLEEP
 from domain.system.power_preference import PowerPreference
@@ -43,6 +44,8 @@ _THEME_KEY = "theme"
 _ACCENT_KEY = "accent"
 _ROUNDNESS_KEY = "roundness"
 _FONT_KEY = "font"
+_LIBRARY_ORDER_KEY = "library_order"
+_HIDDEN_LIBRARIES_KEY = "hidden_libraries"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
@@ -205,6 +208,28 @@ class DesktopFontPreference(FontPreference):
         data = _read()
         data[_FONT_KEY] = font
         _write(data)
+
+
+class DesktopLibraryPreference(LibraryPreference):
+    def order(self) -> list[str]:
+        return _strings(_read().get(_LIBRARY_ORDER_KEY))
+
+    def set_order(self, order: list[str]) -> None:
+        data = _read()
+        data[_LIBRARY_ORDER_KEY] = order
+        _write(data)
+
+    def hidden(self) -> set[str]:
+        return set(_strings(_read().get(_HIDDEN_LIBRARIES_KEY)))
+
+    def set_hidden(self, hidden: set[str]) -> None:
+        data = _read()
+        data[_HIDDEN_LIBRARIES_KEY] = sorted(hidden)
+        _write(data)
+
+
+def _strings(stored: object) -> list[str]:
+    return [item for item in stored if isinstance(item, str)] if isinstance(stored, list) else []
 
 
 class DesktopWallpaperPreference(WallpaperPreference):

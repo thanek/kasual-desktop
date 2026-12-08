@@ -381,6 +381,17 @@ class TestAppAdder:
         offer = adder.offer()
         assert [c.key for c in offer.others] == ["com.heroicgameslauncher.hgl"]
 
+    def test_the_home_screen_leaves_out_a_hidden_library_the_picker_keeps_it(self):
+        from domain.provisioning.library_arrangement import LibraryArrangement
+        from tests.test_library_arrangement import FakePreference
+        arrangement = LibraryArrangement(FakePreference(order=["Heroic", "Steam"], hidden=["Steam"]),
+                                         ["Steam", "Heroic"])
+        adder = AppAdder(FakeInstalledApps([]), FakeStarters([]), FakePinnedApps(),
+                         [FakeLibrary("Steam", [_game("1", "Cyberpunk")]),
+                          FakeLibrary("Heroic", [_game("2", "Hades")])], arrangement)
+        assert [shelf.launcher for shelf in adder.shelves()] == ["Heroic"]
+        assert [shelf.launcher for shelf in adder.offer().libraries] == ["Heroic", "Steam"]
+
     def test_a_library_game_pinned_from_its_shortcut_counts_as_pinned(self):
         adder = self._adder(libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])])
         game = adder.offer().libraries[0].games[0]

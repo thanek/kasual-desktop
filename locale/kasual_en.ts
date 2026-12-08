@@ -232,11 +232,12 @@ Install Firefox from a system package to use it.</translation>
         <translation>Show/Hide menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="256" />
-        <location filename="../src/domain/navigation/hints.py" line="243" />
-        <location filename="../src/domain/navigation/hints.py" line="232" />
+        <location filename="../src/domain/navigation/hints.py" line="266" />
+        <location filename="../src/domain/navigation/hints.py" line="253" />
+        <location filename="../src/domain/navigation/hints.py" line="242" />
+        <location filename="../src/domain/navigation/hints.py" line="217" />
         <location filename="../src/domain/navigation/hints.py" line="207" />
-        <location filename="../src/domain/navigation/hints.py" line="197" />
+        <location filename="../src/domain/navigation/hints.py" line="186" />
         <location filename="../src/domain/navigation/hints.py" line="176" />
         <location filename="../src/domain/navigation/hints.py" line="165" />
         <location filename="../src/domain/navigation/hints.py" line="155" />
@@ -277,14 +278,15 @@ Install Firefox from a system package to use it.</translation>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="257" />
+        <location filename="../src/domain/navigation/hints.py" line="267" />
         <location filename="../src/domain/navigation/hints.py" line="166" />
         <location filename="../src/domain/navigation/hints.py" line="81" />
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="185" />
+        <location filename="../src/domain/navigation/hints.py" line="195" />
+        <location filename="../src/domain/navigation/hints.py" line="187" />
         <location filename="../src/domain/navigation/hints.py" line="177" />
         <location filename="../src/domain/navigation/hints.py" line="167" />
         <location filename="../src/domain/navigation/hints.py" line="156" />
@@ -299,12 +301,12 @@ Install Firefox from a system package to use it.</translation>
         <translation>Close menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="258" />
-        <location filename="../src/domain/navigation/hints.py" line="244" />
-        <location filename="../src/domain/navigation/hints.py" line="233" />
-        <location filename="../src/domain/navigation/hints.py" line="219" />
+        <location filename="../src/domain/navigation/hints.py" line="268" />
+        <location filename="../src/domain/navigation/hints.py" line="254" />
+        <location filename="../src/domain/navigation/hints.py" line="243" />
+        <location filename="../src/domain/navigation/hints.py" line="229" />
+        <location filename="../src/domain/navigation/hints.py" line="218" />
         <location filename="../src/domain/navigation/hints.py" line="208" />
-        <location filename="../src/domain/navigation/hints.py" line="198" />
         <location filename="../src/domain/navigation/hints.py" line="147" />
         <location filename="../src/domain/navigation/hints.py" line="138" />
         <location filename="../src/domain/navigation/hints.py" line="119" />
@@ -313,7 +315,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="199" />
+        <location filename="../src/domain/navigation/hints.py" line="209" />
         <source>Folder up</source>
         <translation>Folder up</translation>
     </message>
@@ -328,7 +330,7 @@ Install Firefox from a system package to use it.</translation>
     <name>Kasual Desktop</name>
     <message>
         <location filename="../src/domain/appearance/theme.py" line="27" />
-        <location filename="../src/domain/appearance/font.py" line="16" />
+        <location filename="../src/domain/appearance/font.py" line="18" />
         <location filename="../src/domain/appearance/accent.py" line="27" />
         <source>System</source>
         <translation>System</translation>
@@ -924,63 +926,68 @@ Install Firefox from a system package to use it.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="166" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="179" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="169" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="182" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="173" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="186" />
         <source>Personalization</source>
         <translation>Personalization</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="176" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="189" />
+        <source>Libraries</source>
+        <translation>Libraries</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="192" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="192" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="208" />
         <source>Wallpaper</source>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="195" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="211" />
         <source>Background sound</source>
         <translation>Background sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="198" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="214" />
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="201" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="217" />
         <source>Fonts</source>
         <translation>Fonts</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="490" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="204" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="543" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="220" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="207" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="223" />
         <source>Rounded corners</source>
         <translation>Rounded corners</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="415" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="437" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="462" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="484" />
         <source>Own sound</source>
         <translation>Own sound</translation>
     </message>

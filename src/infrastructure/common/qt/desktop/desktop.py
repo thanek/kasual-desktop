@@ -711,9 +711,12 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         overlay = ConfigurationOverlay(
             self._gamepad, self._displays, self._audio_output, self._feedback,
             autostart=self._autostart, appearance=self._appearance_settings,
-            background_sound=self._background_sound, parent=self, dim=False,
+            background_sound=self._background_sound,
+            libraries=self._app_adder.arrangement if self._app_adder is not None else None,
+            parent=self, dim=False,
         )
         overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
+        overlay.libraries_changed.connect(self._refresh_libraries)
         self._dialogs.present(overlay, overlay.hints)
 
     def open_network_overlay(self) -> None:

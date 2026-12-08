@@ -54,6 +54,8 @@ class InstalledApps(Protocol):
 
 
 class GameLibrary(Protocol):
+    launcher: str
+
     def shelf(self) -> GameShelf: ...
 
 
