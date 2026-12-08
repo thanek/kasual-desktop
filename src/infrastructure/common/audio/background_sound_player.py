@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable
 
 from PyQt6.QtCore import QObject, QUrl, QVariantAnimation
-from PyQt6.QtMultimedia import QAudio, QAudioOutput, QMediaPlayer
+from PyQt6.QtMultimedia import QAudio, QAudioOutput, QMediaDevices, QMediaPlayer
 
 from domain.audio.background_sound import FULL_VOLUME, HeardSound
 
@@ -19,6 +19,8 @@ class BackgroundSoundPlayer(QObject):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._output = QAudioOutput(self)
+        self._devices = QMediaDevices(self)
+        self._devices.audioOutputsChanged.connect(self._follow_system_output)
         self._player = QMediaPlayer(self)
         self._player.setAudioOutput(self._output)
         self._player.setLoops(QMediaPlayer.Loops.Infinite)
@@ -89,6 +91,9 @@ class BackgroundSoundPlayer(QObject):
 
     def _apply_level(self) -> None:
         self._output.setVolume(self._loudness * self._level)
+
+    def _follow_system_output(self) -> None:
+        self._output.setDevice(QMediaDevices.defaultAudioOutput())
 
     def _log_error(self, _error: QMediaPlayer.Error, message: str) -> None:
         logger.warning("Background sound %s cannot play: %s", self._loaded, message)
