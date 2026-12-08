@@ -9,7 +9,8 @@ from domain.catalog.app import App
 from domain.input.vocabulary import Trigger
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import AppDiscovery
-from domain.provisioning.steam_games import STEAM_COLOR
+from domain.provisioning.heroic_games import HEROIC
+from domain.provisioning.steam_games import STEAM
 
 
 # What Kasual Desktop's own apps announce themselves as (their Wayland app_id). Keyed 
@@ -87,8 +88,8 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
                 name="Steam",
                 command="steam",
                 args=("steam://open/bigpicture",),
-                icon="fa5b.steam",
-                color=STEAM_COLOR,
+                icon=STEAM.glyph,
+                color=STEAM.color,
                 recall_menu_trigger=Trigger.HOLD_1S,
                 launch_hide_grace_ms=500,
                 categories=("Game",),
@@ -104,8 +105,8 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
                 name="Heroic",
                 command="heroic",
                 args=("--fullscreen",),
-                icon="fa5s.gamepad",
-                color="#c0392b",
+                icon=HEROIC.glyph,
+                color=HEROIC.color,
                 recall_menu_trigger=Trigger.CLICK,
                 categories=("Game",),
             ), "com.heroicgameslauncher.hgl", "heroic"),

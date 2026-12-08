@@ -21,6 +21,7 @@ ORDER_DEFAULT = 10_000
 # A Steam game's own window has resourceClass `steam_app_<id>`; the id lets each
 # game tile match its window rather than the shared `steam` client.
 _STEAM_RUNGAMEID = re.compile(r"steam://rungameid/(\d+)")
+_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = ("heroic://launch",)
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,10 @@ class App:
         return None
 
     @property
+    def opens_a_game_without_a_known_window(self) -> bool:
+        return any(token.startswith(_GAME_URLS_WITHOUT_A_KNOWN_WINDOW) for token in self.args)
+
+    @property
     def window_match_keys(self) -> tuple[str, ...]:
         """Identity strings a window is matched against to attribute it to this app.
 
@@ -77,6 +82,8 @@ class App:
         appid = self.steam_app_id
         if appid is not None:
             return (f"steam_app_{appid}",)
+        if self.opens_a_game_without_a_known_window:
+            return ()
         keys = [self.command_basename]
         if self.wm_class:
             keys.append(self.wm_class.lower())

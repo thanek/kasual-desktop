@@ -3,6 +3,7 @@
 from domain.catalog.app import App
 from domain.provisioning.add_apps import AppAdder, AppOffer
 from domain.provisioning.game_library import GameShelf
+from domain.provisioning.heroic_games import HeroicInstall, heroic_shelf
 from domain.provisioning.steam_games import SteamInstall, steam_game
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import (
@@ -371,6 +372,14 @@ class TestAppAdder:
         shortcut = _installed("Cyberpunk", "Cyberpunk", "steam", args=("steam://rungameid/1",))
         offer = self._adder([shortcut], libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])]).offer()
         assert offer.others == []
+
+    def test_the_heroic_launcher_stays_offered_beside_its_games(self):
+        heroic = _installed("com.heroicgameslauncher.hgl", "Heroic Games Launcher", "heroic")
+        hades = heroic_shelf([HeroicInstall("Min", "legendary", "Hades")])
+        adder = AppAdder(FakeInstalledApps([heroic]), FakeStarters([]), FakePinnedApps(),
+                         [FakeLibrary("Heroic", hades.games)])
+        offer = adder.offer()
+        assert [c.key for c in offer.others] == ["com.heroicgameslauncher.hgl"]
 
     def test_a_library_game_pinned_from_its_shortcut_counts_as_pinned(self):
         adder = self._adder(libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])])

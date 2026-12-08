@@ -3,12 +3,10 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from domain.catalog.app import App, ORDER_DEFAULT
 from domain.provisioning.candidate import CandidateApp
-from domain.provisioning.game_library import GameShelf
+from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf, game_tile
 
-STEAM_LAUNCHER = "Steam"
-STEAM_COLOR = "#1b2838"
+STEAM = Launcher("Steam", "fa5b.steam", "#1b2838")
 
 _FULLY_INSTALLED = 4
 _TOOL_NAME_PREFIXES = ("Proton", "Steam Linux Runtime", "Steamworks")
@@ -28,22 +26,18 @@ class SteamInstall:
 
 
 def steam_shelf(installs: Iterable[SteamInstall]) -> GameShelf:
-    games = sorted((i for i in installs if i.is_playable_game), key=lambda i: i.name.casefold())
-    return GameShelf(STEAM_LAUNCHER, [steam_game(install) for install in games])
+    return game_shelf(STEAM, (_installed_game(i) for i in installs if i.is_playable_game))
 
 
 def steam_game(install: SteamInstall) -> CandidateApp:
-    return CandidateApp(
+    return game_tile(STEAM, _installed_game(install))
+
+
+def _installed_game(install: SteamInstall) -> InstalledGame:
+    return InstalledGame(
         key=f"steam_{install.app_id}",
-        app=App(
-            name=install.name,
-            command="steam",
-            args=(f"steam://rungameid/{install.app_id}",),
-            icon="fa5b.steam",
-            icon_theme=install.artwork,
-            color=STEAM_COLOR,
-            categories=("Game",),
-        ),
-        order=ORDER_DEFAULT,
-        default_selected=False,
+        name=install.name,
+        command="steam",
+        args=(f"steam://rungameid/{install.app_id}",),
+        artwork=install.artwork,
     )

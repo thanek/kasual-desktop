@@ -68,6 +68,15 @@ class TestMatchesApp:
         assert _win(resource_class="steam").matches_app(steam) is True
         assert _win(resource_class="steam_app_292030").matches_app(steam) is False
 
+    def test_a_heroic_game_does_not_claim_the_heroic_window(self):
+        game = App(name="Hades", command="heroic",
+                   args=("--no-gui", "heroic://launch?appName=Min&runner=legendary"))
+        assert _win(resource_class="heroic").matches_app(game) is False
+
+    def test_the_heroic_tile_matches_the_heroic_window(self):
+        heroic = App(name="Heroic", command="heroic", args=("--fullscreen",))
+        assert _win(resource_class="heroic").matches_app(heroic) is True
+
 
 class TestExternalWindows:
     """Which open windows deserve a dynamic tile (not already a static app tile)."""
