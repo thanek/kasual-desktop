@@ -31,9 +31,9 @@ THE_LONG_PAUSE = LibrarySound(
     "The_Long_Pause.mp3", lambda: translate("BackgroundSound", "The Long Pause"))
 LIBRARY = (
     LibrarySound("Drops.mp3", lambda: translate("BackgroundSound", "Drops")),
-    LibrarySound("Moonlight.mp3", lambda: translate("BackgroundSound", "Moonlight")),
     LibrarySound("Pulse.mp3", lambda: translate("BackgroundSound", "Pulse")),
     THE_LONG_PAUSE,
+    LibrarySound("Voyage.mp3", lambda: translate("BackgroundSound", "Voyage")),
 )
 DEFAULT_SOURCE = SoundSource.LIBRARY
 DEFAULT_LIBRARY_SOUND = THE_LONG_PAUSE

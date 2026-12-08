@@ -54,13 +54,13 @@
     </message>
     <message>
         <location filename="../src/domain/audio/background_sound.py" line="34" />
-        <source>Moonlight</source>
-        <translation>Światło księżyca</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/audio/background_sound.py" line="35" />
         <source>Pulse</source>
         <translation>Puls</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/audio/background_sound.py" line="36" />
+        <source>Voyage</source>
+        <translation>Podróż</translation>
     </message>
 </context><context>
     <name>ConfirmDialog</name>
