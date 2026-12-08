@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.ui.glass import Backdrop, Pane
 from infrastructure.common.qt.ui.theme import Glass
+from infrastructure.common.qt.ui.tv_scaling import kasual_desktop_scale_on
 from infrastructure.gnome.helper import set_glass
 
 
@@ -20,12 +21,14 @@ class GnomeBackdrop(Backdrop):
         pass
 
     def frost(self, window: QWidget, panes: tuple[Pane, ...]) -> None:
+        scale = kasual_desktop_scale_on(window.screen())
         set_glass(window.windowTitle(), json.dumps({
-            "panes": [_spec(pane) for pane in panes],
+            "panes": [_spec(pane, scale) for pane in panes],
             "look": self._look,
         }))
 
 
-def _spec(pane: Pane) -> dict[str, int]:
+def _spec(pane: Pane, scale: float) -> dict[str, int]:
     rect = pane.rect
-    return {"x": rect.x(), "y": rect.y(), "w": rect.width(), "h": rect.height(), "r": pane.radius}
+    sizes = {"x": rect.x(), "y": rect.y(), "w": rect.width(), "h": rect.height(), "r": pane.radius}
+    return {name: round(size * scale) for name, size in sizes.items()}

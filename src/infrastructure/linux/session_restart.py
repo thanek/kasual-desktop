@@ -24,10 +24,14 @@ class ExecSessionRestart(SessionRestart):
     def replace_process_if_requested(self) -> None:
         if not self._requested:
             return
-        logger.info("Restarting Kasual Desktop")
-        logging.shutdown()
-        _close_everything_but_stdio_on_exec()
-        os.execv(sys.executable, [sys.executable, *sys.argv])
+        replace_this_process()
+
+
+def replace_this_process() -> None:
+    logger.info("Restarting Kasual Desktop")
+    logging.shutdown()
+    _close_everything_but_stdio_on_exec()
+    os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
 def _close_everything_but_stdio_on_exec() -> None:

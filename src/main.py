@@ -115,7 +115,7 @@ from infrastructure.common.catalog.preferences import (
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
 from infrastructure.common.qt.i18n import install_translations
-from infrastructure.linux.session_restart import ExecSessionRestart
+from infrastructure.linux.session_restart import ExecSessionRestart, replace_this_process
 from infrastructure.linux.desktop_remote import DesktopRemote
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
@@ -133,6 +133,7 @@ from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
 from infrastructure.common.qt.ui.typeface import write_with
+from infrastructure.common.qt.ui.tv_scaling import scale_like_a_full_hd_tv
 from infrastructure.common.qt.ui.system_theme import system_theme
 from infrastructure.linux.appearance_portal import PortalAppearance
 
@@ -262,6 +263,7 @@ def main() -> None:
     app.setDesktopFileName("kasual-desktop")
     app.setApplicationVersion(version)
     app.setQuitOnLastWindowClosed(False)
+    scale_like_a_full_hd_tv(app, replace_this_process)
 
     CursorAutoHide(app)
 
