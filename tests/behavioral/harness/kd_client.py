@@ -18,6 +18,7 @@ from PyQt6.QtCore import QCoreApplication, QEventLoop, QLockFile
 from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
 from domain.appearance.theme import SIMPLE, THEMES
+from domain.appearance.wallpaper import WallpaperSource
 from tests.behavioral.harness import progress
 
 _SVC  = 'org.consoledesktop.KasualDesktop'
@@ -59,13 +60,21 @@ def _running_config_dir() -> Path:
     return Path(xdg_config) / 'kasual-desktop'
 
 
-def running_theme() -> str:
+def _running_preferences() -> dict:
     try:
-        preferences = json.loads((_running_config_dir() / 'preferences.json').read_text())
+        return json.loads((_running_config_dir() / 'preferences.json').read_text())
     except (OSError, ValueError):
-        return SIMPLE
-    theme = preferences.get('theme')
+        return {}
+
+
+def running_theme() -> str:
+    theme = _running_preferences().get('theme')
     return theme if theme in THEMES else SIMPLE
+
+
+def running_wallpaper_source() -> WallpaperSource:
+    source = _running_preferences().get('wallpaper')
+    return WallpaperSource(source) if source in tuple(WallpaperSource) else WallpaperSource.SYSTEM
 
 
 # What the harness reads. A KD that answers with less than this is a KD older than

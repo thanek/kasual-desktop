@@ -16,6 +16,7 @@ import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from domain.appearance.wallpaper import WallpaperSource
 from tests.behavioral.harness import extensions, kd_client, product
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
 from tests.behavioral.harness.report import ScenarioAborted, report
@@ -224,6 +225,19 @@ def pointer_source() -> Requirement:
         remedy='KDE: install spectacle. GNOME: the running Kasual Helper extension '
                'predates PointerState — tools/reinstall_gnome_extension.sh, then log '
                'in again. Sway, Hyprland: install grim. Elsewhere: no pointer backend yet',
+    )
+
+
+def still_wallpaper() -> Requirement:
+    def nothing_moves_behind_the_tiles(_kd: KDClient | None) -> bool:
+        return kd_client.running_wallpaper_source() is not WallpaperSource.ANIMATED
+
+    return Requirement(
+        'Kasual Desktop wears a still wallpaper — an animated one keeps changing the '
+        'screen the harness compares',
+        nothing_moves_behind_the_tiles,
+        remedy='pick the system wallpaper or an own picture in Kasual Desktop\'s '
+               'settings, and run again',
     )
 
 

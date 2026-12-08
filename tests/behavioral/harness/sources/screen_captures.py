@@ -6,7 +6,7 @@ from collections.abc import Callable
 from PyQt6.QtCore import QRect
 from PyQt6.QtGui import QImage
 
-WHERE_THE_POINTER_STANDS = (0.5, 0.5)
+WHERE_THE_POINTER_STANDS = (0.2, 0.8)
 
 _AROUND_THE_POINTER = (-0.02, -0.02, 0.06, 0.08)
 _CONTENT_SETTLE_ATTEMPTS = 3

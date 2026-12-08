@@ -58,6 +58,7 @@ SCENARIO = Scenario(
     not_implemented_on=frozenset({Compositor.COSMIC.value}),
     requires=(
         require.pointer_source(),
+        require.still_wallpaper(),
         require.window_source(),
         require.tile(FILE_BROWSER_TILE),
         require.manual('the File Browser the tile launches is current — it is the one '
