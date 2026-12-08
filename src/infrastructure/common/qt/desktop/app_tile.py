@@ -17,11 +17,11 @@ from infrastructure.common.qt.ui.glass_pane import glass_drawn_in_qt
 from infrastructure.common.qt.ui.scenery import Scenery
 
 SELECTED_SCALE = 1.20
-TILE_W        = 180
+TILE_W        = 198
 TILE_H        = round(TILE_W * 3 / 2)
 TILE_SEL_W    = round(TILE_W * SELECTED_SCALE)
 TILE_SEL_H    = round(TILE_H * SELECTED_SCALE)
-ICON_SIZE     = 112
+ICON_SIZE     = 123
 ICON_SIZE_SEL = round(ICON_SIZE * SELECTED_SCALE)
 BAR_W_RATIO   = 0.7
 BAR_H         = 8
