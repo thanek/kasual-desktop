@@ -1,0 +1,199 @@
+"""The games of each scanned library, one titled grid of tiles per launcher."""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
+
+from domain.navigation.bar_views import ShelvesFocusView
+from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.game_library import GameShelf
+from domain.shared.i18n import translate
+from infrastructure.common.qt._meta import ProtocolQtMeta
+from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.hover import ParkedCursorGate
+from infrastructure.common.qt.ui.scenery import Scenery
+from .app_tile import AppTile, tile_for_app
+
+_TITLE_PX = 26
+_SHELF_SPACING = 12
+_ROOM_FOR_THE_GLOW = 40
+
+
+class ShelfTitle(QLabel):
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        self.set_focused(False)
+
+    def set_focused(self, focused: bool) -> None:
+        color = styles.colors().text if focused else styles.colors().text_soft
+        self.setStyleSheet(styles.label(_TITLE_PX, color, weight="bold"))
+
+
+def library_title(launcher: str) -> str:
+    return translate("Desktop", "{0} library").format(launcher)
+
+
+@dataclass
+class _Shelf:
+    shelf:  GameShelf
+    title:  ShelfTitle
+    grid:   QGridLayout
+    tiles:  list[AppTile] = field(default_factory=list)
+    cursor: int = 0
+
+
+class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
+    hovered        = pyqtSignal(int)
+    play_requested = pyqtSignal(object)
+    menu_requested = pyqtSignal(int)
+    cursor_shown   = pyqtSignal(object)
+
+    def __init__(self, scenery: Scenery | None, hover_gate: ParkedCursorGate,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setStyleSheet("background: transparent;")
+        self._scenery = scenery
+        self._hover_gate = hover_gate
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(_SHELF_SPACING)
+        self._shelves: list[_Shelf] = []
+        self._signature: tuple = ()
+        self._columns = 1
+        self._left_margin = 0
+        self._focused: int | None = None
+
+    @property
+    def count(self) -> int:
+        return len(self._shelves)
+
+    @property
+    def columns(self) -> int:
+        return self._columns
+
+    def size(self, shelf: int) -> int:
+        return len(self._shelves[shelf].tiles)
+
+    def cursor(self, shelf: int) -> int:
+        return self._shelves[shelf].cursor
+
+    def set_cursor(self, shelf: int, index: int) -> None:
+        self._shelves[shelf].cursor = index
+        self._render()
+
+    def set_focused(self, shelf: int | None) -> None:
+        self._focused = shelf
+        self._render()
+
+    def select(self, shelf: int) -> None:
+        self.play_requested.emit(self.current_game(shelf))
+
+    def launcher(self, shelf: int) -> str:
+        return self._shelves[shelf].shelf.launcher
+
+    def current_game(self, shelf: int) -> CandidateApp:
+        held = self._shelves[shelf]
+        return held.shelf.games[held.cursor]
+
+    def tiles(self, shelf: int) -> Sequence[QWidget]:
+        return self._shelves[shelf].tiles
+
+    def current_tile(self, shelf: int) -> QWidget:
+        held = self._shelves[shelf]
+        return held.tiles[held.cursor]
+
+    def show_running(self, is_running: Callable[[CandidateApp], bool]) -> None:
+        for held in self._shelves:
+            for game, tile in zip(held.shelf.games, held.tiles):
+                tile.set_running(is_running(game))
+
+    def show_shelves(self, shelves: Sequence[GameShelf]) -> None:
+        shown = [shelf for shelf in shelves if shelf.games]
+        signature = tuple(
+            (shelf.launcher, tuple((g.key, g.app.name, g.app.icon_theme) for g in shelf.games))
+            for shelf in shown)
+        if signature == self._signature:
+            return
+        self._signature = signature
+        cursors = {held.shelf.launcher: held.shelf.games[held.cursor].key for held in self._shelves}
+        self._clear()
+        for shelf in shown:
+            self._shelves.append(self._build(shelf, cursors.get(shelf.launcher)))
+        self._place_tiles()
+        self._render()
+
+    def lay_out(self, columns: int, left_margin: int) -> None:
+        self._left_margin = left_margin
+        for held in self._shelves:
+            self._indent(held)
+        if columns != self._columns:
+            self._columns = columns
+            self._place_tiles()
+
+    def _indent(self, held: _Shelf) -> None:
+        held.title.setContentsMargins(self._left_margin, 0, 0, 0)
+        held.grid.setContentsMargins(self._left_margin, _ROOM_FOR_THE_GLOW, 0, _ROOM_FOR_THE_GLOW)
+
+    def _build(self, shelf: GameShelf, cursor_key: str | None) -> _Shelf:
+        title = ShelfTitle(library_title(shelf.launcher))
+        grid_holder = QWidget()
+        grid = QGridLayout(grid_holder)
+        grid.setSpacing(0)
+        grid.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self._layout.addWidget(title)
+        self._layout.addWidget(grid_holder)
+        held = _Shelf(shelf, title, grid)
+        self._indent(held)
+        shelf_number = len(self._shelves)
+        for index, game in enumerate(shelf.games):
+            tile = tile_for_app(game.app, self._scenery)
+            tile.hovered.connect(lambda s=shelf_number, i=index: self._on_hovered(s, i))
+            tile.clicked.connect(lambda s=shelf_number, i=index: self._on_clicked(s, i))
+            tile.right_clicked.connect(lambda s=shelf_number, i=index: self._on_right_clicked(s, i))
+            held.tiles.append(tile)
+            if game.key == cursor_key:
+                held.cursor = index
+        return held
+
+    def _clear(self) -> None:
+        while self._layout.count():
+            widget = self._layout.takeAt(0).widget()
+            if widget is not None:
+                widget.deleteLater()
+        self._shelves = []
+
+    def _place_tiles(self) -> None:
+        for held in self._shelves:
+            for index, tile in enumerate(held.tiles):
+                held.grid.addWidget(tile, *divmod(index, self._columns))
+
+    def _render(self) -> None:
+        for number, held in enumerate(self._shelves):
+            focused = number == self._focused
+            held.title.set_focused(focused)
+            for index, tile in enumerate(held.tiles):
+                tile.set_selected(focused and index == held.cursor)
+        if self._focused is not None and self._focused < self.count:
+            self.cursor_shown.emit(self.current_tile(self._focused))
+
+    def _on_hovered(self, shelf: int, index: int) -> None:
+        if not self._hover_gate.lets_through():
+            return
+        self._point_at(shelf, index)
+
+    def _point_at(self, shelf: int, index: int) -> None:
+        changed = self._focused != shelf or self._shelves[shelf].cursor != index
+        self._shelves[shelf].cursor = index
+        self._render()
+        if changed:
+            self.hovered.emit(shelf)
+
+    def _on_clicked(self, shelf: int, index: int) -> None:
+        self._point_at(shelf, index)
+        self.select(shelf)
+
+    def _on_right_clicked(self, shelf: int, index: int) -> None:
+        self._point_at(shelf, index)
+        self.menu_requested.emit(shelf)

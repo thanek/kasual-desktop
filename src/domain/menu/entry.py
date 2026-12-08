@@ -17,6 +17,7 @@ MOVE     = "move"
 SETTINGS = "settings"
 PIN      = "pin"
 UNPIN    = "unpin"
+FAVORITE = "favorite"
 
 # ── Structural (non-action) ──────────────────────────────────────────────────
 SEPARATOR    = "separator"

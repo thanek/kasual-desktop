@@ -21,6 +21,7 @@ Either signal alone is sufficient: the two are OR-combined. Anything else
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 
 from domain.catalog.window_rules import walk_parent_chain
@@ -47,6 +48,13 @@ _TRANSLATION_LAYERS = (
     "winevulkan",  # Wine Vulkan layer
     "vkd3d",       # VKD3D-Proton: D3D12 → Vulkan
 )
+
+
+def process_group(pid: int) -> int | None:
+    try:
+        return os.getpgid(pid)
+    except OSError:
+        return None
 
 
 def parent_pid(pid: int) -> int | None:

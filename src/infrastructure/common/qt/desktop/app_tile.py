@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QWidget, QToolButton, QLabel
 
 from infrastructure.common.qt.desktop.glass_tile import GlassTile
 from infrastructure.common.qt.desktop.tile_button import TileButton
-from infrastructure.common.qt.icons import fitted_icon, tile_artwork
+from infrastructure.common.qt.icons import fitted_icon, resolve_app_icon, tile_artwork
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import HoverReporting
 from infrastructure.common.qt.ui.glass_pane import glass_drawn_in_qt
@@ -253,6 +253,11 @@ class AppTile(HoverReporting, QWidget):
         anim.setEndValue(QPoint(x1, 0))
         anim.setDuration(dur)
         return anim
+
+
+def tile_for_app(app, scenery: Scenery | None) -> AppTile:
+    return AppTile(name=app.name, icon_name=app.icon or _FALLBACK_GLYPH, color=app.color,
+                   qicon=resolve_app_icon(app), scenery=scenery)
 
 
 def _known_glyph(icon_name: str) -> str:

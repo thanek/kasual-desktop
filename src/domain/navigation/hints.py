@@ -7,6 +7,8 @@ so those calls must stay literal.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from domain.shared.i18n import translate
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 
@@ -37,6 +39,21 @@ TILES_ADD = Hints(
         ButtonHint(Button.A, translate("HintBar", "Select")),
     ),
 )
+
+LIBRARY = Hints(
+    directions=(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN),
+    overlay=_HOME_MENU,
+    actions=(
+        ButtonHint(Button.A, translate("HintBar", "Launch")),
+        ButtonHint(Button.Y, translate("HintBar", "Actions")),
+    ),
+    bumpers=_SECTION,
+)
+
+
+def with_shelves_below(tiles: Hints) -> Hints:
+    return replace(tiles, directions=(*tiles.directions, Direction.DOWN), bumpers=_SECTION)
+
 
 MOVE = Hints(
     directions=(Direction.LEFT, Direction.RIGHT),

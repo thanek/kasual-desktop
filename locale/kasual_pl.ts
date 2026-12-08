@@ -104,39 +104,55 @@ Install Firefox from a system package to use it.</source>
 Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="37" />
+        <location filename="../src/domain/menu/tile.py" line="20" />
+        <source>Add to favorites</source>
+        <translation>Dodaj do ulubionych</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/menu/tile.py" line="61" />
+        <location filename="../src/domain/menu/tile.py" line="41" />
         <source>Launch</source>
         <translation>Uruchom</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="39" />
+        <location filename="../src/domain/menu/tile.py" line="43" />
         <source>Restore</source>
         <translation>Przywróć</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="40" />
+        <location filename="../src/domain/menu/tile.py" line="44" />
         <source>Close</source>
         <translation>Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="49" />
+        <location filename="../src/domain/menu/tile.py" line="53" />
         <source>Move</source>
         <translation>Przesuń</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="50" />
+        <location filename="../src/domain/menu/tile.py" line="54" />
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="51" />
+        <location filename="../src/domain/menu/tile.py" line="55" />
         <source>Unpin</source>
         <translation>Odepnij z menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/menu/tile.py" line="53" />
+        <location filename="../src/domain/menu/tile.py" line="57" />
         <source>Pin to menu</source>
         <translation>Przypnij do menu</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/desktop/library_shelves.py" line="34" />
+        <source>{0} library</source>
+        <translation>Biblioteka {0}</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/desktop/shelf_page.py" line="36" />
+        <source>Favorites</source>
+        <translation>Ulubione</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="75" />
@@ -184,114 +200,120 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
 </context><context>
     <name>HintBar</name>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="13" />
+        <location filename="../src/domain/navigation/hints.py" line="15" />
         <source>Navigate</source>
         <translation>Nawigacja</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="14" />
+        <location filename="../src/domain/navigation/hints.py" line="16" />
         <source>Adjust</source>
         <translation>Zmień</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="15" />
+        <location filename="../src/domain/navigation/hints.py" line="17" />
         <source>Move</source>
         <translation>Przesuń</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="18" />
-        <location filename="../src/domain/navigation/hints.py" line="17" />
+        <location filename="../src/domain/navigation/hints.py" line="20" />
+        <location filename="../src/domain/navigation/hints.py" line="19" />
         <source>Section</source>
         <translation>Sekcja</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="20" />
-        <location filename="../src/domain/navigation/hints.py" line="19" />
+        <location filename="../src/domain/navigation/hints.py" line="22" />
+        <location filename="../src/domain/navigation/hints.py" line="21" />
         <source>Volume</source>
         <translation>Głośność</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="22" />
+        <location filename="../src/domain/navigation/hints.py" line="24" />
         <source>Show/Hide menu</source>
         <translation>Pokaż/ukryj menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="239" />
-        <location filename="../src/domain/navigation/hints.py" line="226" />
-        <location filename="../src/domain/navigation/hints.py" line="215" />
-        <location filename="../src/domain/navigation/hints.py" line="190" />
-        <location filename="../src/domain/navigation/hints.py" line="180" />
-        <location filename="../src/domain/navigation/hints.py" line="159" />
-        <location filename="../src/domain/navigation/hints.py" line="148" />
-        <location filename="../src/domain/navigation/hints.py" line="138" />
-        <location filename="../src/domain/navigation/hints.py" line="129" />
-        <location filename="../src/domain/navigation/hints.py" line="120" />
-        <location filename="../src/domain/navigation/hints.py" line="111" />
-        <location filename="../src/domain/navigation/hints.py" line="101" />
-        <location filename="../src/domain/navigation/hints.py" line="91" />
-        <location filename="../src/domain/navigation/hints.py" line="81" />
+        <location filename="../src/domain/navigation/hints.py" line="256" />
+        <location filename="../src/domain/navigation/hints.py" line="243" />
+        <location filename="../src/domain/navigation/hints.py" line="232" />
+        <location filename="../src/domain/navigation/hints.py" line="207" />
+        <location filename="../src/domain/navigation/hints.py" line="197" />
+        <location filename="../src/domain/navigation/hints.py" line="176" />
+        <location filename="../src/domain/navigation/hints.py" line="165" />
+        <location filename="../src/domain/navigation/hints.py" line="155" />
+        <location filename="../src/domain/navigation/hints.py" line="146" />
+        <location filename="../src/domain/navigation/hints.py" line="137" />
+        <location filename="../src/domain/navigation/hints.py" line="128" />
+        <location filename="../src/domain/navigation/hints.py" line="118" />
+        <location filename="../src/domain/navigation/hints.py" line="108" />
+        <location filename="../src/domain/navigation/hints.py" line="98" />
+        <location filename="../src/domain/navigation/hints.py" line="89" />
+        <location filename="../src/domain/navigation/hints.py" line="80" />
         <location filename="../src/domain/navigation/hints.py" line="72" />
-        <location filename="../src/domain/navigation/hints.py" line="63" />
-        <location filename="../src/domain/navigation/hints.py" line="55" />
-        <location filename="../src/domain/navigation/hints.py" line="37" />
-        <location filename="../src/domain/navigation/hints.py" line="28" />
+        <location filename="../src/domain/navigation/hints.py" line="39" />
+        <location filename="../src/domain/navigation/hints.py" line="30" />
         <source>Select</source>
         <translation>Wybierz</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="29" />
+        <location filename="../src/domain/navigation/hints.py" line="48" />
+        <location filename="../src/domain/navigation/hints.py" line="31" />
         <source>Actions</source>
         <translation>Czynności</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="45" />
+        <location filename="../src/domain/navigation/hints.py" line="47" />
+        <source>Launch</source>
+        <translation>Uruchom</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/navigation/hints.py" line="62" />
         <source>Confirm</source>
         <translation>Potwierdź</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="112" />
-        <location filename="../src/domain/navigation/hints.py" line="46" />
+        <location filename="../src/domain/navigation/hints.py" line="129" />
+        <location filename="../src/domain/navigation/hints.py" line="63" />
         <source>Cancel</source>
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="240" />
-        <location filename="../src/domain/navigation/hints.py" line="149" />
-        <location filename="../src/domain/navigation/hints.py" line="64" />
+        <location filename="../src/domain/navigation/hints.py" line="257" />
+        <location filename="../src/domain/navigation/hints.py" line="166" />
+        <location filename="../src/domain/navigation/hints.py" line="81" />
         <source>Options</source>
         <translation>Opcje</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="168" />
-        <location filename="../src/domain/navigation/hints.py" line="160" />
-        <location filename="../src/domain/navigation/hints.py" line="150" />
-        <location filename="../src/domain/navigation/hints.py" line="139" />
-        <location filename="../src/domain/navigation/hints.py" line="83" />
-        <location filename="../src/domain/navigation/hints.py" line="73" />
+        <location filename="../src/domain/navigation/hints.py" line="185" />
+        <location filename="../src/domain/navigation/hints.py" line="177" />
+        <location filename="../src/domain/navigation/hints.py" line="167" />
+        <location filename="../src/domain/navigation/hints.py" line="156" />
+        <location filename="../src/domain/navigation/hints.py" line="100" />
+        <location filename="../src/domain/navigation/hints.py" line="90" />
         <source>Back</source>
         <translation>Wstecz</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="82" />
+        <location filename="../src/domain/navigation/hints.py" line="99" />
         <source>Close menu</source>
         <translation>Zamknij menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="241" />
-        <location filename="../src/domain/navigation/hints.py" line="227" />
-        <location filename="../src/domain/navigation/hints.py" line="216" />
-        <location filename="../src/domain/navigation/hints.py" line="202" />
-        <location filename="../src/domain/navigation/hints.py" line="191" />
-        <location filename="../src/domain/navigation/hints.py" line="181" />
-        <location filename="../src/domain/navigation/hints.py" line="130" />
-        <location filename="../src/domain/navigation/hints.py" line="121" />
-        <location filename="../src/domain/navigation/hints.py" line="102" />
-        <location filename="../src/domain/navigation/hints.py" line="92" />
+        <location filename="../src/domain/navigation/hints.py" line="258" />
+        <location filename="../src/domain/navigation/hints.py" line="244" />
+        <location filename="../src/domain/navigation/hints.py" line="233" />
+        <location filename="../src/domain/navigation/hints.py" line="219" />
+        <location filename="../src/domain/navigation/hints.py" line="208" />
+        <location filename="../src/domain/navigation/hints.py" line="198" />
+        <location filename="../src/domain/navigation/hints.py" line="147" />
+        <location filename="../src/domain/navigation/hints.py" line="138" />
+        <location filename="../src/domain/navigation/hints.py" line="119" />
+        <location filename="../src/domain/navigation/hints.py" line="109" />
         <source>Close</source>
         <translation>Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="182" />
+        <location filename="../src/domain/navigation/hints.py" line="199" />
         <source>Folder up</source>
         <translation>Folder wyżej</translation>
     </message>

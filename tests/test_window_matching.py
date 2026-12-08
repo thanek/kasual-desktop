@@ -11,9 +11,12 @@ import pytest
 from unittest.mock import MagicMock, patch
 
 from domain.input.vocabulary import Trigger
+from domain.catalog.catalog import AppCatalog
+from domain.catalog.live_catalog import LiveCatalog
 from infrastructure.common.qt.desktop.tile_bar import TileBar
 from domain.catalog.app import App
 from domain.catalog.window import Window
+from domain.catalog.window_rules import ProcessTree
 
 
 def _win(id_="1", title="App", pid=0, desktop_file="", resource_class=""):
@@ -43,7 +46,7 @@ def apps():
 
 @pytest.fixture
 def bar(qapp, apps, app_manager):
-    return TileBar(apps=apps, app_manager=app_manager)
+    return TileBar(apps=LiveCatalog(AppCatalog(tuple(apps))), app_manager=app_manager)
 
 
 # ── is_tile_running ──────────────────────────────────────────────────────────
@@ -118,11 +121,10 @@ class TestFindTriggerForPid:
     def test_inherits_through_parent_chain(self, bar, app_manager):
         app_manager.running_app_ids.return_value = ["steam"]
         app_manager.running_pid.side_effect = lambda i: 1000 if i == "steam" else None
-        # child 2000 → parent 1000 (owned by Steam) — parent_of is injected now.
-        bar._parent_of = lambda pid: 1000
+        bar._processes = ProcessTree(parent_of=lambda pid: 1000)
         assert bar._find_trigger_for_pid(2000) == Trigger.HOLD_1S
 
     def test_unowned_pid_defaults_to_click(self, bar, app_manager):
         app_manager.running_app_ids.return_value = []
-        bar._parent_of = lambda pid: None
+        bar._processes = ProcessTree()
         assert bar._find_trigger_for_pid(7777) == Trigger.CLICK

@@ -176,7 +176,7 @@ class TestHoverSuppression:
         bar.move(1)
         assert bar._tile_index == 1
         bar.suppress_hover_until_move()       # Desktop appeared
-        with patch("infrastructure.common.qt.desktop.tile_bar.QCursor.pos", return_value=QPoint(100, 100)):
+        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(100, 100)):
             bar._on_tile_hovered(2)           # synthetic enter latches the anchor
         assert bar._tile_index == 1           # selection untouched
 
@@ -184,7 +184,7 @@ class TestHoverSuppression:
         bar = bar_with_tiles
         bar.move(1)
         bar.suppress_hover_until_move()
-        with patch("infrastructure.common.qt.desktop.tile_bar.QCursor.pos", return_value=QPoint(100, 100)):
+        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(100, 100)):
             bar._on_tile_hovered(2)           # latch + ignore
             bar._on_tile_hovered(0)           # bar scrolled, same cursor → ignore
         assert bar._tile_index == 1
@@ -192,12 +192,12 @@ class TestHoverSuppression:
     def test_hover_honoured_after_cursor_moves(self, bar_with_tiles):
         bar = bar_with_tiles
         bar.suppress_hover_until_move()
-        with patch("infrastructure.common.qt.desktop.tile_bar.QCursor.pos", return_value=QPoint(100, 100)):
+        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(100, 100)):
             bar._on_tile_hovered(2)           # synthetic, latched at (100,100)
-        with patch("infrastructure.common.qt.desktop.tile_bar.QCursor.pos", return_value=QPoint(140, 100)):
+        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(140, 100)):
             bar._on_tile_hovered(2)           # cursor genuinely moved → honoured
         assert bar._tile_index == 2
-        assert bar._hover_blocked is False    # block lifted for subsequent hovers
+        assert bar.hover_gate.lets_through()
 
     def test_hover_works_normally_without_suppression(self, bar_with_tiles):
         bar = bar_with_tiles
@@ -223,8 +223,8 @@ class TestSwapAppTiles:
         bar = bar_with_tiles
         bar.swap_app_tiles(0, 2)
         # The tile now sitting at position 0 resolves its own current index.
-        assert bar._static_index_of(bar._tiles[0]) == 0
-        assert bar._static_index_of(bar._tiles[2]) == 2
+        assert bar._display_index(bar._tiles[0]) == 0
+        assert bar._display_index(bar._tiles[2]) == 2
 
     def test_app_tile_count_and_current_index(self, bar_with_tiles):
         bar = bar_with_tiles
@@ -449,3 +449,81 @@ class TestAddTile:
         bar._tile_index = len(bar._tiles)             # focus the [＋]
         assert bar.current_is_app() is False
         assert bar.current_app_color() is None
+
+
+class TestLaunchedFromLibrary:
+    def _bar(self, app_manager, now, ended=None):
+        apps = LiveCatalog(AppCatalog(tuple(App(name=f"App {i}", command="x", id=f"app{i}") for i in range(2))))
+        return TileBar(apps=apps, app_manager=app_manager, clock_ms=lambda: now[0],
+                       on_launch_ended=(ended if ended is not None else []).append)
+
+    def test_a_launched_game_counts_as_running_before_its_window_appears(self, qapp, app_manager):
+        app_manager.is_running.return_value = False
+        bar = self._bar(app_manager, [0])
+        index = bar.show_launched(App(name="Portal", command="steam", id="steam_10"))
+        assert bar.is_running(index)
+        assert not bar.is_running(0)
+
+    def test_a_launched_game_lands_after_the_add_tile_and_takes_the_focus(self, qapp, app_manager):
+        bar = self._bar(app_manager, [0])
+        index = bar.show_launched(App(name="Portal", command="steam", id="steam_10"))
+        assert index == 2
+        assert isinstance(bar._all_tiles()[2], AddTile)
+        assert bar.current_context() == AppTarget(index=2, app_id="steam_10", name="Portal", pinned=False)
+        assert bar.current_app_index() == 2
+
+    def test_a_launched_game_tile_leaves_once_its_game_has_ended(self, qapp, app_manager):
+        bar = self._bar(app_manager, [0])
+        bar.show_launched(App(name="Portal", command="steam", id="steam_10"))
+        app_manager.is_running.return_value = True
+        bar.refresh_status()
+        app_manager.is_running.return_value = False
+        bar.refresh_status()
+        assert len(bar._apps) == 2
+        assert len(bar._tiles) == 2
+        assert bar.current_is_add()
+
+    def test_a_launched_game_is_marked_running_before_its_window_comes(self, qapp, app_manager):
+        bar = self._bar(app_manager, [0])
+        index = bar.show_launched(App(name="Portal", command="steam", args=("steam://rungameid/10",), id="steam_10"))
+        bar.refresh_status()
+        assert bar._tiles[index]._running
+
+    def test_a_steam_game_closed_while_in_front_still_leaves_and_hands_the_front_back(self, qapp, app_manager):
+        ended = []
+        bar = self._bar(app_manager, [0], ended)
+        game = App(name="Portal", command="steam", args=("steam://rungameid/10",), id="steam_10")
+        bar.show_launched(game)
+        bar.update_windows([Window(id="g", title="Portal", pid=7, resource_class="steam_app_10")])
+        bar.refresh_status()
+        bar.update_windows([])
+        bar.refresh_status()
+        assert len(bar._apps) == 2
+        assert ended == ["steam_10"]
+
+    def test_a_game_that_never_started_leaves_after_the_patience(self, qapp, app_manager):
+        now = [0]
+        bar = self._bar(app_manager, now)
+        bar.show_launched(App(name="Portal", command="steam", id="steam_10"))
+        bar.refresh_status()
+        assert len(bar._apps) == 3
+        now[0] = 10**9
+        bar.refresh_status()
+        assert len(bar._apps) == 2
+
+    def test_keeping_a_launched_game_moves_its_tile_among_the_favorites(self, qapp, app_manager):
+        bar = self._bar(app_manager, [0])
+        index = bar.show_launched(App(name="Portal", command="steam", id="steam_10"))
+        tile = bar._tiles[index]
+        bar.pin_launched(index, App(name="Portal", command="steam", id="steam_10"))
+        assert bar._apps.pinned_count == 3
+        assert bar._all_tiles().index(tile) == 2
+        assert isinstance(bar._all_tiles()[3], AddTile)
+        assert bar.current_context() == AppTarget(index=2, app_id="steam_10", name="Portal")
+
+    def test_a_new_favorite_is_seated_before_the_add_tile_even_with_a_launched_game(self, qapp, app_manager):
+        bar = self._bar(app_manager, [0])
+        bar.show_launched(App(name="Portal", command="steam", id="steam_10"))
+        bar.add_app(App(name="Kodi", command="kodi", id="kodi"))
+        names = [getattr(tile, "_full_name", "+") for tile in bar._all_tiles()]
+        assert names == ["App 0", "App 1", "Kodi", "+", "Portal"]

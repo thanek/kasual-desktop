@@ -3,6 +3,7 @@ dynamic tile, whether a launched app has a window yet, which recall trigger a
 window inherits."""
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 
 from domain.catalog.app import App
 from domain.catalog.window import Window
@@ -104,3 +105,20 @@ def resolve_recall_trigger(
         if app is not None:
             return app.recall_menu_trigger
     return Trigger.CLICK
+
+
+@dataclass(frozen=True)
+class ProcessTree:
+    parent_of: Callable[[int], int | None] = lambda _pid: None
+    group_of:  Callable[[int], int | None] = lambda _pid: None
+
+    def lineage(self, pid: int) -> set[int]:
+        ancestors = list(walk_parent_chain(pid, self.parent_of))
+        return {*ancestors, *(self.group_of(ancestor) for ancestor in ancestors)}
+
+
+def belongs_to_app(window: Window, app: App, app_pid: int | None, processes: ProcessTree) -> bool:
+    if window.matches_app(app):
+        return True
+    return (app.opens_a_game_without_a_known_window and app_pid is not None and window.pid != 0
+            and app_pid in processes.lineage(window.pid))

@@ -7,7 +7,8 @@ from collections.abc import Callable, Mapping
 
 from domain.catalog.app import App
 from domain.catalog.live_catalog import LiveCatalog
-from domain.catalog.window_rules import is_app_running
+from domain.catalog.window import Window
+from domain.catalog.window_rules import ProcessTree, belongs_to_app, is_app_running
 from domain.input.vocabulary import Trigger
 from domain.shell.foreground import ForegroundState
 from domain.catalog.target import AppTarget, Target, WindowTarget
@@ -52,12 +53,14 @@ class AppLifecycle(AppControl):
         is_paused: Callable[[], bool] = lambda: False,
         launch_env: Callable[[App], Mapping[str, str]] = lambda _app: {},
         launch_refusal: Callable[[App], str | None] = lambda _app: None,
+        processes: ProcessTree = ProcessTree(),
     ):
         self._view          = view
         self._gamepad       = gamepad
         self._wm            = window_manager
         self._app_manager   = app_manager
-        self._arranger      = WindowArranger(window_manager, app_manager)
+        self._arranger      = WindowArranger(window_manager, app_manager, processes)
+        self._processes     = processes
         self._apps          = apps
         self._foreground    = foreground
         self._transitions   = transitions
@@ -76,6 +79,9 @@ class AppLifecycle(AppControl):
 
     def _app_by_id(self, app_id: str) -> App | None:
         return next((a for a in self._apps if a.id == app_id), None)
+
+    def _owns(self, window: Window, app: App) -> bool:
+        return belongs_to_app(window, app, self._app_manager.running_pid(app.id), self._processes)
 
     def _index_by_id(self, app_id: str) -> int | None:
         return next((i for i, a in enumerate(self._apps) if a.id == app_id), None)
@@ -188,7 +194,7 @@ class AppLifecycle(AppControl):
         if isinstance(target, AppTarget):
             app = self._apps[target.index]
             return any(
-                (w.pid != 0 and w.matches_app(app))
+                (w.pid != 0 and self._owns(w, app))
                 and (w.fullscreen or w.covers_screen)
                 for w in windows
             )
@@ -241,7 +247,7 @@ class AppLifecycle(AppControl):
         """Close a static app's windows by identity, for when no live process
         exists (forwarder-launched, so the real PID differs)."""
         app = self._apps[idx]
-        matched = [w.id for w in self._wm.cached_windows() if w.matches_app(app)]
+        matched = [w.id for w in self._wm.cached_windows() if self._owns(w, app)]
         logger.info("Closing app %d via windows %s (keys=%s)", idx, matched, app.window_match_keys)
         for win_id in matched:
             self._wm.close_window(win_id)
@@ -316,7 +322,7 @@ class AppLifecycle(AppControl):
         app = self._app_by_id(app_id)
         if app is None:
             return False
-        return any(w.matches_app(app) for w in self._wm.cached_windows())
+        return any(self._owns(w, app) for w in self._wm.cached_windows())
 
     def _forwarder_launch_in_flight(self, app_id: str) -> bool:
         """A tile launched through `steam` whose window has not mapped yet: the forwarder
@@ -378,7 +384,7 @@ class AppLifecycle(AppControl):
     def check_launch_landed(self) -> None:
         app = self._app_by_id(self._starting) if self._starting is not None else None
         if app is not None and any(
-                w.matches_app(app) and w.holds_screen for w in self._wm.cached_windows()):
+                self._owns(w, app) and w.holds_screen for w in self._wm.cached_windows()):
             self._starting = None
 
     def _forget_launch(self, app_id: str) -> None:

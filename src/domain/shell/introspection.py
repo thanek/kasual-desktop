@@ -3,8 +3,9 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-TILES  = 'tiles'
-HEADER = 'header'
+TILES   = 'tiles'
+HEADER  = 'header'
+LIBRARY = 'library'
 
 # The tile bar's sections, in display order.
 TILE_APP    = 'app'
@@ -35,6 +36,8 @@ class FocusSnapshot:
     tile_index:    int | None = None
     app_id:        str | None = None
     header_action: str | None = None
+    shelf:         str | None = None
+    game:          str | None = None
 
 
 @dataclass(frozen=True)

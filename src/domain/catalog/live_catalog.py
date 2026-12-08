@@ -1,6 +1,4 @@
-"""The single, shared, mutable view of the current app order — so a reorder or
-recolour is seen by every index-keyed consumer at once, rather than each holding a
-copy that drifts."""
+"""The shared, mutable app order every index-keyed consumer reads: the favorites, then games launched from a library."""
 
 from collections.abc import Iterator, Sequence
 
@@ -9,14 +7,20 @@ from domain.catalog.catalog import AppCatalog
 
 
 class LiveCatalog(Sequence[App]):
-    """Mutable, shared-by-reference holder of the current :class:`AppCatalog`."""
-
     def __init__(self, catalog: AppCatalog) -> None:
         self._catalog = catalog
+        self._launched: tuple[App, ...] = ()
 
     @property
     def catalog(self) -> AppCatalog:
         return self._catalog
+
+    @property
+    def pinned_count(self) -> int:
+        return len(self._catalog)
+
+    def is_pinned(self, index: int) -> bool:
+        return 0 <= index < len(self._catalog)
 
     def swap(self, i: int, j: int) -> None:
         self._catalog = self._catalog.swapped(i, j)
@@ -31,13 +35,28 @@ class LiveCatalog(Sequence[App]):
         self._catalog = self._catalog.appended(app)
 
     def remove(self, index: int) -> None:
-        self._catalog = self._catalog.removed(index)
+        if self.is_pinned(index):
+            self._catalog = self._catalog.removed(index)
+        else:
+            launched = list(self._launched)
+            del launched[index - len(self._catalog)]
+            self._launched = tuple(launched)
+
+    def launch(self, app: App) -> int:
+        self._launched = (*self._launched, app)
+        return len(self) - 1
+
+    def pin_launched(self, index: int, app: App) -> int:
+        self.remove(index)
+        self.append(app)
+        return self.pinned_count - 1
 
     def __getitem__(self, index):
-        return self._catalog[index]
+        return (*self._catalog, *self._launched)[index]
 
     def __len__(self) -> int:
-        return len(self._catalog)
+        return len(self._catalog) + len(self._launched)
 
     def __iter__(self) -> Iterator[App]:
-        return iter(self._catalog)
+        yield from self._catalog
+        yield from self._launched

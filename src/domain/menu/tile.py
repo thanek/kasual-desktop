@@ -6,14 +6,18 @@ keep resolving.
 
 from collections.abc import Callable
 
-from domain.catalog.target import AddTileTarget, AppTarget, Target
+from domain.catalog.target import AddTileTarget, AppTarget, LibraryTarget, Target
 from domain.menu.entry import (
-    SETTINGS, CLOSE, LAUNCH, MOVE, PIN, RESTORE, SEPARATOR, UNPIN,
+    SETTINGS, CLOSE, FAVORITE, LAUNCH, MOVE, PIN, RESTORE, SEPARATOR, UNPIN,
 )
 from domain.menu.item import MenuItem
 from domain.shared.i18n import translate
 
 _SEPARATOR = MenuItem("", SEPARATOR)
+
+
+def _add_to_favorites(target: AppTarget | LibraryTarget) -> MenuItem:
+    return MenuItem(translate("Desktop", "Add to favorites"), FAVORITE, target=target)
 
 
 def tile_menu_for(
@@ -32,8 +36,8 @@ def compose_tile_menu(target: Target, is_running: bool) -> list[MenuItem]:
     return [*lifecycle_menu(target, is_running), _SEPARATOR, *tile_management_menu(target)]
 
 
-def lifecycle_menu(target: Target, is_running: bool) -> list[MenuItem]:
-    if isinstance(target, AppTarget) and not is_running:
+def lifecycle_menu(target: Target | LibraryTarget, is_running: bool) -> list[MenuItem]:
+    if isinstance(target, AppTarget | LibraryTarget) and not is_running:
         return [MenuItem(translate("Desktop", "Launch"), LAUNCH, target=target)]
     return [
         MenuItem(translate("Desktop", "Restore"), RESTORE, target=target),
@@ -42,8 +46,8 @@ def lifecycle_menu(target: Target, is_running: bool) -> list[MenuItem]:
 
 
 def tile_management_menu(target: Target) -> list[MenuItem]:
-    """A configured app can be moved / recoloured / unpinned; an open window can
-    only be pinned into the catalog."""
+    if isinstance(target, AppTarget) and not target.pinned:
+        return [_add_to_favorites(target)]
     if isinstance(target, AppTarget):
         return [
             MenuItem(translate("Desktop", "Move"), MOVE, target=target),
@@ -51,3 +55,8 @@ def tile_management_menu(target: Target) -> list[MenuItem]:
             MenuItem(translate("Desktop", "Unpin"), UNPIN, target=target),
         ]
     return [MenuItem(translate("Desktop", "Pin to menu"), PIN, target=target)]
+
+
+def library_menu(target: LibraryTarget) -> list[MenuItem]:
+    lifecycle = lifecycle_menu(target, target.running)
+    return lifecycle if target.favorite else [*lifecycle, _add_to_favorites(target)]

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from .app import App
 from .window import Window
 from ..input.vocabulary import Trigger
+from ..provisioning.candidate import CandidateApp
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class AppTarget:
     app_id:  str
     name:    str
     is_game: bool = False
+    pinned:  bool = True
 
 
 @dataclass(frozen=True)
@@ -45,23 +47,36 @@ class WindowTarget:
     pid:       int = 0
 
 
+@dataclass(frozen=True)
+class LibraryTarget:
+    game:     CandidateApp
+    favorite: bool
+    running:  bool = False
+
+
 Target = AppTarget | AddTileTarget | WindowTarget
 
 
+def app_target(index: int, app: App, pinned: bool = True) -> AppTarget:
+    return AppTarget(index=index, app_id=app.id, name=app.name, is_game=app.is_game, pinned=pinned)
+
+
 def target_at_index(
-    index:       int,
-    apps:        Sequence[App],
-    windows:     Sequence[Window],
-    trigger_for: Callable[[int], str],
+    index:        int,
+    apps:         Sequence[App],
+    windows:      Sequence[Window],
+    trigger_for:  Callable[[int], str],
+    pinned_count: int | None = None,
 ) -> Target | None:
-    """The Target at tile position *index*, or None if out of range. Layout is the
-    configured apps, then the ``[＋]`` tile, then the open external windows."""
-    if index < len(apps):
-        app = apps[index]
-        return AppTarget(index=index, app_id=app.id, name=app.name, is_game=app.is_game)
-    if index == len(apps):
+    pinned = len(apps) if pinned_count is None else pinned_count
+    if index < pinned:
+        return app_target(index, apps[index])
+    if index == pinned:
         return AddTileTarget()
-    win_idx = index - len(apps) - 1
+    catalog_index = index - 1
+    if catalog_index < len(apps):
+        return app_target(catalog_index, apps[catalog_index], pinned=False)
+    win_idx = catalog_index - len(apps)
     window = windows[win_idx] if win_idx < len(windows) else None
     if window is None:
         return None

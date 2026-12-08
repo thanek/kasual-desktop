@@ -12,9 +12,11 @@ its public API.
 
 from domain.catalog.app import App
 from domain.catalog.app_pinner import AppPinner
+from domain.catalog.library_games import LibraryGames
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.tile_settings_editor import TileSettingsEditor
+from domain.catalog.window_rules import ProcessTree
 from domain.input.pad_control import PadControl
 from domain.audio.kasual_output import OutputPicker
 from domain.audio.output import AudioOutputs
@@ -95,6 +97,7 @@ def build_desktop(
     deferred_show_factory: ShowFactory | None = None,
     cede_depth_factory: CedeDepthFactory | None = None,
     parent_of: Callable[[int], int | None] | None = None,
+    group_of: Callable[[int], int | None] | None = None,
     is_game_pid: Callable[[int], bool] = lambda _: False,
     app_adder: AppAdder | None = None,
     setup_gate: SetupGate | None = None,
@@ -119,7 +122,7 @@ def build_desktop(
     test builds) no PowerMenu, Home surface or Power popover is built, and the
     BTN_MODE in-place toggle reports unhandled.
     """
-    parent_of = parent_of or (lambda _pid: None)
+    processes = ProcessTree(parent_of or (lambda _pid: None), group_of or (lambda _pid: None))
     # Shared: the widget registers/forgets overlays; the coordinator pauses/
     # resumes the group as the surface hides and returns.
     overlays = OpenOverlays()
@@ -142,7 +145,7 @@ def build_desktop(
         appearance_settings=appearance_settings,
         background_sound=background_sound,
         surface=surface,
-        parent_of=parent_of,
+        processes=processes,
         app_adder=app_adder,
         setup_gate=setup_gate,
         setup_view=setup_view,
@@ -154,6 +157,9 @@ def build_desktop(
         gamepad=gamepad,
         hint_bar=widget._hintbar,
         on_topbar_menu=widget._show_topbar_power_menu,
+        shelves=widget._shelves,
+        on_shelf_menu=widget._show_shelf_menu,
+        page=widget._shelf_page,
     )
     # Paint the initial hints before the Desktop is ever shown, so the bar is
     # never blank on first appearance.
@@ -202,6 +208,7 @@ def build_desktop(
         is_paused=lambda: widget._state.paused,
         launch_env=launch_env or (lambda _app: {}),
         launch_refusal=launch_refusal or (lambda _app: None),
+        processes=processes,
     )
     # Coordinates show/pause/resume of the Desktop surface (the widget = view).
     desktop_coordinator = DesktopCoordinator(
@@ -263,6 +270,11 @@ def build_desktop(
     )
     chrome.refresh_power_default()
 
+    library_games = LibraryGames(
+        live_apps, widget._tilebar,
+        pin=app_adder.pin if app_adder is not None else lambda _game: None,
+        activate=widget._activate_tile, close=lifecycle.request_close_app, feedback=feedback,
+    )
     tile_menu = TileMenuDispatcher(
         dispatch_lifecycle=lifecycle.dispatch_tile_action,
         mover=tile_mover,
@@ -270,6 +282,7 @@ def build_desktop(
         show_settings=dialogs.show_tile_settings,
         confirm=widget.show_confirm,
         prompts=LocalizedPrompts(),
+        library=library_games,
     )
 
     widget.attach(
@@ -281,6 +294,7 @@ def build_desktop(
         chrome=chrome,
         home_actions=home_actions,
         tile_menu=tile_menu,
+        library_games=library_games,
         home_surface=home_surface,
         power_popover=power_popover,
     )

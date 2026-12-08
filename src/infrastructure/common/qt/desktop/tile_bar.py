@@ -1,94 +1,80 @@
-"""Horizontal, scrollable bar of application tiles (static + open-window)."""
+"""The favorites row: pinned apps, the [＋] tile, games launched from a library, then open windows."""
 
 import logging
 import os
+import time
 from collections.abc import Callable, Sequence
 
-from PyQt6.QtCore import Qt, QPoint, QTimer, QEasingCurve, QPropertyAnimation, pyqtSignal
-from PyQt6.QtGui import QCursor
+from PyQt6.QtCore import Qt, QTimer, QEasingCurve, QPropertyAnimation, pyqtSignal
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QScrollArea
 
+from domain.catalog.app import App
+from domain.catalog.launch_watch import LaunchWatch
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.target import AddTileTarget, AppTarget, Target, target_at_index
 from domain.catalog.window import Window
-from domain.catalog.window_rules import external_windows, is_app_running, resolve_recall_trigger
+from domain.catalog.window_rules import (
+    ProcessTree, belongs_to_app, external_windows, is_app_running, resolve_recall_trigger,
+)
 from domain.lifecycle.process_manager import ProcessManager
 from domain.shell.introspection import TILE_ADD, TILE_APP, TILE_WINDOW
 from domain.shared.text import truncate
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.scenery import Scenery
 from domain.lifecycle.tile_bar_view import TileBarView
 from domain.navigation.bar_views import TileFocusView, TileReorderView
-from .app_tile import AddTile, AppTile, TILE_H, TILE_SEL_H
+from .app_tile import AddTile, AppTile, TILE_H, TILE_SEL_H, tile_for_app
 from .window_icons import WindowIconResolver
 
 logger = logging.getLogger(__name__)
 
-_DYN_TILE_MAX_TITLE = 22   # Maximum length of a dynamic tile title
-_SCROLL_ANIM_MS     = 220  # glide duration when centering the focused tile
+_DYN_TILE_MAX_TITLE = 22
+_SCROLL_ANIM_MS     = 220
+_LAUNCH_PATIENCE_MS = 150_000
+
+
+def _monotonic_ms() -> float:
+    return time.monotonic() * 1000
 
 
 class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclass=ProtocolQtMeta):
-    """Scrollable row of tiles: configured apps first, then open-window tiles.
-
-    Implements `TileBarView` (app-lifecycle), `TileFocusView` (focus navigation) and
-    `TileReorderView` (move mode).
-
-    Navigation between the tile bar and the top bar lives in the Desktop
-    coordinator; this widget only renders the highlight it is told to own via
-    :meth:`set_focused` and reports user intent through its signals:
-
-      * ``activated(dict)``       — a tile was chosen (app/window context dict)
-      * ``windows_changed()``     — the dynamic-tile set was rebuilt
-    """
-
-    activated        = pyqtSignal(object)   # Target (AppTarget | WindowTarget)
-    add_requested    = pyqtSignal()         # the [＋] add-app tile was activated
-    windows_changed  = pyqtSignal()
-    tile_hovered     = pyqtSignal(int)
+    activated         = pyqtSignal(object)
+    add_requested     = pyqtSignal()
+    windows_changed   = pyqtSignal()
+    tile_hovered      = pyqtSignal(int)
     tile_context_menu = pyqtSignal()
+    focus_changed     = pyqtSignal(bool)
 
     def __init__(self, apps: LiveCatalog, app_manager: ProcessManager,
-                 parent_of: Callable[[int], int | None] | None = None,
+                 processes: ProcessTree = ProcessTree(),
                  scenery: Scenery | None = None,
+                 hover_gate: ParkedCursorGate | None = None,
+                 on_launch_ended: Callable[[str], None] = lambda _app_id: None,
+                 clock_ms: Callable[[], float] = _monotonic_ms,
                  parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._apps          = apps
         self._scenery       = scenery
         self._app_manager   = app_manager
         self._icon_resolver = WindowIconResolver()
-        # Parent-PID lookup for recall-trigger inheritance (a dynamic window
-        # owned by a launcher inherits its trigger). Linux injects the /proc
-        # reader; platforms without a process tree (Windows) pass a no-op.
-        self._parent_of     = parent_of or (lambda _pid: None)
+        self._processes     = processes
+        self._hover_gate    = hover_gate or ParkedCursorGate()
+        self._on_launch_ended = on_launch_ended
+        self._clock_ms      = clock_ms
+        self._launches      = LaunchWatch(_LAUNCH_PATIENCE_MS)
 
         self._tile_index = 0
-        self._focused    = True   # tiles own focus at startup
+        self._focused    = True
         self._scroll_anim: QPropertyAnimation | None = None
-        # Blocks the synthetic enterEvent Qt fires when the Desktop reappears
-        # under a stationary cursor. Anchor latches on the FIRST hover, not at
-        # arm time, since QCursor.pos() is stale on Wayland until then.
-        self._hover_blocked = False
-        self._hover_anchor: QPoint | None = None
 
-        # Dynamic tiles: list of (window_id, title, AppTile)
         self._dynamic_tiles: list[tuple[str, str, AppTile]] = []
-        # Pinned windows, suppressed from the dynamic section so they don't also
-        # show as a leftover open-window tile.
         self._pinned_window_ids: set[str]                   = set()
-        self._dyn_separator: QWidget | None                 = None
-        # window_id → pid for dynamic tiles (used for trigger inheritance)
         self._dynamic_pids:  dict[str, int]                 = {}
-        # Last window list from KWin (as domain Windows) — used for the
-        # window-presence running check in is_tile_running.
         self._last_windows:  list[Window]                   = []
-        # Lets a periodic refresh skip rebuild (and restarting a tile's marquee)
-        # when the visible dynamic tiles haven't actually changed.
         self._dyn_signature: tuple | None                   = None
-        # Stabilises tile order across refreshes — needed on Windows, where
-        # EnumWindows returns Z-order; a no-op on KWin's already-stable order.
         self._dyn_order: list[str]                          = []
 
         self.setFixedHeight(TILE_SEL_H + 100)
@@ -100,7 +86,6 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         container = QWidget()
         container.setStyleSheet("background: transparent;")
         self._tile_layout = QHBoxLayout(container)
-        # Half-screen padding on each side so any tile can be scrolled to center.
         screen_half = target_screen().size().width() // 2
         self._tile_layout.setContentsMargins(screen_half, 50, screen_half, 50)
         self._tile_layout.setSpacing(24)
@@ -111,43 +96,50 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             self._tile_layout.addWidget(tile)
             self._tiles.append(tile)
 
-        # The synthetic [＋] "Add app" tile always ends the pinned section (even
-        # when the catalog is empty — then it is the row's only, natural start
-        # point after provisioning). It resolves its own position on demand, since
-        # adding/unpinning apps shifts it (it always sits at len(self._tiles)).
         self._add_tile = AddTile()
-        self._add_tile.clicked.connect(lambda: self._activate_index(len(self._tiles)))
-        self._add_tile.hovered.connect(lambda: self._on_tile_hovered(len(self._tiles)))
-        self._tile_layout.addWidget(self._add_tile)
+        self._add_tile.clicked.connect(self._on_sender_clicked)
+        self._add_tile.hovered.connect(self._on_sender_hovered)
+        self._tile_layout.insertWidget(self._apps.pinned_count, self._add_tile)
+
+        self._separator = QWidget()
+        self._separator.setFixedSize(2, TILE_H - 24)
+        self._separator.setStyleSheet(f"background: {styles.colors().surface_hi};")
+        self._tile_layout.insertWidget(self._apps.pinned_count + 1, self._separator)
+        self._sync_separator()
 
         self.setWidget(container)
         self._render_tiles()
 
-    def _make_static_tile(self, app) -> AppTile:
-        """Build a configured-app tile, wired to resolve its own current position.
-
-        Signals bind to the tile, not a fixed index: move mode reorders the static
-        tiles, so each tile resolves its position on demand (``_static_index_of``)
-        and a swap needs no reconnecting.
-        """
-        from infrastructure.common.qt.icons import resolve_app_icon
-        qicon = resolve_app_icon(app)
-        tile = AppTile(name=app.name, icon_name=app.icon or "fa5s.desktop", color=app.color, qicon=qicon,
-                       scenery=self._scenery)
-        tile.clicked.connect(lambda t=tile: self._activate_index(self._static_index_of(t)))
-        tile.hovered.connect(lambda t=tile: self._on_tile_hovered(self._static_index_of(t)))
-        tile.right_clicked.connect(lambda t=tile: self._on_tile_right_clicked(self._static_index_of(t)))
+    def _make_static_tile(self, app: App) -> AppTile:
+        tile = tile_for_app(app, self._scenery)
+        self._wire(tile)
         return tile
+
+    def _wire(self, tile: AppTile) -> None:
+        tile.clicked.connect(self._on_sender_clicked)
+        tile.hovered.connect(self._on_sender_hovered)
+        tile.right_clicked.connect(self._on_sender_right_clicked)
+
+    def _on_sender_clicked(self) -> None:
+        self._activate_index(self._display_index(self.sender()))
+
+    def _on_sender_hovered(self) -> None:
+        self._on_tile_hovered(self._display_index(self.sender()))
+
+    def _on_sender_right_clicked(self) -> None:
+        self._on_tile_right_clicked(self._display_index(self.sender()))
 
     @property
     def last_windows(self) -> list[Window]:
-        """The last window list from KWin (as domain Windows)."""
         return self._last_windows
+
+    @property
+    def hover_gate(self) -> ParkedCursorGate:
+        return self._hover_gate
 
     # ── Navigation / focus ──────────────────────────────────────────────────
 
     def move(self, delta: int) -> bool:
-        """Shift focus by *delta* within bounds. Returns True if it moved."""
         new = self._tile_index + delta
         if not (0 <= new <= self._total() - 1):
             return False
@@ -156,29 +148,17 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         return True
 
     def suppress_hover_until_move(self) -> None:
-        """Ignore tile hovers until the mouse genuinely moves.
-
-        Called when the Desktop becomes visible (e.g. after an app exits). The
-        window maps under whatever stationary position the cursor was left at,
-        and Qt delivers a synthetic enterEvent to the tile underneath — without
-        this guard that tile would steal selection even though the user never
-        moved the mouse onto it. The reference position is latched on the first
-        hover (see __init__), since QCursor.pos() is unreliable here on Wayland.
-        """
-        self._hover_blocked = True
-        self._hover_anchor  = None
+        self._hover_gate.block_until_moved()
 
     def set_focused(self, focused: bool, scroll: bool = True) -> None:
-        """Whether the tile bar (vs the top bar) owns the focus highlight."""
         self._focused = focused
         self._render_tiles(scroll=scroll)
+        self.focus_changed.emit(focused)
 
     def select_current(self) -> None:
-        """Activate the focused tile (as if it were clicked)."""
         self._activate_index(self._tile_index)
 
     def current_context(self) -> Target | None:
-        """Foreground Target for the focused tile, or None if out of range."""
         return self._context_for_index(self._tile_index)
 
     def current_tile(self) -> QWidget | None:
@@ -186,19 +166,15 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         return tiles[self._tile_index] if 0 <= self._tile_index < len(tiles) else None
 
     def current_is_app(self) -> bool:
-        """True if the focused tile is a static app tile (not a dynamic window)."""
         return isinstance(self.current_context(), AppTarget)
 
     def current_is_add(self) -> bool:
-        """True if the focused tile is the synthetic [＋] add-app tile."""
         return isinstance(self.current_context(), AddTileTarget)
 
     def cursor_index(self) -> int:
-        """Where the cursor sits across the whole bar, not just the app section."""
         return self._tile_index
 
     def current_kind(self) -> str:
-        """Which section of the bar the cursor is in."""
         if self.current_is_app():
             return TILE_APP
         return TILE_ADD if self.current_is_add() else TILE_WINDOW
@@ -206,20 +182,17 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     # ── Move mode (TileReorderView) ──────────────────────────────────────────
 
     def app_tile_count(self) -> int:
-        return len(self._tiles)
+        return self._apps.pinned_count
 
     def current_app_index(self) -> int:
-        return self._tile_index
+        context = self.current_context()
+        return context.index if isinstance(context, AppTarget) else self._tile_index
 
     def swap_app_tiles(self, i: int, j: int) -> None:
-        """Exchange the static app tiles at positions *i* and *j*, on screen and in
-        the in-memory catalog, and keep the focus on the moved tile."""
-        if not (0 <= i < len(self._tiles) and 0 <= j < len(self._tiles)):
+        if not (self._apps.is_pinned(i) and self._apps.is_pinned(j)):
             return
         self._apps.swap(i, j)
         self._tiles[i], self._tiles[j] = self._tiles[j], self._tiles[i]
-        # Re-seat both widgets at their new layout positions (static tiles occupy
-        # layout items 0..n-1, ahead of the separator and dynamic tiles).
         lo, hi = sorted((i, j))
         self._tile_layout.removeWidget(self._tiles[lo])
         self._tile_layout.removeWidget(self._tiles[hi])
@@ -235,11 +208,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
 
     # ── Tile settings (Tile Settings modal) ───────────────────────────────────
 
-    def _current_static_app(self):
-        """The focused static app, or None if the focus is on a non-app tile."""
-        if 0 <= self._tile_index < len(self._tiles):
-            return self._apps[self._tile_index]
-        return None
+    def _current_static_app(self) -> App | None:
+        context = self.current_context()
+        return self._apps[context.index] if isinstance(context, AppTarget) else None
 
     def current_app_name(self) -> str | None:
         app = self._current_static_app()
@@ -250,8 +221,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         return app.color if app else None
 
     def set_app_color(self, index: int, color: str) -> None:
-        """Recolour the static app tile at *index*, on screen and in the catalog."""
-        if not (0 <= index < len(self._tiles)):
+        if not self._apps.is_pinned(index):
             return
         self._apps.recolour(index, color)
         self._tiles[index].set_color(color)
@@ -263,77 +233,106 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         app = self._current_static_app()
         return app.recall_menu_trigger if app else None
 
-    # ── Pin to menu (Tile Management Popover) ────────────────────────────────
+    # ── Favorites: pinning, unpinning, games launched from a library ──────────
 
     def window_for(self, window_id: str) -> Window | None:
-        """The open :class:`Window` behind a dynamic tile, or None if it is gone."""
         return next((w for w in self._last_windows if w.id == window_id), None)
 
-    def pin_window(self, app, window_id: str) -> None:
-        """Promote the open-window tile *window_id* to a persistent tile for *app*.
-
-        Appends a static tile after the configured ones (the catalog is the shared
-        LiveCatalog, so the lifecycle/deferred-hide see the new app too), suppresses
-        the now-pinned window from the dynamic section, and focuses the new tile."""
-        self._apps.append(app)
-        tile = self._make_static_tile(app)
-        # The pinned window is open, so the new tile is running from the start —
-        # mark it now rather than waiting for the next periodic status refresh.
+    def pin_window(self, app: App, window_id: str) -> None:
+        tile = self._seat_pinned(app)
         tile.set_running(True)
-        # Static tiles occupy layout items 0..n-1, ahead of the separator + dynamic.
-        self._tile_layout.insertWidget(len(self._tiles), tile)
-        self._tiles.append(tile)
         self._pinned_window_ids.add(window_id)
-        # Rebuild the dynamic section so the pinned window drops out of it.
-        self._dyn_signature = None
-        self.update_windows(self._last_windows)
-        self._tile_index = len(self._tiles) - 1
-        self._render_tiles()
+        self._rebuild_dynamic_tiles()
+        self._focus(tile)
 
-    def add_app(self, app) -> None:
-        """Append a newly added catalog app as a static tile (the [＋] flow).
+    def add_app(self, app: App) -> None:
+        self._focus(self._seat_pinned(app))
 
-        Like :meth:`pin_window` but for an idle app chosen from the add-app picker
-        rather than a live window: the tile lands just before the [＋] (the end of
-        the pinned section), the shared catalog grows so the lifecycle sees it, and
-        focus moves to the new tile."""
-        self._apps.append(app)
+    def show_launched(self, app: App) -> int:
+        index = self._apps.launch(app)
         tile = self._make_static_tile(app)
-        # Insert before the [＋] tile (which sits at layout position len(self._tiles)).
-        self._tile_layout.insertWidget(len(self._tiles), tile)
+        tile.set_running(True)
         self._tiles.append(tile)
-        self._tile_index = len(self._tiles) - 1
-        self._render_tiles()
+        self._tile_layout.insertWidget(
+            self._tile_layout.indexOf(self._separator) + len(self._launched_tiles()), tile)
+        self._launches.started(app.id, self._clock_ms())
+        self._sync_separator()
+        self._focus(tile)
+        return index
+
+    def pin_launched(self, index: int, app: App) -> None:
+        focused = self.current_tile()
+        self._launches.forget(self._apps[index].id)
+        tile = self._tiles.pop(index)
+        pinned_index = self._apps.pin_launched(index, app)
+        self._tiles.insert(pinned_index, tile)
+        self._tile_layout.removeWidget(tile)
+        self._tile_layout.insertWidget(pinned_index, tile)
+        self._sync_separator()
+        self._refocus(focused)
 
     def unpin_app(self, index: int) -> None:
-        """Remove the static app tile at *index* — the reverse of :meth:`pin_window`.
-
-        The app leaves the shared catalog (so the lifecycle/deferred-hide stop
-        seeing it). Any open window the app owned is no longer suppressed nor
-        matched, so the dynamic rebuild brings it back as an open-window tile —
-        an *unpinned running app* lands in the dynamic section, an unpinned idle
-        one simply disappears. The AppManager keys its running process by the
-        app's own stable id, so unpinning it doesn't disturb that tracking."""
-        if not (0 <= index < len(self._tiles)):
+        if not self._apps.is_pinned(index):
             return
         app = self._apps[index]
-        # Stop suppressing this app's open windows so they return as dynamic tiles.
         self._pinned_window_ids -= {
             w.id for w in self._last_windows if w.matches_app(app)
         }
+        self._discard_tile(index)
+        self._rebuild_dynamic_tiles()
+        self._clamp_index()
+        self._render_tiles()
+
+    def _seat_pinned(self, app: App) -> AppTile:
+        self._apps.append(app)
+        index = self._apps.pinned_count - 1
+        tile = self._make_static_tile(app)
+        self._tiles.insert(index, tile)
+        self._tile_layout.insertWidget(index, tile)
+        return tile
+
+    def _discard_tile(self, index: int) -> None:
         tile = self._tiles.pop(index)
         self._tile_layout.removeWidget(tile)
         tile.deleteLater()
         self._apps.remove(index)
-        # Rebuild the dynamic section so the freed window reappears there.
-        self._dyn_signature = None
-        self.update_windows(self._last_windows)
-        self._clamp_index()
+
+    def _drop_ended_launches(self) -> None:
+        now = self._clock_ms()
+        ended = [
+            index for index in range(self._apps.pinned_count, len(self._apps))
+            if self._launches.has_ended(
+                self._apps[index].id, self.is_tile_running(index, self._last_windows), now)
+        ]
+        if not ended:
+            return
+        focused = self.current_tile()
+        for index in reversed(ended):
+            app_id = self._apps[index].id
+            self._launches.forget(app_id)
+            self._discard_tile(index)
+            self._on_launch_ended(app_id)
+        self._sync_separator()
+        self._refocus(focused)
+
+    def _launched_tiles(self) -> list[AppTile]:
+        return self._tiles[self._apps.pinned_count:]
+
+    def _display_index(self, tile: QWidget) -> int:
+        return self._all_tiles().index(tile)
+
+    def _focus(self, tile: QWidget) -> None:
+        self._tile_index = self._display_index(tile)
         self._render_tiles()
 
-    def _static_index_of(self, tile: AppTile) -> int:
-        """Current position of a static app *tile* (it shifts during move mode)."""
-        return self._tiles.index(tile)
+    def _refocus(self, tile: QWidget | None) -> None:
+        if tile in self._all_tiles():
+            self._tile_index = self._display_index(tile)
+        self._clamp_index()
+        self._render_tiles(scroll=self._focused)
+
+    def _sync_separator(self) -> None:
+        self._separator.setVisible(bool(self._launched_tiles() or self._dynamic_tiles))
 
     def sync_screen_metrics(self) -> None:
         screen_half = target_screen().size().width() // 2
@@ -350,13 +349,10 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         if not (0 <= self._tile_index < len(tiles)):
             return
         tile = tiles[self._tile_index]
-        vp_w = self.viewport().width()
-        # tile.x() is relative to the container; center it in the viewport.
-        target = tile.x() + tile.width() // 2 - vp_w // 2
+        target = tile.x() + tile.width() // 2 - self.viewport().width() // 2
         self._animate_scroll_to(max(0, target))
 
     def _animate_scroll_to(self, target: int) -> None:
-        """Glide the horizontal scrollbar to *target* instead of jumping."""
         bar = self.horizontalScrollBar()
         if self._scroll_anim is not None:
             self._scroll_anim.stop()
@@ -372,7 +368,6 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._tiles[idx].set_closing()
 
     def is_closing(self, idx: int) -> bool:
-        """True if the static app tile at *idx* is shutting down."""
         return idx < len(self._tiles) and self._tiles[idx].is_closing()
 
     def has_dynamic_window(self, win_id: str) -> bool:
@@ -380,19 +375,20 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
 
     # ── Status refresh ──────────────────────────────────────────────────────
 
+    def is_running(self, index: int) -> bool:
+        return not self._apps.is_pinned(index) or self.is_tile_running(index, self._last_windows)
+
     def is_tile_running(self, idx: int, windows: Sequence[Window]) -> bool:
-        """True if the static tile at *idx* is running — delegated to domain."""
         return is_app_running(idx, self._apps, windows, self._app_manager.is_running)
 
     def refresh_status(self) -> None:
-        for i, tile in enumerate(self._tiles):
+        for i, tile in enumerate(self._tiles[:self._apps.pinned_count]):
             tile.set_running(self.is_tile_running(i, self._last_windows))
+        self._drop_ended_launches()
 
     # ── Dynamic tiles (currently open windows) ─────────────────────────────
 
     def update_windows(self, windows: list[Window]) -> None:
-        """Rebuild the dynamic tile section. Emits ``windows_changed`` on every
-        rebuild, including down to empty, so the coordinator re-checks active state."""
         self._last_windows = windows
         extern_windows = self._reordered(self._external_windows(windows))
 
@@ -404,54 +400,50 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._dyn_signature = signature
 
         self._clear_dynamic_tiles()
-        if extern_windows:
-            self._add_separator()
-            for w in extern_windows:
-                abs_idx = self._first_dynamic_index() + len(self._dynamic_tiles)
-                tile = self._build_dynamic_tile(w, abs_idx)
-                self._tile_layout.addWidget(tile)
-                self._dynamic_tiles.append((w.id, w.title, tile))
-                self._dynamic_pids[w.id] = w.pid
+        for w in extern_windows:
+            tile = self._build_dynamic_tile(w)
+            self._tile_layout.addWidget(tile)
+            self._dynamic_tiles.append((w.id, w.title, tile))
+            self._dynamic_pids[w.id] = w.pid
+        self._sync_separator()
 
         self._clamp_index()
         self._render_tiles()
         logger.debug('Dynamic tiles: %d', len(self._dynamic_tiles))
         self.windows_changed.emit()
 
+    def _rebuild_dynamic_tiles(self) -> None:
+        self._dyn_signature = None
+        self.update_windows(self._last_windows)
+
     def _external_windows(self, windows: list[Window]) -> list[Window]:
         running_pids = set(self._app_manager.all_running_pids())
 
         def _owned_by_running_group(window: Window) -> bool:
-            # os.getpgid is Unix-only; elsewhere the process-group rule
-            # doesn't apply.
             try:
                 return bool(running_pids) and os.getpgid(window.pid) in running_pids
             except (OSError, AttributeError):
                 return False
 
-        extern = external_windows(windows, self._apps, _owned_by_running_group)
-        # By id, not app identity: a pinned tile's app-id may differ from its
-        # window's (e.g. reverse-DNS app-ids).
+        def _a_game_window_of_a_launch(window: Window) -> bool:
+            return any(belongs_to_app(window, app, self._app_manager.running_pid(app.id), self._processes)
+                       for app in self._apps if app.opens_a_game_without_a_known_window)
+
+        extern = external_windows(
+            windows, self._apps,
+            lambda w: _owned_by_running_group(w) or _a_game_window_of_a_launch(w))
         if self._pinned_window_ids:
             extern = [w for w in extern if w.id not in self._pinned_window_ids]
         return extern
 
     def _reordered(self, extern: list[Window]) -> list[Window]:
-        """Known windows keep their established order; new ones go to the end."""
         seen = {w.id: w for w in extern}
         known = set(self._dyn_order)
         new_windows = [w for w in extern if w.id not in known]
         self._dyn_order = [wid for wid in self._dyn_order if wid in seen] + [w.id for w in new_windows]
         return [seen[wid] for wid in self._dyn_order if wid in seen]
 
-    def _add_separator(self) -> None:
-        sep = QWidget()
-        sep.setFixedSize(2, TILE_H - 24)
-        sep.setStyleSheet(f"background: {styles.colors().surface_hi};")
-        self._tile_layout.addWidget(sep)
-        self._dyn_separator = sep
-
-    def _build_dynamic_tile(self, w: Window, abs_idx: int) -> AppTile:
+    def _build_dynamic_tile(self, w: Window) -> AppTile:
         app_name = self._icon_resolver.resolve_name(w.desktop_file, w.resource_class)
         if app_name and app_name != w.title:
             combined = f"{app_name} ({w.title})"
@@ -466,41 +458,28 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             scenery=self._scenery,
         )
         tile.set_running(True)
-        tile.clicked.connect(lambda wid=w.id: self._on_dynamic_clicked(wid))
-        tile.hovered.connect(lambda i=abs_idx: self._on_tile_hovered(i))
-        tile.right_clicked.connect(lambda i=abs_idx: self._on_tile_right_clicked(i))
+        self._wire(tile)
         return tile
 
     # ── Private helpers ─────────────────────────────────────────────────────
 
     def _first_dynamic_index(self) -> int:
-        """Row index of the first dynamic tile: static tiles, then the [＋] tile."""
         return len(self._tiles) + 1
 
     def _total(self) -> int:
         return self._first_dynamic_index() + len(self._dynamic_tiles)
 
     def _all_tiles(self) -> list[QWidget]:
-        """Static app tiles, the [＋] add tile, then dynamic (open-window) tiles —
-        in display order. The add tile sits between the two sections (it ends the
-        pinned section), mirroring :func:`target_at_index`'s position rule."""
-        return [*self._tiles, self._add_tile, *(t for _, _, t in self._dynamic_tiles)]
+        pinned = self._tiles[:self._apps.pinned_count]
+        windows = [tile for _, _, tile in self._dynamic_tiles]
+        return [*pinned, self._add_tile, *self._launched_tiles(), *windows]
 
     def _clamp_index(self) -> None:
-        total = self._total()
-        if total == 0:
-            self._tile_index = 0
-        elif self._tile_index >= total:
-            self._tile_index = total - 1
+        self._tile_index = max(0, min(self._tile_index, self._total() - 1))
 
     def _render_tiles(self, scroll: bool = True) -> None:
-        n_static = len(self._tiles)
-        dyn_base = self._first_dynamic_index()
-        for i, tile in enumerate(self._tiles):
+        for i, tile in enumerate(self._all_tiles()):
             tile.set_selected(self._focused and i == self._tile_index)
-        self._add_tile.set_selected(self._focused and n_static == self._tile_index)
-        for i, (_, _, tile) in enumerate(self._dynamic_tiles):
-            tile.set_selected(self._focused and (dyn_base + i) == self._tile_index)
         if self._focused and scroll:
             QTimer.singleShot(0, self.center_current)
 
@@ -510,10 +489,6 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             tile.deleteLater()
         self._dynamic_tiles.clear()
         self._dynamic_pids.clear()
-        if self._dyn_separator is not None:
-            self._tile_layout.removeWidget(self._dyn_separator)
-            self._dyn_separator.deleteLater()
-            self._dyn_separator = None
 
     def _activate_index(self, idx: int) -> None:
         ctx = self._context_for_index(idx)
@@ -525,20 +500,8 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             self.activated.emit(ctx)
 
     def _on_tile_hovered(self, idx: int) -> None:
-        if self._hover_blocked:
-            pos = QCursor.pos()
-            if self._hover_anchor is None:
-                # First hover after the Desktop appeared: the synthetic enter
-                # under the parked cursor. Latch its (now-reliable) position and
-                # ignore it.
-                self._hover_anchor = pos
-                return
-            if pos == self._hover_anchor:
-                # Same parked point (e.g. the bar scrolling under the cursor).
-                return
-            # The cursor genuinely moved → honour hovers again from now on.
-            self._hover_blocked = False
-            self._hover_anchor  = None
+        if not self._hover_gate.lets_through():
+            return
         changed = self._tile_index != idx or not self._focused
         self._tile_index = idx
         self._render_tiles(scroll=False)
@@ -556,36 +519,19 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._render_tiles(scroll=False)
         self.tile_context_menu.emit()
 
-    def _on_dynamic_clicked(self, win_id: str) -> None:
-        dyn_base = self._first_dynamic_index()
-        for j, (wid, _, _) in enumerate(self._dynamic_tiles):
-            if wid == win_id:
-                self._activate_index(dyn_base + j)
-                return
-
     def _context_for_index(self, idx: int) -> Target | None:
-        """Resolve a tile index to a foreground Target, or None if out of range.
-
-        The static-then-dynamic position→Target rule lives in the domain; this
-        only supplies the open windows (rebuilt from the dynamic-tile state) and
-        the pid→trigger resolver."""
         dyn_windows = [
             Window(id=wid, title=title, pid=self._dynamic_pids.get(wid, 0))
             for wid, title, _ in self._dynamic_tiles
         ]
-        return target_at_index(idx, self._apps, dyn_windows, self._find_trigger_for_pid)
+        return target_at_index(idx, self._apps, dyn_windows, self._find_trigger_for_pid,
+                               self._apps.pinned_count)
 
     def _find_trigger_for_pid(self, pid: int) -> str:
-        """Recall trigger a dynamic-tile window owned by *pid* should inherit.
-
-        The ownership rule (walk the parent chain to the owning app, default
-        CLICK) lives in the domain; this only supplies the pid→app map from the
-        AppManager and the injected parent-PID lookup.
-        """
         running_ids = set(self._app_manager.running_app_ids())
         pid_to_app = {
             self._app_manager.running_pid(app.id): app
             for app in self._apps
             if app.id in running_ids
         }
-        return resolve_recall_trigger(pid, pid_to_app, self._parent_of)
+        return resolve_recall_trigger(pid, pid_to_app, self._processes.parent_of)

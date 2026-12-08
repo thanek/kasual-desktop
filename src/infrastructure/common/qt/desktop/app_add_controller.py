@@ -54,11 +54,11 @@ class AppAddController:
         self._hint_bar.show_hints(home_hints.ADD_APP)
 
     def _is_pinned(self, candidate: CandidateApp) -> bool:
-        return self._app_adder.is_pinned(candidate, self._apps)
+        return self._app_adder.is_pinned(candidate, self._apps.catalog)
 
     def _flip(self, candidate: CandidateApp) -> None:
         if self._is_pinned(candidate):
-            index = self._app_adder.unpin(candidate, self._apps)
+            index = self._app_adder.unpin(candidate, self._apps.catalog)
             if index is not None:
                 self._tilebar.unpin_app(index)
         else:

@@ -33,11 +33,14 @@ class AppAdder:
 
     def offer(self) -> AppOffer:
         recommended = sorted(self._starters.candidates(), key=lambda c: c.order)
-        shelves = [shelf for shelf in (library.shelf() for library in self._libraries) if shelf.games]
+        shelves = self.shelves()
         offered_above = [*recommended, *(game for shelf in shelves for game in shelf.games)]
         others = [c for c in self._installed.scan()
                   if not any(_same_app(c.app, offered.app) for offered in offered_above)]
         return AppOffer(recommended, order_for_adding(others), shelves)
+
+    def shelves(self) -> list[GameShelf]:
+        return [shelf for shelf in (library.shelf() for library in self._libraries) if shelf.games]
 
     @staticmethod
     def is_pinned(candidate: CandidateApp, apps: Sequence[App]) -> bool:

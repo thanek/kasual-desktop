@@ -79,7 +79,7 @@ from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 from infrastructure.linux.input.access import RULE_FILE, LinuxDeviceAccess
 from infrastructure.linux.system_facts import LinuxSystemFacts
 from infrastructure.linux.catalog.app_manager import AppManager
-from infrastructure.linux.proc import parent_pid, is_game_pid
+from infrastructure.linux.proc import parent_pid, is_game_pid, process_group
 from infrastructure.linux.log.log_viewer_launcher import LogViewerLauncher
 from infrastructure.linux.power.power import SystemdPowerControl
 from infrastructure.linux.audio.qt_multimedia_env import apply_qt_multimedia_overrides
@@ -96,6 +96,7 @@ from infrastructure.linux.display.screensaver import (
 from infrastructure.common.qt.scheduler import QtScheduler
 from infrastructure.linux.hud.mangohud import MangoHudControl
 from domain.system.hud import hud_launch_env
+from domain.input.steam_input import steam_input_launch_env
 from domain.lifecycle.launch_refusal import vod_needs_packaged_firefox
 from domain.lifecycle.prompts import LocalizedPrompts
 from infrastructure.linux.firefox import firefox_is_a_snap
@@ -396,12 +397,13 @@ def main() -> None:
             app_pinning=DesktopAppPinning(),
             surface=build_desktop_surface(COMPOSITOR),
             parent_of=parent_pid,
+            group_of=process_group,
             is_game_pid=is_game_pid,
             app_adder=app_adder,
             setup_gate=gamepad_access,
             setup_view=gamepad_access_view,
             power_preference=power_preference,
-            launch_env=lambda app: hud_launch_env(hud, app),
+            launch_env=lambda app: {**hud_launch_env(hud, app), **steam_input_launch_env(app)},
             launch_refusal=vod_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
             deferred_hide_factory=lambda wm_, pm_, on_cede, on_hide:
                 DeferredHide(wm_, pm_, on_cede=on_cede, on_hide=on_hide,

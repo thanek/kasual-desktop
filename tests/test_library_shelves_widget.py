@@ -1,0 +1,126 @@
+from unittest.mock import patch
+
+from PyQt6.QtCore import QPoint
+
+from domain.catalog.app import App
+from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.game_library import GameShelf
+from infrastructure.common.qt.desktop.library_shelves import LibraryShelves
+from infrastructure.common.qt.ui.hover import ParkedCursorGate
+
+
+def _shelf(launcher, *names):
+    return GameShelf(launcher, [
+        CandidateApp(key=f"{launcher}_{name}", app=App(name=name, command="x"),
+                     order=0, default_selected=False)
+        for name in names])
+
+
+def _shelves(qapp, *shelves):
+    widget = LibraryShelves(None, ParkedCursorGate())
+    widget.show_shelves(list(shelves))
+    return widget
+
+
+def test_each_library_with_games_gets_a_shelf(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "Portal", "Doom"), _shelf("Heroic"))
+    assert widget.count == 1
+    assert widget.launcher(0) == "Steam"
+    assert widget.size(0) == 2
+
+
+def test_the_tiles_fill_rows_as_wide_as_the_columns(qapp):
+    widget = _shelves(qapp, _shelf("Steam", *"ABCDE"))
+    widget.lay_out(columns=2, left_margin=0)
+    held = widget._shelves[0]
+    cells = [held.grid.getItemPosition(held.grid.indexOf(tile))[:2] for tile in held.tiles]
+    assert cells == [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0)]
+
+
+def test_a_rescan_keeps_the_cursor_on_the_same_game(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "B", "C"))
+    widget.set_cursor(0, 1)
+    widget.show_shelves([_shelf("Steam", "A", "B", "C")])
+    assert widget.current_game(0).app.name == "C"
+
+
+def test_selecting_asks_to_play_the_game_under_the_cursor(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "Portal", "Doom"))
+    played = []
+    widget.play_requested.connect(played.append)
+    widget.set_cursor(0, 1)
+    widget.select(0)
+    assert [game.app.name for game in played] == ["Doom"]
+
+
+def test_only_the_focused_shelf_highlights_its_cursor(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "Portal", "Doom"))
+    widget.set_focused(0)
+    assert widget._shelves[0].tiles[0]._is_selected
+    widget.set_focused(None)
+    assert not widget._shelves[0].tiles[0]._is_selected
+
+
+def test_hovering_a_tile_moves_the_cursor_and_reports_the_shelf(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "Portal", "Doom"))
+    hovered = []
+    widget.hovered.connect(hovered.append)
+    widget._shelves[0].tiles[1].hovered.emit()
+    assert widget.cursor(0) == 1
+    assert hovered == [0]
+
+
+def test_a_hover_under_a_parked_cursor_is_ignored(qapp):
+    gate = ParkedCursorGate()
+    widget = LibraryShelves(None, gate)
+    widget.show_shelves([_shelf("Steam", "Portal", "Doom")])
+    gate.block_until_moved()
+    with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(5, 5)):
+        widget._shelves[0].tiles[1].hovered.emit()
+    assert widget.cursor(0) == 0
+
+
+def test_a_tile_shows_whether_its_game_is_running(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "Portal", "Doom"))
+    widget.show_running(lambda game: game.app.name == "Doom")
+    assert [tile._running for tile in widget._shelves[0].tiles] == [False, True]
+    widget.show_running(lambda _game: False)
+    assert [tile._running for tile in widget._shelves[0].tiles] == [False, False]
+
+
+def _page(qapp, *shelves):
+    from domain.catalog.catalog import AppCatalog
+    from domain.catalog.live_catalog import LiveCatalog
+    from unittest.mock import MagicMock
+    from infrastructure.common.qt.desktop.shelf_page import ShelfPage
+    from infrastructure.common.qt.desktop.tile_bar import TileBar
+    tilebar = TileBar(apps=LiveCatalog(AppCatalog(())), app_manager=MagicMock())
+    widget = _shelves(qapp, *shelves)
+    page = ShelfPage(tilebar, widget)
+    page.resize(1280, 720)
+    page.show()
+    qapp.processEvents()
+    return page, widget
+
+
+def test_the_right_stick_glides_the_page_down(qapp):
+    page, _ = _page(qapp, _shelf("Steam", *"ABCDEFGHIJKLMNOPQRSTUVWX"))
+    page.scroll(+1)
+    page.scroll(+1)
+    assert page._stick_target == 2 * 72
+    page._stick_anim.setCurrentTime(page._stick_anim.duration())
+    assert page.verticalScrollBar().value() == 2 * 72
+
+
+def test_a_visible_focus_stays_put_while_scrolling(qapp):
+    page, _ = _page(qapp, _shelf("Steam", *"ABCDEFGHIJKLMNOPQRSTUVWX"))
+    page.scroll(+1)
+    assert page.spot_in_sight(None) is None
+
+
+def test_scrolling_the_favorites_away_lands_the_focus_on_the_library(qapp):
+    page, _ = _page(qapp, _shelf("Steam", *"ABCDEFGHIJKLMNOPQRSTUVWX"))
+    for _ in range(20):
+        page.scroll(+1)
+    spot = page.spot_in_sight(None)
+    assert spot is not None and spot.shelf == 0

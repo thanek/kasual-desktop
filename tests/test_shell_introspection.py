@@ -139,9 +139,8 @@ class TestTileCursor:
 
     def test_the_header_zone_has_no_tile_cursor(self, mock_gamepad):
         desktop = self._desktop_with_a_window_tile(mock_gamepad)
-        with patch.object(type(desktop._nav), 'in_tiles',
-                          property(lambda _self: False)):
-            focus = desktop.snapshot().focus
+        desktop._nav.focus_topbar_at(0)
+        focus = desktop.snapshot().focus
         assert focus.zone == 'header'
         assert (focus.cursor, focus.kind) == (None, None)
 

@@ -1,11 +1,13 @@
 """Tests for TileMenuDispatcher — routing a tile-menu pick to the right
 coordinator (pure domain)."""
 
-from domain.catalog.target import AppTarget, WindowTarget
+from domain.catalog.app import App
+from domain.catalog.target import AppTarget, LibraryTarget, WindowTarget
 from domain.lifecycle.prompts import LocalizedPrompts
 from domain.menu.dispatcher import TileMenuDispatcher
-from domain.menu.entry import CLOSE, LAUNCH, MOVE, PIN, SETTINGS, UNPIN
+from domain.menu.entry import CLOSE, FAVORITE, LAUNCH, MOVE, PIN, RESTORE, SETTINGS, UNPIN
 from domain.menu.item import MenuItem
+from domain.provisioning.candidate import CandidateApp
 
 
 class FakeMover:
@@ -28,6 +30,26 @@ class FakePinner:
         self.unpinned.append(index)
 
 
+class FakeLibrary:
+    def __init__(self):
+        self.played = []
+        self.favored = []
+        self.kept = []
+        self.closed = []
+
+    def play(self, game):
+        self.played.append(game)
+
+    def add_to_favorites(self, game):
+        self.favored.append(game)
+
+    def keep_launched(self, target):
+        self.kept.append(target)
+
+    def close(self, game):
+        self.closed.append(game)
+
+
 class Recorder:
     def __init__(self):
         self.lifecycle = []
@@ -48,6 +70,7 @@ def _dispatcher():
     rec = Recorder()
     mover = FakeMover()
     pinner = FakePinner()
+    library = FakeLibrary()
     dispatcher = TileMenuDispatcher(
         dispatch_lifecycle=rec.dispatch_lifecycle,
         mover=mover,
@@ -55,7 +78,9 @@ def _dispatcher():
         show_settings=rec.show_settings,
         confirm=rec.confirm,
         prompts=LocalizedPrompts(),
+        library=library,
     )
+    dispatcher.fake_library = library
     return dispatcher, rec, mover, pinner
 
 
@@ -107,3 +132,43 @@ class TestUnpinConfirmation:
         _, on_confirmed = rec.confirms[0]
         on_confirmed()
         assert pinner.unpinned == [3]
+
+
+def _library_target(favorite=False):
+    game = CandidateApp(key="steam_10", app=App(name="Portal", command="steam"),
+                        order=0, default_selected=False)
+    return LibraryTarget(game, favorite=favorite)
+
+
+class TestLibraryRouting:
+    def test_launching_a_library_game_plays_it_rather_than_a_favorite(self):
+        dispatcher, rec, _, _ = _dispatcher()
+        target = _library_target()
+        dispatcher.dispatch(MenuItem(label="Launch", action=LAUNCH, target=target))
+        assert dispatcher.fake_library.played == [target.game]
+        assert rec.lifecycle == []
+
+    def test_adding_a_library_game_to_favorites_pins_its_game(self):
+        dispatcher, _, _, _ = _dispatcher()
+        target = _library_target()
+        dispatcher.dispatch(MenuItem(label="Add", action=FAVORITE, target=target))
+        assert dispatcher.fake_library.favored == [target.game]
+
+    def test_closing_a_library_game_closes_its_running_instance(self):
+        dispatcher, rec, _, _ = _dispatcher()
+        target = _library_target()
+        dispatcher.dispatch(MenuItem(label="Close", action=CLOSE, target=target))
+        assert dispatcher.fake_library.closed == [target.game]
+        assert rec.lifecycle == []
+
+    def test_restoring_a_library_game_brings_back_its_running_instance(self):
+        dispatcher, _, _, _ = _dispatcher()
+        target = _library_target()
+        dispatcher.dispatch(MenuItem(label="Restore", action=RESTORE, target=target))
+        assert dispatcher.fake_library.played == [target.game]
+
+    def test_adding_a_launched_game_to_favorites_keeps_its_tile(self):
+        dispatcher, _, _, _ = _dispatcher()
+        target = AppTarget(index=4, app_id="steam_10", name="Portal", pinned=False)
+        dispatcher.dispatch(MenuItem(label="Add", action=FAVORITE, target=target))
+        assert dispatcher.fake_library.kept == [target]

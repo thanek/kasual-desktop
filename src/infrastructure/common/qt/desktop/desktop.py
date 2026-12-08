@@ -4,7 +4,10 @@ from PyQt6.QtCore import Qt, QTimer, QEvent
 from PyQt6.QtGui import QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QWidget, QVBoxLayout
 
+from domain.catalog.library_games import LibraryGames
 from domain.catalog.live_catalog import LiveCatalog
+from domain.catalog.window_rules import ProcessTree
+from domain.provisioning.candidate import CandidateApp
 from domain.shell.desktop_state import DesktopState
 from kasual_kit.navigation import Event
 from kasual_kit.glyph_set import GlyphSet
@@ -39,7 +42,7 @@ from domain.shell.desktop_control import DesktopControl
 from domain.shell.home_actions import HomeActions
 from domain.shell.home_chrome import HomeChrome
 from domain.shell.introspection import (
-    HEADER, TILES, ConfirmSnapshot, FocusSnapshot, HomeMenuSnapshot, MenuItemSnapshot,
+    HEADER, LIBRARY, TILES, ConfirmSnapshot, FocusSnapshot, HomeMenuSnapshot, MenuItemSnapshot,
     MenuSectionSnapshot, NotificationsSnapshot, ShellSnapshot, TileMenuSnapshot,
     TileSettingsSnapshot, TileSnapshot,
 )
@@ -51,6 +54,7 @@ from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
 from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
+from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.target_screen import place_on_target_screen
@@ -59,6 +63,8 @@ from .dialog_host_controller import DialogHostController
 from .setup_check_controller import SetupCheckController
 from .hint_bar import HintBar
 from .home_surface import HomeSurface
+from .library_shelves import LibraryShelves
+from .shelf_page import ShelfPage
 from .power_popover_controller import PowerPopoverController
 from .tile_bar import TileBar
 from infrastructure.common.qt.overlays.home_header import HomeHeader
@@ -84,7 +90,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         appearance_settings: AppearanceSettings | None = None,
         background_sound: BackgroundSoundSelection | None = None,
         surface: DesktopSurface | None = None,
-        parent_of: 'Callable[[int], int | None] | None' = None,
+        processes: ProcessTree = ProcessTree(),
         app_adder: AppAdder | None = None,
         setup_gate: SetupGate | None = None,
         setup_view: QtSetupView | None = None,
@@ -148,15 +154,21 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # Desktop) — a click then closes the on-demand overlay over an app too.
         self._home_header.toggle_requested.connect(self._gamepad.trigger_btn_mode)
         self._topbar = self._home_header
-        main.addStretch(1)
         self._backdrop: AnimatedBackdrop | None = None
         self._scenery = Scenery(None, styles.colors().backdrop)
         self.wear_wallpaper()
         self.hear_background_sound()
         glass_pane.show_home_through(self.grab, self.is_visible)
-        self._tilebar = TileBar(self._apps, self._app_manager, parent_of=parent_of, scenery=self._scenery)
+        hover_gate = ParkedCursorGate()
+        self._tilebar = TileBar(self._apps, self._app_manager, processes=processes, scenery=self._scenery,
+                                hover_gate=hover_gate, on_launch_ended=self._foreground.clear_if_app)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
         self._tilebar.tile_context_menu.connect(self._on_tile_context_menu)
+        self._shelves = LibraryShelves(self._scenery, hover_gate)
+        self._shelves.hovered.connect(self._on_shelf_hovered)
+        self._shelves.play_requested.connect(self._play_library_game)
+        self._shelves.menu_requested.connect(self._on_shelf_context_menu)
+        self._shelf_page = ShelfPage(self._tilebar, self._shelves)
 
         # Its own bottom-edge surface (not a child of this window), so it stays
         # put and only swaps content as the Home Overlay animates in/out.
@@ -175,8 +187,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             restore_hints=lambda: self._nav.render() if self._nav else None,
         )
         self._tilebar.add_requested.connect(self._app_add.show)
-        main.addWidget(self._tilebar)
-        main.addStretch(1)
+        main.addWidget(self._shelf_page, 1)
 
         # Domain coordinators and dialog/popover hosts are assembled by the
         # package builder (build_desktop) and injected via attach(); the widget
@@ -191,9 +202,11 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._tile_menu:     'TileMenuDispatcher | None'      = None
         self._home_surface:  'HomeSurface | None'             = None
         self._power_popover: 'PowerPopoverController | None'  = None
+        self._library_games: 'LibraryGames | None'            = None
 
         self._status_timer = QTimer(self)
         self._status_timer.timeout.connect(self._tilebar.refresh_status)
+        self._status_timer.timeout.connect(self._refresh_shelf_status)
         self._status_timer.start(500)
 
         self._wm.on_windows_updated(self._tilebar.update_windows)
@@ -215,6 +228,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         chrome: HomeChrome,
         home_actions: HomeActions,
         tile_menu: TileMenuDispatcher,
+        library_games: LibraryGames,
         home_surface: 'HomeSurface | None' = None,
         power_popover: 'PowerPopoverController | None' = None,
     ) -> None:
@@ -230,6 +244,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._chrome        = chrome
         self._home_actions  = home_actions
         self._tile_menu     = tile_menu
+        self._library_games = library_games
         self._home_surface  = home_surface
         self._power_popover = power_popover
 
@@ -250,13 +265,28 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._app_manager.on_launch_failed(
             lambda e: self._lifecycle.on_app_launch_failed(e.app_id, e.error))
 
+        self._refresh_libraries()
+
     def _activate_tile(self, target) -> None:
-        # A ceded Desktop keeps its surface mapped, and once sunk under a launcher
-        # it is again the topmost surface wherever that launcher doesn't reach — so
-        # a stray click there must not launch anything.
-        if not self._surface.is_visible():
-            return
-        self._lifecycle.on_tile_activated(target)
+        if self._takes_clicks():
+            self._lifecycle.on_tile_activated(target)
+
+    def _play_library_game(self, game: CandidateApp) -> None:
+        if self._takes_clicks():
+            self._library_games.play(game)
+
+    def _takes_clicks(self) -> bool:
+        # A sunk Desktop stays topmost wherever the launcher above it doesn't reach.
+        return self._surface.is_visible()
+
+    def _refresh_shelf_status(self) -> None:
+        if self._library_games is not None:
+            self._shelves.show_running(self._library_games.is_running)
+
+    def _refresh_libraries(self) -> None:
+        self._shelves.show_shelves(self._app_adder.shelves() if self._app_adder is not None else [])
+        self._shelf_page.sync_shelves()
+        self._nav.forget_missing_shelves()
 
     # ── ShellIntrospection port ────────────────────────────────────────────
 
@@ -336,6 +366,12 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         if header_index is not None:
             return FocusSnapshot(
                 zone=HEADER, header_action=self._topbar.action_key_at(header_index))
+        shelf = self._nav.shelf if self._nav is not None else None
+        if shelf is not None:
+            game = self._shelves.current_game(shelf)
+            return FocusSnapshot(zone=LIBRARY, cursor=self._shelves.cursor(shelf),
+                                 shelf=self._shelves.launcher(shelf),
+                                 game=game.app.name)
         tile_index = (
             self._tilebar.current_app_index() if self._tilebar.current_is_app() else None)
         on_a_known_tile = tile_index is not None and tile_index < len(tiles)
@@ -444,6 +480,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         return self._state.paused
 
     def show_fullscreen(self) -> None:
+        self._refresh_libraries()
         self._surface.show_fullscreen()
         self._play_scenery_only_while_in_front()
         self._chrome.sync()
@@ -620,6 +657,18 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def _show_tile_popover(self) -> None:
         self._dialogs.show_tile_popover()
+
+    def _on_shelf_hovered(self, shelf: int) -> None:
+        if not self._dialogs.tile_popover_open:
+            self._nav.hover_shelf(shelf)
+
+    def _on_shelf_context_menu(self, shelf: int) -> None:
+        self._nav.focus_shelf(shelf)
+        self._show_shelf_menu(shelf)
+
+    def _show_shelf_menu(self, shelf: int) -> None:
+        target = self._library_games.target(self._shelves.current_game(shelf))
+        self._dialogs.show_library_popover(target, self._shelves.current_tile(shelf))
 
     # ── Top bar actions ────────────────────────────────────────────────────
 

@@ -34,3 +34,26 @@ def bind_hover(widget: QWidget, on_enter: Callable[[], None]) -> None:
         type(widget).enterEvent(widget, event)
         on_enter()
     widget.enterEvent = enter
+
+
+class ParkedCursorGate:
+    def __init__(self) -> None:
+        self._blocked = False
+        self._parked_at: QPoint | None = None
+
+    def block_until_moved(self) -> None:
+        self._blocked = True
+        self._parked_at = None
+
+    def lets_through(self) -> bool:
+        if not self._blocked:
+            return True
+        pos = QCursor.pos()
+        if self._parked_at is None:
+            self._parked_at = pos
+            return False
+        if pos == self._parked_at:
+            return False
+        self._blocked = False
+        self._parked_at = None
+        return True

@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from domain.catalog.app_pinner import AppPinner
-from domain.catalog.target import AppTarget
+from domain.catalog.library_games import LibraryGames
+from domain.catalog.target import AppTarget, LibraryTarget
 from domain.lifecycle.prompts import Prompts
-from domain.menu.entry import MOVE, PIN, SETTINGS, UNPIN
+from domain.menu.entry import CLOSE, FAVORITE, MOVE, PIN, SETTINGS, UNPIN
 from domain.menu.item import MenuItem
 from domain.navigation.tile_mover import TileMover
 
@@ -25,6 +26,7 @@ class TileMenuDispatcher:
         show_settings: Callable[[], None],
         confirm: Callable[[str, Callable[[], None]], None],
         prompts: Prompts,
+        library: LibraryGames,
     ) -> None:
         self._dispatch_lifecycle = dispatch_lifecycle
         self._mover = mover
@@ -32,9 +34,14 @@ class TileMenuDispatcher:
         self._show_settings = show_settings
         self._confirm = confirm
         self._prompts = prompts
+        self._library = library
 
     def dispatch(self, item: MenuItem) -> None:
-        if item.action == MOVE:
+        if isinstance(item.target, LibraryTarget):
+            self._dispatch_library(item.action, item.target)
+        elif item.action == FAVORITE:
+            self._library.keep_launched(item.target)
+        elif item.action == MOVE:
             self._mover.start()
         elif item.action == SETTINGS:
             self._show_settings()
@@ -44,6 +51,14 @@ class TileMenuDispatcher:
             self._confirm_unpin(item.target)
         else:
             self._dispatch_lifecycle(item)
+
+    def _dispatch_library(self, action: str, target: LibraryTarget) -> None:
+        if action == FAVORITE:
+            self._library.add_to_favorites(target.game)
+        elif action == CLOSE:
+            self._library.close(target.game)
+        else:
+            self._library.play(target.game)
 
     def _confirm_unpin(self, target: AppTarget) -> None:
         """The index is captured for the confirm callback: the dialog is modal,

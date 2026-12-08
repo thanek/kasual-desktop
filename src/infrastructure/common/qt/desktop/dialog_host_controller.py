@@ -17,7 +17,8 @@ from domain.input.pad_control import PadControl
 from domain.input.vocabulary import Trigger
 from domain.menu.item import MenuItem
 from domain.menu.palette import TILE_COLORS
-from domain.menu.tile import tile_menu_for
+from domain.catalog.target import LibraryTarget
+from domain.menu.tile import library_menu, tile_menu_for
 from domain.navigation import hints as home_hints
 from kasual_kit.hints import Hints
 from domain.shared.feedback import Feedback
@@ -195,19 +196,17 @@ class DialogHostController:
     # ── Tile popover ────────────────────────────────────────────────────────
 
     def show_tile_popover(self) -> None:
-        """Show the single, state-dependent tile popover above the focused tile.
-
-        The menu (which items appear, by running state and tile kind) is the
-        domain's — `tile_menu_for` composes the merged lifecycle + management
-        list. Activation is routed to the callback injected at construction.
-        """
         ctx = self._tilebar.current_context()
         if ctx is None:
             return
         items = tile_menu_for(
             ctx, lambda idx: self._tilebar.is_tile_running(idx, self._tilebar.last_windows))
-        # The [＋] add tile (and any future menu-less target) has no popover —
-        # don't open an empty one.
+        self._show_popover(items, self._tilebar.current_tile())
+
+    def show_library_popover(self, target: LibraryTarget, anchor: QWidget) -> None:
+        self._show_popover(library_menu(target), anchor)
+
+    def _show_popover(self, items: list[MenuItem], anchor: QWidget | None) -> None:
         if not items:
             return
         popover = TilePopoverMenu(
@@ -220,10 +219,8 @@ class DialogHostController:
         self._tile_popover = popover
         self._overlays.register(popover)
         popover.closed.connect(self._on_tile_popover_closed)
-        # Swap the hint bar to the popover's own controls (incl. Y to close the
-        # menu it opened); restored to the tiles screen on close.
         self._hintbar.show_hints(home_hints.TILE_POPOVER)
-        popover.show_above(self._tilebar.current_tile())
+        popover.show_above(anchor)
 
     def _on_tile_popover_closed(self) -> None:
         self._overlays.forget(self._tile_popover)
