@@ -17,6 +17,8 @@ _ICON_FACE_RIM_PX = 2
 _ICON_FACE_RIM = f"{_ICON_FACE_RIM_PX}px solid"
 _ICON_FACE_RIM_ALPHA = 220
 _SLIDER_RAIL_ALPHA = 60
+_INK_ON_LIGHT_TILE = "#0B1220"
+_LIGHT_TILE_LUMINANCE = 0.6
 
 _CSS_RGBA = re.compile(r"rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)")
 
@@ -143,7 +145,7 @@ def _tile(color: str, border: str) -> str:
         QToolButton {{
             font-size: 18px;
             font-weight: bold;
-            color: {colors().text};
+            color: {tile_ink(color)};
             background-color: {color};
             border: {border};
             border-radius: {shapes().tile_radius}px;
@@ -153,15 +155,30 @@ def _tile(color: str, border: str) -> str:
 
 
 def tile_normal(color: str) -> str:
-    return _tile(_tile_fill(color, chosen=False), _tile_rim(chosen=False))
+    return _tile(_tile_fill(color, chosen=False), _tile_rim(color, chosen=False))
 
 
 def tile_selected(color: str) -> str:
-    return _tile(_tile_fill(color, chosen=True), _tile_rim(chosen=True))
+    return _tile(_tile_fill(color, chosen=True), _tile_rim(color, chosen=True))
 
 
 def tile_moving(color: str) -> str:
-    return _tile(_tile_fill(color, chosen=True), f"3px dashed {colors().text}")
+    return _tile(_tile_fill(color, chosen=True), f"3px dashed {tile_ink(color)}")
+
+
+def tile_is_light(color: str) -> bool:
+    return tile_face() is TileFace.SOLID and _relative_luminance(qcolor(color)) >= _LIGHT_TILE_LUMINANCE
+
+
+def tile_ink(color: str) -> str:
+    return _INK_ON_LIGHT_TILE if tile_is_light(color) else colors().text
+
+
+def _relative_luminance(color) -> float:
+    def linear(channel: float) -> float:
+        return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+    return (0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
+            + 0.0722 * linear(color.blueF()))
 
 
 def _tile_fill(color: str, *, chosen: bool) -> str:
@@ -173,10 +190,10 @@ def _tile_fill(color: str, *, chosen: bool) -> str:
     return "transparent"
 
 
-def _tile_rim(*, chosen: bool) -> str:
+def _tile_rim(color: str, *, chosen: bool) -> str:
     face = tile_face()
     if face is TileFace.SOLID:
-        return f"{_FOCUS_RING} {colors().text}" if chosen else "none"
+        return f"{_FOCUS_RING} {tile_ink(color)}" if chosen else "none"
     if face is TileFace.ICON:
         tone = with_alpha(colors().accent, _ICON_FACE_RIM_ALPHA) if chosen else "transparent"
         return f"{_ICON_FACE_RIM} {tone}"

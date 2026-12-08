@@ -12,6 +12,7 @@ from PyQt6.QtGui import QEnterEvent, QIcon, QPixmap
 
 from infrastructure.common.qt.desktop.app_tile import ICON_SIZE, TILE_H, TILE_W, AppTile
 from infrastructure.common.qt.desktop.tile_button import TITLE_GAP
+from infrastructure.common.qt.ui import styles
 
 
 @pytest.fixture
@@ -203,18 +204,42 @@ class TestArtwork:
         assert tile._btn.iconSize() == QSize(ICON_SIZE, ICON_SIZE)
 
 
-class TestIconBackdrop:
-    def test_the_backdrop_is_built_once_and_reused_while_the_tile_resizes(self, tile):
+class TestColorOrbs:
+    def test_the_orbs_are_built_once_and_reused_while_the_tile_resizes(self, tile):
         tile.grab()
-        first = tile._btn._icon_backdrop()
+        first = tile._btn._icon_orbs()
         tile.set_selected(True)
         tile._apply_scale(1.0)
         tile.grab()
-        assert tile._btn._icon_backdrop() is first
+        assert tile._btn._icon_orbs() is first
 
-    def test_the_backdrop_fills_the_tile(self, tile):
-        tile.grab()
-        assert tile._btn._icon_backdrop().size() == tile._btn.size()
+    def test_only_the_selected_tile_drifts_its_orbs(self, tile):
+        tile.show()
+        assert not tile._btn._drift.isActive()
+        tile.set_selected(True)
+        assert tile._btn._drift.isActive()
+        tile.set_selected(False)
+        assert not tile._btn._drift.isActive()
+
+    def test_a_hidden_selected_tile_stops_drifting(self, tile):
+        tile.show()
+        tile.set_selected(True)
+        tile.hide()
+        assert not tile._btn._drift.isActive()
+
+    def test_a_deselected_tile_keeps_the_orbs_where_they_stopped(self, tile):
+        tile.show()
+        tile.set_selected(True)
+        tile.set_selected(False)
+        stopped_at = tile._btn._drift_seconds()
+        assert tile._btn._drift_seconds() == stopped_at
+
+    def test_a_cover_tile_has_no_orbs(self, qapp, tmp_path):
+        cover = AppTile(name="Game", icon_name="fa5b.steam", color="#1b2838",
+                        qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=600, height=900))))
+        cover.show()
+        cover.set_selected(True)
+        assert not cover._btn._drift.isActive()
 
     def test_a_white_glyph_is_shaded_like_the_tile_behind_its_icon(self, tile):
         assert tile._btn.has_colorful_icon is False
@@ -227,8 +252,29 @@ class TestIconBackdrop:
         block_top = title_top - TITLE_GAP - ICON_SIZE
         assert abs(block_top - (TILE_H - (title_top + 20))) <= 1
 
-    def test_recolouring_the_tile_reshades_the_backdrop(self, tile):
-        tile.grab()
-        before = tile._btn._icon_backdrop()
+    def test_recolouring_the_tile_recolours_the_orbs_of_a_white_glyph(self, tile):
+        before = tile._btn._icon_orbs()
         tile.set_color("#c0392b")
-        assert tile._btn._icon_backdrop() is not before
+        assert tile._btn._icon_orbs() is not before
+
+
+class TestLightTile:
+    def test_a_white_tile_writes_its_title_in_dark_ink(self, qapp):
+        assert styles.tile_ink("#FFFFFF") != styles.colors().text
+
+    def test_a_dark_tile_keeps_the_theme_ink(self, qapp):
+        assert styles.tile_ink("#0B1220") == styles.colors().text
+
+    def test_recolouring_to_white_redraws_the_glyph_in_dark_ink(self, tile):
+        before = tile._btn.icon().cacheKey()
+        tile.set_color("#FFFFFF")
+        assert tile._btn.icon().cacheKey() != before
+
+    def test_orbs_on_a_white_tile_darken_instead_of_lighten(self, tile):
+        tile.set_color("#FFFFFF")
+        assert tile._btn._on_light_tile is True
+
+    def test_a_cover_title_stays_in_theme_ink_on_a_white_tile(self, qapp, tmp_path):
+        cover = AppTile(name="Game", icon_name="fa5b.steam", color="#FFFFFF",
+                        qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=600, height=900))))
+        assert cover._btn._title_ink() == styles.colors().text

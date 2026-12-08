@@ -32,6 +32,8 @@ MARQUEE_PAUSE_MS  = 900   # hold at each end before reversing
 
 SCALE_ANIM_MS = 160       # grow/shrink when (de)selected
 
+_FALLBACK_GLYPH = "fa5s.desktop"
+
 
 class AppTile(HoverReporting, QWidget):
     """Single application tile."""
@@ -47,20 +49,19 @@ class AppTile(HoverReporting, QWidget):
 
         self._btn = TileButton(self)
         self._btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self._glyph: str | None = None
         artwork = tile_artwork(qicon)
         if artwork is not None:
             self._btn.show_artwork(artwork)
         elif qicon is not None and not qicon.isNull():
             self._btn.setIcon(fitted_icon(qicon, ICON_SIZE_SEL))
         else:
-            try:
-                self._btn.setIcon(qta.icon(icon_name, color=styles.colors().text))
-            except Exception:
-                self._btn.setIcon(qta.icon("fa5s.desktop", color=styles.colors().text))
+            self._glyph = _known_glyph(icon_name)
+            self._show_glyph()
         self._name = name
         self._btn.setText(name)
         self._btn.setStyleSheet(styles.tile_normal(color))
-        self._btn.shade_backdrop_like(color)
+        self._btn.tint_backdrop_like(color)
         self._btn.clicked.connect(self.clicked)
 
         self._full_name   = full_name if full_name is not None else name
@@ -99,6 +100,7 @@ class AppTile(HoverReporting, QWidget):
             return
         self._is_selected = selected
         self._btn.show_cover_title(selected)
+        self._btn.set_drifting(selected)
         if selected:
             self._btn.setStyleSheet(styles.tile_selected(self._color))
             styles.apply_tile_shadow(self, raised=True)
@@ -119,7 +121,8 @@ class AppTile(HoverReporting, QWidget):
         self._color = color
         style = styles.tile_selected if self._is_selected else styles.tile_normal
         self._btn.setStyleSheet(style(color))
-        self._btn.shade_backdrop_like(color)
+        self._btn.tint_backdrop_like(color)
+        self._show_glyph()
         if self._glass is not None:
             self._glass.set_color(color)
 
@@ -146,6 +149,10 @@ class AppTile(HoverReporting, QWidget):
         return self._closing
 
     # ── Private helpers ─────────────────────────────────────────────────────
+
+    def _show_glyph(self) -> None:
+        if self._glyph is not None:
+            self._btn.setIcon(qta.icon(self._glyph, color=styles.tile_ink(self._color)))
 
     def _refit(self, w: int, h: int, icon: int) -> None:
         ox = (TILE_SEL_W - w) // 2
@@ -205,7 +212,7 @@ class AppTile(HoverReporting, QWidget):
         self._marquee_clip.setGeometry(clip_x, self._title_top(text_h), clip_w, text_h)
 
         self._marquee_lbl.setFont(font)
-        self._marquee_lbl.setStyleSheet(f"color: {styles.colors().text}; background: transparent;")
+        self._marquee_lbl.setStyleSheet(f"color: {styles.tile_ink(self._color)}; background: transparent;")
         self._marquee_lbl.setText(self._full_name)
 
         text_w    = fm.horizontalAdvance(self._full_name) + 16
@@ -246,6 +253,14 @@ class AppTile(HoverReporting, QWidget):
         anim.setEndValue(QPoint(x1, 0))
         anim.setDuration(dur)
         return anim
+
+
+def _known_glyph(icon_name: str) -> str:
+    try:
+        qta.icon(icon_name)
+    except Exception:
+        return _FALLBACK_GLYPH
+    return icon_name
 
 
 class AddTile(HoverReporting, QWidget):

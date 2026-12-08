@@ -1,10 +1,13 @@
-"""A tile's face: an icon over its own blurred backdrop, a header with the title below, or a full cover."""
+"""A tile's face: an icon over orbs drifting in its colours, a header with the title below, or a full cover."""
 
-from PyQt6.QtCore import QPointF, QRect, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPixmap
-from PyQt6.QtWidgets import (QGraphicsBlurEffect, QGraphicsScene, QStyle, QStyleOptionToolButton,
-                             QStylePainter, QToolButton)
+import time
 
+from PyQt6.QtCore import QRect, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
+from PyQt6.QtWidgets import QStyle, QStyleOptionToolButton, QStylePainter, QToolButton
+
+from domain.appearance.palette import Rgb
+from infrastructure.common.qt.desktop.color_orbs import Orb, orbs_from, paint_orbs
 from infrastructure.common.qt.ui import styles
 
 TITLE_GAP = 6
@@ -12,11 +15,9 @@ _TITLE_SIDE_MARGIN = 8
 _COVER_TITLE_BOTTOM_MARGIN = 18
 _SCRIM_SHARE_OF_HEIGHT = 0.45
 _SCRIM_ALPHA = 200
-BACKDROP_TILT_DEGREES = -45
-BACKDROP_ICON_SHARE_OF_HEIGHT = 1.7
-BACKDROP_BLUR_RADIUS = 30
-BACKDROP_OPACITY = 0.7
-MONOCHROME_SHADE_DARKER_PERCENT = 170
+ORBS_OPACITY = 0.8
+ORB_FRAME_MS = 33
+_TILE_COLOR_SPREAD_PERCENT = 140
 COLORFUL_ICON_MIN_SATURATION = 0.25
 _COLOR_PROBE = QSize(32, 32)
 _OPAQUE_ALPHA = 128
@@ -27,9 +28,15 @@ class TileButton(QToolButton):
         super().__init__(parent)
         self._artwork: QPixmap | None = None
         self._cover_title_shown = False
-        self._shade: QColor | None = None
-        self._backdrop: tuple[tuple, QPixmap] | None = None
+        self._tile_color: QColor | None = None
+        self._orbs: tuple[tuple, tuple[Orb, ...]] | None = None
         self._colorful: tuple[int, bool] | None = None
+        self._drift = QTimer(self)
+        self._drift.setInterval(ORB_FRAME_MS)
+        self._drift.timeout.connect(self.update)
+        self._drifting_wanted = False
+        self._drifted_s = 0.0
+        self._drift_resumed_at = 0.0
 
     @property
     def has_artwork(self) -> bool:
@@ -43,9 +50,13 @@ class TileButton(QToolButton):
         self._artwork = artwork
         self.update()
 
-    def shade_backdrop_like(self, tile_color: str) -> None:
-        self._shade = QColor(tile_color).darker(MONOCHROME_SHADE_DARKER_PERCENT)
+    def tint_backdrop_like(self, tile_color: str) -> None:
+        self._tile_color = QColor(tile_color)
         self.update()
+
+    @property
+    def shows_orbs(self) -> bool:
+        return self._artwork is None and not self.icon().isNull()
 
     @property
     def has_colorful_icon(self) -> bool:
@@ -76,6 +87,37 @@ class TileButton(QToolButton):
     def _icon_top(button: QSize, icon_px: int, text_height: int) -> int:
         return (button.height() - icon_px - TITLE_GAP - text_height) // 2
 
+    def set_drifting(self, drifting: bool) -> None:
+        self._drifting_wanted = drifting
+        if drifting:
+            self._resume_drift()
+        else:
+            self._pause_drift()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._resume_drift()
+
+    def hideEvent(self, event) -> None:
+        self._pause_drift()
+        super().hideEvent(event)
+
+    def _resume_drift(self) -> None:
+        can_drift = self._drifting_wanted and self.shows_orbs and self.isVisible()
+        if can_drift and not self._drift.isActive():
+            self._drift_resumed_at = time.monotonic()
+            self._drift.start()
+
+    def _pause_drift(self) -> None:
+        if self._drift.isActive():
+            self._drifted_s = self._drift_seconds()
+            self._drift.stop()
+
+    def _drift_seconds(self) -> float:
+        if not self._drift.isActive():
+            return self._drifted_s
+        return self._drifted_s + time.monotonic() - self._drift_resumed_at
+
     def paintEvent(self, event) -> None:
         self._paint_panel()
         painter = QPainter(self)
@@ -87,7 +129,7 @@ class TileButton(QToolButton):
         if self.has_artwork:
             self._paint_banner(painter)
         else:
-            self._paint_icon_backdrop(painter)
+            self._paint_orbs(painter)
             self._paint_icon(painter)
         self._paint_title(painter)
 
@@ -103,23 +145,23 @@ class TileButton(QToolButton):
         top = self._icon_top(self.size(), icon_px, self.fontMetrics().height())
         self.icon().paint(painter, QRect((self.width() - icon_px) // 2, top, icon_px, icon_px))
 
-    def _paint_icon_backdrop(self, painter: QPainter) -> None:
+    def _paint_orbs(self, painter: QPainter) -> None:
         if self.icon().isNull():
             return
         frame = self._frame()
-        backdrop = self._icon_backdrop()
         painter.save()
         painter.setClipPath(_rounded(frame))
-        painter.setOpacity(BACKDROP_OPACITY)
-        painter.drawPixmap(frame, backdrop, QRectF(backdrop.rect()))
+        painter.setOpacity(ORBS_OPACITY)
+        paint_orbs(painter, frame, self._icon_orbs(), self._drift_seconds(), on_light=self._on_light_tile)
         painter.restore()
 
-    def _icon_backdrop(self) -> QPixmap:
-        shade = None if self.has_colorful_icon else self._shade
-        key = (self.icon().cacheKey(), shade.rgba() if shade is not None else None)
-        if self._backdrop is None or self._backdrop[0] != key:
-            self._backdrop = key, _tilted_blurred_icon(self.icon(), self.size(), shade)
-        return self._backdrop[1]
+    def _icon_orbs(self) -> tuple[Orb, ...]:
+        tile_color = None if self.has_colorful_icon else self._tile_color
+        key = (self.icon().cacheKey(), tile_color.rgba() if tile_color is not None else None)
+        if self._orbs is None or self._orbs[0] != key:
+            pixels = _shades_of(tile_color) if tile_color is not None else _opaque_pixels(self.icon())
+            self._orbs = key, orbs_from(pixels, seed=self.icon().cacheKey())
+        return self._orbs[1]
 
     def _paint_banner(self, painter: QPainter) -> None:
         frame = self._frame()
@@ -144,9 +186,18 @@ class TileButton(QToolButton):
         top = self.title_top(self.size(), self.iconSize().height(), metrics.height())
         title = QRect(_TITLE_SIDE_MARGIN, top, self.width() - 2 * _TITLE_SIDE_MARGIN, metrics.height())
         painter.setFont(self.font())
-        painter.setPen(QColor(styles.colors().text))
+        painter.setPen(QColor(self._title_ink()))
         painter.drawText(title, Qt.AlignmentFlag.AlignCenter,
                          metrics.elidedText(self.text(), Qt.TextElideMode.ElideMiddle, title.width()))
+
+    def _title_ink(self) -> str:
+        if self.has_cover or self._tile_color is None:
+            return styles.colors().text
+        return styles.tile_ink(self._tile_color.name())
+
+    @property
+    def _on_light_tile(self) -> bool:
+        return self._tile_color is not None and styles.tile_is_light(self._tile_color.name())
 
     def _frame(self) -> QRectF:
         rim = styles.tile_rim_px()
@@ -172,44 +223,21 @@ def _paint_scrim(painter: QPainter, frame: QRectF) -> None:
 
 
 def _is_colorful(icon: QIcon) -> bool:
-    image = icon.pixmap(_COLOR_PROBE).toImage()
-    saturations = [color.hsvSaturationF()
-                   for x in range(image.width()) for y in range(image.height())
-                   for color in [image.pixelColor(x, y)] if color.alpha() >= _OPAQUE_ALPHA]
+    saturations = [QColor(*pixel).hsvSaturationF() for pixel in _opaque_pixels(icon)]
     return bool(saturations) and sum(saturations) / len(saturations) >= COLORFUL_ICON_MIN_SATURATION
 
 
-def _tilted_blurred_icon(icon: QIcon, size: QSize, shade: QColor | None) -> QPixmap:
-    side = round(size.height() * BACKDROP_ICON_SHARE_OF_HEIGHT)
-    canvas = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
-    canvas.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(canvas)
-    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-    painter.translate(QPointF(size.width() / 2, size.height() / 2))
-    painter.rotate(BACKDROP_TILT_DEGREES)
-    painter.drawPixmap(QRectF(-side / 2, -side / 2, side, side), icon.pixmap(QSize(side, side)),
-                       QRectF())
-    if shade is not None:
-        painter.resetTransform()
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        painter.fillRect(canvas.rect(), shade)
-    painter.end()
-    return _blurred(canvas)
+def _opaque_pixels(icon: QIcon) -> list[Rgb]:
+    image = icon.pixmap(_COLOR_PROBE).toImage()
+    return [(color.red(), color.green(), color.blue())
+            for x in range(image.width()) for y in range(image.height())
+            for color in [image.pixelColor(x, y)] if color.alpha() >= _OPAQUE_ALPHA]
 
 
-def _blurred(image: QImage) -> QPixmap:
-    scene = QGraphicsScene()
-    item = scene.addPixmap(QPixmap.fromImage(image))
-    blur = QGraphicsBlurEffect()
-    blur.setBlurRadius(BACKDROP_BLUR_RADIUS)
-    blur.setBlurHints(QGraphicsBlurEffect.BlurHint.QualityHint)
-    item.setGraphicsEffect(blur)
-    result = QImage(image.size(), QImage.Format.Format_ARGB32_Premultiplied)
-    result.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(result)
-    scene.render(painter, QRectF(result.rect()), QRectF(image.rect()))
-    painter.end()
-    return QPixmap.fromImage(result)
+def _shades_of(tile_color: QColor) -> list[Rgb]:
+    shades = (tile_color.lighter(_TILE_COLOR_SPREAD_PERCENT), tile_color,
+              tile_color.darker(_TILE_COLOR_SPREAD_PERCENT))
+    return [(shade.red(), shade.green(), shade.blue()) for shade in shades]
 
 
 def _cropped_to_fill(source: QRectF, target: QRectF) -> QRectF:

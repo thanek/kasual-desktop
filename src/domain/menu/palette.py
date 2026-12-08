@@ -16,7 +16,7 @@ TILE_COLORS: tuple[str, ...] = (
     "#9D174D", # Accent Crimson
     "#166534", # Accent Green
     "#0EA5E9", # Neon Sky Blue
-    "#2563EB", # Electric Blue
+    "#FFFFFF", # White
     "#4F46E5", # Vivid Indigo
     "#7C3AED", # Neon Purple
     "#A21CAF", # Deep Magenta
