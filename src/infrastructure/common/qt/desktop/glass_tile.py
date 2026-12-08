@@ -14,8 +14,8 @@ from infrastructure.common.qt.ui.theme import RimLight
 _RAISED_REFRACTION = 1.8
 _RAISED_BLUR = 1.5
 _RAISED_HALFWAY = 0.5
-_TINT_TOP_ALPHA = 85
-_TINT_BOTTOM_ALPHA = 45
+_TINT_TOP_ALPHA = 110
+_TINT_BOTTOM_ALPHA = 70
 
 
 class GlassTile(QWidget):

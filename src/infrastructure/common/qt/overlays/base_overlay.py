@@ -16,8 +16,8 @@ from infrastructure.common.qt.ui.top_surface import promote_overlay_surface
 
 logger = logging.getLogger(__name__)
 
-_HOME_TINT_TOP_ALPHA = 70
-_HOME_TINT_BOTTOM_ALPHA = 45
+_HOME_TINT_TOP_ALPHA = 110
+_HOME_TINT_BOTTOM_ALPHA = 85
 
 
 class _PointerShield(QWidget):
