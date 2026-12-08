@@ -73,6 +73,11 @@ class TestMatchesApp:
                    args=("--no-gui", "heroic://launch?appName=Min&runner=legendary"))
         assert _win(resource_class="heroic").matches_app(game) is False
 
+    def test_a_lutris_game_does_not_claim_the_lutris_window(self):
+        game = App(name="The Witcher", command="lutris", args=("lutris:rungameid/1",))
+        assert _win(resource_class="net.lutris.lutris").matches_app(game) is False
+        assert _win(resource_class="lutris").matches_app(game) is False
+
     def test_the_heroic_tile_matches_the_heroic_window(self):
         heroic = App(name="Heroic", command="heroic", args=("--fullscreen",))
         assert _win(resource_class="heroic").matches_app(heroic) is True

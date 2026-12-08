@@ -21,7 +21,7 @@ ORDER_DEFAULT = 10_000
 # A Steam game's own window has resourceClass `steam_app_<id>`; the id lets each
 # game tile match its window rather than the shared `steam` client.
 _STEAM_RUNGAMEID = re.compile(r"steam://rungameid/(\d+)")
-_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = ("heroic://launch",)
+_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = ("heroic://launch", "lutris:rungameid/")
 
 
 @dataclass(frozen=True)

@@ -68,6 +68,7 @@ from infrastructure.linux.catalog.app_discovery import WhichAppDiscovery
 from infrastructure.linux.catalog.app_pinning import DesktopAppPinning
 from infrastructure.linux.catalog.installed_apps import XdgInstalledApps
 from infrastructure.linux.catalog.heroic_library import HeroicLibrary
+from infrastructure.linux.catalog.lutris_library import LutrisLibrary
 from infrastructure.linux.catalog.steam_library import SteamLibrary
 from domain.provisioning.provisioning import Provisioning
 from domain.provisioning.add_apps import AppAdder
@@ -300,7 +301,7 @@ def main() -> None:
     provisioning_uc = Provisioning(
         provisioning, WhichAppDiscovery(), bundled_base=str(install_root),
     )
-    libraries = [SteamLibrary(), HeroicLibrary()]
+    libraries = [SteamLibrary(), HeroicLibrary(), LutrisLibrary()]
     app_adder = AppAdder(XdgInstalledApps(), provisioning_uc, provisioning, libraries=libraries,
                          arrangement=LibraryArrangement(
                              DesktopLibraryPreference(), [library.launcher for library in libraries]))
