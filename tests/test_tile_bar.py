@@ -527,3 +527,14 @@ class TestLaunchedFromLibrary:
         bar.add_app(App(name="Kodi", command="kodi", id="kodi"))
         names = [getattr(tile, "_full_name", "+") for tile in bar._all_tiles()]
         assert names == ["App 0", "App 1", "Kodi", "+", "Portal"]
+
+
+# ── Library badge on Favorites ─────────────────────────────────────────────────
+
+class TestLibraryBadge:
+    def test_only_a_library_game_shows_the_badge_of_its_library(self, qapp, app_manager):
+        games = (App(name="Celeste", command="steam", args=("steam://rungameid/1",)),
+                 App(name="The Witcher", command="lutris", args=("lutris:rungameid/1",)),
+                 App(name="Firefox", command="firefox"))
+        bar = TileBar(apps=LiveCatalog(AppCatalog(games)), app_manager=app_manager)
+        assert [tile._origin_badge is not None for tile in bar._tiles] == [True, True, False]

@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf
 
-HEROIC = Launcher("Heroic", "fa5s.gamepad", "#c0392b")
+HEROIC = Launcher("Heroic", "fa5s.gamepad", "#c0392b", "heroic://launch")
 
 _UNSAFE_IN_FILENAME = re.compile(r"[^A-Za-z0-9_.-]")
 _WITHOUT_ITS_WINDOW = "--no-gui"
@@ -29,7 +29,7 @@ def heroic_shelf(installs: Iterable[HeroicInstall]) -> GameShelf:
 
 def _installed_game(install: HeroicInstall) -> InstalledGame:
     command, *heroic_args = install.heroic
-    launch_url = "heroic://launch?" + urlencode({"appName": install.app_name, "runner": install.runner})
+    launch_url = f"{HEROIC.game_url}?" + urlencode({"appName": install.app_name, "runner": install.runner})
     return InstalledGame(
         key=f"heroic_{install.runner}_{_UNSAFE_IN_FILENAME.sub('_', install.app_name)}",
         name=install.title,

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf, game_tile
 
-STEAM = Launcher("Steam", "fa5b.steam", "#1b2838")
+STEAM = Launcher("Steam", "fa5b.steam", "#1b2838", "steam://rungameid/")
 
 _FULLY_INSTALLED = 4
 _TOOL_NAME_PREFIXES = ("Proton", "Steam Linux Runtime", "Steamworks")
@@ -38,6 +38,6 @@ def _installed_game(install: SteamInstall) -> InstalledGame:
         key=f"steam_{install.app_id}",
         name=install.name,
         command="steam",
-        args=(f"steam://rungameid/{install.app_id}",),
+        args=(f"{STEAM.game_url}{install.app_id}",),
         artwork=install.artwork,
     )

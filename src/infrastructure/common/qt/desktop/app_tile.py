@@ -26,6 +26,11 @@ ICON_SIZE_SEL = round(ICON_SIZE * SELECTED_SCALE)
 BAR_W_RATIO   = 0.7
 BAR_H         = 8
 BAR_MARGIN    = 12
+BADGE_SIZE    = 30
+BADGE_GLYPH   = 18
+BADGE_MARGIN  = 10
+BADGE_SCRIM   = "rgba(0, 0, 0, 0.55)"
+BADGE_INK     = "#ffffff"
 
 MARQUEE_MS_PER_PX = 30    # scroll speed
 MARQUEE_PAUSE_MS  = 900   # hold at each end before reversing
@@ -79,6 +84,7 @@ class AppTile(HoverReporting, QWidget):
         self._running = False
         self._status_bar = QLabel(self)
         self._status_bar.hide()
+        self._origin_badge: QLabel | None = None
 
         self.setFixedSize(TILE_SEL_W, TILE_SEL_H)
         self._refit(TILE_W, TILE_H, ICON_SIZE)
@@ -140,6 +146,18 @@ class AppTile(HoverReporting, QWidget):
         elif not self._closing:
             self._show_status_bar(styles.colors().running)
 
+    def show_origin(self, glyph: str) -> None:
+        badge = QLabel(self)
+        badge.setFixedSize(BADGE_SIZE, BADGE_SIZE)
+        badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        badge.setStyleSheet(
+            f"background-color: {BADGE_SCRIM}; border-radius: {styles.rounded(BADGE_SIZE / 2)}px;")
+        badge.setPixmap(qta.icon(glyph, color=BADGE_INK).pixmap(BADGE_GLYPH, BADGE_GLYPH))
+        self._origin_badge = badge
+        self._place_origin_badge()
+        badge.show()
+
     def set_closing(self) -> None:
         self._closing = True
         self._running = True
@@ -165,6 +183,13 @@ class AppTile(HoverReporting, QWidget):
         bar_w = round(w * BAR_W_RATIO)
         self._status_bar.setFixedSize(bar_w, BAR_H)
         self._status_bar.move(ox + (w - bar_w) // 2, oy + h - BAR_H - BAR_MARGIN)
+        self._place_origin_badge()
+
+    def _place_origin_badge(self) -> None:
+        if self._origin_badge is not None:
+            corner = self._btn.geometry().topLeft()
+            self._origin_badge.move(corner.x() + BADGE_MARGIN, corner.y() + BADGE_MARGIN)
+            self._origin_badge.raise_()
 
     def _animate_scale(self, to_selected: bool) -> None:
         target = 1.0 if to_selected else 0.0

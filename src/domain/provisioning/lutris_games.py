@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf
 
-LUTRIS = Launcher("Lutris", "fa5s.gamepad", "#d67d00")
+LUTRIS = Launcher("Lutris", "fa5s.otter", "#d67d00", "lutris:rungameid/")
 
 _UNSAFE_IN_FILENAME = re.compile(r"[^A-Za-z0-9_.-]")
 _LISTED_IN_THE_STEAM_LIBRARY = "steam"
@@ -34,6 +34,6 @@ def _installed_game(install: LutrisInstall) -> InstalledGame:
         key=f"lutris_{_UNSAFE_IN_FILENAME.sub('_', install.slug)}",
         name=install.name,
         command=command,
-        args=(*lutris_args, f"lutris:rungameid/{install.game_id}"),
+        args=(*lutris_args, f"{LUTRIS.game_url}{install.game_id}"),
         artwork=install.artwork,
     )

@@ -42,4 +42,4 @@ def test_a_game_shows_its_cover_or_else_the_lutris_glyph():
     with_cover = _only_game(_install(artwork="/data/coverart/the-witcher.jpg")).app
     without = _only_game(_install()).app
     assert (with_cover.icon_theme, without.icon_theme, without.icon) == (
-        "/data/coverart/the-witcher.jpg", None, "fa5s.gamepad")
+        "/data/coverart/the-witcher.jpg", None, "fa5s.otter")

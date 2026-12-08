@@ -15,9 +15,10 @@ class GameShelf:
 
 @dataclass(frozen=True)
 class Launcher:
-    name:  str
-    glyph: str
-    color: str
+    name:     str
+    glyph:    str
+    color:    str
+    game_url: str
 
 
 @dataclass(frozen=True)

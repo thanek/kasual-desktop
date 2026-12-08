@@ -26,6 +26,7 @@ from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.scenery import Scenery
 from domain.lifecycle.tile_bar_view import TileBarView
 from domain.navigation.bar_views import TileFocusView, TileReorderView
+from domain.provisioning.game_origin import launcher_of
 from .app_tile import AddTile, AppTile, TILE_H, TILE_SEL_H, tile_for_app
 from .window_icons import WindowIconResolver
 
@@ -112,6 +113,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
 
     def _make_static_tile(self, app: App) -> AppTile:
         tile = tile_for_app(app, self._scenery)
+        origin = launcher_of(app)
+        if origin is not None:
+            tile.show_origin(origin.glyph)
         self._wire(tile)
         return tile
 
