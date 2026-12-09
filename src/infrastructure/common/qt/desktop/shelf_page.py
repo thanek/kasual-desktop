@@ -47,7 +47,9 @@ class ShelfPage(QScrollArea):
         shelves.cursor_shown.connect(lambda tile: QTimer.singleShot(0, lambda: self._bring_into_view(tile)))
         self.sync_shelves()
 
-    def sync_shelves(self) -> None:
+    def sync_shelves(self, titles_shown: bool = True) -> None:
+        self._favorites_title.setVisible(titles_shown)
+        self._shelves.show_titles(titles_shown)
         self._relayout()
 
     def resizeEvent(self, event) -> None:
@@ -64,7 +66,8 @@ class ShelfPage(QScrollArea):
 
     def _favorites_centred_top(self) -> int:
         favorites_top = (self.viewport().height() - self._tilebar.sizeHint().height()) // 2
-        return max(0, favorites_top - self._favorites_title.sizeHint().height())
+        title_height = 0 if self._favorites_title.isHidden() else self._favorites_title.sizeHint().height()
+        return max(0, favorites_top - title_height)
 
     def scroll(self, direction: int) -> None:
         bar = self.verticalScrollBar()

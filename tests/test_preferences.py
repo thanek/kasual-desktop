@@ -209,6 +209,11 @@ class TestLibraryPreference:
         assert DesktopLibraryPreference().order() == []
         assert DesktopLibraryPreference().hidden() == {"Heroic"}
 
+    def test_shows_the_shelf_labels_until_turned_off(self, cfg):
+        assert DesktopLibraryPreference().titles_shown()
+        DesktopLibraryPreference().set_titles_shown(False)
+        assert not DesktopLibraryPreference().titles_shown()
+
 
 class TestRoundnessPreference:
     def test_keeps_the_themes_own_corners_until_a_level_is_chosen(self, cfg):

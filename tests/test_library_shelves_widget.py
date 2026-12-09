@@ -124,3 +124,17 @@ def test_scrolling_the_favorites_away_lands_the_focus_on_the_library(qapp):
         page.scroll(+1)
     spot = page.spot_in_sight(None)
     assert spot is not None and spot.shelf == 0
+
+
+def test_turning_labels_off_hides_the_favorites_and_library_titles(qapp):
+    page, widget = _page(qapp, _shelf("Steam", "Portal"))
+    page.sync_shelves(titles_shown=False)
+    assert page._favorites_title.isHidden()
+    assert widget._shelves[0].title.isHidden()
+
+
+def test_a_shelf_built_while_labels_are_off_comes_without_its_title(qapp):
+    widget = LibraryShelves(None, ParkedCursorGate())
+    widget.show_titles(False)
+    widget.show_shelves([_shelf("Steam", "Portal")])
+    assert widget._shelves[0].title.isHidden()

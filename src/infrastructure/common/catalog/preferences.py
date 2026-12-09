@@ -46,6 +46,7 @@ _ROUNDNESS_KEY = "roundness"
 _FONT_KEY = "font"
 _LIBRARY_ORDER_KEY = "library_order"
 _HIDDEN_LIBRARIES_KEY = "hidden_libraries"
+_LIBRARY_TITLES_KEY = "library_titles"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
@@ -225,6 +226,14 @@ class DesktopLibraryPreference(LibraryPreference):
     def set_hidden(self, hidden: set[str]) -> None:
         data = _read()
         data[_HIDDEN_LIBRARIES_KEY] = sorted(hidden)
+        _write(data)
+
+    def titles_shown(self) -> bool:
+        return _read().get(_LIBRARY_TITLES_KEY) is not False
+
+    def set_titles_shown(self, shown: bool) -> None:
+        data = _read()
+        data[_LIBRARY_TITLES_KEY] = shown
         _write(data)
 
 

@@ -69,7 +69,7 @@ _SCREEN_ICON = "fa5s.desktop"
 _AUDIO_ICON = "fa5s.volume-up"
 _PERSONALIZATION_ICON = "fa5s.palette"
 _STARTUP_ICON = "fa5s.power-off"
-_LIBRARIES_ICON = "fa5s.th-large"
+_LIBRARIES_ICON = "mdi6.bookshelf"
 
 
 @dataclass(frozen=True)
@@ -188,7 +188,8 @@ class ConfigurationOverlay(BaseOverlay):
                               personalization)
         if libraries is not None:
             self._add_section(translate("Kasual Desktop", "Libraries"), _LIBRARIES_ICON, [
-                (None, partial(self._add_libraries, libraries))])
+                (None, partial(self._add_libraries, libraries)),
+                (None, partial(self._add_library_titles, libraries))])
         if autostart is not None:
             self._add_section(translate("Kasual Desktop", "Startup"), _STARTUP_ICON, [
                 (None, partial(self._add_startup, autostart))])
@@ -513,6 +514,17 @@ class ConfigurationOverlay(BaseOverlay):
                              enabled=place > 0),
                        _Side(_MOVE_DOWN_GLYPH, partial(self._move_library, arrangement, place, +1, rows),
                              enabled=place < last))))
+
+    def _add_library_titles(self, arrangement: LibraryArrangement, section: _Section) -> None:
+        frame, _label, switch = self._labelled_switch(
+            translate("Kasual Desktop", "Show library labels"), arrangement.titles_shown())
+        self._add_row(section, _Row(frame, activate=partial(self._flip_library_titles, arrangement, switch)))
+
+    def _flip_library_titles(self, arrangement: LibraryArrangement, switch: ToggleSwitch) -> None:
+        arrangement.flip_titles()
+        switch.set_on(arrangement.titles_shown())
+        self._feedback.play(Cue.SELECT)
+        self.libraries_changed.emit()
 
     def _flip_library(self, arrangement: LibraryArrangement, place: int,
                       rows: list[tuple[QLabel, ToggleSwitch]]) -> None:

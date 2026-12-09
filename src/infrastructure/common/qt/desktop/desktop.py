@@ -285,7 +285,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def _refresh_libraries(self) -> None:
         self._shelves.show_shelves(self._app_adder.shelves() if self._app_adder is not None else [])
-        self._shelf_page.sync_shelves()
+        self._shelf_page.sync_shelves(self._app_adder is None or self._app_adder.library_titles_shown())
         self._nav.forget_missing_shelves()
 
     # ── ShellIntrospection port ────────────────────────────────────────────

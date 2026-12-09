@@ -52,6 +52,9 @@ class AppAdder:
         shelves = self._scanned_shelves()
         return self._arrangement.shown(shelves) if self._arrangement is not None else shelves
 
+    def library_titles_shown(self) -> bool:
+        return self._arrangement is None or self._arrangement.titles_shown()
+
     def _scanned_shelves(self) -> list[GameShelf]:
         return [shelf for shelf in (library.shelf() for library in self._libraries) if shelf.games]
 

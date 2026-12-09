@@ -5,9 +5,10 @@ from domain.provisioning.library_arrangement import ArrangedLibrary, LibraryArra
 
 
 class FakePreference:
-    def __init__(self, order=(), hidden=()):
+    def __init__(self, order=(), hidden=(), titles_shown=True):
         self.stored_order = list(order)
         self.stored_hidden = set(hidden)
+        self.stored_titles_shown = titles_shown
 
     def order(self):
         return list(self.stored_order)
@@ -20,6 +21,12 @@ class FakePreference:
 
     def set_hidden(self, hidden):
         self.stored_hidden = set(hidden)
+
+    def titles_shown(self):
+        return self.stored_titles_shown
+
+    def set_titles_shown(self, shown):
+        self.stored_titles_shown = shown
 
 
 def build(order=(), hidden=(), supported=("Steam", "Heroic")):
@@ -77,3 +84,12 @@ def test_ordered_shelves_keep_the_hidden_ones():
     arrangement, _preference = build(order=["Heroic", "Steam"], hidden=["Steam"])
     ordered = arrangement.ordered([_shelf("Steam"), _shelf("Heroic")])
     assert [shelf.launcher for shelf in ordered] == ["Heroic", "Steam"]
+
+
+def test_flipping_titles_hides_and_shows_the_shelf_labels():
+    arrangement, preference = build()
+    assert arrangement.titles_shown()
+    arrangement.flip_titles()
+    assert not preference.stored_titles_shown
+    arrangement.flip_titles()
+    assert arrangement.titles_shown()

@@ -64,6 +64,7 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
         self._columns = 1
         self._left_margin = 0
         self._focused: int | None = None
+        self._titles_shown = True
 
     @property
     def count(self) -> int:
@@ -124,6 +125,11 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
         self._place_tiles()
         self._render()
 
+    def show_titles(self, shown: bool) -> None:
+        self._titles_shown = shown
+        for held in self._shelves:
+            held.title.setVisible(shown)
+
     def lay_out(self, columns: int, left_margin: int) -> None:
         self._left_margin = left_margin
         for held in self._shelves:
@@ -138,6 +144,7 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
 
     def _build(self, shelf: GameShelf, cursor_key: str | None) -> _Shelf:
         title = ShelfTitle(library_title(shelf.launcher))
+        title.setVisible(self._titles_shown)
         grid_holder = QWidget()
         grid = QGridLayout(grid_holder)
         grid.setSpacing(0)

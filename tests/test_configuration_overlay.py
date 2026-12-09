@@ -325,10 +325,10 @@ class TestAudioSection:
 
 
 class TestLibrariesSection:
-    def _overlay(self, mock_gamepad, order=(), hidden=()):
+    def _overlay(self, mock_gamepad, order=(), hidden=(), titles_shown=True):
         from domain.provisioning.library_arrangement import LibraryArrangement
         from tests.test_library_arrangement import FakePreference
-        preference = FakePreference(order, hidden)
+        preference = FakePreference(order, hidden, titles_shown)
         arrangement = LibraryArrangement(preference, ["Steam", "Heroic"])
         overlay = _overlay(mock_gamepad, FakeDisplays(), libraries=arrangement)
         _open(overlay, "Libraries")
@@ -338,7 +338,12 @@ class TestLibrariesSection:
     def _shown(overlay):
         from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
         return [(row.frame.findChildren(QLabel)[0].text(), row.frame.findChild(ToggleSwitch).isChecked())
-                for row in overlay._section.content]
+                for row in overlay._section.content if row.group == 0]
+
+    @staticmethod
+    def _labels_switch(overlay):
+        from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
+        return overlay._section.content[-1].frame.findChild(ToggleSwitch)
 
     def test_is_left_out_without_libraries(self, mock_gamepad):
         assert "Libraries" not in _tab_titles(_overlay(mock_gamepad, FakeDisplays()))
@@ -383,6 +388,21 @@ class TestLibrariesSection:
         overlay, _preference = self._overlay(mock_gamepad)
         _press(overlay, Event.DOWN, Event.RIGHT, Event.LEFT)
         assert overlay._in_section and overlay._side == 0
+
+    def test_shows_whether_the_labels_are_on(self, mock_gamepad):
+        on, _preference = self._overlay(mock_gamepad)
+        off, _preference = self._overlay(mock_gamepad, titles_shown=False)
+        assert self._labels_switch(on).isChecked() is True
+        assert self._labels_switch(off).isChecked() is False
+
+    def test_the_last_row_turns_every_label_off(self, mock_gamepad):
+        overlay, preference = self._overlay(mock_gamepad)
+        changes = []
+        overlay.libraries_changed.connect(lambda: changes.append(True))
+        _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
+        assert preference.stored_titles_shown is False
+        assert self._labels_switch(overlay).isChecked() is False
+        assert changes == [True]
 
 
 class TestStartupSection:

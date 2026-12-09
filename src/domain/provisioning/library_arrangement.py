@@ -12,6 +12,8 @@ class LibraryPreference(Protocol):
     def set_order(self, order: list[str]) -> None: ...
     def hidden(self) -> set[str]: ...
     def set_hidden(self, hidden: set[str]) -> None: ...
+    def titles_shown(self) -> bool: ...
+    def set_titles_shown(self, shown: bool) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,12 @@ class LibraryArrangement:
 
     def flip(self, launcher: str) -> None:
         self._preference.set_hidden(self._preference.hidden() ^ {launcher})
+
+    def titles_shown(self) -> bool:
+        return self._preference.titles_shown()
+
+    def flip_titles(self) -> None:
+        self._preference.set_titles_shown(not self._preference.titles_shown())
 
     def can_move(self, launcher: str, step: int) -> bool:
         order = self._order()
