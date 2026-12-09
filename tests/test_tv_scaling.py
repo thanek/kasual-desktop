@@ -4,7 +4,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from PyQt6.QtCore import QRect
 
-from infrastructure.common.qt.ui.tv_scaling import kasual_desktop_scale_on, scale_like_a_full_hd_tv
+from infrastructure.common.qt.ui.tv_scaling import (
+    kasual_desktop_scale_is_stale, kasual_desktop_scale_on, scale_like_a_full_hd_tv,
+)
 
 _KD_ENV = ("QT_SCREEN_SCALE_FACTORS", "KD_SCREEN_SCALE_FACTORS", "KD_RESTARTED_TO_RESCALE",
            "QT_SCALE_FACTOR", "QT_ENABLE_HIGHDPI_SCALING")
@@ -93,3 +95,28 @@ def test_a_screen_kasual_desktop_did_not_scale_stays_unscaled():
 def test_scaling_by_the_user_is_none_of_kasual_desktops_business():
     os.environ["QT_SCREEN_SCALE_FACTORS"] = "HDMI-1=2"
     assert kasual_desktop_scale_on(_screen("HDMI-1", 1920, 1080)) == 1.0
+
+
+def _scaled_by_kasual_desktop(value: str) -> None:
+    os.environ["QT_SCREEN_SCALE_FACTORS"] = os.environ["KD_SCREEN_SCALE_FACTORS"] = value
+
+
+def test_a_4k_television_switched_down_to_1440p_makes_the_scale_stale():
+    _scaled_by_kasual_desktop("HDMI-1=2")
+    assert kasual_desktop_scale_is_stale(_app_with(("HDMI-1", 1280, 720)))
+
+
+def test_a_screen_kept_in_its_resolution_keeps_the_scale():
+    _scaled_by_kasual_desktop("HDMI-1=2")
+    assert not kasual_desktop_scale_is_stale(_app_with(("HDMI-1", 1920, 1080)))
+
+
+@pytest.mark.parametrize("width, height", [(1925, 1083), (1924, 1082)])
+def test_rounding_of_a_fractional_scale_does_not_make_it_stale(width, height):
+    _scaled_by_kasual_desktop("HDMI-1=1.33")
+    assert not kasual_desktop_scale_is_stale(_app_with(("HDMI-1", width, height)))
+
+
+def test_scaling_chosen_by_the_user_never_goes_stale():
+    os.environ["QT_SCREEN_SCALE_FACTORS"] = "HDMI-1=2"
+    assert not kasual_desktop_scale_is_stale(_app_with(("HDMI-1", 1280, 720)))

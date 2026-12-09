@@ -119,6 +119,7 @@ from infrastructure.linux.session_restart import ExecSessionRestart, replace_thi
 from infrastructure.linux.desktop_remote import DesktopRemote
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
+from domain.display.rescale import RescaleWhenIdle
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
 from domain.appearance.font import FontSelection
 from domain.provisioning.library_arrangement import LibraryArrangement
@@ -131,9 +132,10 @@ from infrastructure.common.bundled import asset_dir
 from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
+from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
 from infrastructure.common.qt.ui.typeface import write_with
-from infrastructure.common.qt.ui.tv_scaling import scale_like_a_full_hd_tv
+from infrastructure.common.qt.ui.tv_scaling import kasual_desktop_scale_is_stale, scale_like_a_full_hd_tv
 from infrastructure.common.qt.ui.system_theme import system_theme
 from infrastructure.linux.appearance_portal import PortalAppearance
 
@@ -319,6 +321,10 @@ def main() -> None:
         launched_apps = LaunchedAppsFollowKasual(process_manager, primary, QtScheduler())
         app.aboutToQuit.connect(launched_apps.release)
 
+    def rescale_when_idle(process_manager: AppManager) -> None:
+        rescale = RescaleWhenIdle(lambda: kasual_desktop_scale_is_stale(app), process_manager, relaunch)
+        ScreenWatcher(rescale.rescale_if_needed, parent=app)
+
     def sound_follows_kasual(audio_outputs: PactlAudioOutputs,
                              worker: AudioWorker) -> BackgroundKasualOutput:
         kasual_output = BackgroundKasualOutput(
@@ -373,6 +379,7 @@ def main() -> None:
         hud = MangoHudControl()
         process_manager = AppManager()
         keep_launched_apps_on_kasual_screen(process_manager)
+        rescale_when_idle(process_manager)
         def ask_to_restart(question: str, agreed: Callable[[], None]) -> None:
             desktop.show_confirm(question, agreed)
 

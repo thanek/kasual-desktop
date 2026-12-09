@@ -1,4 +1,4 @@
-"""Restarts Kasual Desktop with Qt scaling each screen like a Full HD television."""
+"""Restarts Kasual Desktop with Qt scaling each screen so a tile fills a third of its height."""
 
 import logging
 import os
@@ -20,18 +20,33 @@ def scale_like_a_full_hd_tv(app: QGuiApplication, restart_in_place: Callable[[],
     just_rescaled = os.environ.pop(_RESTARTED_TO_RESCALE, None) is not None
     if just_rescaled or _scaled_by_the_user():
         return
-    applied = _parsed(os.environ.get(_QT_SCREEN_SCALES, ""))
-    wanted = scales_for((_size_without_our_scale(screen, applied) for screen in app.screens()), applied)
+    applied = _applied_scales()
+    wanted = _wanted_scales(app, applied)
     if wanted == applied:
         return
     _ask_qt_for(wanted)
     restart_in_place()
 
 
+def kasual_desktop_scale_is_stale(app: QGuiApplication) -> bool:
+    if _scaled_by_the_user():
+        return False
+    applied = _applied_scales()
+    return _wanted_scales(app, applied) != applied
+
+
 def kasual_desktop_scale_on(screen: QScreen | None) -> float:
     if screen is None or _scaled_by_the_user():
         return UNSCALED
-    return _parsed(os.environ.get(_QT_SCREEN_SCALES, "")).get(screen.name(), UNSCALED)
+    return _applied_scales().get(screen.name(), UNSCALED)
+
+
+def _applied_scales() -> dict[str, float]:
+    return _parsed(os.environ.get(_QT_SCREEN_SCALES, ""))
+
+
+def _wanted_scales(app: QGuiApplication, applied: dict[str, float]) -> dict[str, float]:
+    return scales_for((_size_without_our_scale(screen, applied) for screen in app.screens()), applied)
 
 
 def _scaled_by_the_user() -> bool:
@@ -49,7 +64,7 @@ def _size_without_our_scale(screen: QScreen, applied: dict[str, float]) -> Scree
 
 def _ask_qt_for(scales: dict[str, float]) -> None:
     value = ";".join(f"{name}={scale:g}" for name, scale in scales.items())
-    logger.info("Scaling screens like a Full HD television: %s", value or "none")
+    logger.info("Scaling screens so a tile fills a third of their height: %s", value or "none")
     if value:
         os.environ[_QT_SCREEN_SCALES] = value
     else:

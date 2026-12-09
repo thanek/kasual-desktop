@@ -1,12 +1,12 @@
-"""How much larger Kasual Desktop draws on each screen, so it reads like on a Full HD television."""
+"""How much larger Kasual Desktop draws on each screen, so a tile fills a third of its height
+whatever the resolution."""
 
-import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 _FULL_HD_WIDTH = 1920
 _FULL_HD_HEIGHT = 1080
-_STEPS_PER_UNIT = 4
+_DECIMALS = 2
 UNSCALED = 1.0
 
 
@@ -18,9 +18,7 @@ class ScreenSize:
 
 
 def scale_for(width: int, height: int) -> float:
-    full_hd_multiple = min(width / _FULL_HD_WIDTH, height / _FULL_HD_HEIGHT)
-    whole_steps = math.floor(full_hd_multiple * _STEPS_PER_UNIT) / _STEPS_PER_UNIT
-    return max(UNSCALED, whole_steps)
+    return round(min(width / _FULL_HD_WIDTH, height / _FULL_HD_HEIGHT), _DECIMALS)
 
 
 def scales_for(screens: Iterable[ScreenSize], remembered: Mapping[str, float]) -> dict[str, float]:
