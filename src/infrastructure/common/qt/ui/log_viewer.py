@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.shared.log_provider import LogProvider
+from infrastructure.common.qt.brand_icon import kasual_desktop_icon
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,7 @@ class LogViewer(QWidget):
         self._provider = provider
 
         self.setWindowTitle(self.tr("Kasual Desktop – Logs"))
+        self.setWindowIcon(kasual_desktop_icon())
         self.resize(900, 500)
         self.setStyleSheet(_STYLE)
 

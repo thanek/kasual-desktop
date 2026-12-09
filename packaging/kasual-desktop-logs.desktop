@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kasual Desktop – Logs
+Exec=kasual-desktop
+Icon=kasual-desktop
+Terminal=false
+NoDisplay=true

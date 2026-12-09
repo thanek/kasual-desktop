@@ -34,6 +34,7 @@ def main() -> None:
 
     app = QApplication(sys.argv)
     app.setApplicationName("Kasual Desktop – Logs")
+    app.setDesktopFileName("kasual-desktop-logs")
     install_translations(app, str(Path(__file__).parent.parent / "locale"))
 
     viewer = LogViewer(LogProvider(FileLogSource(log_file)))

@@ -68,6 +68,7 @@ stage:
 	find $(APPROOT) -type f -exec chmod 0644 {} +
 	install -Dm755 packaging/kasual-desktop          $(STAGE)/usr/bin/kasual-desktop
 	install -Dm644 packaging/kasual-desktop.desktop  $(STAGE)/usr/share/applications/kasual-desktop.desktop
+	install -Dm644 packaging/kasual-desktop-logs.desktop $(STAGE)/usr/share/applications/kasual-desktop-logs.desktop
 	mkdir -p $(STAGE)/usr/share/icons
 	rsync -a --chmod=D0755,F0644 assets/icons/hicolor $(STAGE)/usr/share/icons/
 	# evdev gamepad access — vendor udev rule, reloaded at install by postinstall.sh.

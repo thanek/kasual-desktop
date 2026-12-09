@@ -8,11 +8,10 @@ Esc/Enter, or a click outside the card.
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout
 
-import qtawesome as qta
-
 from domain.input.pad_control import PadControl
 from kasual_kit.navigation import Event
 from domain.shared.feedback import Cue, Feedback
+from infrastructure.common.qt.brand_icon import kasual_desktop_icon
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from .base_overlay import BaseOverlay
@@ -22,6 +21,7 @@ _AUTHOR = "thanek"
 _AUTHOR_EMAIL = "xis@schowek.net"
 _LICENSE_NAME = "GNU General Public License v3.0"
 _LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
+_ICON_SIZE = 96
 
 
 class AboutOverlay(BaseOverlay):
@@ -40,7 +40,7 @@ class AboutOverlay(BaseOverlay):
 
         icon = QLabel()
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon.setPixmap(qta.icon("fa5s.gamepad", color=styles.colors().accent).pixmap(72, 72))
+        icon.setPixmap(kasual_desktop_icon().pixmap(_ICON_SIZE, _ICON_SIZE))
         icon.setStyleSheet("background: transparent;")
         layout.addWidget(icon)
 
