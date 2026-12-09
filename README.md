@@ -1,4 +1,4 @@
-# Kasual Desktop
+# ![](assets/icons/hicolor/128x128/apps/kasual-desktop.png) Kasual Desktop
 
 Kasual Desktop turns your PC into a console-like living room machine. You pick
 games and apps from a tile bar with a gamepad, and a Home menu on the gamepad's

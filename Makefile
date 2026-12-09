@@ -41,9 +41,11 @@ FIREFOX_NATIVE_HOST_DIR := /usr/lib/mozilla/native-messaging-hosts
 FIREFOX_NATIVE_HOST_DIR_LIB64 := /usr/lib64/mozilla/native-messaging-hosts
 FIREFOX_NATIVE_HOST_DIRS := $(FIREFOX_NATIVE_HOST_DIR) $(FIREFOX_NATIVE_HOST_DIR_LIB64)
 
-# What lands under /usr/share/kasual-desktop. Excludes test/dev cruft and the
-# source .ts translations (only compiled .qm ship).
+# What lands under /usr/share/kasual-desktop. Excludes test/dev cruft, the
+# source .ts translations (only compiled .qm ship) and the app icons, which
+# install into the hicolor theme instead.
 RSYNC_EXCLUDES := \
+	--exclude='/assets/icons' \
 	--exclude='__pycache__' \
 	--exclude='*.pyc' \
 	--exclude='tests' \
@@ -66,7 +68,8 @@ stage:
 	find $(APPROOT) -type f -exec chmod 0644 {} +
 	install -Dm755 packaging/kasual-desktop          $(STAGE)/usr/bin/kasual-desktop
 	install -Dm644 packaging/kasual-desktop.desktop  $(STAGE)/usr/share/applications/kasual-desktop.desktop
-	install -Dm644 packaging/kasual-desktop.png      $(STAGE)/usr/share/icons/hicolor/256x256/apps/kasual-desktop.png
+	mkdir -p $(STAGE)/usr/share/icons
+	rsync -a --chmod=D0755,F0644 assets/icons/hicolor $(STAGE)/usr/share/icons/
 	# evdev gamepad access — vendor udev rule, reloaded at install by postinstall.sh.
 	install -Dm644 packaging/99-kasual-desktop.rules $(STAGE)/usr/lib/udev/rules.d/99-kasual-desktop.rules
 	# Keeps Steam off Sunshine's virtual-pad hidraw node, which bypasses the grab.
