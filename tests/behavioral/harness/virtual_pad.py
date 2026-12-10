@@ -69,7 +69,7 @@ XBOX_360 = PadProfile(
             (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
         ],
     },
-    south=e.BTN_SOUTH, east=e.BTN_EAST, north=e.BTN_NORTH, west=e.BTN_WEST,
+    south=e.BTN_A, east=e.BTN_B, north=e.BTN_Y, west=e.BTN_X,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, -32768, 0, 32767),
 )

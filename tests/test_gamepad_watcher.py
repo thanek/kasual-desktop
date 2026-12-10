@@ -28,7 +28,10 @@ from evdev import ecodes
 from kasual_kit.navigation import Event
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
-from real_pads import DUALSHOCK_4, GENERIC_USB_PAD, PRO_CONTROLLER, XPAD_8BITDO_ULTIMATE
+from real_pads import (
+    DUALSHOCK_3, DUALSHOCK_4, GENERIC_USB_PAD, PRO_CONTROLLER, XBOX_OVER_BLUETOOTH,
+    XPAD_8BITDO_ULTIMATE,
+)
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -148,6 +151,16 @@ def generic(mock_gamepad):
     return _on_pad(mock_gamepad, GENERIC_USB_PAD, "pantherlord")
 
 
+@pytest.fixture
+def ds3(mock_gamepad):
+    return _on_pad(mock_gamepad, DUALSHOCK_3, "sony")
+
+
+@pytest.fixture
+def bluetooth_xbox(mock_gamepad):
+    return _on_pad(mock_gamepad, XBOX_OVER_BLUETOOTH, "microsoft")
+
+
 class TestButtons:
     @pytest.mark.parametrize("code, event", [
         (ecodes.BTN_SOUTH, "select"),
@@ -216,6 +229,21 @@ class TestDirections:
     def test_hat(self, ds4, code, value, direction):
         assert _events_after(ds4, axis(code, value)) == [direction]
 
+    @pytest.mark.parametrize("code, direction", [
+        (ecodes.BTN_DPAD_UP, "up"),
+        (ecodes.BTN_DPAD_DOWN, "down"),
+        (ecodes.BTN_DPAD_LEFT, "left"),
+        (ecodes.BTN_DPAD_RIGHT, "right"),
+    ])
+    def test_dpad_made_of_buttons(self, ds3, code, direction):
+        assert _events_after(ds3, key(code)) == [direction]
+
+    def test_released_dpad_button_lets_it_move_again(self, ds3):
+        events = _events_after(ds3, key(ecodes.BTN_DPAD_RIGHT))
+        events += _events_after(ds3, key(ecodes.BTN_DPAD_RIGHT, 0))
+        events += _events_after(ds3, key(ecodes.BTN_DPAD_RIGHT))
+        assert events == ["right", "right"]
+
     @pytest.mark.parametrize("value, direction", [(0, "left"), (255, "right")])
     def test_ds4_byte_stick(self, ds4, value, direction):
         assert _events_after(ds4, axis(ecodes.ABS_X, value)) == [direction]
@@ -252,6 +280,10 @@ class TestTriggers:
 
     def test_ds4_right_trigger_turns_the_volume_up(self, ds4):
         assert _events_after(ds4, axis(ecodes.ABS_RZ, 200)) == ["volume_up"]
+
+    def test_xbox_triggers_over_bluetooth_change_the_volume(self, bluetooth_xbox):
+        assert _events_after(bluetooth_xbox, axis(ecodes.ABS_BRAKE, 1000)) == ["volume_down"]
+        assert _events_after(bluetooth_xbox, axis(ecodes.ABS_GAS, 1000)) == ["volume_up"]
 
     def test_light_pull_does_nothing(self, ds4):
         assert _events_after(ds4, axis(ecodes.ABS_Z, 100)) == []

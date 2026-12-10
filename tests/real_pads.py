@@ -1,4 +1,7 @@
-"""The evdev capabilities of real pads, as pad_probe.py read them off the hardware."""
+"""The evdev capabilities of real pads, as pad_probe.py read them off the hardware.
+
+XBOX_OVER_BLUETOOTH and DUALSHOCK_3 come from the kernel drivers and the SDL mappings instead.
+"""
 
 from evdev import AbsInfo, ecodes as e
 
@@ -11,6 +14,8 @@ _XBOX_STICK = _span(-32768, 32767)
 _NINTENDO_STICK = _span(-32767, 32767)
 _BYTE_STICK = _span(0, 255, 128)
 _BYTE_TRIGGER = _span(0, 255)
+_WORD_STICK = _span(0, 65535, 32768)
+_TEN_BIT_TRIGGER = _span(0, 1023)
 _HAT = _span(-1, 1)
 
 _HATS = [(e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT)]
@@ -45,6 +50,23 @@ GENERIC_USB_PAD = {
                e.BTN_BASE5, e.BTN_BASE6],
     e.EV_ABS: [(e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
                (e.ABS_Z, _BYTE_STICK), (e.ABS_RZ, _BYTE_STICK)] + _HATS,
+}
+
+XBOX_OVER_BLUETOOTH = {
+    e.EV_KEY: _FACE + [e.BTN_C, e.BTN_Z, e.BTN_TL, e.BTN_TR, e.BTN_SELECT, e.BTN_START,
+                       e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR],
+    e.EV_ABS: [(e.ABS_X, _WORD_STICK), (e.ABS_Y, _WORD_STICK),
+               (e.ABS_Z, _WORD_STICK), (e.ABS_RZ, _WORD_STICK),
+               (e.ABS_GAS, _TEN_BIT_TRIGGER), (e.ABS_BRAKE, _TEN_BIT_TRIGGER)] + _HATS,
+}
+
+DUALSHOCK_3 = {
+    e.EV_KEY: _FACE + [e.BTN_TL, e.BTN_TR, e.BTN_TL2, e.BTN_TR2, e.BTN_SELECT, e.BTN_START,
+                       e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR, e.BTN_DPAD_UP,
+                       e.BTN_DPAD_DOWN, e.BTN_DPAD_LEFT, e.BTN_DPAD_RIGHT],
+    e.EV_ABS: [(e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+               (e.ABS_RX, _BYTE_STICK), (e.ABS_RY, _BYTE_STICK),
+               (e.ABS_Z, _BYTE_TRIGGER), (e.ABS_RZ, _BYTE_TRIGGER)],
 }
 
 KEYBOARD_WITH_GAMEPAD_KEYS = {

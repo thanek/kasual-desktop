@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 
 from PyQt6.QtCore import QObject, pyqtSignal
-from evdev import InputDevice, InputEvent, UInput, ecodes, list_devices
+from evdev import InputDevice, InputEvent, ecodes, list_devices
 
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from kasual_kit.pad_frame import PadFrame, feed
@@ -14,12 +14,12 @@ from kasual_kit.pad_interpreter import PadInterpreter
 from domain.input.recall import RecallTrigger
 from domain.input.vocabulary import Trigger
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
-from infrastructure.linux.input.pad_layout import NO_PAD, PadLayout, read_pad_layout
+from infrastructure.linux.input.pad_layout import DPAD_KEYS, NO_PAD, PadLayout, read_pad_layout
+from infrastructure.linux.input.virtual_pad import VIRTUAL_DEVICE_NAME, VirtualPad
 
 logger = logging.getLogger(__name__)
 
-VIRTUAL_DEVICE_NAME   = "kasual-vpad"
-VALVE_VENDOR_ID                = 0x28DE
+VALVE_VENDOR_ID                  = 0x28DE
 STEAM_VIRTUAL_GAMEPAD_PRODUCT_ID = 0x11FF
 
 
@@ -109,7 +109,7 @@ class GamepadWatcher(BaseGamepadWatcher):
 
     def _loop(self) -> None:
         device: InputDevice | None = None
-        uinput: UInput | None      = None
+        virtual_pad: VirtualPad | None = None
         was_connected = False
         # Set when a refresh is in progress; if no new device is found
         # within REFRESH_GRACE_SECONDS we fall back to a real disconnect.
@@ -123,17 +123,14 @@ class GamepadWatcher(BaseGamepadWatcher):
             if device is None:
                 self._forget_the_pad_state()
 
-                if uinput is not None:
-                    try:
-                        uinput.close()
-                    except Exception as exc:
-                        logger.debug("Closing virtual pad failed: %s", exc)
-                    uinput = None
+                if virtual_pad is not None:
+                    virtual_pad.close()
+                    virtual_pad = None
 
                 grabbed = self._grab_preferred_pad()
                 found = grabbed is not None
                 if found:
-                    device, uinput = grabbed
+                    device, virtual_pad = grabbed
                     with self._lock:
                         self._device = device
                         self._refresh_requested = False
@@ -176,6 +173,9 @@ class GamepadWatcher(BaseGamepadWatcher):
                                 self._device = None
                             break
 
+                        if virtual_pad and self._stack.suppressed:
+                            virtual_pad.let_go()
+
                         timeout = self._read_timeout_with_repeat_due(SELECT_TIMEOUT)
                         r, _, _ = select.select([device.fd], [], [], timeout)
                         if not r:
@@ -185,8 +185,8 @@ class GamepadWatcher(BaseGamepadWatcher):
                         for ev in device.read():
                             if ev.type == ecodes.EV_SYN:
                                 self._finish_frame()
-                                if uinput:
-                                    uinput.syn()
+                                if virtual_pad:
+                                    virtual_pad.end_frame()
 
                             elif ev.type == ecodes.EV_KEY and ev.code == ecodes.BTN_MODE:
                                 # Never forwarded in real-time; the recall policy decides
@@ -204,16 +204,13 @@ class GamepadWatcher(BaseGamepadWatcher):
                                     forward = self._recall.release(
                                         suppressed=self._stack.suppressed
                                     )
-                                    if forward and uinput:
-                                        uinput.write(ecodes.EV_KEY, ecodes.BTN_MODE, 1)
-                                        uinput.syn()
-                                        uinput.write(ecodes.EV_KEY, ecodes.BTN_MODE, 0)
-                                        uinput.syn()
+                                    if forward and virtual_pad:
+                                        virtual_pad.click(ecodes.BTN_MODE)
 
                             else:
                                 # Forward to virtual gamepad (unless our UI is active)
-                                if uinput and not self._stack.suppressed:
-                                    uinput.write(ev.type, ev.code, ev.value)
+                                if virtual_pad and not self._stack.suppressed:
+                                    virtual_pad.forward(ev)
                                 self._translate(ev)
 
                         self._emit_due_repeat_while_kasual_owns_the_pad()
@@ -232,7 +229,7 @@ class GamepadWatcher(BaseGamepadWatcher):
             else:
                 time.sleep(1)
 
-    def _grab_preferred_pad(self) -> tuple[InputDevice, UInput] | None:
+    def _grab_preferred_pad(self) -> tuple[InputDevice, VirtualPad] | None:
         grabbed = None
         for device, layout in self._pads_by_preference():
             if grabbed is None:
@@ -257,23 +254,21 @@ class GamepadWatcher(BaseGamepadWatcher):
                 pads.append((device, layout))
         return sorted(pads, key=lambda pad: pad[1].generic)
 
-    def _grab(self, device: InputDevice, layout: PadLayout) -> tuple[InputDevice, UInput] | None:
+    def _grab(self, device: InputDevice, layout: PadLayout) -> tuple[InputDevice, VirtualPad] | None:
         try:
             device.grab()
-            uinput = UInput.from_device(device, name=VIRTUAL_DEVICE_NAME)
+            virtual_pad = VirtualPad.mirroring(device, layout)
         except Exception as exc:
             logger.debug("Omitted device %s: %s", device.path, exc)
             self._release_grab_and_close(device)
             return None
         self._layout = layout
-        # uinput.device is None until udev has settled.
-        virtual_path = getattr(uinput.device, "path", "?")
         logger.info(
             "Grabbed: %s [driver %s, %s layout]  →  virtual: %s",
             device.name, layout.driver or "unknown",
-            "generic" if layout.generic else "gamepad", virtual_path,
+            "generic" if layout.generic else "gamepad", virtual_pad.path,
         )
-        return device, uinput
+        return device, virtual_pad
 
     @staticmethod
     def _release_grab_and_close(device: InputDevice) -> None:
@@ -289,6 +284,10 @@ class GamepadWatcher(BaseGamepadWatcher):
             self._translate_axis(ev)
 
     def _translate_key(self, ev: InputEvent) -> None:
+        if ev.code in DPAD_KEYS:
+            dpad_axis, deflection = DPAD_KEYS[ev.code]
+            self._frame.analogs[dpad_axis] = deflection if ev.value else 0.0
+            return
         button = self._layout.buttons.get(ev.code)
         if button is None:
             return

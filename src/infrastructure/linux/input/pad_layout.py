@@ -28,12 +28,19 @@ _DIGITAL_TRIGGERS: Mapping[int, PadButton] = {
     ecodes.BTN_TR2: PadButton.TR2,
 }
 
-# xpad reports BTN_X/BTN_Y by the printed label, and those alias BTN_NORTH/BTN_WEST.
-_DRIVERS_NAMING_X_AND_Y_BY_LABEL = frozenset({"xpad"})
+_SONY_VENDOR_ID = 0x054C
+_DRIVERS_NAMING_X_AND_Y_BY_POSITION = frozenset({"playstation", "sony", "nintendo"})
 
-_X_AND_Y_BACK_IN_PLACE: Mapping[int, PadButton] = {
-    ecodes.BTN_NORTH: PadButton.WEST,
-    ecodes.BTN_WEST:  PadButton.NORTH,
+_X_AND_Y_NAMED_BY_LABEL: Mapping[int, PadButton] = {
+    ecodes.BTN_X: PadButton.WEST,
+    ecodes.BTN_Y: PadButton.NORTH,
+}
+
+DPAD_KEYS: Mapping[int, tuple[PadAnalog, float]] = {
+    ecodes.BTN_DPAD_LEFT:  (PadAnalog.DPAD_X, -1.0),
+    ecodes.BTN_DPAD_RIGHT: (PadAnalog.DPAD_X, 1.0),
+    ecodes.BTN_DPAD_UP:    (PadAnalog.DPAD_Y, -1.0),
+    ecodes.BTN_DPAD_DOWN:  (PadAnalog.DPAD_Y, 1.0),
 }
 
 _PS_STYLE_GENERIC_BUTTONS: Mapping[int, PadButton] = {
@@ -78,6 +85,11 @@ _Z_AXES_AS_RIGHT_STICK: Mapping[int, PadAnalog] = {
     ecodes.ABS_RZ: PadAnalog.RIGHT_Y,
 }
 
+_PEDAL_AXES_AS_TRIGGERS: Mapping[int, PadAnalog] = {
+    ecodes.ABS_BRAKE: PadAnalog.LEFT_TRIGGER,
+    ecodes.ABS_GAS:   PadAnalog.RIGHT_TRIGGER,
+}
+
 _RIGHT_STICK_AXES = (ecodes.ABS_RX, ecodes.ABS_RY)
 
 
@@ -93,6 +105,10 @@ class AxisSpan:
     def pull(self, value: int) -> float:
         return (value - self.low) / (self.high - self.low)
 
+    @property
+    def middle(self) -> int:
+        return (self.low + self.high + 1) // 2
+
 
 @dataclass(frozen=True)
 class AnalogAxis:
@@ -103,6 +119,10 @@ class AnalogAxis:
         if self.control.is_trigger:
             return self.span.pull(value)
         return self.span.deflection(value)
+
+    @property
+    def resting_value(self) -> int:
+        return self.span.low if self.control.is_trigger else self.span.middle
 
 
 @dataclass(frozen=True)
@@ -119,12 +139,12 @@ NO_PAD = PadLayout(buttons={}, analogs={})
 
 def read_pad_layout(device: InputDevice) -> PadLayout | None:
     try:
-        return pad_layout(device.capabilities(), _driver_of(device))
+        return pad_layout(device.capabilities(), _driver_of(device), device.info.vendor)
     except OSError:
         return None
 
 
-def pad_layout(capabilities: Mapping[int, list], driver: str) -> PadLayout | None:
+def pad_layout(capabilities: Mapping[int, list], driver: str, vendor: int = 0) -> PadLayout | None:
     keys = set(capabilities.get(ecodes.EV_KEY, []))
     if ecodes.KEY_A in keys:
         return None
@@ -133,8 +153,8 @@ def pad_layout(capabilities: Mapping[int, list], driver: str) -> PadLayout | Non
 
     if keys & _POSITIONAL_BUTTONS.keys():
         buttons = dict(_POSITIONAL_BUTTONS)
-        if driver in _DRIVERS_NAMING_X_AND_Y_BY_LABEL:
-            buttons.update(_X_AND_Y_BACK_IN_PLACE)
+        if not _names_x_and_y_by_position(driver, vendor):
+            buttons.update(_X_AND_Y_NAMED_BY_LABEL)
         has_analog_triggers = any(axis.control.is_trigger for axis in analogs.values())
         if not has_analog_triggers:
             buttons.update(_DIGITAL_TRIGGERS)
@@ -147,17 +167,27 @@ def pad_layout(capabilities: Mapping[int, list], driver: str) -> PadLayout | Non
     return None
 
 
+def _names_x_and_y_by_position(driver: str, vendor: int) -> bool:
+    return driver in _DRIVERS_NAMING_X_AND_Y_BY_POSITION or vendor == _SONY_VENDOR_ID
+
+
 def _spans(abs_capabilities: list[tuple[int, AbsInfo]]) -> dict[int, AxisSpan]:
     return {code: AxisSpan(info.min, info.max)
             for code, info in abs_capabilities if info.max > info.min}
 
 
 def _analogs(spans: Mapping[int, AxisSpan]) -> dict[int, AnalogAxis]:
-    has_a_right_stick_of_its_own = all(code in spans for code in _RIGHT_STICK_AXES)
-    z_axes = _Z_AXES_AS_TRIGGERS if has_a_right_stick_of_its_own else _Z_AXES_AS_RIGHT_STICK
-    roles = {**_FIXED_ANALOGS, **z_axes}
+    roles = {**_FIXED_ANALOGS, **_trigger_and_z_axes(spans)}
     return {code: AnalogAxis(control, spans[code])
             for code, control in roles.items() if code in spans}
+
+
+def _trigger_and_z_axes(spans: Mapping[int, AxisSpan]) -> dict[int, PadAnalog]:
+    has_a_right_stick_of_its_own = spans.keys() >= set(_RIGHT_STICK_AXES)
+    has_pedal_axes = spans.keys() >= _PEDAL_AXES_AS_TRIGGERS.keys()
+    if not has_a_right_stick_of_its_own:
+        return {**_PEDAL_AXES_AS_TRIGGERS, **_Z_AXES_AS_RIGHT_STICK}
+    return dict(_PEDAL_AXES_AS_TRIGGERS if has_pedal_axes else _Z_AXES_AS_TRIGGERS)
 
 
 def _driver_of(device: InputDevice) -> str:

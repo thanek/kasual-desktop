@@ -16,8 +16,10 @@ from infrastructure.linux.input.pad_layout import (
 )
 from real_pads import (
     DUALSHOCK_4, GENERIC_USB_PAD, KEYBOARD_WITH_GAMEPAD_KEYS, PRO_CONTROLLER,
-    XPAD_8BITDO_ULTIMATE,
+    XBOX_OVER_BLUETOOTH, XPAD_8BITDO_ULTIMATE,
 )
+
+SONY_VENDOR_ID = 0x054C
 
 
 class TestAxisSpan:
@@ -51,10 +53,20 @@ class TestButtons:
         assert layout.buttons[e.BTN_NORTH] is PadButton.NORTH
         assert layout.buttons[e.BTN_WEST] is PadButton.WEST
 
-    def test_xpad_labels_are_put_back_in_place(self):
-        layout = pad_layout(XPAD_8BITDO_ULTIMATE, "xpad")
+    @pytest.mark.parametrize("capabilities, driver", [
+        (XPAD_8BITDO_ULTIMATE, "xpad"),
+        (XBOX_OVER_BLUETOOTH, "microsoft"),
+        (XBOX_OVER_BLUETOOTH, "xpadneo"),
+        (XPAD_8BITDO_ULTIMATE, ""),
+    ])
+    def test_x_and_y_named_by_label_are_put_back_in_place(self, capabilities, driver):
+        layout = pad_layout(capabilities, driver)
         assert layout.buttons[e.BTN_Y] is PadButton.NORTH
         assert layout.buttons[e.BTN_X] is PadButton.WEST
+
+    def test_sony_pad_without_a_driver_is_positional(self):
+        layout = pad_layout(DUALSHOCK_4, "", SONY_VENDOR_ID)
+        assert layout.buttons[e.BTN_NORTH] is PadButton.NORTH
 
     def test_nintendo_driver_is_positional(self):
         layout = pad_layout(PRO_CONTROLLER, "nintendo")
@@ -91,6 +103,21 @@ class TestTriggers:
         assert e.BTN_TL2 not in layout.buttons
         assert e.BTN_TR2 not in layout.buttons
 
+    def test_pedal_axes_are_the_triggers_of_an_xbox_pad_over_bluetooth(self):
+        controls = _controls(pad_layout(XBOX_OVER_BLUETOOTH, "microsoft"))
+        assert controls[e.ABS_BRAKE] is PadAnalog.LEFT_TRIGGER
+        assert controls[e.ABS_GAS] is PadAnalog.RIGHT_TRIGGER
+        assert controls[e.ABS_Z] is PadAnalog.RIGHT_X
+        assert controls[e.ABS_RZ] is PadAnalog.RIGHT_Y
+
+    def test_pedal_axes_win_over_z_axes_when_the_right_stick_is_separate(self):
+        trigger = dict(XBOX_OVER_BLUETOOTH[e.EV_ABS])[e.ABS_GAS]
+        pedals = [(e.ABS_GAS, trigger), (e.ABS_BRAKE, trigger)]
+        capabilities = {**DUALSHOCK_4, e.EV_ABS: DUALSHOCK_4[e.EV_ABS] + pedals}
+        controls = _controls(pad_layout(capabilities, "hid-generic"))
+        assert controls[e.ABS_GAS] is PadAnalog.RIGHT_TRIGGER
+        assert e.ABS_Z not in controls
+
     def test_digital_triggers_when_there_are_no_analog_ones(self):
         layout = pad_layout(PRO_CONTROLLER, "nintendo")
         assert PadAnalog.LEFT_TRIGGER not in _controls(layout).values()
@@ -125,6 +152,18 @@ class TestAnalogs:
         axis = pad_layout(DUALSHOCK_4, "playstation").analogs[e.ABS_Z]
         assert axis.normalized(0) == 0.0
         assert axis.normalized(255) == 1.0
+
+
+class TestRestingValues:
+    @pytest.mark.parametrize("capabilities, axis, resting", [
+        (DUALSHOCK_4, e.ABS_X, 128),
+        (DUALSHOCK_4, e.ABS_Z, 0),
+        (DUALSHOCK_4, e.ABS_HAT0X, 0),
+        (XPAD_8BITDO_ULTIMATE, e.ABS_X, 0),
+        (XBOX_OVER_BLUETOOTH, e.ABS_RZ, 32768),
+    ])
+    def test_sticks_rest_in_the_middle_and_triggers_at_the_bottom(self, capabilities, axis, resting):
+        assert pad_layout(capabilities, "").analogs[axis].resting_value == resting
 
 
 class TestRecognition:
