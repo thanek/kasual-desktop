@@ -7,7 +7,7 @@ from PyQt6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, 
 from PyQt6.QtWidgets import QStyle, QStyleOptionToolButton, QStylePainter, QToolButton
 
 from domain.appearance.palette import Rgb
-from infrastructure.common.qt.desktop.color_orbs import Orb, orbs_from, paint_orbs
+from infrastructure.common.qt.desktop.color_orbs import Orb, orbs_blend, orbs_from, paint_orbs
 from infrastructure.common.qt.ui import styles
 
 TITLE_GAP = 6
@@ -30,6 +30,7 @@ class TileButton(QToolButton):
         self._cover_title_shown = False
         self._tile_color: QColor | None = None
         self._orbs: tuple[tuple, tuple[Orb, ...]] | None = None
+        self._still_orbs: tuple[tuple, QPixmap] | None = None
         self._colorful: tuple[int, bool] | None = None
         self._drift = QTimer(self)
         self._drift.setInterval(ORB_FRAME_MS)
@@ -45,6 +46,10 @@ class TileButton(QToolButton):
     @property
     def has_cover(self) -> bool:
         return self._artwork is not None and self._artwork.height() > self._artwork.width()
+
+    @property
+    def has_opaque_cover(self) -> bool:
+        return self.has_cover and not self._artwork.hasAlphaChannel()
 
     def show_artwork(self, artwork: QPixmap) -> None:
         self._artwork = artwork
@@ -148,12 +153,35 @@ class TileButton(QToolButton):
     def _paint_orbs(self, painter: QPainter) -> None:
         if self.icon().isNull():
             return
+        if self._drift.isActive():
+            self._paint_moving_orbs(painter)
+            return
+        painter.save()
+        painter.setCompositionMode(orbs_blend(self._on_light_tile))
+        painter.drawPixmap(0, 0, self._picture_of_still_orbs())
+        painter.restore()
+
+    def _paint_moving_orbs(self, painter: QPainter) -> None:
         frame = self._frame()
         painter.save()
         painter.setClipPath(_rounded(frame))
         painter.setOpacity(ORBS_OPACITY)
         paint_orbs(painter, frame, self._icon_orbs(), self._drift_seconds(), on_light=self._on_light_tile)
         painter.restore()
+
+    def _picture_of_still_orbs(self) -> QPixmap:
+        ratio = self.devicePixelRatioF()
+        key = (self._icon_orbs(), self._drift_seconds(), self.size(), ratio, self._on_light_tile)
+        if self._still_orbs is None or self._still_orbs[0] != key:
+            picture = QPixmap(self.size() * ratio)
+            picture.setDevicePixelRatio(ratio)
+            picture.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(picture)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            self._paint_moving_orbs(painter)
+            painter.end()
+            self._still_orbs = key, picture
+        return self._still_orbs[1]
 
     def _icon_orbs(self) -> tuple[Orb, ...]:
         tile_color = None if self.has_colorful_icon else self._tile_color

@@ -1,6 +1,9 @@
 """Style sheets and effects for Kasual Desktop's chrome, drawn in the active theme."""
 
 import re
+from dataclasses import dataclass
+
+from PyQt6.QtCore import QRect
 
 from infrastructure.common.qt.ui import glass as backdrop, glass_rim
 from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Colors, Glass, Rims, ScrollEdge, Shapes, Theme, TileFace
@@ -209,18 +212,27 @@ def tile_rim_px() -> int:
     return 0
 
 
-def apply_tile_shadow(widget, *, raised: bool) -> None:
+@dataclass(frozen=True)
+class TileShadow:
+    offset_x: int
+    offset_y: int
+    blur: int
+    alpha: int
+    color: str = "black"
+
+    def area_around(self, face: QRect) -> QRect:
+        return face.adjusted(-self.blur, -self.blur, self.blur, self.blur).translated(self.offset_x, self.offset_y)
+
+
+def tile_shadow(*, raised: bool) -> TileShadow:
     face = tile_face()
     if face is TileFace.ICON:
-        apply_card_shadow(widget, offset_x=0, offset_y=2, blur=8, alpha=200)
-    elif face is TileFace.GLASS and raised:
-        apply_card_shadow(widget, offset_x=0, offset_y=26, blur=64, alpha=150)
-    elif face is TileFace.GLASS:
-        apply_card_shadow(widget, offset_x=0, offset_y=8, blur=28, alpha=110)
-    elif raised:
-        apply_card_shadow(widget, offset_x=0, offset_y=0, blur=90, alpha=180, color=colors().accent)
-    else:
-        apply_card_shadow(widget, offset_x=4, offset_y=6, blur=32, alpha=180)
+        return TileShadow(offset_x=0, offset_y=2, blur=8, alpha=200)
+    if face is TileFace.GLASS:
+        return (TileShadow(offset_x=0, offset_y=26, blur=64, alpha=150) if raised
+                else TileShadow(offset_x=0, offset_y=8, blur=28, alpha=110))
+    return (TileShadow(offset_x=0, offset_y=0, blur=90, alpha=180, color=colors().accent) if raised
+            else TileShadow(offset_x=4, offset_y=6, blur=32, alpha=180))
 
 
 def add_tile(selected: bool) -> str:

@@ -234,6 +234,19 @@ class TestColorOrbs:
         stopped_at = tile._btn._drift_seconds()
         assert tile._btn._drift_seconds() == stopped_at
 
+    def test_still_orbs_are_painted_once_and_reused(self, tile):
+        tile.grab()
+        first = tile._btn._still_orbs[1].cacheKey()
+        tile.grab()
+        assert tile._btn._still_orbs[1].cacheKey() == first
+
+    def test_recolouring_repaints_the_still_orbs(self, tile):
+        tile.grab()
+        before = tile._btn._still_orbs[1].cacheKey()
+        tile.set_color("#c0392b")
+        tile.grab()
+        assert tile._btn._still_orbs[1].cacheKey() != before
+
     def test_a_cover_tile_has_no_orbs(self, qapp, tmp_path):
         cover = AppTile(name="Game", icon_name="fa5b.steam", color="#1b2838",
                         qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=600, height=900))))

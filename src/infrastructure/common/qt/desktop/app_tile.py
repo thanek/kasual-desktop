@@ -1,7 +1,7 @@
 """Single application tile displayed on the desktop tile bar."""
 
 import qtawesome as qta
-from PyQt6.QtCore import (Qt, QSize, QPoint, QEasingCurve,
+from PyQt6.QtCore import (Qt, QRect, QSize, QPoint, QEasingCurve,
                           QPropertyAnimation, QVariantAnimation,
                           QSequentialAnimationGroup, QPauseAnimation,
                           pyqtSignal)
@@ -15,6 +15,8 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import HoverReporting
 from infrastructure.common.qt.ui.glass_pane import glass_drawn_in_qt
 from infrastructure.common.qt.ui.scenery import Scenery
+from infrastructure.common.qt.ui.styles import TileShadow
+from infrastructure.common.qt.ui.theme import TileFace
 
 SELECTED_SCALE = 1.20
 TILE_W        = 198
@@ -50,8 +52,6 @@ class AppTile(HoverReporting, QWidget):
                  scenery: Scenery | None = None, parent=None):
         super().__init__(parent)
         self._color = color
-        self._glass = GlassTile(scenery, color, self) if glass_drawn_in_qt(scenery) else None
-
         self._btn = TileButton(self)
         self._btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self._glyph: str | None = None
@@ -63,6 +63,7 @@ class AppTile(HoverReporting, QWidget):
         else:
             self._glyph = _known_glyph(icon_name)
             self._show_glyph()
+        self._glass = self._pane_of_glass(scenery)
         self._name = name
         self._btn.setText(name)
         self._btn.setStyleSheet(styles.tile_normal(color))
@@ -88,7 +89,8 @@ class AppTile(HoverReporting, QWidget):
 
         self.setFixedSize(TILE_SEL_W, TILE_SEL_H)
         self._refit(TILE_W, TILE_H, ICON_SIZE)
-        styles.apply_tile_shadow(self, raised=False)
+        if not self.casts_shadow:
+            self._shade_the_icon()
 
     # ── Public API ──────────────────────────────────────────────────────────
 
@@ -109,13 +111,33 @@ class AppTile(HoverReporting, QWidget):
         self._btn.set_drifting(selected)
         if selected:
             self._btn.setStyleSheet(styles.tile_selected(self._color))
-            styles.apply_tile_shadow(self, raised=True)
             self._animate_scale(to_selected=True)   # marquee starts once grow finishes
         else:
             self._stop_marquee()
             self._btn.setStyleSheet(styles.tile_normal(self._color))
-            styles.apply_tile_shadow(self, raised=False)
             self._animate_scale(to_selected=False)
+
+    @property
+    def casts_shadow(self) -> bool:
+        return styles.tile_face() is not TileFace.ICON or self._btn.has_opaque_cover
+
+    def shadow(self) -> TileShadow:
+        return styles.tile_shadow(raised=self._is_selected)
+
+    def face_area(self) -> QRect:
+        rim = self._see_through_rim()
+        return self._btn.geometry().adjusted(rim, rim, -rim, -rim).translated(self.pos())
+
+    def full_face_size(self) -> QSize:
+        rim = self._see_through_rim()
+        width, height = (TILE_SEL_W, TILE_SEL_H) if self._is_selected else (TILE_W, TILE_H)
+        return QSize(width - 2 * rim, height - 2 * rim)
+
+    def face_radius(self) -> int:
+        return max(0, styles.shapes().tile_radius - self._see_through_rim())
+
+    def shadow_area(self) -> QRect:
+        return self.shadow().area_around(self.face_area())
 
     def set_moving(self, moving: bool) -> None:
         """Toggle the move-mode cue on this (selected) tile's button."""
@@ -168,6 +190,28 @@ class AppTile(HoverReporting, QWidget):
 
     # ── Private helpers ─────────────────────────────────────────────────────
 
+    def _pane_of_glass(self, scenery: Scenery | None) -> GlassTile | None:
+        if not glass_drawn_in_qt(scenery) or self._btn.has_opaque_cover:
+            return None
+        pane = GlassTile(scenery, self._color, self)
+        pane.lower()
+        return pane
+
+    def _see_through_rim(self) -> int:
+        rim_shows = styles.tile_face() is not TileFace.ICON or self._is_selected
+        return 0 if rim_shows else styles.tile_rim_px()
+
+    def _shade_the_icon(self) -> None:
+        shadow = styles.tile_shadow(raised=False)
+        styles.apply_card_shadow(self, offset_x=shadow.offset_x, offset_y=shadow.offset_y,
+                                 blur=shadow.blur, alpha=shadow.alpha)
+
+    def _repaint_shadow(self) -> None:
+        ground = self.parentWidget()
+        if ground is not None and self.casts_shadow:
+            for raised in (False, True):
+                ground.update(styles.tile_shadow(raised=raised).area_around(self.geometry()))
+
     def _show_glyph(self) -> None:
         if self._glyph is not None:
             self._btn.setIcon(qta.icon(self._glyph, color=styles.tile_ink(self._color)))
@@ -212,6 +256,7 @@ class AppTile(HoverReporting, QWidget):
         h    = round(TILE_H    + (TILE_SEL_H    - TILE_H)    * self._scale_t)
         icon = round(ICON_SIZE + (ICON_SIZE_SEL - ICON_SIZE) * self._scale_t)
         self._refit(w, h, icon)
+        self._repaint_shadow()
         if self._glass is not None:
             self._glass.set_lift(self._scale_t)
 

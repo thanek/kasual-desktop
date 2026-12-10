@@ -28,6 +28,7 @@ from domain.lifecycle.tile_bar_view import TileBarView
 from domain.navigation.bar_views import TileFocusView, TileReorderView
 from domain.provisioning.game_origin import launcher_of
 from .app_tile import AddTile, AppTile, TILE_H, TILE_SEL_H, tile_for_app
+from .tile_ground import TileGround
 from .window_icons import WindowIconResolver
 
 logger = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setStyleSheet("QScrollArea { border: none; background: transparent; }")
 
-        container = QWidget()
+        container = TileGround()
         container.setStyleSheet("background: transparent;")
         self._tile_layout = QHBoxLayout(container)
         screen_half = target_screen().size().width() // 2

@@ -15,6 +15,7 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from .app_tile import AppTile, tile_for_app
+from .tile_ground import TileGround
 
 _TITLE_PX = 32
 _SHELF_SPACING = 12
@@ -145,7 +146,7 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
     def _build(self, shelf: GameShelf, cursor_key: str | None) -> _Shelf:
         title = ShelfTitle(library_title(shelf.launcher))
         title.setVisible(self._titles_shown)
-        grid_holder = QWidget()
+        grid_holder = TileGround()
         grid = QGridLayout(grid_holder)
         grid.setSpacing(0)
         grid.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)

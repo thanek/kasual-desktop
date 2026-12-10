@@ -49,11 +49,15 @@ def orbs_from(pixels: Sequence[Rgb], seed: int) -> tuple[Orb, ...]:
 def paint_orbs(painter: QPainter, frame: QRectF, orbs: Sequence[Orb], seconds: float, *, on_light: bool) -> None:
     painter.save()
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Multiply if on_light
-                               else QPainter.CompositionMode.CompositionMode_Screen)
+    painter.setCompositionMode(orbs_blend(on_light))
     for orb in orbs:
         _paint_orb(painter, orb.center_in(frame, seconds), orb.radius_share * frame.width(), orb.color)
     painter.restore()
+
+
+def orbs_blend(on_light: bool) -> QPainter.CompositionMode:
+    return (QPainter.CompositionMode.CompositionMode_Multiply if on_light
+            else QPainter.CompositionMode.CompositionMode_Screen)
 
 
 def _orb(color: QColor, chance: random.Random) -> Orb:
