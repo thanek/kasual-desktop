@@ -2,17 +2,28 @@
 
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
+from functools import partial
 
-from PyQt6.QtCore import QObject, QUrl, QVariantAnimation
+from PyQt6.QtCore import QEasingCurve, QObject, QUrl, QVariantAnimation
 from PyQt6.QtMultimedia import QAudio, QAudioOutput, QMediaDevices, QMediaPlayer
 
 from domain.audio.background_sound import FULL_VOLUME, HeardSound
 
 logger = logging.getLogger(__name__)
 
-_FULL_FADE_MS = 1200
 _MUTE = 0.0
 _LOUD = 1.0
+
+
+@dataclass(frozen=True)
+class _Fade:
+    full_ms: int
+    curve: QEasingCurve.Type
+
+
+_BRISK = _Fade(1200, QEasingCurve.Type.Linear)
+_GENTLE = _Fade(4000, QEasingCurve.Type.InQuad)
 
 
 class BackgroundSoundPlayer(QObject):
@@ -44,38 +55,42 @@ class BackgroundSoundPlayer(QObject):
         self._settle()
 
     def play(self) -> None:
+        if self._in_front:
+            return
         self._in_front = True
-        self._settle()
+        self._settle(rise=_GENTLE)
 
     def pause(self) -> None:
         self._in_front = False
         self._settle()
 
-    def _settle(self) -> None:
+    def _settle(self, rise: _Fade = _BRISK) -> None:
         if self._loaded != self._wanted:
             if self._player.isPlaying() and self._level > _MUTE:
-                self._fade_to(_MUTE, then=self._settle)
+                self._fade_to(_MUTE, _BRISK, then=partial(self._settle, rise))
                 return
             self._load(self._wanted)
         if self._in_front and self._loaded is not None:
             self._player.play()
-            self._fade_to(_LOUD)
+            self._fade_to(_LOUD, rise)
         else:
-            self._fade_to(_MUTE, then=self._player.pause)
+            self._fade_to(_MUTE, _BRISK, then=self._player.pause)
 
     def _load(self, path: str | None) -> None:
         self._player.stop()
         self._player.setSource(QUrl.fromLocalFile(path) if path is not None else QUrl())
         self._loaded = path
 
-    def _fade_to(self, level: float, then: Callable[[], None] | None = None) -> None:
+    def _fade_to(self, level: float, fade: _Fade,
+                 then: Callable[[], None] | None = None) -> None:
         self._fade.stop()
         self._then = then
         if self._level == level:
             self._after_fade()
             return
         start = self._level
-        self._fade.setDuration(round(abs(level - start) * _FULL_FADE_MS))
+        self._fade.setDuration(round(abs(level - start) * fade.full_ms))
+        self._fade.setEasingCurve(fade.curve)
         self._fade.setStartValue(start)
         self._fade.setEndValue(level)
         self._fade.start()
