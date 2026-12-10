@@ -81,6 +81,30 @@ def test_says_nothing_while_the_panes_stay_put(qtbot, backdrop, window):
     assert len(backdrop.frosted) == reports
 
 
+def test_reports_unmoved_panes_again_on_another_screen(qtbot, backdrop, window):
+    widget, card = window
+    frost_the_card(widget, card)
+    widget.show()
+    qtbot.waitUntil(lambda: bool(backdrop.frosted))
+    reports = len(backdrop.frosted)
+    widget.windowHandle().screenChanged.emit(widget.screen())
+    qtbot.waitUntil(lambda: len(backdrop.frosted) == reports + 1)
+    assert backdrop.frosted[-1] == backdrop.frosted[-2]
+
+
+def test_follows_the_screen_once_however_often_the_window_shows(qtbot, backdrop, window, monkeypatch):
+    moves = []
+    monkeypatch.setattr(glass.FrostedWindow, "_report_at_the_new_scale",
+                        lambda _self: moves.append(True))
+    widget, card = window
+    frost_the_card(widget, card)
+    for _ in range(3):
+        widget.show()
+        widget.hide()
+    widget.windowHandle().screenChanged.emit(widget.screen())
+    assert len(moves) == 1
+
+
 def test_prepares_the_window_before_it_shows(backdrop, window):
     widget, card = window
     frost_the_card(widget, card)
