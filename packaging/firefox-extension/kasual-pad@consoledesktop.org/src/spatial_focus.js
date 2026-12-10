@@ -203,11 +203,20 @@
       if (!this.#current) return;
       if (this.#current.isConnected && KasualPad.isReachable(this.#current)) {
         this.#lastKnownCenter = centerOfElement(this.#current);
+        if (this.#overlayTookFocusFromItsItem()) this.#current.focus({ preventScroll: true });
       } else if (this.#pageMovedFocusToCandidate()) {
         this.#focus(document.activeElement, STAY_PUT);
       } else {
         this.#reanchorNear(this.#lastKnownCenter);
       }
+    }
+
+    #overlayTookFocusFromItsItem() {
+      const active = document.activeElement;
+      return this.isInOverlay
+        && active !== document.body
+        && active !== this.#current
+        && active?.contains(this.#current) === true;
     }
 
     #pageMovedFocusToCandidate() {

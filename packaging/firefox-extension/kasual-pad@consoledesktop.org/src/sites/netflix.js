@@ -14,6 +14,9 @@
     PLAY_PAUSE: '[data-uia^="control-play-pause"]',
     PLAYER_BACK: '[data-uia="control-nav-back"]',
     SKIP_OR_NEXT_EPISODE: '[data-uia^="player-skip"], [data-uia^="next-episode-seamless-button"]',
+    PICKER: '[data-uia="selector-audio-subtitle"], [data-uia="playback-speed"]',
+    PICKER_LAUNCHER: '[data-uia="control-audio-subtitle"], [data-uia="control-speed"]',
+    PICKED: '[data-uia^="audio-item-selected"], [data-uia="playback-speed-item-active"]',
     DETAILS_PLAY: '[data-uia*="play-button"]',
     SEARCH_LAUNCHER: '[data-uia*="search-box-launcher"], button[aria-label="Szukaj"], button[aria-label="Search"]',
     SEARCH_INPUT: '[data-uia*="search-box-input"], input#searchInput, input[type="search"]',
@@ -63,6 +66,8 @@
     actions,
   });
 
+  const PICKER_HINTS = controlsHints([SELECT, Hints.action("B", "close")]);
+
   const PLAY_PAUSE = Hints.action("A", "playPause");
   const EXIT_PLAYER = Hints.action("B", "exitPlayer");
   const HIDE_CONTROLS = Hints.action("B", "hideControls");
@@ -110,6 +115,14 @@
 
   const canSkip = () => document.querySelector(Selector.SKIP_OR_NEXT_EPISODE) !== null;
 
+  const openPicker = () => document.querySelector(Selector.PICKER);
+
+  const isFocusOnPickerItem = () => {
+    const picker = openPicker();
+    const active = document.activeElement;
+    return picker !== null && active !== picker && picker.contains(active);
+  };
+
   const clickIfPresent = (selector) => {
     document.querySelector(selector)?.click();
   };
@@ -140,6 +153,7 @@
 
   KasualPad.NetflixSite = class {
     #controlsOpen = false;
+    #insidePicker = false;
     #controlsWokenAt = 0;
     #controlsLastSeenAt = 0;
     #pointerNudge = POINTER_NUDGE_PX;
@@ -166,6 +180,11 @@
       [Intent.CANCEL]: () => this.#closeControls(),
     };
 
+    #pickerActions = {
+      ...this.#controlsActions,
+      [Intent.CANCEL]: () => this.#leavePicker(),
+    };
+
     #browsingActions = {
       [Intent.CANCEL]: (focus) => this.#stepBack(focus),
       [Intent.SECTION_PREV]: (focus) => scrollRow(focus.current, Selector.ROW_SCROLL_LEFT),
@@ -176,6 +195,7 @@
 
     handle(intent, focus) {
       const action = this.#actionsForContext()[intent];
+      if (intent === Intent.SELECT && this.#isPickerLauncher(focus.current)) this.#insidePicker = true;
       if (this.#isPlayerOpen() && this.#controlsOpen) this.#wakeControls();
       action?.(focus);
       return action !== undefined || this.#isWatching();
@@ -186,12 +206,14 @@
       const controlsLost = now - this.#controlsLastSeenAt >= CONTROLS_GIVE_UP_AFTER_MS;
       const controlsIdle = now - this.#controlsWokenAt >= CONTROLS_HIDE_AFTER_IDLE_MS;
       if (!this.#isPlayerOpen() || controlsLost) this.#controlsOpen = false;
-      else if (this.#controlsOpen && controlsIdle) this.#closeControls();
+      else if (this.#controlsOpen && controlsIdle && !this.#insidePicker) this.#closeControls();
+      this.#insidePicker = this.#controlsOpen && openPicker() !== null && (this.#insidePicker || isFocusOnPickerItem());
     }
 
     focusScope() {
       if (!this.#isPlayerOpen()) return KasualPad.topmostModal() ?? document;
-      return this.#controlsOpen && controlsShown() ? document.querySelector(Selector.PLAYER) : null;
+      if (!this.#controlsOpen || !controlsShown()) return null;
+      return this.#insidePicker ? openPicker() : document.querySelector(Selector.PLAYER);
     }
 
     diagnostics(focused) {
@@ -216,8 +238,7 @@
     }
 
     primaryActionIn(scope) {
-      const selector = this.#isPlayerOpen() ? Selector.PLAY_PAUSE : Selector.DETAILS_PLAY;
-      return Array.from(scope.querySelectorAll(selector)).find(KasualPad.isReachable) ?? null;
+      return Array.from(scope.querySelectorAll(this.#primaryActionSelector())).find(KasualPad.isReachable) ?? null;
     }
 
     letGoOf(element) {
@@ -239,6 +260,7 @@
 
     hints() {
       if (!this.#isPlayerOpen()) return KasualPad.topmostModal() ? DETAILS_HINTS : BROWSING_HINTS;
+      if (this.#insidePicker) return PICKER_HINTS;
       if (this.#controlsOpen) return canSkip() ? CONTROLS_WITH_SKIP_HINTS : CONTROLS_HINTS;
       return canSkip() ? WATCHING_WITH_SKIP_HINTS : WATCHING_HINTS;
     }
@@ -263,8 +285,18 @@
       return this.#isPlayerOpen() && !this.#controlsOpen;
     }
 
+    #isPickerLauncher(element) {
+      return this.#controlsOpen && element?.matches(Selector.PICKER_LAUNCHER) === true;
+    }
+
+    #primaryActionSelector() {
+      if (!this.#isPlayerOpen()) return Selector.DETAILS_PLAY;
+      return this.#insidePicker ? Selector.PICKED : Selector.PLAY_PAUSE;
+    }
+
     #actionsForContext() {
       if (!this.#isPlayerOpen()) return this.#browsingActions;
+      if (this.#insidePicker) return this.#pickerActions;
       return this.#controlsOpen ? this.#controlsActions : this.#watchingActions;
     }
 
@@ -278,6 +310,11 @@
       this.#controlsOpen = false;
       const player = document.querySelector(Selector.PLAYER);
       if (player) KasualPad.movePointerOut(player);
+    }
+
+    #leavePicker() {
+      KasualPad.pressKey("Escape");
+      this.#insidePicker = false;
     }
 
     #wakeControls(now = performance.now()) {
