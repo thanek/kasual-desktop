@@ -48,3 +48,13 @@ def test_a_dialog_button_keeps_its_size_when_focused(qapp, role):
     idle = button.sizeHint()
     style_dialog_button(button, role=role, focused=True)
     assert button.sizeHint() == idle
+
+
+def test_a_dialog_button_taller_than_usual_is_still_a_capsule(qapp):
+    from PyQt6.QtWidgets import QPushButton
+    from infrastructure.common.qt.ui.styles import style_dialog_button
+    button = QPushButton("Recall")
+    button.setFixedHeight(88)
+    style_dialog_button(button)
+    assert button.height() == 88
+    assert "border-radius: 44px" in button.styleSheet()

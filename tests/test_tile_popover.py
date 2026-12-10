@@ -8,15 +8,17 @@ display is needed.
 
 from unittest.mock import MagicMock
 
+import pytest
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QPushButton, QWidget
 
 from kasual_kit.navigation import Event
 from domain.menu.entry import LAUNCH, MOVE, SEPARATOR
 from domain.menu.item import MenuItem
 from infrastructure.common.qt.overlays.tile_popover import TilePopoverMenu
-from infrastructure.common.qt.ui import glass
+from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.popover_surface import PopoverSurface
+from infrastructure.common.qt.ui.theme import GLASS_THEME, SIMPLE_THEME
 
 
 def _items():
@@ -135,3 +137,17 @@ class TestFrostedPopover:
         glass.use(glass.NoBackdrop())
         pop = _popover(mock_gamepad)
         assert pop.parent() is pop._test_parent
+
+
+@pytest.mark.parametrize("theme, card, row", [
+    (SIMPLE_THEME, 40, 32), (GLASS_THEME, 43, 35),
+])
+def test_its_rows_follow_the_corners_of_its_card(theme, card, row, mock_gamepad):
+    styles.use(theme)
+    try:
+        popover = _popover(mock_gamepad)
+        rows = popover.findChildren(QPushButton)
+        assert f"border-radius: {card}px" in popover.findChild(QWidget, "popovercard").styleSheet()
+        assert all(f"border-radius: {row}px" in button.styleSheet() for button in rows)
+    finally:
+        styles.use(SIMPLE_THEME)

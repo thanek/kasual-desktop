@@ -15,14 +15,20 @@ from domain.menu.item import MenuItem
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import glass, glass_pane, styles
 from infrastructure.common.qt.ui.popover_surface import PopoverSurface
+from infrastructure.common.qt.ui.theme import concentric
 
 logger = logging.getLogger(__name__)
 
 _CARD_OUTLINE_ALPHA = 18
-_CARD_RADIUS = 36
+_ROW_INSET_PX = 8
+_ROW_HEIGHT_PX = 70
 _SEPARATOR_ALPHA = 28
 _GLASS_TINT_TOP_ALPHA = 100
 _GLASS_TINT_BOTTOM_ALPHA = 75
+
+
+def _card_radius() -> int:
+    return min(styles.shapes().card_radius, _ROW_HEIGHT_PX // 2 + _ROW_INSET_PX)
 
 
 class TilePopoverMenu(QWidget):
@@ -70,11 +76,11 @@ class TilePopoverMenu(QWidget):
         self._card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._dress_card()
         card_layout = QVBoxLayout(self._card)
-        card_layout.setContentsMargins(8, 8, 8, 8)
+        card_layout.setContentsMargins(_ROW_INSET_PX, _ROW_INSET_PX, _ROW_INSET_PX, _ROW_INSET_PX)
         card_layout.setSpacing(4)
         layout.addWidget(self._card)
         window = self._surface or self
-        glass.frost(window, lambda: [glass.pane_over(self._card, window, styles.rounded(_CARD_RADIUS))],
+        glass.frost(window, lambda: [glass.pane_over(self._card, window, _card_radius())],
                     watched=[self._card])
 
         # One widget per item, parallel to `items` so a row index maps straight to
@@ -94,7 +100,7 @@ class TilePopoverMenu(QWidget):
             else:
                 row = QPushButton(item.label)
                 row.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-                row.setMinimumWidth(220)
+                row.setMinimumSize(220, _ROW_HEIGHT_PX)
                 # Items that carry a glyph (e.g. the power dropdown's
                 # sleep/restart/shut-down) show it beside the label; icon-less
                 # items (the tile menu) are unchanged.
@@ -209,7 +215,7 @@ class TilePopoverMenu(QWidget):
             self.deleteLater()
 
     def _dress_card(self) -> None:
-        radius = styles.rounded(_CARD_RADIUS)
+        radius = _card_radius()
         card_color = styles.colors().chrome if styles.glassy() else styles.colors().card_solid
         self._card.setStyleSheet(
             f"#popovercard {{ background-color: {card_color};"
@@ -230,7 +236,8 @@ class TilePopoverMenu(QWidget):
         return line
 
     def _render_selection(self, index: int) -> None:
+        radius = concentric(_card_radius(), _ROW_INSET_PX)
         for i, row in enumerate(self._rows):
             if not isinstance(row, QPushButton):
                 continue   # separators never highlight
-            styles.style_menu_item(row, selected=i == index)
+            styles.style_menu_item(row, radius, selected=i == index)

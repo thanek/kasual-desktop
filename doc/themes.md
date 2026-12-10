@@ -97,3 +97,13 @@ The accent marks what has the focus: the chosen button, the slider, the toggle.
 How round the corners of panes, buttons and tiles are, from **Off** (square)
 through **Minimal** and **Medium** to **Maximal**, which is the theme's own
 design and the default. Every theme is scaled the same way.
+
+A theme names the radius of its panes; what stands inside them follows:
+
+- **Next to a pane's corner** (entries of a tile or power menu, rows of a list):
+  the pane's radius less the distance to it, so both curves share a centre.
+  List rows keep a minimum, so they stay rounded in barely rounded panes.
+- **Standing free** (dialog buttons, Home menu entries): a capsule, half as
+  round as it is high. Adwaita and Breeze under the System theme keep the
+  smaller button corners of their desktop.
+- Nothing is rounder than half its height, past which Qt draws square corners.

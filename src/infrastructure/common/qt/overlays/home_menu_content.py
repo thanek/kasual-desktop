@@ -43,33 +43,47 @@ logger = logging.getLogger(__name__)
 CARD_WIDTH  = 832
 _LIST_WIDTH = round(CARD_WIDTH * 2 / 3)
 _QUICK_WIDTH = _LIST_WIDTH
-
-_QUICK_RADIUS = 20
-
-
-class _RoundedFrame(HoverReporting, QFrame):
-    """QFrame clipping its children to the _quick_row_style border-radius."""
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        path = QPainterPath()
-        radius = styles.rounded(_QUICK_RADIUS)
-        path.addRoundedRect(0, 0, self.width(), self.height(), radius, radius)
-        self.setMask(QRegion(path.toFillPolygon().toPolygon()))
-
-
-class _MenuCard(HoverReporting, QPushButton):
-    pass
-
-
 _SELECTED_QUICK_ROW_ALPHA = 40
 
 
-def _quick_row_style(selected: bool) -> str:
-    fill = (styles.with_alpha(styles.colors().accent, _SELECTED_QUICK_ROW_ALPHA)
-            if selected else "transparent")
-    return (f"background-color: {fill}; border: 2px solid transparent;"
-            f" border-radius: {styles.rounded(_QUICK_RADIUS)}px;")
+class _SliderFrame(HoverReporting, QFrame):
+    """A slider's row, clipping its children to its own corners."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._selected = False
+        self.setFrameShape(QFrame.Shape.NoFrame)
+
+    def set_selected(self, selected: bool) -> None:
+        self._selected = selected
+        fill = (styles.with_alpha(styles.colors().accent, _SELECTED_QUICK_ROW_ALPHA)
+                if selected else "transparent")
+        self.setStyleSheet(f"background-color: {fill}; border: 2px solid transparent;"
+                           f" border-radius: {self._radius()}px;")
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self.set_selected(self._selected)
+        path = QPainterPath()
+        path.addRoundedRect(0, 0, self.width(), self.height(), self._radius(), self._radius())
+        self.setMask(QRegion(path.toFillPolygon().toPolygon()))
+
+    def _radius(self) -> int:
+        return styles.shapes().control(self.height())
+
+
+class _MenuCard(HoverReporting, QPushButton):
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self._selected = False
+
+    def set_selected(self, selected: bool) -> None:
+        self._selected = selected
+        styles.style_menu_item(self, styles.shapes().control(self.height()), selected=selected)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self.set_selected(self._selected)
 
 
 class _SliderRow(Protocol):
@@ -345,10 +359,9 @@ class HomeMenuContent(QWidget):
         return vlabel
 
     def _slider_row(self, zone_index: int, row_i: int, icon_name: str,
-                    middle: QWidget | QVBoxLayout, vlabel: QLabel) -> _RoundedFrame:
-        row = _RoundedFrame()
-        row.setFrameShape(QFrame.Shape.NoFrame)
-        row.setStyleSheet(_quick_row_style(False))
+                    middle: QWidget | QVBoxLayout, vlabel: QLabel) -> _SliderFrame:
+        row = _SliderFrame()
+        row.set_selected(False)
         row.hovered.connect(lambda zi=zone_index, ci=row_i: self._hover_item(zi, ci))
         rl = QHBoxLayout(row)
         rl.setContentsMargins(12, 8, 12, 8)
@@ -391,7 +404,7 @@ class HomeMenuContent(QWidget):
             if item.icon:
                 card.setIcon(qta.icon(item.icon, color=styles.colors().text))
                 card.setIconSize(QSize(22, 22))
-            styles.style_menu_item(card)
+            card.set_selected(False)
             card.hovered.connect(lambda zi=zone_index, ci=idx: self._hover_item(zi, ci))
             card.clicked.connect(
                 lambda _=False, zi=zone_index, ci=idx: self._click_item(zi, ci))
@@ -737,11 +750,7 @@ class HomeMenuContent(QWidget):
                 self._header.set_selected(zone.index if active else None)
                 continue
             for wi, widget in enumerate(zone.widgets):
-                selected = active and wi == zone.index
-                if zone.is_adjustable:
-                    widget.setStyleSheet(_quick_row_style(selected))
-                else:
-                    styles.style_menu_item(widget, selected=selected)
+                widget.set_selected(active and wi == zone.index)
 
     def sync_hints(self) -> None:
         if self._set_hints is None or not self._zones:

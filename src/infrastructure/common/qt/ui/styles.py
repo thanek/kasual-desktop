@@ -13,6 +13,7 @@ _FOCUS_RING_PX = 3
 _FOCUS_RING = f"{_FOCUS_RING_PX}px solid"
 _DIALOG_RIM_PX = 2
 _DIALOG_PADDING_PX = (14, 24)
+_DIALOG_BUTTON_HEIGHT_PX = 60
 _FOCUS_GLOW_BLUR = 28
 _FOCUS_GLOW_ALPHA = 180
 _ICON_FACE_FILL_ALPHA = 90
@@ -248,7 +249,7 @@ def add_tile(selected: bool) -> str:
     """
 
 
-def _dialog_button(bg: str, fg: str, hover_bg: str, *,
+def _dialog_button(bg: str, fg: str, hover_bg: str, radius: int, *,
                    focused: bool, border: str | None = None) -> str:
     ring_px = _FOCUS_RING_PX if focused else _DIALOG_RIM_PX
     ring_color = colors().text if focused else border or colors().button_rim
@@ -260,35 +261,35 @@ def _dialog_button(bg: str, fg: str, hover_bg: str, *,
             padding: {vertical}px {horizontal}px;
             background-color: {bg};
             color: {fg};
-            border-radius: {shapes().dialog_radius}px;
+            border-radius: {radius}px;
             border: {ring_px}px solid {ring_color};
         }}
         QPushButton:hover {{ background-color: {hover_bg}; }}
     """
 
 
-def dialog_primary(focused: bool = False) -> str:
+def dialog_primary(radius: int, focused: bool = False) -> str:
     theme_colors = colors()
     return _dialog_button(theme_colors.chosen_face, theme_colors.chosen_ink,
-                          theme_colors.chosen_hover, focused=focused)
+                          theme_colors.chosen_hover, radius, focused=focused)
 
 
-def dialog_secondary(focused: bool = False) -> str:
+def dialog_secondary(radius: int, focused: bool = False) -> str:
     theme_colors = colors()
-    return _dialog_button(theme_colors.button, theme_colors.text, theme_colors.track,
+    return _dialog_button(theme_colors.button, theme_colors.text, theme_colors.track, radius,
                           focused=focused)
 
 
-def dialog_selected(focused: bool = False) -> str:
+def dialog_selected(radius: int, focused: bool = False) -> str:
     theme_colors = colors()
-    return _dialog_button(theme_colors.button_chosen, theme_colors.text, theme_colors.button_hover,
+    return _dialog_button(theme_colors.button_chosen, theme_colors.text, theme_colors.button_hover, radius,
                           focused=focused, border=theme_colors.accent)
 
 
-def dialog_disabled() -> str:
+def dialog_disabled(radius: int) -> str:
     theme_colors = colors()
     return _dialog_button(theme_colors.surface_hi, theme_colors.outline_idle,
-                          theme_colors.surface_hi, focused=False, border="transparent")
+                          theme_colors.surface_hi, radius, focused=False, border="transparent")
 
 
 _DIALOG_ROLES = {
@@ -321,17 +322,19 @@ def light_rim(widget, radius: int, *, chosen: bool = False, lit: bool = True) ->
 
 
 def style_dialog_button(btn, *, role: str = "primary", focused: bool = False) -> None:
+    btn.setMinimumHeight(max(btn.minimumHeight(), _DIALOG_BUTTON_HEIGHT_PX))
+    radius = shapes().control(btn.minimumHeight())
     if role == "disabled":
-        btn.setStyleSheet(dialog_disabled())
+        btn.setStyleSheet(dialog_disabled(radius))
         apply_focus_glow(btn, False)
-        light_rim(btn, shapes().dialog_radius, lit=False)
+        light_rim(btn, radius, lit=False)
         return
-    btn.setStyleSheet(_DIALOG_ROLES[role](focused))
+    btn.setStyleSheet(_DIALOG_ROLES[role](radius, focused))
     apply_focus_glow(btn, focused)
-    light_rim(btn, shapes().dialog_radius, chosen=role != "secondary", lit=not focused)
+    light_rim(btn, radius, chosen=role != "secondary", lit=not focused)
 
 
-def _home_menu_item(background: str, ink: str, border: str, font_px: int) -> str:
+def _menu_item(background: str, ink: str, border: str, font_px: int, radius: int) -> str:
     return f"""
         QPushButton {{
             font-size: {font_px}px;
@@ -339,21 +342,22 @@ def _home_menu_item(background: str, ink: str, border: str, font_px: int) -> str
             background-color: {background};
             color: {ink};
             border: 2px solid {border};
-            border-radius: {shapes().menu_radius}px;
+            border-radius: {radius}px;
             text-align: left;
         }}
     """
 
 
-def style_menu_item(widget, *, selected: bool = False, font_px: int = _MENU_FONT_PX) -> None:
+def style_menu_item(widget, radius: int, *, selected: bool = False,
+                    font_px: int = _MENU_FONT_PX) -> None:
     theme_colors = colors()
     if selected:
-        widget.setStyleSheet(_home_menu_item(theme_colors.chosen_face, theme_colors.chosen_ink,
-                                             theme_colors.chosen_rim, font_px))
+        widget.setStyleSheet(_menu_item(theme_colors.chosen_face, theme_colors.chosen_ink,
+                                        theme_colors.chosen_rim, font_px, radius))
     else:
-        widget.setStyleSheet(_home_menu_item(theme_colors.menu_item, theme_colors.text,
-                                             theme_colors.menu_item_rim, font_px))
-    light_rim(widget, shapes().menu_radius, chosen=selected)
+        widget.setStyleSheet(_menu_item(theme_colors.menu_item, theme_colors.text,
+                                        theme_colors.menu_item_rim, font_px, radius))
+    light_rim(widget, radius, chosen=selected)
 
 
 def tooltip() -> str:

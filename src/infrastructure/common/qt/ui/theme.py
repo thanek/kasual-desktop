@@ -1,7 +1,7 @@
 """The look of Kasual Desktop's chrome: one value per colour and shape it draws with."""
 
 import enum
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, replace
 
 from PyQt6.QtGui import QColor
 
@@ -52,25 +52,48 @@ class Colors:
     pad_absent: str
 
 
+CAPSULE = None
+_LIST_INSET = 24
+_ROW_RADIUS_FLOOR = 12
+
+
 @dataclass(frozen=True)
 class Shapes:
     card_radius: int
     pill_radius: int
     tile_radius: int
-    dialog_radius: int
-    # Qt squares the corners once a radius passes half the menu row's 58 px height.
-    menu_radius: int
-    row_radius: int
     tooltip_radius: int
+    control_radius: int | None = CAPSULE
     roundness: float = 1.0
+
+    @property
+    def row_radius(self) -> int:
+        floor = (_ROW_RADIUS_FLOOR if self.control_radius is CAPSULE
+                 else min(_ROW_RADIUS_FLOOR, self.control_radius))
+        return max(self.rounded(floor), concentric(self.card_radius, _LIST_INSET))
+
+    def control(self, height: int) -> int:
+        capsule = height // 2
+        if self.control_radius is CAPSULE:
+            return self.rounded(capsule)
+        return min(self.rounded(self.control_radius), capsule)
 
     def rounded(self, radius: float) -> int:
         return round(radius * self.roundness)
 
     def scaled(self, roundness: float) -> "Shapes":
-        radii = {field.name: round(getattr(self, field.name) * roundness)
-                 for field in fields(self) if field.name != "roundness"}
-        return Shapes(**radii, roundness=roundness)
+        return replace(
+            self,
+            card_radius=round(self.card_radius * roundness),
+            pill_radius=round(self.pill_radius * roundness),
+            tile_radius=round(self.tile_radius * roundness),
+            tooltip_radius=round(self.tooltip_radius * roundness),
+            roundness=roundness,
+        )
+
+
+def concentric(container_radius: int, inset: int) -> int:
+    return max(0, container_radius - inset)
 
 
 @dataclass(frozen=True)
@@ -219,9 +242,6 @@ def simple_theme(accent: str | None = None) -> Theme:
             card_radius=40,
             pill_radius=40,
             tile_radius=32,
-            dialog_radius=25,
-            menu_radius=24,
-            row_radius=8,
             tooltip_radius=6,
         ),
     )
@@ -274,9 +294,6 @@ def glass_theme(accent: str | None = None) -> Theme:
             card_radius=44,
             pill_radius=40,
             tile_radius=32,
-            dialog_radius=28,
-            menu_radius=28,
-            row_radius=16,
             tooltip_radius=10,
         ),
         glass=Glass(blur=10, refraction=27, bevel=52, dispersion=2.5, saturation=1.4,

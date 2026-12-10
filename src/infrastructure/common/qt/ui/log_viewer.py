@@ -8,31 +8,36 @@ from PyQt6.QtWidgets import (
 
 from domain.shared.log_provider import LogProvider
 from infrastructure.common.qt.brand_icon import kasual_desktop_icon
+from infrastructure.common.qt.ui import styles
 
 logger = logging.getLogger(__name__)
 
-_STYLE = """
-QWidget {
+_BUTTON_HEIGHT = 30
+
+
+def _style() -> str:
+    return f"""
+QWidget {{
     background-color: #0d1117;
     color: #c9d1d9;
-}
-QPlainTextEdit {
+}}
+QPlainTextEdit {{
     background-color: #0d1117;
     color: #c9d1d9;
     border: none;
     font-size: 12px;
-}
-QPushButton {
+}}
+QPushButton {{
     background-color: #21262d;
     color: #c9d1d9;
     border: 1px solid #30363d;
-    border-radius: 12px;
+    border-radius: {styles.shapes().control(_BUTTON_HEIGHT)}px;
     padding: 6px 16px;
     font-size: 13px;
-}
-QPushButton:hover {
+}}
+QPushButton:hover {{
     background-color: #30363d;
-}
+}}
 """
 
 
@@ -51,7 +56,7 @@ class LogViewer(QWidget):
         self.setWindowTitle(self.tr("Kasual Desktop – Logs"))
         self.setWindowIcon(kasual_desktop_icon())
         self.resize(900, 500)
-        self.setStyleSheet(_STYLE)
+        self.setStyleSheet(_style())
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -89,6 +94,7 @@ class LogViewer(QWidget):
         layout.addStretch()
 
         btn = QPushButton(self.tr("Clear"))
+        btn.setMinimumHeight(_BUTTON_HEIGHT)
         btn.clicked.connect(self._clear_log)
         layout.addWidget(btn)
 

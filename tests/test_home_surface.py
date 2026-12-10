@@ -11,6 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtGui import QResizeEvent
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from domain.audio.output import AudioOutput
@@ -830,3 +831,13 @@ class TestGamepadAccessCard:
         assert self._offered(surface)
         missing[0] = False
         assert not self._offered(surface)
+
+
+@pytest.mark.parametrize("height", [58, 70])
+def test_a_menu_entry_is_a_capsule_at_whatever_height_it_is_given(qapp, height):
+    surface, _ = _surface(qapp)
+    surface.expand()
+    card = surface._content.zones[-1].widgets[0]
+    card.resize(300, height)
+    qapp.sendEvent(card, QResizeEvent(card.size(), card.size()))
+    assert f"border-radius: {height // 2}px" in card.styleSheet()

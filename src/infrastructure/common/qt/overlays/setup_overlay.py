@@ -29,6 +29,7 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from infrastructure.common.qt.ui.target_screen import target_screen
+from infrastructure.common.qt.ui.theme import concentric
 from .base_overlay import BaseOverlay
 
 _CARD_WIDTH = 960
@@ -40,6 +41,7 @@ _COPIED_FEEDBACK_MS = 1500
 _COPY_ICON = "fa5s.copy"
 _COPIED_ICON = "fa5s.check-circle"
 _COPY_ICON_BOX = 40
+_COPY_INSET_PX = 6
 _COPY_ICON_PX = 20
 
 _DONE_MARK = "✓"
@@ -373,9 +375,9 @@ class _SetupDialog(BaseOverlay):
     def _command_field(self, command: str) -> QWidget:
         field = QWidget()
         field.setStyleSheet(
-            f"background-color: {styles.colors().backdrop}; border-radius: {styles.rounded(8)}px;")
+            f"background-color: {styles.colors().backdrop}; border-radius: {styles.shapes().row_radius}px;")
         row = QHBoxLayout(field)
-        row.setContentsMargins(14, 6, 6, 6)
+        row.setContentsMargins(14, _COPY_INSET_PX, _COPY_INSET_PX, _COPY_INSET_PX)
         row.setSpacing(8)
 
         label = _wrapped(
@@ -396,7 +398,7 @@ class _SetupDialog(BaseOverlay):
         copy.setStyleSheet(
             "QPushButton { background: transparent; border: none; }"
             f"QPushButton:hover {{ background-color: {styles.colors().surface_hi};"
-            f" border-radius: {styles.rounded(6)}px; }}"
+            f" border-radius: {concentric(styles.shapes().row_radius, _COPY_INSET_PX)}px; }}"
             + styles.tooltip()
         )
         self._show_copy_idle(copy)
