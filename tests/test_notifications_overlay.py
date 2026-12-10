@@ -8,8 +8,11 @@ dismiss. Mirrors test_volume_overlay.py (gamepad/feedback mocked).
 from datetime import datetime
 from unittest.mock import MagicMock
 
+from PyQt6.QtGui import QCursor
+
 from domain.notifications.center import NotificationCenter
 from domain.notifications.notification import Notification
+from tests.pointer import enter
 
 
 def _center(*names: str) -> NotificationCenter:
@@ -117,3 +120,17 @@ class TestClosing:
         overlay.closed.connect(lambda: seen.append(True))
         overlay._handle_pad("actions")
         assert seen == [True]
+
+
+class TestHovering:
+    def test_moves_the_selection_and_keeps_the_list_open(self, mock_gamepad):
+        overlay = _make_overlay(mock_gamepad, _center("A", "B", "C"))
+        enter(overlay._rows[2])
+        assert overlay._cursor.index == 2
+        assert overlay._handle_pad in mock_gamepad._stack
+
+    def test_a_pointer_parked_since_the_last_pad_press_changes_nothing(self, mock_gamepad):
+        overlay = _make_overlay(mock_gamepad, _center("A", "B", "C"))
+        overlay._handle_pad("down")
+        enter(overlay._rows[2], at=QCursor.pos())
+        assert overlay._cursor.index == 1

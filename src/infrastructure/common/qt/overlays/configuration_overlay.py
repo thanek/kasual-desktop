@@ -36,6 +36,7 @@ from domain.shared.i18n import translate
 from domain.shared.text import truncate
 from domain.system.autostart import Autostart, autostart_label
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.hover import ParkedCursorGate, bind_hover
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
 from infrastructure.common.qt.ui.choice_row import (
@@ -142,6 +143,8 @@ class ConfigurationOverlay(BaseOverlay):
         self._sections: list[_Section] = []
         self._in_section = False
         self._side = 0
+        self._hover_gate = ParkedCursorGate()
+        self._hover_gate.park_here()
         self._appearance = appearance
         self._look_changed = False
         self._hints = home_hints.CONFIGURATION_SECTIONS
@@ -301,6 +304,7 @@ class ConfigurationOverlay(BaseOverlay):
         self._sections.append(section)
         index = len(self._sections) - 1
         tab.frame.mousePressEvent = lambda _event: self._pick_tab_by_pointer(index)
+        bind_hover(tab.frame, partial(self._hover_tab, index))
         return section
 
     @staticmethod
@@ -339,18 +343,20 @@ class ConfigurationOverlay(BaseOverlay):
         if row.pickable:
             row.frame.mousePressEvent = (
                 lambda _event: self._activate_by_pointer(section_index, index))
+            bind_hover(row.frame, partial(self._hover_row, index))
         if not row.sides:
             section.rows.addWidget(row.frame)
         else:
             buttons = tuple(
-                self._side_button(side, partial(self._press_side_by_pointer, section_index, index, place))
+                self._side_button(side, partial(self._press_side_by_pointer, section_index, index, place),
+                                  partial(self._hover_row, index, place))
                 for place, side in enumerate(row.sides, start=1))
             section.rows.addWidget(self._side_by_side(row.frame, buttons))
             row = replace(row, side_buttons=buttons)
         section.content.append(replace(row, group=len(section.group_rows_to_return_to) - 1))
 
     @staticmethod
-    def _side_button(side: _Side, press: Callable[[], None]) -> QFrame:
+    def _side_button(side: _Side, press: Callable[[], None], hover: Callable[[], None]) -> QFrame:
         button, layout = choice_row()
         button.setFixedWidth(_OPTIONS_WIDTH)
         icon = QLabel()
@@ -360,6 +366,7 @@ class ConfigurationOverlay(BaseOverlay):
         layout.addWidget(icon, 0, Qt.AlignmentFlag.AlignCenter)
         if side.enabled:
             button.mousePressEvent = lambda _event: press()
+            bind_hover(button, hover)
         return button
 
     @staticmethod
@@ -663,11 +670,21 @@ class ConfigurationOverlay(BaseOverlay):
 
     def _show_row(self, index: int) -> None:
         self._side = self._nearest_side(min(self._side, len(self._row.sides)), -1)
-        self._section.row_to_return_to = index
-        self._section.group_rows_to_return_to[self._row.group] = index
+        self._return_later_to(index)
         self._render()
 
+    def _return_later_to(self, index: int) -> None:
+        self._section.row_to_return_to = index
+        self._section.group_rows_to_return_to[self._row.group] = index
+
     def _render(self) -> None:
+        self._paint_selection()
+        if self._sections:
+            self._pages.setCurrentWidget(self._section.page)
+            self._scroll_to(self._section, self._row)
+            self._show_hints(self._current_hints())
+
+    def _paint_selection(self) -> None:
         for index, section in enumerate(self._sections):
             current = index == self._tab_cursor.index
             self._style_tab(section.tab, focused=current and not self._in_section, current=current)
@@ -676,10 +693,6 @@ class ConfigurationOverlay(BaseOverlay):
                 style_choice_row(row.frame, selected=selected and self._side == 0)
                 for place, button in enumerate(row.side_buttons, start=1):
                     style_choice_row(button, selected=selected and self._side == place)
-        if self._sections:
-            self._pages.setCurrentWidget(self._section.page)
-            self._scroll_to(self._section, self._row)
-            self._show_hints(self._current_hints())
 
     @staticmethod
     def _style_tab(tab: _Tab, *, focused: bool, current: bool) -> None:
@@ -717,6 +730,7 @@ class ConfigurationOverlay(BaseOverlay):
         self._render()
 
     def _handle_pad(self, event: str) -> None:
+        self._hover_gate.park_here()
         if event == Event.SECTION_PREV:
             self._switch_section(-1)
         elif event == Event.SECTION_NEXT:
@@ -806,6 +820,22 @@ class ConfigurationOverlay(BaseOverlay):
         if self._in_section:
             self._leave_section()
         self._tab_cursor.hover(index)
+
+    def _hover_tab(self, index: int) -> None:
+        if index != self._tab_cursor.index and self._hover_gate.lets_through():
+            self._feedback.play(Cue.CURSOR)
+
+    def _hover_row(self, index: int, side: int = 0) -> None:
+        already_there = self._in_section and (self._row_cursor.index, self._side) == (index, side)
+        if already_there or not self._hover_gate.lets_through():
+            return
+        self._in_section = True
+        self._row_cursor.index = index
+        self._side = side
+        self._return_later_to(index)
+        self._paint_selection()
+        self._show_hints(self._current_hints())
+        self._feedback.play(Cue.CURSOR)
 
     def _point_at(self, section_index: int, row_index: int) -> None:
         self._tab_cursor.hover(section_index)

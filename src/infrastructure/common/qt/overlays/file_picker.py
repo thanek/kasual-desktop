@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Protocol
 
@@ -21,6 +21,7 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, style_choice_row,
 )
+from infrastructure.common.qt.ui.hover import ParkedCursorGate, bind_hover
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_stick
 from kasual_kit.navigation import Event
@@ -109,6 +110,8 @@ class FilePicker(BaseOverlay):
         self._on_pick = on_pick
         self._folder = folder
         self._rows: list[_Row] = []
+        self._hover_gate = ParkedCursorGate()
+        self._hover_gate.park_here()
         self._cursor = MenuCursor(
             count=lambda: len(self._rows),
             render=lambda _index: self._render(),
@@ -200,16 +203,20 @@ class FilePicker(BaseOverlay):
         layout.addWidget(name, 1)
         index = len(self._rows)
         frame.mousePressEvent = lambda _event: self._activate_by_pointer(index)
+        bind_hover(frame, partial(self._hover_row, index))
         self._list_layout.addWidget(frame)
         self._rows.append(_Row(frame, path, is_folder, leads_up))
 
     def _render(self) -> None:
-        for index, row in enumerate(self._rows):
-            style_choice_row(row.frame, selected=index == self._cursor.index)
+        self._paint_selection()
         if self._rows:
             self._page.ensureWidgetVisible(
                 self._rows[self._cursor.index].frame, 0, self._margin_around_rows())
         self._show_preview()
+
+    def _paint_selection(self) -> None:
+        for index, row in enumerate(self._rows):
+            style_choice_row(row.frame, selected=index == self._cursor.index)
 
     def _show_preview(self) -> None:
         if self._preview is None:
@@ -220,6 +227,7 @@ class FilePicker(BaseOverlay):
             self._preview.show_file(file_in_focus)
 
     def _handle_pad(self, event: str) -> None:
+        self._hover_gate.park_here()
         if event == Event.ACTIONS:
             self._go_up()
         elif event in SCROLL_EVENTS:
@@ -238,6 +246,14 @@ class FilePicker(BaseOverlay):
 
     def _on_outside_click(self) -> None:
         self._close()
+
+    def _hover_row(self, index: int) -> None:
+        if index == self._cursor.index or not self._hover_gate.lets_through():
+            return
+        self._cursor.index = index
+        self._paint_selection()
+        self._show_preview()
+        self._feedback.play(Cue.CURSOR)
 
     def _activate_by_pointer(self, index: int) -> None:
         self._cursor.hover(index)

@@ -1,3 +1,4 @@
+import gc
 import os
 import sys
 from unittest.mock import MagicMock, patch
@@ -40,6 +41,14 @@ def delete_leftover_windows_before_pyqt_exits(qapp):
     for window in QApplication.topLevelWidgets():
         window.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def collect_garbage_between_modules_never_amid_a_paint():
+    gc.disable()
+    yield
+    gc.collect()
+    gc.enable()
 
 
 @pytest.fixture(autouse=True)

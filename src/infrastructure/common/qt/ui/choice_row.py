@@ -38,6 +38,7 @@ def style_choice_row(frame: QFrame, *, selected: bool, quiet: bool = False,
     frame.setStyleSheet(
         f"#{_OBJECT_NAME} {{ background-color: {background};"
         f" border-radius: {radius}px; border: 2px solid {border}; }}"
+        + (f"#{_OBJECT_NAME}:hover {{ background-color: {colors.surface_hi}; }}" if quiet else "")
     )
     styles.light_rim(frame, radius, lit=not (selected or quiet or marked))
 

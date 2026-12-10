@@ -3,6 +3,8 @@
 from unittest.mock import MagicMock
 
 import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
@@ -18,12 +20,14 @@ from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
 from domain.display.display import SYSTEM_DECIDES, Display
 from domain.shared.choice import Choice
+from domain.shared.feedback import Cue
 from domain.shell.wallpaper import Wallpaper
 from kasual_kit.navigation import Event
 from domain.navigation import hints
 from kasual_kit.hints import Button
 from domain.system.actions import CONFIGURATION, ActionDeps
 from domain.system.runner import ActionRunner
+from tests.pointer import enter
 
 MONITORS = [Display("DP-1", "Dell (DP-1)"), Display("HDMI-A-1", "LG TV (HDMI-A-1)")]
 ABSENT = Display("DP-3", "DP-3", connected=False)
@@ -1170,3 +1174,94 @@ class TestWallpaper:
         _open(overlay, "Personalization")
         _press(overlay, Event.UP, Event.SELECT, Event.CANCEL, Event.CANCEL)
         assert user.questions == []
+
+
+class TestHovering:
+    def _rows(self, overlay, section=0):
+        return overlay._sections[section].content
+
+    def test_moves_the_selection_into_the_section(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        enter(self._rows(overlay)[2].frame)
+        assert (overlay._in_section, overlay._row_cursor.index) == (True, 2)
+        assert overlay.hints is hints.CONFIGURATION
+
+    def test_does_not_choose_anything(self, mock_gamepad):
+        displays = FakeDisplays(MONITORS)
+        overlay = _overlay(mock_gamepad, displays)
+        enter(self._rows(overlay)[2].frame)
+        assert displays.choices == []
+
+    def test_sounds_once_per_row(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        overlay._feedback.reset_mock()
+        enter(self._rows(overlay)[1].frame)
+        enter(self._rows(overlay)[1].frame)
+        overlay._feedback.play.assert_called_once()
+
+    def test_the_pad_carries_on_from_the_hovered_row(self, mock_gamepad):
+        displays = FakeDisplays(MONITORS)
+        overlay = _overlay(mock_gamepad, displays)
+        enter(self._rows(overlay)[1].frame)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        assert displays.choices == ["HDMI-A-1"]
+
+    def test_skips_a_screen_that_is_not_connected(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays([*MONITORS, ABSENT]))
+        enter(self._rows(overlay)[3].frame)
+        assert overlay._in_section is False
+
+    def test_lands_on_the_side_button_under_the_pointer(self, mock_gamepad):
+        overlay, *_ = TestLibrariesSection()._overlay(mock_gamepad)
+        section = _tab_titles(overlay).index("Libraries")
+        overlay._sections[section].tab.frame.mousePressEvent(None)
+        enter(self._rows(overlay, section)[1].side_buttons[0])
+        assert (overlay._row_cursor.index, overlay._side) == (1, 1)
+
+    def test_leaves_the_list_where_it_is_scrolled(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        overlay._scroll_to = MagicMock()
+        enter(self._rows(overlay)[2].frame)
+        overlay._scroll_to.assert_not_called()
+
+    def test_a_pointer_parked_since_the_last_pad_press_changes_nothing(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        _press(overlay, Event.SELECT)
+        enter(self._rows(overlay)[2].frame, at=QCursor.pos())
+        assert overlay._row_cursor.index == 0
+
+    def test_a_tab_under_the_pointer_lights_up_without_switching(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), autostart=FakeAutostart())
+        overlay.resize(1300, 800)
+        tab = overlay._sections[1].tab.frame
+
+        def background():
+            return overlay.grab().toImage().pixelColor(tab.mapTo(overlay, tab.rect().center()))
+
+        resting = background()
+        enter(tab)
+        tab.setAttribute(Qt.WidgetAttribute.WA_UnderMouse)
+        assert tab.testAttribute(Qt.WidgetAttribute.WA_Hover)
+        assert background() != resting
+        assert overlay._tab_cursor.index == 0
+
+    def test_another_tab_sounds_and_the_current_one_stays_silent(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), autostart=FakeAutostart())
+        overlay._feedback.reset_mock()
+        enter(overlay._sections[0].tab.frame)
+        overlay._feedback.play.assert_not_called()
+        enter(overlay._sections[1].tab.frame)
+        overlay._feedback.play.assert_called_once_with(Cue.CURSOR)
+
+    def test_reaches_the_colours_of_an_animation(self, mock_gamepad):
+        _overlay, colors, *_ = TestWallpaper()._on_the_light_waves_colours(mock_gamepad)
+        colors._feedback.reset_mock()
+        enter(colors.fields[3])
+        assert colors._cursor.index == 3
+        colors._feedback.play.assert_called_once()
+
+    def test_a_parked_pointer_leaves_the_colours_of_an_animation_alone(self, mock_gamepad):
+        _overlay, colors, *_ = TestWallpaper()._on_the_light_waves_colours(mock_gamepad)
+        _press(colors, Event.DOWN)
+        enter(colors.fields[3], at=QCursor.pos())
+        assert colors._cursor.index != 3

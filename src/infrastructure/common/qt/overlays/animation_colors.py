@@ -19,7 +19,7 @@ from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import style_choice_row
 from infrastructure.common.qt.ui.color_field import ColorField
-from infrastructure.common.qt.ui.hover import bind_hover
+from infrastructure.common.qt.ui.hover import ParkedCursorGate, bind_hover
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from kasual_kit.navigation import Event
 from .base_overlay import BaseOverlay
@@ -56,6 +56,8 @@ class AnimationColors(BaseOverlay):
         self._source_index = 0
         self._sources: list[tuple[QPushButton, Callable[[], None]]] = []
         self._fields: list[ColorField] = []
+        self._hover_gate = ParkedCursorGate()
+        self._hover_gate.park_here()
         self._cursor = MenuCursor(
             count=lambda: len(self._fields),
             render=lambda _index: self._render(),
@@ -89,6 +91,7 @@ class AnimationColors(BaseOverlay):
         for place, color in enumerate(self._colors()):
             field = ColorField(_color_label(place), to_hex(color))
             field.mousePressEvent = partial(self._pick_color_by_pointer, place)
+            bind_hover(field, partial(self._hover_color, place))
             self._fields.append(field)
             layout.addWidget(field)
         outer.addWidget(card)
@@ -136,9 +139,19 @@ class AnimationColors(BaseOverlay):
             partial(self._recolor, place), self._gamepad, self._feedback, dim=False))
 
     def _pick_color_by_pointer(self, place: int, _event) -> None:
-        self._focus(_Group.COLORS)
-        self._cursor.hover(place)
+        self._focus_color(place)
         self._pick_color(place)
+
+    def _hover_color(self, place: int) -> None:
+        if self._hover_gate.lets_through():
+            self._focus_color(place)
+
+    def _focus_color(self, place: int) -> None:
+        if self._group == _Group.COLORS:
+            self._cursor.hover(place)
+        else:
+            self._cursor.index = place
+            self._focus(_Group.COLORS)
 
     def _recolor(self, place: int, picked: str) -> None:
         color = from_hex(picked)
@@ -151,6 +164,7 @@ class AnimationColors(BaseOverlay):
             field.show_color(_color_label(place), to_hex(color))
 
     def _handle_pad(self, event: str) -> None:
+        self._hover_gate.park_here()
         if event == Event.CANCEL:
             self._close()
         elif self._group == _Group.SOURCES:

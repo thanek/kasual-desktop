@@ -9,6 +9,7 @@ live in the domain, not here.
 
 import os
 from datetime import datetime
+from functools import partial
 
 import qtawesome as qta
 from PyQt6.QtCore import Qt, QUrl, pyqtSignal
@@ -25,6 +26,7 @@ from domain.shared.feedback import Cue, Feedback
 from domain.shared.text import truncate
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.hover import ParkedCursorGate, bind_hover
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from .base_overlay import BaseOverlay
 
@@ -111,6 +113,8 @@ class NotificationsOverlay(BaseOverlay):
         # before the desktop clears the tally so the highlight survives the reset.
         self._unread = min(center.unread_count, len(self._items))
         self._rows: list[QFrame] = []
+        self._hover_gate = ParkedCursorGate()
+        self._hover_gate.park_here()
 
         # Vertical navigation lives in the domain; movement clamps at the ends
         # (wrap=False), A/B/Esc dismiss (read-only list — no per-item action).
@@ -207,8 +211,8 @@ class NotificationsOverlay(BaseOverlay):
         row = QFrame()
         row.setObjectName("notifrow")
         row.setStyleSheet(_row_style(selected=False, unread=unread))
-        # Clicking a row selects it (mouse parity with the gamepad cursor).
         row.mousePressEvent = lambda _e, i=idx: self._cursor.hover(i)
+        bind_hover(row, partial(self._hover_row, idx))
 
         h = QHBoxLayout(row)
         h.setContentsMargins(16, 10, 16, 10)
@@ -251,14 +255,25 @@ class NotificationsOverlay(BaseOverlay):
     # ── Navigation (delegated to the domain cursor) ──────────────────────────
 
     def _handle_pad(self, event: str) -> None:
+        self._hover_gate.park_here()
         self._cursor.handle_pad(event)
 
     def _is_unread(self, idx: int) -> bool:
         return idx < self._unread
 
-    def _render_selection(self, index: int) -> None:
+    def _hover_row(self, index: int) -> None:
+        if index == self._cursor.index or not self._hover_gate.lets_through():
+            return
+        self._cursor.index = index
+        self._paint_selection(index)
+        self._feedback.play(Cue.CURSOR)
+
+    def _paint_selection(self, index: int) -> None:
         for i, row in enumerate(self._rows):
             row.setStyleSheet(_row_style(selected=i == index, unread=self._is_unread(i)))
+
+    def _render_selection(self, index: int) -> None:
+        self._paint_selection(index)
         if 0 <= index < len(self._rows):
             self._scroll.ensureWidgetVisible(self._rows[index])
 

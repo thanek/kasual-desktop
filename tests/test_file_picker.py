@@ -4,13 +4,14 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtGui import QColor, QCursor, QImage
 from PyQt6.QtWidgets import QLabel
 
 from infrastructure.common.qt.overlays.file_picker import PICTURES, SOUNDS, FilePicker
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.sound_preview import SoundPreview
 from kasual_kit.navigation import Event
+from tests.pointer import enter
 
 
 @pytest.fixture
@@ -212,3 +213,18 @@ class TestSounds:
         picker.closed.connect(lambda: order.append(list(picked)))
         _press(picker, Event.DOWN, Event.DOWN, Event.SELECT)
         assert order == [[music / "waves.mp3"]]
+
+
+class TestHovering:
+    def test_moves_the_selection_and_shows_the_preview(self, mock_gamepad, home):
+        picker, picked, _closed = _picker(mock_gamepad, home, preview=True)
+        enter(picker._rows[3].frame)
+        assert picker._cursor.index == 3
+        assert picker._preview.shown == home / "Beach.JPG"
+        assert picked == []
+
+    def test_a_pointer_parked_since_the_last_pad_press_changes_nothing(self, mock_gamepad, home):
+        picker, *_ = _picker(mock_gamepad, home)
+        _press(picker, Event.DOWN)
+        enter(picker._rows[3].frame, at=QCursor.pos())
+        assert picker._cursor.index == 2

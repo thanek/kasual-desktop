@@ -45,6 +45,10 @@ class ParkedCursorGate:
         self._blocked = True
         self._parked_at = None
 
+    def park_here(self) -> None:
+        self._blocked = True
+        self._parked_at = QCursor.pos()
+
     def lets_through(self) -> bool:
         if not self._blocked:
             return True
