@@ -1,13 +1,19 @@
-# ![](assets/icons/hicolor/128x128/apps/kasual-desktop.png) Kasual Desktop
+<div align="center">
+  <img src="assets/icons/hicolor/128x128/apps/kasual-desktop.png" alt="Kasual Desktop - icon" />
+  <h1>Kasual Desktop</h1>
+</div>
 
 Kasual Desktop turns your PC into a console-like living room machine. You pick
 games and apps from a tile bar with a gamepad, and a Home menu on the gamepad's
 Home button comes up over anything you launched, fullscreen games included.
 No keyboard or mouse needed.
 
-[![Kasual Desktop — video](https://img.youtube.com/vi/0NrV0Tr0HXA/hqdefault.jpg)](https://youtu.be/0NrV0Tr0HXA)
-
-*Click the thumbnail above to watch the video on YouTube.*
+<div align="center">
+  <a href="https://youtu.be/0NrV0Tr0HXA">
+    <img src="https://img.youtube.com/vi/0NrV0Tr0HXA/hqdefault.jpg" alt="Kasual Desktop - video"/>
+  </a>
+  <p>Click the thumbnail above to watch the video on YouTube.</p>
+</div>
 
 ## Features
 
