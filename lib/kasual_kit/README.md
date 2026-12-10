@@ -19,7 +19,8 @@ through `PYTHONPATH`, so nothing leaks into the applications Kasual Desktop laun
 | `pad_source` | `PadSource` and `pad_source_for()`: where an app's frames come from |
 | `kd_pad_source` | Linux: frames from Kasual Desktop over the session bus |
 | `pygame_pad_source` | Windows: frames read off the controller, which every app sees there |
-| `pygame_layout` | How SDL numbers a controller's buttons and axes, and which family its name gives away |
+| `pygame_pad` | The controller SDL reports, buttons named by its mapping database; shared with Kasual Desktop |
+| `pygame_layout` | The Xbox numbering assumed for a controller SDL has no mapping for, and which family a name gives away |
 | `navigation_feed` | `NavigationFeed`: an app's events with auto-repeat, its live analog state, its raw frames |
 | `kasual_bus` | The bus names both sides address |
 | `hints` | `Hints`: what a screen tells the player its pad does, buttons named by position (`A` is the bottom face button) |

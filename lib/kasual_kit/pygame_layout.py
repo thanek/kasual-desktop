@@ -1,4 +1,4 @@
-"""How SDL, through pygame, numbers a controller's buttons and axes, and names the controller."""
+"""The Xbox numbering assumed for a controller SDL has no mapping for, and what a controller's name tells."""
 
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
@@ -13,6 +13,9 @@ PYGAME_BUTTONS: dict[int, PadButton] = {
     6: PadButton.SELECT,
     7: PadButton.START,
 }
+
+PYGAME_GUIDE = 10
+PYGAME_DPAD_HAT = 0
 
 PYGAME_STICKS: dict[int, PadAnalog] = {
     0: PadAnalog.LEFT_X,

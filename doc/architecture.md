@@ -62,7 +62,8 @@ generic HID), and the pad's family decides which glyphs the hint bars show.
 
 The bundled apps do not read `kasual-vpad`: they receive the already normalized
 pad from Kasual Desktop over the session bus, through `kasual_kit`. On Windows
-every app reads the controller itself through `pygame`.
+every app reads the controller itself through `pygame`, whose SDL mapping
+database names the buttons of each model.
 
 ## Tech stack
 
