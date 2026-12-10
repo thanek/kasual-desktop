@@ -33,6 +33,14 @@ def test_a_connected_screen_is_the_target():
     assert target_screen.target_screen() is screen
 
 
+def test_the_target_is_filled_by_fewer_points_while_drawn_at_a_larger_scale():
+    screen = target_screen.target_screen()
+    scale = screen.devicePixelRatio()
+    size = screen.geometry().size()
+    assert target_screen.target_size_at_scale(scale) == size
+    assert target_screen.target_size_at_scale(scale * 2) == size / 2
+
+
 def test_a_placed_surface_is_moved_with_the_rest():
     surface = QWidget()
     target_screen.place_on_target_screen(surface)

@@ -5,11 +5,12 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, Qt, QTimer
-from PyQt6.QtGui import QPainter, QWindow
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.ui import glass_rim
 from infrastructure.common.qt.ui.glass_matte import paint_matte
+from infrastructure.common.qt.ui.screen_change import ScreenChange
 from infrastructure.common.qt.ui.theme import RimLight
 
 
@@ -67,7 +68,7 @@ class FrostedWindow(QObject):
         self._window = window
         self._panes = panes
         self._reported: tuple[Pane, ...] | None = None
-        self._followed: QWindow | None = None
+        ScreenChange(window).happened.connect(self._report_at_the_new_scale)
         self._report_soon = QTimer(self)
         self._report_soon.setSingleShot(True)
         self._report_soon.timeout.connect(self._report)
@@ -81,17 +82,9 @@ class FrostedWindow(QObject):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if watched is self._window and event.type() == QEvent.Type.Show:
             self._reported = None
-            self._follow_to_other_screens()
         if event.type() in _GEOMETRY_EVENTS:
             self.refresh()
         return False
-
-    def _follow_to_other_screens(self) -> None:
-        handle = self._window.windowHandle()
-        if handle is None or handle is self._followed:
-            return
-        self._followed = handle
-        handle.screenChanged.connect(self._report_at_the_new_scale)
 
     def _report_at_the_new_scale(self) -> None:
         self._reported = None

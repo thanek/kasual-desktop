@@ -4,6 +4,7 @@ is connected, else Qt's primary, which is where the system would put it anyway."
 import weakref
 
 from PyQt6 import sip
+from PyQt6.QtCore import QSize
 from PyQt6.QtGui import QGuiApplication, QScreen
 from PyQt6.QtWidgets import QWidget
 
@@ -39,6 +40,13 @@ def put_on(widget: QWidget, screen: QScreen | None) -> None:
 def narrower_than_target_screen(widget: QWidget) -> bool:
     screen = target_screen()
     return screen is not None and widget.width() < screen.geometry().width()
+
+
+def target_size_at_scale(drawn_scale: float) -> QSize | None:
+    screen = target_screen()
+    if screen is None:
+        return None
+    return screen.geometry().size() * (screen.devicePixelRatio() / drawn_scale)
 
 
 def placed_surfaces() -> list[QWidget]:

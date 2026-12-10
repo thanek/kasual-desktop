@@ -35,6 +35,22 @@ class TestScreenCover:
         assert overlay.minimumSize() == size
         assert overlay.maximumSize() == size
 
+    def test_fills_the_screen_it_is_carried_to(self, overlay, qtbot):
+        from PyQt6.QtCore import QSize
+        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=True):
+            overlay._show()
+            with patch.object(screen_cover, "target_size_at_scale", return_value=QSize(640, 360)):
+                overlay.windowHandle().screenChanged.emit(overlay.screen())
+                qtbot.waitUntil(lambda: overlay.size() == QSize(640, 360))
+
+    def test_stays_fullscreen_on_another_screen_where_fullscreen_keeps_its_alpha(self, overlay, qtbot):
+        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=False):
+            overlay._show()
+            overlay.windowHandle().screenChanged.emit(overlay.screen())
+            qtbot.wait(20)
+        assert overlay.isFullScreen()
+        assert overlay.minimumSize() != overlay.maximumSize()
+
 
 def _press(widget, pos):
     from PyQt6.QtCore import QPointF, Qt
