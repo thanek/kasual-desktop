@@ -254,6 +254,15 @@ class TestFactories:
             build_desktop_surface()
         assert surface.call_args.kwargs["keyboard_in_front"] == Keyboard.EXCLUSIVE
 
+    def test_only_cosmic_has_to_win_the_keyboard_back(self, clean_env, qapp):
+        recovers = {}
+        for compositor in (Compositor.COSMIC, Compositor.SWAY, Compositor.KDE):
+            with patch("infrastructure.linux.wayland.surface.LayerShellSurface") as surface:
+                build_desktop_surface(compositor)
+            recovers[compositor] = surface.call_args.kwargs["keyboard_recovery"] is not None
+        assert recovers == {
+            Compositor.COSMIC: True, Compositor.SWAY: False, Compositor.KDE: False}
+
     def test_sway_desktop_surface_takes_the_keyboard_exclusively(self, clean_env):
         from infrastructure.linux.wayland.layer_shell import Keyboard
         with patch("infrastructure.linux.wayland.surface.LayerShellSurface") as surface:

@@ -7,6 +7,7 @@ composition root injects.
 """
 
 from collections.abc import Callable
+from typing import Protocol
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget
@@ -15,6 +16,19 @@ from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.linux.wayland.layer_shell import (
     Anchor, Keyboard, Layer, make_layer_surface, set_keyboard, set_layer,
 )
+
+
+class KeyboardRecovery(Protocol):
+    def start(self) -> None: ...
+    def stop(self) -> None: ...
+
+
+class KeyboardNeverLost:
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
 
 
 class LayerShellSurface:
@@ -44,7 +58,8 @@ class LayerShellSurface:
     """
 
     def __init__(self, *, cede_to_bottom: bool = False,
-                 keyboard_in_front: Keyboard = Keyboard.ON_DEMAND) -> None:
+                 keyboard_in_front: Keyboard = Keyboard.ON_DEMAND,
+                 keyboard_recovery: KeyboardRecovery | None = None) -> None:
         self._widget: QWidget | None = None
         self._hiding: SurfaceHiding | None = None
         self._layered  = False
@@ -52,6 +67,7 @@ class LayerShellSurface:
         self._sunk     = False
         self._cede_to_bottom = cede_to_bottom
         self._keyboard_in_front = keyboard_in_front
+        self._keyboard_recovery = keyboard_recovery or KeyboardNeverLost()
 
     def install(self, widget: QWidget) -> None:
         self._widget = widget
@@ -78,6 +94,7 @@ class LayerShellSurface:
         self._sunk     = False
 
     def hide(self) -> None:
+        self._keyboard_recovery.stop()
         self._in_front = False
         self._sunk     = False
         if self._layered:
@@ -85,6 +102,7 @@ class LayerShellSurface:
         self._hiding.hide()
 
     def drop_below(self) -> None:
+        self._keyboard_recovery.stop()
         self._in_front = False
         if self._layered and self._widget.isVisible():
             if self._cede_to_bottom:
@@ -107,6 +125,8 @@ class LayerShellSurface:
 
     def activate(self) -> None:
         self._widget.activateWindow()
+        if self._in_front:
+            self._keyboard_recovery.start()
 
     def is_visible(self) -> bool:
         return self._in_front and self._widget.isVisible()

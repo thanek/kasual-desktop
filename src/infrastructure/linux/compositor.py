@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from infrastructure.common.qt.ui.tray import TrayIconFor
     from infrastructure.linux.autostart import XdgAutostart
     from infrastructure.linux.display.screensaver import ScreenSaverWaker
+    from infrastructure.linux.wayland.surface import KeyboardRecovery
 
 logger = logging.getLogger(__name__)
 
@@ -318,7 +319,17 @@ def build_desktop_surface(compositor: Compositor | None = None) -> "DesktopSurfa
         cede_to_bottom=compositor in CEDE_BY_SINKING,
         keyboard_in_front=(Keyboard.EXCLUSIVE if compositor in FOCUS_ONLY_EXCLUSIVE_LAYERS
                            else Keyboard.ON_DEMAND),
+        keyboard_recovery=_build_keyboard_recovery(compositor),
     )
+
+
+def _build_keyboard_recovery(compositor: Compositor) -> "KeyboardRecovery | None":
+    if compositor is not Compositor.COSMIC:
+        return None
+    from infrastructure.cosmic.keyboard import (
+        CosmicKeyboardRecovery, focus_and_drop_a_bufferless_surface,
+    )
+    return CosmicKeyboardRecovery(focus_and_drop_a_bufferless_surface)
 
 
 def build_autostart(launcher: str, compositor: Compositor) -> "XdgAutostart | None":

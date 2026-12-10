@@ -12,7 +12,7 @@ from infrastructure.common.qt.ui.layer_shell import Keyboard
 
 
 def _make(qapp, monkeypatch, layered=True, cede_to_bottom=False,
-          keyboard_in_front=Keyboard.ON_DEMAND):
+          keyboard_in_front=Keyboard.ON_DEMAND, keyboard_recovery=None):
     calls = {"keyboard": []}
     monkeypatch.setattr(surface_mod, "make_layer_surface",
                         lambda *_a, **_k: layered)
@@ -23,7 +23,8 @@ def _make(qapp, monkeypatch, layered=True, cede_to_bottom=False,
 
     monkeypatch.setattr(surface_mod, "set_keyboard", fake_set_keyboard)
     surface = LayerShellSurface(cede_to_bottom=cede_to_bottom,
-                                keyboard_in_front=keyboard_in_front)
+                                keyboard_in_front=keyboard_in_front,
+                                keyboard_recovery=keyboard_recovery)
     widget = QWidget()
     surface.install(widget)
     return surface, widget, calls
@@ -98,6 +99,46 @@ class TestExclusiveKeyboardInFront:
         surface.drop_below()
         surface.show_fullscreen()
         assert calls["keyboard"][-1] == Keyboard.EXCLUSIVE
+
+
+class FakeKeyboardRecovery:
+    def __init__(self):
+        self.running = False
+
+    def start(self):
+        self.running = True
+
+    def stop(self):
+        self.running = False
+
+
+class TestKeyboardRecovery:
+    def _returned_to_front(self, qapp, monkeypatch):
+        recovery = FakeKeyboardRecovery()
+        surface, _, _ = _make(qapp, monkeypatch, keyboard_recovery=recovery)
+        surface.show_fullscreen()
+        surface.activate()
+        return surface, recovery
+
+    def test_runs_once_the_desktop_is_activated_in_front(self, qapp, monkeypatch):
+        _, recovery = self._returned_to_front(qapp, monkeypatch)
+        assert recovery.running
+
+    def test_stops_when_an_app_takes_the_screen(self, qapp, monkeypatch):
+        surface, recovery = self._returned_to_front(qapp, monkeypatch)
+        surface.drop_below()
+        assert not recovery.running
+
+    def test_stops_when_the_desktop_is_minimized(self, qapp, monkeypatch):
+        surface, recovery = self._returned_to_front(qapp, monkeypatch)
+        surface.hide()
+        assert not recovery.running
+
+    def test_does_not_run_for_a_desktop_that_is_not_in_front(self, qapp, monkeypatch):
+        surface, recovery = self._returned_to_front(qapp, monkeypatch)
+        surface.drop_below()
+        surface.activate()
+        assert not recovery.running
 
 
 class TestSunkState:
