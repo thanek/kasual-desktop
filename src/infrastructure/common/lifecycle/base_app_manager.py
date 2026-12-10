@@ -21,8 +21,10 @@ from domain.lifecycle.app_events import AppStarted, AppFinished, AppLaunchFailed
 from domain.lifecycle.process_manager import ProcessManager
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
+from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin
+from kasual_kit.corners import CORNERS_ENV
 from kasual_kit.hint_bar_geometry import HINT_BAR_MARGIN_ENV
 from version import test_api_enabled
 
@@ -131,6 +133,7 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
         if screen is not None:
             proc_env["KD_SCREEN"] = screen.name()
         proc_env[HINT_BAR_MARGIN_ENV] = str(home_chrome_edge_margin())
+        proc_env[CORNERS_ENV] = styles.shapes().for_apps()
         proc_env.update(env or {})
         return proc_env
 

@@ -8,6 +8,7 @@ from PyQt6.QtCore import Qt, QEvent, QPoint, QRect, QSize, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QWidget, QVBoxLayout, QPushButton, QApplication
 
 from domain.input.pad_control import PadControl
+from kasual_kit.corners import concentric
 from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.menu.entry import SEPARATOR
@@ -15,7 +16,6 @@ from domain.menu.item import MenuItem
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import glass, glass_pane, styles
 from infrastructure.common.qt.ui.popover_surface import PopoverSurface
-from infrastructure.common.qt.ui.theme import concentric
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ _GLASS_TINT_BOTTOM_ALPHA = 75
 
 
 def _card_radius() -> int:
-    return min(styles.shapes().card_radius, _ROW_HEIGHT_PX // 2 + _ROW_INSET_PX)
+    return styles.shapes().menu(_ROW_HEIGHT_PX, _ROW_INSET_PX)
 
 
 class TilePopoverMenu(QWidget):

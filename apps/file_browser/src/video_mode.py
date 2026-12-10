@@ -31,6 +31,7 @@ from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import QFrame, QGraphicsScene, QGraphicsView, QVBoxLayout, QWidget
 
+from kasual_kit.corners import kasual_desktop_corners
 from kasual_kit.hint_bar_geometry import BAR_HEIGHT, kasual_desktop_bottom_margin
 
 
@@ -56,7 +57,6 @@ def _fmt_time(ms: int) -> str:
 
 _TITLE_PAD_X = 28
 _TITLE_PAD_Y = 12
-_TITLE_RADIUS = 24
 _CTRL_ICON_SIZE = 28
 _CTRL_ICON_CLR = "#eceff4"
 _ctrl_icon_cache: dict = {}
@@ -82,7 +82,8 @@ def _paint_title(painter: QPainter, w: int, text: str) -> None:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setBrush(_TITLE_BG)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.drawRoundedRect(x, y, box_w, box_h, _TITLE_RADIUS, _TITLE_RADIUS)
+    radius = kasual_desktop_corners().control(box_h)
+    painter.drawRoundedRect(x, y, box_w, box_h, radius, radius)
     painter.setPen(_TITLE_FG)
     painter.drawText(QRect(x, y, box_w, box_h), Qt.AlignmentFlag.AlignCenter, text)
 
@@ -106,7 +107,8 @@ def _paint_controls(painter: QPainter, w: int, h: int,
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setBrush(_BAR_COLOR)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.drawRoundedRect(box_x, box_y, box_w, _BAR_H, _TITLE_RADIUS, _TITLE_RADIUS)
+    radius = kasual_desktop_corners().card(_BAR_H)
+    painter.drawRoundedRect(box_x, box_y, box_w, _BAR_H, radius, radius)
 
     prog_x = box_x + _MARGIN
     prog_y = box_y + 14

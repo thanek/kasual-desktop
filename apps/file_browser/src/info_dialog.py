@@ -4,6 +4,10 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QPushButton, QGraphicsDropShadowEffect,
 )
 
+from kasual_kit.corners import kasual_desktop_corners
+
+_BUTTON_HEIGHT = 80
+
 
 class InfoDialog(QWidget):
     """
@@ -25,8 +29,9 @@ class InfoDialog(QWidget):
         outer = QVBoxLayout(self)
         outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
+        corners = kasual_desktop_corners()
         card = QWidget()
-        card.setStyleSheet("background-color: #2e3440; border-radius: 12px;")
+        card.setStyleSheet(f"background-color: #2e3440; border-radius: {corners.card_radius}px;")
         card.setFixedWidth(680)
 
         layout = QVBoxLayout(card)
@@ -40,17 +45,17 @@ class InfoDialog(QWidget):
         layout.addWidget(lbl)
 
         btn = QPushButton("✔  " + self.tr("OK"))
-        btn.setMinimumSize(200, 80)
+        btn.setMinimumSize(200, _BUTTON_HEIGHT)
         btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        btn.setStyleSheet("""
-            QPushButton {
+        btn.setStyleSheet(f"""
+            QPushButton {{
                 font-size: 22px;
                 padding: 14px 24px;
                 background-color: #88c0d0;
                 color: black;
-                border-radius: 6px;
+                border-radius: {corners.control(_BUTTON_HEIGHT)}px;
                 border: 2px solid white;
-            }
+            }}
         """)
         btn.clicked.connect(self._close)
         layout.addWidget(btn, alignment=Qt.AlignmentFlag.AlignCenter)

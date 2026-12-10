@@ -8,6 +8,8 @@ from PyQt6.QtCore import Qt, QBuffer, QIODeviceBase, QRect, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QImageReader, QPainter, QPixmap, QTransform
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from kasual_kit.corners import kasual_desktop_corners
+
 
 _PAN_SPEED = 12.0
 _ZOOM_SPEED = 0.015
@@ -15,7 +17,6 @@ _TITLE_BG = QColor(0, 0, 0, 170)
 _TITLE_FG = QColor(236, 239, 244)
 _TITLE_PAD_X = 28
 _TITLE_PAD_Y = 12
-_TITLE_RADIUS = 24
 
 
 class ImageMode(QWidget):
@@ -229,7 +230,8 @@ class ImageMode(QWidget):
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setBrush(_TITLE_BG)
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRoundedRect(x, y, box_w, box_h, _TITLE_RADIUS, _TITLE_RADIUS)
+            radius = kasual_desktop_corners().control(box_h)
+            painter.drawRoundedRect(x, y, box_w, box_h, radius, radius)
             painter.setPen(_TITLE_FG)
             painter.drawText(QRect(x, y, box_w, box_h), Qt.AlignmentFlag.AlignCenter,
                              self._title_text)

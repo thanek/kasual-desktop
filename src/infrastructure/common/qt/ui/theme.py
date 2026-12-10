@@ -8,6 +8,7 @@ from PyQt6.QtGui import QColor
 from domain.appearance.accent import DEFAULT_ACCENT_COLOR
 from domain.appearance.theme import GLASS, SIMPLE
 from kasual_kit import palette
+from kasual_kit.corners import Corners
 
 _HOVER_LIFT = 0.2
 
@@ -52,34 +53,11 @@ class Colors:
     pad_absent: str
 
 
-CAPSULE = None
-_LIST_INSET = 24
-_ROW_RADIUS_FLOOR = 12
-
-
-@dataclass(frozen=True)
-class Shapes:
-    card_radius: int
+@dataclass(frozen=True, kw_only=True)
+class Shapes(Corners):
     pill_radius: int
     tile_radius: int
     tooltip_radius: int
-    control_radius: int | None = CAPSULE
-    roundness: float = 1.0
-
-    @property
-    def row_radius(self) -> int:
-        floor = (_ROW_RADIUS_FLOOR if self.control_radius is CAPSULE
-                 else min(_ROW_RADIUS_FLOOR, self.control_radius))
-        return max(self.rounded(floor), concentric(self.card_radius, _LIST_INSET))
-
-    def control(self, height: int) -> int:
-        capsule = height // 2
-        if self.control_radius is CAPSULE:
-            return self.rounded(capsule)
-        return min(self.rounded(self.control_radius), capsule)
-
-    def rounded(self, radius: float) -> int:
-        return round(radius * self.roundness)
 
     def scaled(self, roundness: float) -> "Shapes":
         return replace(
@@ -90,10 +68,6 @@ class Shapes:
             tooltip_radius=round(self.tooltip_radius * roundness),
             roundness=roundness,
         )
-
-
-def concentric(container_radius: int, inset: int) -> int:
-    return max(0, container_radius - inset)
 
 
 @dataclass(frozen=True)

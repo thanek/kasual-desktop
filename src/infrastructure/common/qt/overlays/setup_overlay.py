@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.input.pad_control import PadControl
+from kasual_kit.corners import concentric
 from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.setup.plan import (
@@ -29,7 +30,6 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from infrastructure.common.qt.ui.target_screen import target_screen
-from infrastructure.common.qt.ui.theme import concentric
 from .base_overlay import BaseOverlay
 
 _CARD_WIDTH = 960

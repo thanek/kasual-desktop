@@ -25,6 +25,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.theme import SIMPLE_THEME, with_roundness
+from kasual_kit.corners import CORNERS_ENV, kasual_desktop_corners
+
 pytestmark = pytest.mark.skipif(
     sys.platform != "linux",
     reason="Tests the Linux POSIX AppManager; Windows uses WindowsAppManager",
@@ -186,6 +190,19 @@ class TestLaunch:
                    return_value=32):
             popen, _ = self._launch(am)
         assert popen.call_args.kwargs["env"]["KD_HINT_BAR_MARGIN"] == "32"
+
+    def test_tells_launched_apps_how_round_its_corners_are(self, qapp, monkeypatch):
+        am = _make_manager()
+        worn = with_roundness(SIMPLE_THEME, 2 / 3)
+        styles.use(worn)
+        try:
+            popen, _ = self._launch(am)
+        finally:
+            styles.use(SIMPLE_THEME)
+        monkeypatch.setenv(CORNERS_ENV, popen.call_args.kwargs["env"][CORNERS_ENV])
+        told = kasual_desktop_corners()
+        assert (told.card_radius, told.row_radius, told.control(60)) == (
+            worn.shapes.card_radius, worn.shapes.row_radius, worn.shapes.control(60))
 
     def test_args_converted_to_strings(self, qapp):
         am = _make_manager()

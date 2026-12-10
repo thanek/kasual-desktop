@@ -10,6 +10,8 @@ from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
 )
 
+from kasual_kit.corners import kasual_desktop_corners
+
 
 def _human_size(size: int) -> str:
     for unit in ("B", "KB", "MB", "GB", "TB"):
@@ -62,12 +64,7 @@ class InfoMode(QWidget):
         name_lbl.setWordWrap(True)
 
         card = QFrame()
-        card.setStyleSheet("""
-            QFrame {
-                background-color: #161616;
-                border-radius: 10px;
-            }
-        """)
+        card.setObjectName("card")
         card.setFixedWidth(480)
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(28, 20, 28, 20)
@@ -91,6 +88,10 @@ class InfoMode(QWidget):
             row_layout.addWidget(lbl)
             row_layout.addWidget(val, 1)
             card_layout.addWidget(row)
+
+        card.setStyleSheet(
+            "#card { background-color: #161616;"
+            f" border-radius: {kasual_desktop_corners().card(card.sizeHint().height())}px; }}")
 
         hint_lbl = QLabel(self.tr("File type is not supported"))
         hint_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)

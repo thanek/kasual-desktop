@@ -2,8 +2,9 @@
 
 import pytest
 
+from kasual_kit.corners import concentric
 from infrastructure.common.qt.ui import styles
-from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Shapes, concentric, with_roundness
+from infrastructure.common.qt.ui.theme import SIMPLE_THEME, Shapes, with_roundness
 
 
 def _shapes(card_radius=40, **corners):
