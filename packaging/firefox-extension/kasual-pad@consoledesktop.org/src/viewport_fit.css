@@ -1,0 +1,23 @@
+@media (display-mode: fullscreen) {
+  html::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    background: #000;
+    pointer-events: none;
+    animation: kasual-pad-uncover-even-if-never-fitted 400ms ease-out 5s forwards;
+  }
+
+  html[data-kasual-pad-fitted]::before {
+    opacity: 0;
+    animation: none;
+    transition: opacity 400ms ease-out;
+  }
+}
+
+@keyframes kasual-pad-uncover-even-if-never-fitted {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,6 +1,5 @@
 KasualPad.navigateWithThePad = (site) => {
   KasualPad.ignoreStrayPointerHover();
-  KasualPad.fitViewportToTvLayout();
 
   const feedback = new KasualPad.SoundFeedback();
   const focus = new KasualPad.SpatialFocus(site, feedback);

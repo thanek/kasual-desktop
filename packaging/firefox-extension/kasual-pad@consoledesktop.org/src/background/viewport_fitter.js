@@ -8,10 +8,11 @@
     if (Math.abs(wanted - current) > ZOOM_TOLERANCE) await browser.tabs.setZoom(tabId, wanted);
   };
 
-  const fitToTargetWidth = async (tabId, { width, targetWidth }) => {
-    const current = await browser.tabs.getZoom(tabId);
+  const unzoomedWidth = async (tabId) => (await browser.tabs.get(tabId)).width;
+
+  const fitToTargetWidth = async (tabId, { targetWidth }) => {
     fittedTabs.add(tabId);
-    await zoomTo(tabId, (width * current) / targetWidth);
+    await zoomTo(tabId, (await unzoomedWidth(tabId)) / targetWidth);
   };
 
   const undoFit = async (tabId) => {
@@ -19,7 +20,10 @@
     await zoomTo(tabId, UNZOOMED);
   };
 
-  const reportZoom = async (tabId) => ({ zoom: await browser.tabs.getZoom(tabId) });
+  const reportZoom = async (tabId) => ({
+    zoom: await browser.tabs.getZoom(tabId),
+    unzoomedWidth: await unzoomedWidth(tabId),
+  });
 
   const fit = (tabId, request) => (request.fullscreen ? fitToTargetWidth(tabId, request) : undoFit(tabId))
     .then(() => reportZoom(tabId))
