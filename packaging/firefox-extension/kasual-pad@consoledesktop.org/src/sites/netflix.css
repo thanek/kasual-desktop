@@ -5,7 +5,24 @@
   display: none !important;
 }
 
-[data-uia="selector-audio-subtitle"] li:focus,
-[data-uia="playback-speed"] [role="button"]:focus {
-  box-shadow: inset 0 0 0 3px #fff;
+[data-uia="watch-video"] [data-kasual-pad-focus] {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+[data-uia="watch-video"] [data-uia^="control-"][data-kasual-pad-focus] {
+  outline: none;
+  transform: scale(1.3);
+}
+
+[data-uia="selector-audio-subtitle"] li[data-kasual-pad-focus],
+[data-uia="playback-speed"] [role="button"][data-kasual-pad-focus] {
+  outline-offset: -3px;
+}
+
+@media (display-mode: fullscreen) {
+  [data-uia^="control-fullscreen"],
+  [data-uia="watch-video-volume-content"] {
+    display: none;
+  }
 }

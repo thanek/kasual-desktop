@@ -1,5 +1,5 @@
 {
-  const { Intent } = KasualPad;
+  const { Intent, Cue } = KasualPad;
 
   const PLAYER_PATH_PREFIX = "/watch/";
   const HOME_PATH = "/browse";
@@ -15,8 +15,14 @@
     PLAYER_BACK: '[data-uia="control-nav-back"]',
     SKIP_OR_NEXT_EPISODE: '[data-uia^="player-skip"], [data-uia^="next-episode-seamless-button"]',
     PICKER: '[data-uia="selector-audio-subtitle"], [data-uia="playback-speed"]',
-    PICKER_LAUNCHER: '[data-uia="control-audio-subtitle"], [data-uia="control-speed"]',
     PICKED: '[data-uia^="audio-item-selected"], [data-uia="playback-speed-item-active"]',
+    LIST_PICKER: '[data-uia="selector-episode"], [data-uia="selector-chapter"], [data-uia="selector-alt-cast"]',
+    ACTIVE_LIST: '[role="listbox"]:not([aria-hidden="true"])',
+    VOLUME: '[data-uia^="control-volume"]',
+    MESSAGE: ".nf-modal-content",
+    MESSAGE_CLOSE: ".nf-modal-content .nf-modal-dismiss-btn",
+    RATING: '[data-uia="thumbs-selection-popover"]:not([aria-hidden="true"])',
+    RATED: '[data-uia$="-rated-button"]',
     DETAILS_PLAY: '[data-uia*="play-button"]',
     SEARCH_LAUNCHER: '[data-uia*="search-box-launcher"], button[aria-label="Szukaj"], button[aria-label="Search"]',
     SEARCH_INPUT: '[data-uia*="search-box-input"], input#searchInput, input[type="search"]',
@@ -66,7 +72,15 @@
     actions,
   });
 
-  const PICKER_HINTS = controlsHints([SELECT, Hints.action("B", "close")]);
+  const PICKER_HINTS = Hints.screen({
+    directions: Hints.ALL_WAYS,
+    actions: [SELECT, Hints.action("B", "close")],
+  });
+
+  const LIST_PICKER_HINTS = Hints.screen({
+    directions: [Intent.UP, Intent.DOWN],
+    actions: [SELECT, Hints.action("B", "close")],
+  });
 
   const PLAY_PAUSE = Hints.action("A", "playPause");
   const EXIT_PLAYER = Hints.action("B", "exitPlayer");
@@ -115,12 +129,27 @@
 
   const canSkip = () => document.querySelector(Selector.SKIP_OR_NEXT_EPISODE) !== null;
 
+  const topmostOverlay = () =>
+    document.querySelector(Selector.MESSAGE)
+    ?? document.querySelector(Selector.RATING)
+    ?? KasualPad.topmostModal();
+
+  const opensFromLauncher = (element) =>
+    element.closest(`${Selector.PICKER}, ${Selector.RATING}, ${Selector.MESSAGE}`) !== null;
+
+  const closeTopmostOverlay = () => {
+    const messageClose = document.querySelector(Selector.MESSAGE_CLOSE);
+    if (messageClose) messageClose.click();
+    else KasualPad.pressKey("Escape");
+  };
+
   const openPicker = () => document.querySelector(Selector.PICKER);
 
-  const isFocusOnPickerItem = () => {
-    const picker = openPicker();
-    const active = document.activeElement;
-    return picker !== null && active !== picker && picker.contains(active);
+  const openListPicker = () => document.querySelector(Selector.LIST_PICKER);
+
+  const pressKeyInListPicker = (key) => {
+    const picker = openListPicker();
+    KasualPad.pressKey(key, picker.querySelector(Selector.ACTIVE_LIST) ?? picker.firstElementChild);
   };
 
   const clickIfPresent = (selector) => {
@@ -144,7 +173,7 @@
   };
 
   const jumpFloor = (focus, step) => {
-    if (KasualPad.topmostModal()) return;
+    if (topmostOverlay()) return;
     const entry = NetflixFloors.entryNextTo(focus.current, step);
     if (!entry) return;
     if (NetflixFloors.isOnNavigationBar(entry)) scrollTo({ top: 0, behavior: "instant" });
@@ -153,7 +182,8 @@
 
   KasualPad.NetflixSite = class {
     #controlsOpen = false;
-    #insidePicker = false;
+    #launcher = null;
+    #feedback = new KasualPad.SoundFeedback();
     #controlsWokenAt = 0;
     #controlsLastSeenAt = 0;
     #pointerNudge = POINTER_NUDGE_PX;
@@ -181,8 +211,14 @@
     };
 
     #pickerActions = {
-      ...this.#controlsActions,
-      [Intent.CANCEL]: () => this.#leavePicker(),
+      [Intent.CANCEL]: () => KasualPad.pressKey("Escape"),
+    };
+
+    #listPickerActions = {
+      [Intent.UP]: () => this.#steerListPicker("ArrowUp", Cue.CURSOR),
+      [Intent.DOWN]: () => this.#steerListPicker("ArrowDown", Cue.CURSOR),
+      [Intent.SELECT]: () => this.#steerListPicker("Enter", Cue.SELECT),
+      [Intent.CANCEL]: () => this.#steerListPicker("Escape", Cue.POPUP_CLOSE),
     };
 
     #browsingActions = {
@@ -195,7 +231,6 @@
 
     handle(intent, focus) {
       const action = this.#actionsForContext()[intent];
-      if (intent === Intent.SELECT && this.#isPickerLauncher(focus.current)) this.#insidePicker = true;
       if (this.#isPlayerOpen() && this.#controlsOpen) this.#wakeControls();
       action?.(focus);
       return action !== undefined || this.#isWatching();
@@ -206,21 +241,20 @@
       const controlsLost = now - this.#controlsLastSeenAt >= CONTROLS_GIVE_UP_AFTER_MS;
       const controlsIdle = now - this.#controlsWokenAt >= CONTROLS_HIDE_AFTER_IDLE_MS;
       if (!this.#isPlayerOpen() || controlsLost) this.#controlsOpen = false;
-      else if (this.#controlsOpen && controlsIdle && !this.#insidePicker) this.#closeControls();
-      this.#insidePicker = this.#controlsOpen && openPicker() !== null && (this.#insidePicker || isFocusOnPickerItem());
+      else if (this.#controlsOpen && controlsIdle && !openPicker() && !openListPicker()) this.#closeControls();
     }
 
     focusScope() {
-      if (!this.#isPlayerOpen()) return KasualPad.topmostModal() ?? document;
-      if (!this.#controlsOpen || !controlsShown()) return null;
-      return this.#insidePicker ? openPicker() : document.querySelector(Selector.PLAYER);
+      if (!this.#isPlayerOpen()) return topmostOverlay() ?? document;
+      if (!this.#controlsOpen || !controlsShown() || openListPicker()) return null;
+      return openPicker() ?? document.querySelector(Selector.PLAYER);
     }
 
     diagnostics(focused) {
       if (this.#isPlayerOpen()) return [this.#describeControls()];
       return [
         `search input: ${KasualPad.describeElement(this.#searchInput)}`,
-        `modal: ${KasualPad.describeElement(KasualPad.topmostModal())}`,
+        `modal: ${KasualPad.describeElement(topmostOverlay())}`,
         `floor: ${NetflixFloors.describeFloorOf(focused)}`,
       ];
     }
@@ -237,8 +271,15 @@
       return this.#isPlayerOpen() ? to : NetflixFloors.landingFor(from, to);
     }
 
+    activate(element) {
+      if (!opensFromLauncher(element)) this.#launcher = element;
+      if (element.matches(Selector.VOLUME)) KasualPad.pressKey("m");
+      else element.click();
+    }
+
     primaryActionIn(scope) {
-      return Array.from(scope.querySelectorAll(this.#primaryActionSelector())).find(KasualPad.isReachable) ?? null;
+      if (this.#returnsToLauncherIn(scope)) return this.#launcher;
+      return Array.from(scope.querySelectorAll(this.#primaryActionSelectorIn(scope))).find(KasualPad.isReachable) ?? null;
     }
 
     letGoOf(element) {
@@ -250,7 +291,7 @@
     }
 
     async revealSearchInput() {
-      if (this.#isPlayerOpen() || KasualPad.topmostModal()) return null;
+      if (this.#isPlayerOpen() || topmostOverlay()) return null;
       if (this.#searchInputStillOpen()) return this.#searchInput;
       if (!visibleSearchInput()) document.querySelector(Selector.SEARCH_LAUNCHER)?.click();
       this.#searchInput = await KasualPad.waitFor(
@@ -259,18 +300,19 @@
     }
 
     hints() {
-      if (!this.#isPlayerOpen()) return KasualPad.topmostModal() ? DETAILS_HINTS : BROWSING_HINTS;
-      if (this.#insidePicker) return PICKER_HINTS;
+      if (!this.#isPlayerOpen()) return topmostOverlay() ? DETAILS_HINTS : BROWSING_HINTS;
+      if (this.#controlsOpen && openListPicker()) return LIST_PICKER_HINTS;
+      if (this.#controlsOpen && openPicker()) return PICKER_HINTS;
       if (this.#controlsOpen) return canSkip() ? CONTROLS_WITH_SKIP_HINTS : CONTROLS_HINTS;
       return canSkip() ? WATCHING_WITH_SKIP_HINTS : WATCHING_HINTS;
     }
 
-    scrollsFreely() {
-      return !this.#isPlayerOpen();
+    mustNoticeBlurBeforeFocus() {
+      return this.#isPlayerOpen();
     }
 
-    hoversOnFocus() {
-      return this.#isPlayerOpen();
+    scrollsFreely() {
+      return !this.#isPlayerOpen();
     }
 
     #searchInputStillOpen() {
@@ -285,23 +327,28 @@
       return this.#isPlayerOpen() && !this.#controlsOpen;
     }
 
-    #isPickerLauncher(element) {
-      return this.#controlsOpen && element?.matches(Selector.PICKER_LAUNCHER) === true;
+    #returnsToLauncherIn(scope) {
+      return this.#launcher !== null
+        && scope.contains(this.#launcher)
+        && KasualPad.isReachable(this.#launcher);
     }
 
-    #primaryActionSelector() {
+    #primaryActionSelectorIn(scope) {
+      if (scope.matches(Selector.RATING)) return Selector.RATED;
       if (!this.#isPlayerOpen()) return Selector.DETAILS_PLAY;
-      return this.#insidePicker ? Selector.PICKED : Selector.PLAY_PAUSE;
+      return openPicker() ? Selector.PICKED : Selector.PLAY_PAUSE;
     }
 
     #actionsForContext() {
       if (!this.#isPlayerOpen()) return this.#browsingActions;
-      if (this.#insidePicker) return this.#pickerActions;
-      return this.#controlsOpen ? this.#controlsActions : this.#watchingActions;
+      if (!this.#controlsOpen) return this.#watchingActions;
+      if (openListPicker()) return this.#listPickerActions;
+      return openPicker() ? this.#pickerActions : this.#controlsActions;
     }
 
     #openControls() {
       this.#controlsOpen = true;
+      this.#launcher = null;
       this.#controlsLastSeenAt = performance.now();
       this.#wakeControls();
     }
@@ -312,9 +359,9 @@
       if (player) KasualPad.movePointerOut(player);
     }
 
-    #leavePicker() {
-      KasualPad.pressKey("Escape");
-      this.#insidePicker = false;
+    #steerListPicker(key, cue) {
+      pressKeyInListPicker(key);
+      this.#feedback.play(cue);
     }
 
     #wakeControls(now = performance.now()) {
@@ -340,7 +387,7 @@
     #stepBack(focus) {
       const openPopupTrigger = document.querySelector(Selector.OPEN_POPUP_TRIGGER);
       const focused = focusedOnPage();
-      if (KasualPad.topmostModal()) KasualPad.pressKey("Escape");
+      if (topmostOverlay()) closeTopmostOverlay();
       else if (openPopupTrigger) closePopup(openPopupTrigger, focus);
       else if (isDismissible(focused)) dismiss(focused);
       else if (!isOnHome()) goHome();

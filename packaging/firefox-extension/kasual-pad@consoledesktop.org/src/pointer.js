@@ -2,13 +2,6 @@
   const BUBBLES = true;
   const STAYS_ON_TARGET = false;
 
-  const HOVER_EVENTS = [
-    ["pointerover", PointerEvent, BUBBLES],
-    ["pointerenter", PointerEvent, STAYS_ON_TARGET],
-    ["mouseover", MouseEvent, BUBBLES],
-    ["mouseenter", MouseEvent, STAYS_ON_TARGET],
-  ];
-
   const MOVE_EVENTS = [
     ["pointermove", PointerEvent, BUBBLES],
     ["mousemove", MouseEvent, BUBBLES],
@@ -45,8 +38,6 @@
     for (let node = innermost; node && node !== outermost.parentElement; node = node.parentElement) chain.push(node);
     return chain;
   };
-
-  KasualPad.hover = (element) => dispatchAt(element, HOVER_EVENTS, centerOf(element, 0), 0);
 
   KasualPad.movePointerOver = (element, nudgeX) => {
     const point = centerOf(element, nudgeX);

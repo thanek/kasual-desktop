@@ -6,6 +6,8 @@
   const COMFORT_MARGIN_RATIO = 0.2;
   const SCROLL = true;
   const STAY_PUT = false;
+  const DISMISSED_OVERLAY_CLOSES_WITHIN_MS = 1000;
+  const FOCUS_MARK = "data-kasual-pad-focus";
 
   const centerOf = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
   const centerOfElement = (element) => centerOf(element.getBoundingClientRect());
@@ -85,6 +87,7 @@
     #lastKnownCenter = null;
     #pageFocusBeforeLeaving = { element: null, center: null };
     #dismissedScope = null;
+    #dismissedAt = 0;
 
     constructor(site, feedback) {
       this.#site = site;
@@ -116,6 +119,7 @@
     leaveOverlay() {
       if (!this.isInOverlay) return;
       this.#dismissedScope = this.#scope;
+      this.#dismissedAt = performance.now();
       this.#leaveTo(null);
     }
 
@@ -147,6 +151,8 @@
     }
 
     pointAt(element) {
+      this.#current?.removeAttribute(FOCUS_MARK);
+      element.setAttribute(FOCUS_MARK, "");
       this.#current = element;
       this.#lastKnownCenter = centerOfElement(element);
     }
@@ -155,14 +161,18 @@
       const { current } = this;
       if (!current) return;
       this.#feedback.play(KasualPad.Cue.SELECT);
-      current.click();
+      this.#site.activate(current);
     }
 
     #scopeStillOnScreen() {
       const scope = this.#site.focusScope();
-      if (scope === this.#dismissedScope) return null;
+      if (scope === this.#dismissedScope && this.#isDismissedOverlayStillClosing()) return null;
       this.#dismissedScope = null;
       return scope;
+    }
+
+    #isDismissedOverlayStillClosing() {
+      return performance.now() - this.#dismissedAt < DISMISSED_OVERLAY_CLOSES_WITHIN_MS;
     }
 
     #candidates() {
@@ -203,7 +213,7 @@
       if (!this.#current) return;
       if (this.#current.isConnected && KasualPad.isReachable(this.#current)) {
         this.#lastKnownCenter = centerOfElement(this.#current);
-        if (this.#overlayTookFocusFromItsItem()) this.#current.focus({ preventScroll: true });
+        if (this.#overlayTookFocusFromItsItem()) this.#takePageFocus(this.#current);
       } else if (this.#pageMovedFocusToCandidate()) {
         this.#focus(document.activeElement, STAY_PUT);
       } else {
@@ -234,13 +244,24 @@
     #focus(element, scroll) {
       const leaving = document.activeElement;
       if (leaving && leaving !== element) this.#site.letGoOf(leaving);
-      element.focus({ preventScroll: true });
+      this.#takePageFocus(element);
       if (scroll) keepComfortablyVisible(element);
-      if (this.#site.hoversOnFocus()) KasualPad.hover(element);
       this.pointAt(element);
     }
 
+    #takePageFocus(element) {
+      if (!this.#site.mustNoticeBlurBeforeFocus()) {
+        element.focus({ preventScroll: true });
+        return;
+      }
+      if (document.activeElement !== element) document.activeElement?.blur();
+      queueMicrotask(() => {
+        if (this.#current === element) element.focus({ preventScroll: true });
+      });
+    }
+
     #forget() {
+      this.#current?.removeAttribute(FOCUS_MARK);
       this.#current?.blur();
       this.#current = null;
       this.#lastKnownCenter = null;

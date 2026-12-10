@@ -23,7 +23,9 @@ Intents carry the same names as the navigation events in `lib/kasual_kit/navigat
 
 A keyboard drives the same actions with the Kasual Desktop keys: arrows for the D-pad, Enter for A, Escape for B, Q for X, `[` / `]` for LB / RB and `-` / `=` for LT / RT. Q, brackets, minus and equals stay ordinary characters while a text field has focus. Y has no key, as in Kasual Desktop.
 
-In the player, A on the audio and subtitles button, or on the speed button, goes into its panel, onto the option in use; the D-pad then stays inside the panel, A picks and B closes it.
+In the player, moving over the controls opens nothing. A on the audio and subtitles, speed or episodes button opens its panel with the focus on the option in use; the D-pad then stays inside the panel, A picks and B closes it, back onto the button. A on the volume button only mutes and unmutes, through Netflix's own M shortcut, so the volume slider never shows. The fullscreen button is hidden while the window is fullscreen.
+
+On a title's details, A on the rate button puts the focus into the rating popup; B closes the popup, back onto the button. The message Netflix shows after a first rating takes the focus as well; A or B closes it.
 
 The on-screen keyboard also opens when A is pressed on a text field. On it: A types the selected key, X deletes, Y adds a space, LT switches to Polish letters (a→ą, z→ż, x→ź…), B closes it.
 
@@ -37,7 +39,7 @@ Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copi
 
 Through the Gamepad API, for the 8BitDo Ultimate, Firefox on Linux reports the top face button (Y) as standard index 2 and the left one (X) as 3, the reverse of the W3C layout. The extension follows what Firefox reports: index 2 is Actions (Y), index 3 is Close (X).
 
-The extension draws no focus ring of its own: Netflix's own focus styling marks the focused element.
+While browsing, Netflix's own focus styling marks the focused element. In the player the extension marks it itself (`data-kasual-pad-focus`, styled in `src/sites/netflix.css`): controls grow the way Netflix enlarges them under the mouse, everything else gets a ring.
 
 Under test (the bridge started with `KD_TEST_API=1`, which Kasual Desktop hands down to the apps it launches), the extension also takes pages on `http://127.0.0.1`: `src/background/test_page.js` registers the manifest's content scripts there with the site adapter swapped for `src/sites/test_page.js`, a plain page of focusable elements, and reloads the open ones. The behavioral scenario `vod_kiosk` drives the kiosk through it. Without the flag nothing is registered, so a local page in an ordinary Firefox stays untouched.
 

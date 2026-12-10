@@ -54,12 +54,16 @@
       return HINTS;
     }
 
+    mustNoticeBlurBeforeFocus() {
+      return false;
+    }
+
     scrollsFreely() {
       return true;
     }
 
-    hoversOnFocus() {
-      return false;
+    activate(element) {
+      element.click();
     }
   };
 
