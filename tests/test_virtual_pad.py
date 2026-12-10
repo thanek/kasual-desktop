@@ -2,7 +2,7 @@
 
 import sys
 import types
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -34,7 +34,7 @@ def uinput():
 
 @pytest.fixture
 def pad(uinput):
-    return VirtualPad(uinput, pad_layout(DUALSHOCK_4, "playstation"))
+    return VirtualPad(uinput, pad_layout(DUALSHOCK_4, "playstation"), MagicMock())
 
 
 def _forward(pad, event_type, code, value):
@@ -90,4 +90,29 @@ class TestClosing:
     def test_failure_to_close_is_not_fatal(self):
         broken = MagicMock()
         broken.close.side_effect = OSError("gone")
-        VirtualPad(broken, pad_layout(DUALSHOCK_4, "playstation")).close()
+        VirtualPad(broken, pad_layout(DUALSHOCK_4, "playstation"), MagicMock()).close()
+
+
+class TestMirroring:
+    @staticmethod
+    def _mirrored_with(device):
+        with patch("infrastructure.linux.input.virtual_pad.UInput.from_device") as from_device:
+            VirtualPad.mirroring(device, pad_layout(DUALSHOCK_4, "playstation"))
+        return from_device.call_args.kwargs
+
+    @staticmethod
+    def _device(capabilities, effects):
+        device = MagicMock(ff_effects_count=effects)
+        device.capabilities.return_value = capabilities
+        return device
+
+    def test_steam_does_not_take_it_for_another_pad_of_the_physical_model(self):
+        mirrored = self._mirrored_with(self._device(DUALSHOCK_4, effects=0))
+        assert not {"vendor", "product"} & mirrored.keys()
+
+    def test_vibrating_pad_offers_vibrations(self):
+        device = self._device({**DUALSHOCK_4, e.EV_FF: [e.FF_RUMBLE]}, effects=16)
+        assert e.EV_FF not in self._mirrored_with(device)["filtered_types"]
+
+    def test_pad_without_motors_offers_none(self):
+        assert e.EV_FF in self._mirrored_with(self._device(DUALSHOCK_4, effects=0))["filtered_types"]

@@ -149,7 +149,7 @@ class GamepadWatcher(BaseGamepadWatcher):
                         refresh_started_at = None
 
             # ── Read events ───────────────────────────────────────────────
-            if device:
+            if device and virtual_pad:
                 try:
                     while True:
                         # Honour refresh requests from other threads.
@@ -173,20 +173,21 @@ class GamepadWatcher(BaseGamepadWatcher):
                                 self._device = None
                             break
 
-                        if virtual_pad and self._stack.suppressed:
+                        if self._stack.suppressed:
                             virtual_pad.let_go()
 
                         timeout = self._read_timeout_with_repeat_due(SELECT_TIMEOUT)
-                        r, _, _ = select.select([device.fd], [], [], timeout)
-                        if not r:
+                        readable, _, _ = select.select([device, virtual_pad], [], [], timeout)
+                        if virtual_pad in readable:
+                            virtual_pad.relay_rumble()
+                        if device not in readable:
                             self._emit_due_repeat_while_kasual_owns_the_pad()
                             continue
 
                         for ev in device.read():
                             if ev.type == ecodes.EV_SYN:
                                 self._finish_frame()
-                                if virtual_pad:
-                                    virtual_pad.end_frame()
+                                virtual_pad.end_frame()
 
                             elif ev.type == ecodes.EV_KEY and ev.code == ecodes.BTN_MODE:
                                 # Never forwarded in real-time; the recall policy decides
@@ -204,12 +205,12 @@ class GamepadWatcher(BaseGamepadWatcher):
                                     forward = self._recall.release(
                                         suppressed=self._stack.suppressed
                                     )
-                                    if forward and virtual_pad:
+                                    if forward:
                                         virtual_pad.click(ecodes.BTN_MODE)
 
                             else:
                                 # Forward to virtual gamepad (unless our UI is active)
-                                if virtual_pad and not self._stack.suppressed:
+                                if not self._stack.suppressed:
                                     virtual_pad.forward(ev)
                                 self._translate(ev)
 
