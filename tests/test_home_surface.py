@@ -10,15 +10,15 @@ model); here we test the surface's lifecycle and side effects.
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, Qt
-from PyQt6.QtGui import QResizeEvent
+from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
+from PyQt6.QtGui import QEnterEvent, QResizeEvent
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from domain.audio.output import AudioOutput
 from domain.catalog.target import AppTarget
 from kasual_kit.navigation import Event
-from domain.menu.entry import POWER, RETURN_TO_APP, RETURN_TO_DESKTOP
-from domain.system.actions import GAMEPAD_ACCESS, NETWORK
+from domain.menu.entry import HUD_LEVEL, POWER, RETURN_TO_APP, RETURN_TO_DESKTOP
+from domain.system.actions import GAMEPAD_ACCESS, HIDE_DESKTOP, NETWORK
 from domain.system.brightness import Brightness
 from domain.system.hud import HUD_OFF, HudLevel
 from domain.system.volume import Volume
@@ -170,6 +170,76 @@ class TestMorphState:
         surface.request_close()
         surface._feedback.play.assert_any_call(Cue.POPUP_CLOSE)
         assert surface.is_expanded() is False
+
+
+class AvailableHud:
+    def is_available(self):
+        return True
+
+    def is_attached(self, _pid):
+        return True
+
+    def level(self):
+        return HudLevel(HUD_OFF, 4)
+
+
+class TestMenuOpeningUnderAParkedMouse:
+    @pytest.fixture
+    def mouse(self, monkeypatch):
+        from infrastructure.common.qt.ui import hover
+
+        class Mouse:
+            at = QPoint(960, 540)
+
+            def enters(self, widget):
+                where = QPointF(self.at)
+                widget.enterEvent(QEnterEvent(where, where, where))
+
+        mouse = Mouse()
+        monkeypatch.setattr(hover.QCursor, "pos", lambda: mouse.at)
+        return mouse
+
+    def _open_over_steam(self, surface):
+        surface.show_for_context(
+            AppTarget(index=0, app_id="steam", name="Steam", is_game=True), True,
+            AvailableHud(), on_action=MagicMock(), on_cancel=None, set_hints=None,
+            foreground_pid=1)
+
+    def _focused(self, surface):
+        zone = surface._content.zones[surface._content.active]
+        return zone.items[zone.index].action
+
+    def _card(self, surface, action):
+        return next(widget for zone in surface._content.zones
+                    for item, widget in zip(zone.items, zone.widgets)
+                    if item.action == action)
+
+    def test_over_an_app_the_default_card_keeps_the_focus(self, qapp, mouse):
+        surface, _ = _surface(qapp)
+        self._open_over_steam(surface)
+        mouse.enters(self._card(surface, HUD_LEVEL))
+        assert self._focused(surface) == RETURN_TO_APP
+
+    def test_over_an_app_a_moved_mouse_takes_the_focus(self, qapp, mouse):
+        surface, _ = _surface(qapp)
+        self._open_over_steam(surface)
+        mouse.enters(self._card(surface, HUD_LEVEL))
+        mouse.at = QPoint(960, 500)
+        mouse.enters(self._card(surface, RETURN_TO_DESKTOP))
+        assert self._focused(surface) == RETURN_TO_DESKTOP
+
+    def test_on_the_home_view_the_default_card_keeps_the_focus(self, qapp, mouse):
+        surface, _ = _surface(qapp)
+        surface.expand()
+        mouse.enters(self._card(surface, HIDE_DESKTOP))
+        assert self._focused(surface) == RETURN_TO_DESKTOP
+
+    def test_on_the_home_view_the_first_move_onto_a_card_takes_the_focus(self, qapp, mouse):
+        surface, _ = _surface(qapp)
+        surface.expand()
+        mouse.at = QPoint(960, 400)
+        mouse.enters(self._card(surface, HIDE_DESKTOP))
+        assert self._focused(surface) == HIDE_DESKTOP
 
 
 class TestPadAndHints:

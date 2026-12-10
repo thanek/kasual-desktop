@@ -48,6 +48,7 @@ from infrastructure.common.qt.ui.top_surface import (
     promote_overlay_surface, surface_sized_by_compositor,
 )
 from infrastructure.common.qt.overlays.home_header import HEADER_H, HomeHeader
+from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH, HomeMenuContent
 
 logger = logging.getLogger(__name__)
@@ -137,8 +138,10 @@ class HomeSurface(QWidget):
         self._panel.installEventFilter(self)   # its height drives the grab handle
         panel_col = QVBoxLayout(self._panel)
         panel_col.setContentsMargins(28, 22, 28, 22)
+        self._hover_gate = ParkedCursorGate()
         self._content = HomeMenuContent(
-            feedback, volume, brightness, power, audio_outputs, gamepad_access_needed)
+            feedback, volume, brightness, power, audio_outputs, self._hover_gate,
+            gamepad_access_needed)
         panel_col.addWidget(self._content)
         outer.addWidget(self._panel, alignment=Qt.AlignmentFlag.AlignHCenter)
         outer.addStretch(1)
@@ -296,6 +299,7 @@ class HomeSurface(QWidget):
         if self._expanded:
             return
         self._expanded = True
+        self._hover_gate.park_here()
         self._fuse_with_panel(True)
         self._content.configure(
             foreground=None, foreground_is_game=False, hud=_NullHud(),
@@ -387,6 +391,7 @@ class HomeSurface(QWidget):
         if self.is_open():
             return
         self._on_demand = True
+        self._hover_gate.block_until_moved()
         self._fuse_with_panel(True)
         self._content.configure(
             foreground, foreground_is_game, hud,

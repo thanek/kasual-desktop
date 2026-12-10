@@ -36,7 +36,7 @@ from domain.system.hud import HudControl, HudLevel
 from domain.system.power_menu import PowerMenu
 from domain.system.volume import Volume, VolumeControl
 from infrastructure.common.qt.ui import styles
-from infrastructure.common.qt.ui.hover import HoverReporting
+from infrastructure.common.qt.ui.hover import HoverReporting, ParkedCursorGate
 
 logger = logging.getLogger(__name__)
 
@@ -178,10 +178,12 @@ class HomeMenuContent(QWidget):
         brightness: BrightnessControl,
         power: PowerMenu,
         audio_outputs: AudioOutputs,
+        hover_gate: ParkedCursorGate,
         gamepad_access_needed: Callable[[], bool] = lambda: False,
     ) -> None:
         super().__init__()
         self._feedback = feedback
+        self._hover_gate = hover_gate
         self._volume = volume
         self._audio_outputs = audio_outputs
         self._last_output_name: str | None = None
@@ -675,7 +677,8 @@ class HomeMenuContent(QWidget):
     # ── Mouse (hover / click) — parity with the tile bar ─────────────────────
 
     def _hover_item(self, zone_i: int, item_i: int) -> None:
-        """Pointer moved onto a card or quick row: take the selection there."""
+        if not self._hover_gate.lets_through():
+            return
         zone = self._zones[zone_i]
         if self._active == zone_i and zone.index == item_i:
             return
