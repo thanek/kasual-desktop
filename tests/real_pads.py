@@ -1,6 +1,7 @@
 """The evdev capabilities of real pads, as pad_probe.py read them off the hardware.
 
-XBOX_OVER_BLUETOOTH and DUALSHOCK_3 come from the kernel drivers and the SDL mappings instead.
+XBOX_OVER_BLUETOOTH, DUALSHOCK_3 and the pads below them come from the kernel drivers and the SDL
+mappings instead.
 """
 
 from evdev import AbsInfo, ecodes as e
@@ -72,3 +73,23 @@ DUALSHOCK_3 = {
 KEYBOARD_WITH_GAMEPAD_KEYS = {
     e.EV_KEY: [e.KEY_A, e.KEY_ESC] + _FACE,
 }
+
+_HID_GAMEPAD_KEYS = list(range(e.BTN_SOUTH, e.BTN_THUMBR + 1))
+
+LOGITECH_F310_IN_D_MODE = GENERIC_USB_PAD
+
+HORI_LICENSED_BY_SONY = {
+    e.EV_KEY: _HID_GAMEPAD_KEYS[:14],
+    e.EV_ABS: [(e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+               (e.ABS_Z, _BYTE_STICK), (e.ABS_RZ, _BYTE_STICK),
+               (e.ABS_RX, _BYTE_TRIGGER), (e.ABS_RY, _BYTE_TRIGGER)] + _HATS,
+}
+
+EIGHTBITDO_PRO_2_IN_D_MODE = {
+    e.EV_KEY: _HID_GAMEPAD_KEYS,
+    e.EV_ABS: [(e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+               (e.ABS_Z, _BYTE_STICK), (e.ABS_RZ, _BYTE_STICK),
+               (e.ABS_GAS, _BYTE_TRIGGER), (e.ABS_BRAKE, _BYTE_TRIGGER)] + _HATS,
+}
+
+HORIPAD_STEAM = EIGHTBITDO_PRO_2_IN_D_MODE

@@ -124,7 +124,35 @@ GENERIC_DIGITAL = PadProfile(
     stick=None,
 )
 
-NAMES = frozenset(p.name for p in (XBOX_360, DUALSHOCK_4, GENERIC_ANALOG, GENERIC_DIGITAL))
+LOGITECH_F310_D_MODE = PadProfile(
+    name='behavioral-test-f310-d-mode',
+    vendor=0x046d, product=0xc216,
+    capabilities=_GENERIC_USB_PAD_CAPABILITIES,
+    south=e.BTN_THUMB, east=e.BTN_THUMB2, north=e.BTN_TOP, west=e.BTN_JOYSTICK,
+    dpad=_HAT_DPAD,
+    stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
+)
+
+EIGHTBITDO_PRO_2_D_MODE = PadProfile(
+    name='behavioral-test-8bitdo-pro-2-d-mode',
+    vendor=0x2dc8, product=0x6006,
+    capabilities={
+        e.EV_KEY: list(range(e.BTN_SOUTH, e.BTN_THUMBR + 1)),
+        e.EV_ABS: [
+            (e.ABS_X, _BYTE_STICK), (e.ABS_Y, _BYTE_STICK),
+            (e.ABS_Z, _BYTE_STICK), (e.ABS_RZ, _BYTE_STICK),
+            (e.ABS_GAS, _BYTE_TRIGGER), (e.ABS_BRAKE, _BYTE_TRIGGER),
+            (e.ABS_HAT0X, _HAT), (e.ABS_HAT0Y, _HAT),
+        ],
+    },
+    south=e.BTN_B, east=e.BTN_A, north=e.BTN_X, west=e.BTN_Y,
+    dpad=_HAT_DPAD,
+    stick=Directions(e.ABS_X, e.ABS_Y, 0, 128, 255),
+)
+
+NAMES = frozenset(p.name for p in (
+    XBOX_360, DUALSHOCK_4, GENERIC_ANALOG, GENERIC_DIGITAL, LOGITECH_F310_D_MODE, EIGHTBITDO_PRO_2_D_MODE,
+))
 
 _UDEV_SETTLE_S = 0.5
 

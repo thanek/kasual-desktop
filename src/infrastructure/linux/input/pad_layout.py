@@ -56,6 +56,51 @@ _PS_STYLE_GENERIC_BUTTONS: Mapping[int, PadButton] = {
     ecodes.BTN_BASE4:    PadButton.START,
 }
 
+_DIRECTINPUT_BUTTON_ORDER = (
+    PadButton.WEST, PadButton.SOUTH, PadButton.EAST, PadButton.NORTH,
+    PadButton.TL, PadButton.TR, PadButton.TL2, PadButton.TR2,
+    PadButton.SELECT, PadButton.START,
+)
+
+_LOGITECH_VENDOR_ID = 0x046D
+_VENDORS_USING_THE_DIRECTINPUT_ORDER: Mapping[int, str] = {
+    _LOGITECH_VENDOR_ID: "Logitech",
+    0x0E6F: "PDP",
+    0x0F0D: "Hori",
+    0x146B: "Nacon",
+    0x1532: "Razer",
+    0x20D6: "PowerA",
+    0x3285: "Nacon",
+}
+
+_8BITDO_VENDOR_ID = 0x2DC8
+_8BITDO_PRODUCTS_LETTERED_LIKE_NINTENDO: Mapping[int, str] = {
+    0x3010: "Pro 2",
+    0x6006: "Pro 2",
+    0x6009: "Pro 3",
+    0x6000: "SF30 Pro",
+    0x6100: "SF30 Pro",
+    0x2862: "SN30 Pro",
+    0x6001: "SN30 Pro",
+    0x6101: "SN30 Pro",
+    0x9012: "SN30 Pro",
+    0x6002: "SN30 Pro+",
+    0x6102: "SN30 Pro+",
+    0x5111: "Lite SE",
+    0x5112: "Lite 2",
+    0x6007: "Ultimate",
+    0x3230: "Zero 2",
+    0x9018: "Zero 2",
+    0x9020: "Micro",
+}
+
+_NINTENDO_LETTERS: Mapping[int, PadButton] = {
+    ecodes.BTN_A: PadButton.EAST,
+    ecodes.BTN_B: PadButton.SOUTH,
+    ecodes.BTN_X: PadButton.NORTH,
+    ecodes.BTN_Y: PadButton.WEST,
+}
+
 _FAMILY_OF_DRIVER: Mapping[str, PadFamily] = {
     "playstation": PadFamily.PLAYSTATION,
     "sony":        PadFamily.PLAYSTATION,
@@ -83,6 +128,11 @@ _Z_AXES_AS_TRIGGERS: Mapping[int, PadAnalog] = {
 _Z_AXES_AS_RIGHT_STICK: Mapping[int, PadAnalog] = {
     ecodes.ABS_Z:  PadAnalog.RIGHT_X,
     ecodes.ABS_RZ: PadAnalog.RIGHT_Y,
+}
+
+_RIGHT_AXES_AS_TRIGGERS: Mapping[int, PadAnalog] = {
+    ecodes.ABS_RX: PadAnalog.LEFT_TRIGGER,
+    ecodes.ABS_RY: PadAnalog.RIGHT_TRIGGER,
 }
 
 _PEDAL_AXES_AS_TRIGGERS: Mapping[int, PadAnalog] = {
@@ -139,32 +189,81 @@ NO_PAD = PadLayout(buttons={}, analogs={})
 
 def read_pad_layout(device: InputDevice) -> PadLayout | None:
     try:
-        return pad_layout(device.capabilities(), _driver_of(device), device.info.vendor)
+        return pad_layout(device.capabilities(), _driver_of(device), device.info.vendor, device.info.product)
     except OSError:
         return None
 
 
-def pad_layout(capabilities: Mapping[int, list], driver: str, vendor: int = 0) -> PadLayout | None:
+def pad_layout(
+    capabilities: Mapping[int, list], driver: str, vendor: int = 0, product: int = 0,
+) -> PadLayout | None:
     keys = set(capabilities.get(ecodes.EV_KEY, []))
     if ecodes.KEY_A in keys:
         return None
     spans = _spans(capabilities.get(ecodes.EV_ABS, []))
-    analogs = _analogs(spans)
 
+    if _uses_the_directinput_order(keys, vendor):
+        return _directinput_layout(keys, spans, driver, vendor)
     if keys & _POSITIONAL_BUTTONS.keys():
-        buttons = dict(_POSITIONAL_BUTTONS)
-        if not _names_x_and_y_by_position(driver, vendor):
-            buttons.update(_X_AND_Y_NAMED_BY_LABEL)
-        has_analog_triggers = any(axis.control.is_trigger for axis in analogs.values())
-        if not has_analog_triggers:
-            buttons.update(_DIGITAL_TRIGGERS)
-        return PadLayout(buttons=buttons, analogs=analogs, driver=driver,
-                         family=_FAMILY_OF_DRIVER.get(driver, PadFamily.XBOX))
-
+        return _gamepad_layout(keys, spans, driver, vendor, product)
     if _GENERIC_FACE_BUTTONS <= keys:
-        return PadLayout(buttons=_PS_STYLE_GENERIC_BUTTONS, analogs=analogs,
+        return PadLayout(buttons=_PS_STYLE_GENERIC_BUTTONS, analogs=_analogs(spans),
                          driver=driver, generic=True, family=PadFamily.PLAYSTATION)
     return None
+
+
+def _numbers_buttons_in_the_order_of_hid(keys: set[int]) -> bool:
+    return _GENERIC_FACE_BUTTONS <= keys or {ecodes.BTN_SOUTH, ecodes.BTN_C} <= keys
+
+
+def _uses_the_directinput_order(keys: set[int], vendor: int) -> bool:
+    has_more_buttons_than_directinput_pads = ecodes.BTN_THUMBR in keys
+    return (vendor in _VENDORS_USING_THE_DIRECTINPUT_ORDER
+            and _numbers_buttons_in_the_order_of_hid(keys)
+            and not has_more_buttons_than_directinput_pads)
+
+
+def _directinput_layout(
+    keys: set[int], spans: Mapping[int, AxisSpan], driver: str, vendor: int,
+) -> PadLayout:
+    roles = {**_FIXED_ANALOGS, **_Z_AXES_AS_RIGHT_STICK, **_RIGHT_AXES_AS_TRIGGERS}
+    analogs = _analogs_in_roles(roles, spans)
+    in_hid_order = sorted(key for key in keys if key >= ecodes.BTN_JOYSTICK)
+    return PadLayout(
+        buttons=_without_doubled_triggers(dict(zip(in_hid_order, _DIRECTINPUT_BUTTON_ORDER)), analogs),
+        analogs=analogs,
+        driver=driver,
+        generic=_GENERIC_FACE_BUTTONS <= keys,
+        family=PadFamily.XBOX if vendor == _LOGITECH_VENDOR_ID else PadFamily.PLAYSTATION,
+    )
+
+
+def _gamepad_layout(
+    keys: set[int], spans: Mapping[int, AxisSpan], driver: str, vendor: int, product: int,
+) -> PadLayout:
+    analogs = _analogs(spans)
+    buttons = {**_POSITIONAL_BUTTONS, **_DIGITAL_TRIGGERS}
+    family = _FAMILY_OF_DRIVER.get(driver, PadFamily.XBOX)
+    if _is_lettered_like_nintendo(keys, vendor, product):
+        buttons.update(_NINTENDO_LETTERS)
+        family = PadFamily.NINTENDO
+    elif not _names_x_and_y_by_position(driver, vendor):
+        buttons.update(_X_AND_Y_NAMED_BY_LABEL)
+    return PadLayout(buttons=_without_doubled_triggers(buttons, analogs), analogs=analogs,
+                     driver=driver, family=family)
+
+
+def _without_doubled_triggers(
+    buttons: Mapping[int, PadButton], analogs: Mapping[int, AnalogAxis],
+) -> dict[int, PadButton]:
+    has_analog_triggers = any(axis.control.is_trigger for axis in analogs.values())
+    return {key: button for key, button in buttons.items()
+            if not (has_analog_triggers and button in _DIGITAL_TRIGGERS.values())}
+
+
+def _is_lettered_like_nintendo(keys: set[int], vendor: int, product: int) -> bool:
+    return (vendor == _8BITDO_VENDOR_ID and product in _8BITDO_PRODUCTS_LETTERED_LIKE_NINTENDO
+            and _numbers_buttons_in_the_order_of_hid(keys))
 
 
 def _names_x_and_y_by_position(driver: str, vendor: int) -> bool:
@@ -177,7 +276,12 @@ def _spans(abs_capabilities: list[tuple[int, AbsInfo]]) -> dict[int, AxisSpan]:
 
 
 def _analogs(spans: Mapping[int, AxisSpan]) -> dict[int, AnalogAxis]:
-    roles = {**_FIXED_ANALOGS, **_trigger_and_z_axes(spans)}
+    return _analogs_in_roles({**_FIXED_ANALOGS, **_trigger_and_z_axes(spans)}, spans)
+
+
+def _analogs_in_roles(
+    roles: Mapping[int, PadAnalog], spans: Mapping[int, AxisSpan],
+) -> dict[int, AnalogAxis]:
     return {code: AnalogAxis(control, spans[code])
             for code, control in roles.items() if code in spans}
 

@@ -203,8 +203,8 @@ Inside `harness/`:
   shaped like an Xbox 360 pad by default, so `grabbable_layout` accepts it and KD
   grabs it like a real one. No screen coordinates anywhere, and precise control of
   press duration (the >1 s Home hold and its 0.5 s counter-example). Other profiles
-  (a DualShock 4, a generic USB pad in analog and digital mode) are what
-  `pad_layouts` drives the Desktop with.
+  (a DualShock 4, a generic USB pad in analog and digital mode, a Logitech F310 and an
+  8BitDo Pro 2 in their D modes) are what `pad_layouts` drives the Desktop with.
 - **Window source**  -  `window_source.py` and `sources/`: every window the run does
   not own. The port promises a *set* of windows  -  `{id, title, app_id, pid,
   fullscreen, covers_screen}`  -  and not their z-order, which Hyprland and Sway do
@@ -312,8 +312,10 @@ first draft of this suite "passed" through.
   are about *absence*  -  no tiles, no wallpaper, no header, no hint bar, no menu.
 - **`pad_layouts`**  -  the virtual pad swapped for a DualShock 4 (sticks 0..255), then a
   generic USB pad with joystick-style buttons in analog mode, then the same pad in
-  digital mode, where its d-pad arrives on the stick axes. Each one moves the tile
-  cursor with the d-pad and the left stick, and opens and closes a tile menu.
+  digital mode, where its d-pad arrives on the stick axes. A Logitech F310 and an 8BitDo
+  Pro 2 in their D modes follow: their face buttons come in an order of their own, taken
+  from SDL's mapping database and not from hardware. Each one moves the tile cursor with
+  the d-pad and the left stick, and opens and closes a tile menu.
 - **`file_browser`**  -  tile → the bundled File Browser → walk its folders → Home menu
   → Close → back on the Desktop. The full life of a bundled app, and the one scenario
   that reads *both* ends of the pad's journey: KD says the press left its hands, the

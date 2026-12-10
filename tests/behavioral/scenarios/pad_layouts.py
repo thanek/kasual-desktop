@@ -10,10 +10,13 @@ from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
 from tests.behavioral.harness.virtual_pad import (
-    DUALSHOCK_4, GENERIC_ANALOG, GENERIC_DIGITAL, PadProfile, VirtualPad,
+    DUALSHOCK_4, EIGHTBITDO_PRO_2_D_MODE, GENERIC_ANALOG, GENERIC_DIGITAL, LOGITECH_F310_D_MODE,
+    PadProfile, VirtualPad,
 )
 
-PROFILES = (DUALSHOCK_4, GENERIC_ANALOG, GENERIC_DIGITAL)
+PROFILES = (
+    DUALSHOCK_4, GENERIC_ANALOG, GENERIC_DIGITAL, LOGITECH_F310_D_MODE, EIGHTBITDO_PRO_2_D_MODE,
+)
 
 
 def _swap_in(session: Session, profile: PadProfile) -> VirtualPad:
@@ -82,7 +85,7 @@ def _body(session: Session) -> None:
 
 SCENARIO = Scenario(
     name='pad_layouts',
-    title='a DualShock 4 and a generic USB pad, in both its modes, drive the Desktop',
+    title='a DualShock 4, a generic USB pad in both its modes, a Logitech F310 and an 8BitDo Pro 2 drive the Desktop',
     body=_body,
     requires=(
         require.tiles(at_least=2),

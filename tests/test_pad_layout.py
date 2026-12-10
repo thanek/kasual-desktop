@@ -15,7 +15,8 @@ from infrastructure.linux.input.pad_layout import (
     AnalogAxis, AxisSpan, pad_layout, read_pad_layout,
 )
 from real_pads import (
-    DUALSHOCK_4, GENERIC_USB_PAD, KEYBOARD_WITH_GAMEPAD_KEYS, PRO_CONTROLLER,
+    DUALSHOCK_4, EIGHTBITDO_PRO_2_IN_D_MODE, GENERIC_USB_PAD, HORI_LICENSED_BY_SONY,
+    HORIPAD_STEAM, KEYBOARD_WITH_GAMEPAD_KEYS, LOGITECH_F310_IN_D_MODE, PRO_CONTROLLER,
     XBOX_OVER_BLUETOOTH, XPAD_8BITDO_ULTIMATE,
 )
 
@@ -192,3 +193,58 @@ class TestFamily:
     ])
     def test_family_follows_the_driver(self, capabilities, driver, family):
         assert pad_layout(capabilities, driver).family is family
+
+
+class TestDirectInputOrder:
+    LOGITECH, HORI = 0x046D, 0x0F0D
+
+    def test_logitech_in_d_mode(self):
+        layout = pad_layout(LOGITECH_F310_IN_D_MODE, "logitech", self.LOGITECH)
+        assert layout.buttons == {
+            e.BTN_JOYSTICK: PadButton.WEST, e.BTN_THUMB: PadButton.SOUTH,
+            e.BTN_THUMB2: PadButton.EAST, e.BTN_TOP: PadButton.NORTH,
+            e.BTN_TOP2: PadButton.TL, e.BTN_PINKIE: PadButton.TR,
+            e.BTN_BASE: PadButton.TL2, e.BTN_BASE2: PadButton.TR2,
+            e.BTN_BASE3: PadButton.SELECT, e.BTN_BASE4: PadButton.START,
+        }
+        assert layout.family is PadFamily.XBOX
+
+    def test_order_matters_and_not_the_names_of_the_codes(self):
+        buttons = pad_layout(HORI_LICENSED_BY_SONY, "hid-generic", self.HORI).buttons
+        assert buttons[e.BTN_EAST] is PadButton.SOUTH
+        assert buttons[e.BTN_C] is PadButton.EAST
+        assert buttons[e.BTN_TL2] is PadButton.SELECT
+
+    def test_analog_triggers_sit_on_the_right_axes(self):
+        layout = pad_layout(HORI_LICENSED_BY_SONY, "hid-generic", self.HORI)
+        assert _controls(layout)[e.ABS_RX] is PadAnalog.LEFT_TRIGGER
+        assert _controls(layout)[e.ABS_Z] is PadAnalog.RIGHT_X
+        assert PadButton.TL2 not in layout.buttons.values()
+
+    def test_same_vendor_behind_the_xbox_driver_keeps_the_named_codes(self):
+        assert pad_layout(XPAD_8BITDO_ULTIMATE, "xpad", self.LOGITECH) == pad_layout(XPAD_8BITDO_ULTIMATE, "xpad")
+
+    def test_same_vendor_with_android_style_buttons_keeps_the_named_codes(self):
+        layout = pad_layout(HORIPAD_STEAM, "hid-generic", self.HORI)
+        assert layout.buttons[e.BTN_A] is PadButton.SOUTH
+        assert layout.buttons[e.BTN_TL] is PadButton.TL
+
+
+class TestEightBitDo:
+    VENDOR, PRO_2, ULTIMATE_2 = 0x2DC8, 0x6006, 0x6012
+
+    def test_nintendo_letters_are_put_back_in_place(self):
+        layout = pad_layout(EIGHTBITDO_PRO_2_IN_D_MODE, "hid-generic", self.VENDOR, self.PRO_2)
+        faces = {key: layout.buttons[key] for key in (e.BTN_A, e.BTN_B, e.BTN_X, e.BTN_Y)}
+        assert faces == {e.BTN_A: PadButton.EAST, e.BTN_B: PadButton.SOUTH,
+                         e.BTN_X: PadButton.NORTH, e.BTN_Y: PadButton.WEST}
+        assert layout.family is PadFamily.NINTENDO
+
+    def test_xbox_lettered_model_confirms_with_a(self):
+        layout = pad_layout(EIGHTBITDO_PRO_2_IN_D_MODE, "hid-generic", self.VENDOR, self.ULTIMATE_2)
+        assert layout.buttons[e.BTN_A] is PadButton.SOUTH
+        assert layout.family is PadFamily.XBOX
+
+    def test_x_input_mode_is_an_xbox_pad(self):
+        layout = pad_layout(XPAD_8BITDO_ULTIMATE, "xpad", self.VENDOR, self.PRO_2)
+        assert layout.buttons[e.BTN_A] is PadButton.SOUTH
