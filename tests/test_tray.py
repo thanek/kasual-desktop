@@ -8,6 +8,7 @@ Font Awesome glyph is invisible there.
 from unittest.mock import patch
 
 import pytest
+from PyQt6.QtWidgets import QSystemTrayIcon
 
 from domain.display.display import SYSTEM_DECIDES, Display
 from infrastructure.common.qt.ui.tray import SystemTray, glyph_icon, themed_icon
@@ -31,7 +32,13 @@ class FakeDisplays:
 
 
 @pytest.fixture
-def tray(qapp):
+def unpublished():
+    with patch.object(QSystemTrayIcon, "show") as show:
+        yield show
+
+
+@pytest.fixture
+def tray(qapp, unpublished):
     def build(icon_for=glyph_icon, displays=None):
         recorded = {'shown': 0, 'quit': 0}
         tray = SystemTray(
@@ -69,6 +76,11 @@ class TestIconSource:
         from PyQt6.QtGui import QIcon
         with patch.object(QIcon, "fromTheme", lambda _name, fallback: fallback):
             assert not themed_icon(True).isNull()
+
+
+def test_puts_itself_in_the_tray(tray, unpublished):
+    tray()
+    unpublished.assert_called_once_with()
 
 
 class TestTooltip:
