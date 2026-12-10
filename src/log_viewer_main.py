@@ -7,13 +7,14 @@ be moved, resized or closed. Running the viewer as a separate process *without*
 that env var gives it the ordinary xdg-shell integration, i.e. a normal toplevel
 window. ``LogViewerLauncher`` spawns this module with the variable stripped.
 
-Usage: ``python3 src/log_viewer_main.py <log-file>`` (cwd-independent — Python
-puts this file's dir, ``src/``, on sys.path, so the imports below resolve).
+Usage: ``python3 src/log_viewer_main.py <log-file>``.
 """
 
 import os
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
 # Native Wayland, but deliberately NOT QT_WAYLAND_SHELL_INTEGRATION=layer-shell:
 # leaving it unset gives a normal xdg-toplevel (movable / resizable / closable).
