@@ -6,12 +6,17 @@ from pathlib import Path
 from PyQt6.QtGui import QFont, QFontDatabase
 from PyQt6.QtWidgets import QApplication
 
-from domain.appearance.font import ADWAITA_SANS, SATOSHI, UBUNTU_MONO
+from domain.appearance.font import INTER, OUTFIT, PLUS_JAKARTA_SANS, SATOSHI
 from infrastructure.common.bundled import asset_dir
 
 logger = logging.getLogger(__name__)
 
-_BUNDLED_FOLDERS = {ADWAITA_SANS: "AdwaitaSans", SATOSHI: "Satoshi", UBUNTU_MONO: "UbuntuMono"}
+_BUNDLED_FOLDERS = {
+    INTER: "Inter",
+    OUTFIT: "Outfit",
+    PLUS_JAKARTA_SANS: "PlusJakartaSans",
+    SATOSHI: "Satoshi",
+}
 
 
 def write_with(app: QApplication, font: str) -> None:

@@ -8,7 +8,7 @@ from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
-from domain.appearance.font import UBUNTU_MONO, FontSelection
+from domain.appearance.font import PLUS_JAKARTA_SANS, FontSelection
 from domain.appearance.roundness import Roundness
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
@@ -614,7 +614,7 @@ class TestAppearance:
                            font_selection=FontSelection(FakeFontPreference()))
         labels = _labels(overlay)
         assert labels.index("Theme") < labels.index("Fonts")
-        assert {"Adwaita Sans", "Satoshi", "Ubuntu Mono"} <= set(labels)
+        assert {"Inter", "Outfit", "Plus Jakarta Sans", "Satoshi"} <= set(labels)
 
     def test_picking_a_font_asks_to_restart_on_leaving(self, mock_gamepad):
         user, preference = FakeUser(), FakeFontPreference()
@@ -622,7 +622,7 @@ class TestAppearance:
                            font_selection=FontSelection(preference), user=user)
         _open(overlay, "Personalization")
         _press(overlay, Event.DOWN, Event.DOWN, Event.DOWN, Event.SELECT, Event.CANCEL)
-        assert (preference.stored, len(user.questions)) == (UBUNTU_MONO, 1)
+        assert (preference.stored, len(user.questions)) == (PLUS_JAKARTA_SANS, 1)
 
     def _changed_corners(self, mock_gamepad, user):
         overlay = self._overlay(mock_gamepad, user=user)

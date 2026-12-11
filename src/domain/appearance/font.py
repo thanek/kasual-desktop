@@ -4,11 +4,11 @@ from domain.appearance.worn_after_restart import LookPreference, WornAfterRestar
 from domain.shared.i18n import translate
 
 SYSTEM_FONT = "system"
-ADWAITA_SANS = "adwaita_sans"
-ADWAITA_SANS = "adwaita_sans"
+INTER = "inter"
+OUTFIT = "outfit"
+PLUS_JAKARTA_SANS = "plus_jakarta_sans"
 SATOSHI = "satoshi"
-UBUNTU_MONO = "ubuntu_mono"
-FONTS = (SYSTEM_FONT, ADWAITA_SANS, SATOSHI, UBUNTU_MONO)
+FONTS = (SYSTEM_FONT, INTER, OUTFIT, PLUS_JAKARTA_SANS, SATOSHI)
 
 FontPreference = LookPreference
 
@@ -16,10 +16,10 @@ FontPreference = LookPreference
 def font_label(font: str) -> str:
     return {
         SYSTEM_FONT: translate("Kasual Desktop", "System"),
-        ADWAITA_SANS: "Adwaita Sans",
-        ADWAITA_SANS: "Adwaita Sans",
+        INTER: "Inter",
+        OUTFIT: "Outfit",
+        PLUS_JAKARTA_SANS: "Plus Jakarta Sans",
         SATOSHI: "Satoshi",
-        UBUNTU_MONO: "Ubuntu Mono",
     }[font]
 
 
