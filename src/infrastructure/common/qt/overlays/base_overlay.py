@@ -8,9 +8,13 @@ from PyQt6.QtWidgets import QWidget
 
 from domain.input.pad_control import PadControl
 from domain.shared.feedback import Cue, Feedback
-from infrastructure.common.qt.ui import glass, glass_pane, styles
+from infrastructure.common.qt.ui import effects, glass, glass_pane, styles
+from infrastructure.common.qt.ui.effects.effect import CENTRE
+from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
+from infrastructure.common.qt.ui.effects.sway import pane_in_motion
 from infrastructure.common.qt.ui.layer_shell import Layer, Anchor, Keyboard
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
+from infrastructure.common.qt.ui.pointer_shield import PointerShield
 from infrastructure.common.qt.ui.screen_cover import ScreenCover
 from infrastructure.common.qt.ui.top_surface import promote_overlay_surface
 
@@ -18,24 +22,6 @@ logger = logging.getLogger(__name__)
 
 _HOME_TINT_TOP_ALPHA = 110
 _HOME_TINT_BOTTOM_ALPHA = 85
-
-
-class _PointerShield(QWidget):
-    def __init__(self, overlay: QWidget) -> None:
-        super().__init__(overlay)
-        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
-        self.setGeometry(overlay.rect())
-        self.raise_()
-        self.show()
-
-    def mousePressEvent(self, event) -> None:
-        event.accept()
-
-    def mouseReleaseEvent(self, event) -> None:
-        event.accept()
-
-    def mouseDoubleClickEvent(self, event) -> None:
-        event.accept()
 
 
 class BaseOverlay(QWidget):
@@ -74,6 +60,8 @@ class BaseOverlay(QWidget):
         self._feedback = feedback
         self._keyboard = keyboard
         self._closed  = False
+        self._trail = FocusTrail()
+        self._entered = False
         # Set by build_card(); used to detect clicks outside the card.
         self._card: QWidget | None = None
         self._above: BaseOverlay | None = None
@@ -101,6 +89,9 @@ class BaseOverlay(QWidget):
     def _show(self) -> None:
         """Register the gamepad handler and display the overlay."""
         self._gamepad.push_handler(self._handler)
+        if self._card is not None and not self._entered:
+            self._entered = True
+            effects.worn().panel_enters(self._card, CENTRE)
         self._screen_cover.cover()
         self.raise_()
         # Grab Wayland activation only when this overlay opted into keyboard input
@@ -112,7 +103,7 @@ class BaseOverlay(QWidget):
 
     def open_above(self, child: "BaseOverlay") -> None:
         self._above = child
-        shield = _PointerShield(self)
+        shield = PointerShield(self)
         child.gone.connect(shield.deleteLater)
 
     def _open_above(self) -> "BaseOverlay | None":
@@ -142,9 +133,19 @@ class BaseOverlay(QWidget):
         if not glass.refracting():
             glass_pane.line_with_home(self._card, styles.shapes().card_radius,
                                       (styles.colors().chrome, _HOME_TINT_TOP_ALPHA, _HOME_TINT_BOTTOM_ALPHA))
-        glass.frost(self, lambda: [glass.pane_over(self._card, self, styles.shapes().card_radius)],
+        glass.frost(self, lambda: [self._card_pane()],
                     watched=[self._card])
         return self._card
+
+    def _card_pane(self) -> glass.Pane | None:
+        return pane_in_motion(glass.pane_over(self._card, self, styles.shapes().card_radius), self._card)
+
+    def _leave(self) -> None:
+        if self._card is None:
+            self._hiding.retire()
+            return
+        PointerShield(self)
+        effects.worn().panel_leaves(self._card, CENTRE, self._hiding.retire)
 
     def _dismiss(self, *, sound: Cue | None = None) -> bool:
         """Tear the overlay down once: deregister the pad handler, leave, give up.
@@ -159,7 +160,7 @@ class BaseOverlay(QWidget):
         self._gamepad.pop_handler(self._handler)
         if sound is not None:
             self._feedback.play(sound)
-        self._hiding.retire()
+        self._leave()
         self.gone.emit()
         return True
 

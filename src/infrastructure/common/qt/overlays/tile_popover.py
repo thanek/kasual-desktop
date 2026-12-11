@@ -14,7 +14,11 @@ from domain.menu.cursor import MenuCursor
 from domain.menu.entry import SEPARATOR
 from domain.menu.item import MenuItem
 from domain.shared.feedback import Cue, Feedback
-from infrastructure.common.qt.ui import glass, glass_pane, styles
+from infrastructure.common.qt.ui import effects, glass, glass_pane, styles
+from infrastructure.common.qt.ui.effects.effect import BOTTOM_EDGE, TOP_EDGE
+from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
+from infrastructure.common.qt.ui.effects.sway import pane_in_motion
+from infrastructure.common.qt.ui.pointer_shield import PointerShield
 from infrastructure.common.qt.ui.popover_surface import PopoverSurface
 
 logger = logging.getLogger(__name__)
@@ -35,6 +39,7 @@ class TilePopoverMenu(QWidget):
     """Small popover menu rendered as a child widget of Desktop, positioned above a tile."""
 
     closed = pyqtSignal()
+    gone = pyqtSignal()
 
     def __init__(
         self,
@@ -53,6 +58,8 @@ class TilePopoverMenu(QWidget):
         self._gamepad = gamepad
         self._feedback = feedback
         self._closed = False
+        self._trail = FocusTrail()
+        self._origin = BOTTOM_EDGE
         # Vertical menu navigation lives in the domain; this widget owns only
         # presentation.
         self._cursor = MenuCursor(
@@ -80,7 +87,7 @@ class TilePopoverMenu(QWidget):
         card_layout.setSpacing(4)
         layout.addWidget(self._card)
         window = self._surface or self
-        glass.frost(window, lambda: [glass.pane_over(self._card, window, _card_radius())],
+        glass.frost(window, lambda: [self._card_pane(window)],
                     watched=[self._card])
 
         # One widget per item, parallel to `items` so a row index maps straight to
@@ -147,6 +154,8 @@ class TilePopoverMenu(QWidget):
         x = ax + (anchor.width() - self.width()) // 2
         y = ay + anchor.height() + gap if below else ay - self.height() - gap
         self.move(x, max(0, y))
+        self._origin = TOP_EDGE if below else BOTTOM_EDGE
+        effects.worn().panel_enters(self, self._origin)
         self.show()
         self.raise_()
 
@@ -168,7 +177,8 @@ class TilePopoverMenu(QWidget):
             if play_sound:
                 self._feedback.play(Cue.POPUP_CLOSE)
             self.closed.emit()
-            self._tear_down()
+            PointerShield(self)
+            effects.worn().panel_leaves(self, self._origin, self._tear_down)
 
     def eventFilter(self, obj, event) -> bool:
         if (event.type() == QEvent.Type.MouseButtonPress
@@ -208,11 +218,17 @@ class TilePopoverMenu(QWidget):
 
     def _tear_down(self) -> None:
         self.hide()
+        self.gone.emit()
         if self._surface:
             self._surface.withdraw()
             self._surface.deleteLater()
         else:
             self.deleteLater()
+
+    def _card_pane(self, window: QWidget) -> glass.Pane | None:
+        pane = glass.pane_over(self._card, window, _card_radius())
+        sways_with_its_window = window is self
+        return pane if sways_with_its_window else pane_in_motion(pane, self)
 
     def _dress_card(self) -> None:
         radius = _card_radius()
@@ -241,3 +257,4 @@ class TilePopoverMenu(QWidget):
             if not isinstance(row, QPushButton):
                 continue   # separators never highlight
             styles.style_menu_item(row, radius, selected=i == index)
+        self._trail.move_to(self._rows[index])

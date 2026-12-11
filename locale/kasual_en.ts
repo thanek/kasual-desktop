@@ -145,7 +145,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Pin to menu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/desktop/library_shelves.py" line="35" />
+        <location filename="../src/infrastructure/common/qt/desktop/library_shelves.py" line="37" />
         <source>{0} library</source>
         <translation>{0} library</translation>
     </message>
@@ -185,7 +185,7 @@ Install Firefox from a system package to use it.</translation>
         <translation>Settings — {0}</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="254" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="256" />
         <source>Tile color</source>
         <translation>Tile color</translation>
     </message>
@@ -346,7 +346,22 @@ Install Firefox from a system package to use it.</translation>
         <translation>The system's look has changed. Restart Kasual Desktop now to follow it?</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/settings.py" line="37" />
+        <location filename="../src/domain/appearance/interface_effect.py" line="19" />
+        <source>No effect</source>
+        <translation>No effect</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/interface_effect.py" line="20" />
+        <source>Smooth</source>
+        <translation>Smooth</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/interface_effect.py" line="21" />
+        <source>Gel</source>
+        <translation>Gel</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/settings.py" line="40" />
         <source>The new look will be worn after a restart. Restart Kasual Desktop now?</source>
         <translation>The new look will be worn after a restart. Restart Kasual Desktop now?</translation>
     </message>
@@ -909,146 +924,151 @@ Install Firefox from a system package to use it.</translation>
         <translation>Performance overlay</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="100" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="103" />
         <source>Take colours from the system wallpaper</source>
         <translation>Take colours from the system wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="121" />
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="102" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="125" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="105" />
         <source>Take colours from a picture</source>
         <translation>Take colours from a picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="204" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="221" />
         <source>Background</source>
         <translation>Background</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="205" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="222" />
         <source>Light {0}</source>
         <translation>Light {0}</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="180" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="184" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="183" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="187" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="187" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="191" />
         <source>Personalization</source>
         <translation>Personalization</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="190" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="194" />
         <source>Libraries</source>
         <translation>Libraries</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="194" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="198" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="210" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="214" />
         <source>Wallpaper</source>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="213" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="217" />
         <source>Background sound</source>
         <translation>Background sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="216" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="220" />
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="219" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="223" />
         <source>Fonts</source>
         <translation>Fonts</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="558" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="222" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="585" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="226" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="225" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="229" />
         <source>Rounded corners</source>
         <translation>Rounded corners</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="439" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="232" />
+        <source>Interface effect</source>
+        <translation>Interface effect</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="466" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="486" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="513" />
         <source>Own sound</source>
         <translation>Own sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="520" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="547" />
         <source>Show library labels</source>
         <translation>Show library labels</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="174" />
+        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="177" />
         <source>Nothing to pick here</source>
         <translation>Nothing to pick here</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/home_header.py" line="362" />
+        <location filename="../src/infrastructure/common/qt/overlays/home_header.py" line="368" />
         <source>Power</source>
         <translation>Power</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="142" />
+        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="146" />
         <source>Recent notifications</source>
         <translation>Recent notifications</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="165" />
+        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="169" />
         <source>No notifications</source>
         <translation>No notifications</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="196" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="198" />
         <source>Check again</source>
         <translation>Check again</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="76" />
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="203" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="205" />
         <source>Quit</source>
         <translation>Quit</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="204" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="206" />
         <source>Continue</source>
         <translation>Continue</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="260" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="262" />
         <source>Work through these steps in a terminal, then check again.</source>
         <translation>Work through these steps in a terminal, then check again.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="264" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="266" />
         <source>Work through these steps in a terminal, then check again. You can also continue now and come back later.</source>
         <translation>Work through these steps in a terminal, then check again. You can also continue now and come back later.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="395" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="397" />
         <source>Copy to clipboard</source>
         <translation>Copy to clipboard</translation>
     </message>
@@ -1221,12 +1241,12 @@ Enable it now?</translation>
 </context><context>
     <name>LogViewer</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/log_viewer.py" line="51" />
+        <location filename="../src/infrastructure/common/qt/ui/log_viewer.py" line="56" />
         <source>Kasual Desktop – Logs</source>
         <translation>Kasual Desktop – Logs</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/log_viewer.py" line="91" />
+        <location filename="../src/infrastructure/common/qt/ui/log_viewer.py" line="96" />
         <source>Clear</source>
         <translation>Clear</translation>
     </message>

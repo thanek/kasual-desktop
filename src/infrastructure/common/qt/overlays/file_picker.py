@@ -217,6 +217,8 @@ class FilePicker(BaseOverlay):
     def _paint_selection(self) -> None:
         for index, row in enumerate(self._rows):
             style_choice_row(row.frame, selected=index == self._cursor.index)
+        if self._rows:
+            self._trail.move_to(self._rows[self._cursor.index].frame)
 
     def _show_preview(self) -> None:
         if self._preview is None:

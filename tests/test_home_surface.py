@@ -22,7 +22,7 @@ from domain.system.actions import GAMEPAD_ACCESS, HIDE_DESKTOP, NETWORK
 from domain.system.brightness import Brightness
 from domain.system.hud import HUD_OFF, HudLevel
 from domain.system.volume import Volume
-from infrastructure.common.qt.desktop.home_surface import HomeSurface
+from infrastructure.common.qt.desktop.home_surface import CONTENT_H, HomeSurface
 
 
 @pytest.fixture(autouse=True)
@@ -911,3 +911,71 @@ def test_a_menu_entry_is_a_capsule_at_whatever_height_it_is_given(qapp, height):
     card.resize(300, height)
     qapp.sendEvent(card, QResizeEvent(card.size(), card.size()))
     assert f"border-radius: {height // 2}px" in card.styleSheet()
+
+
+class TestGelMenu:
+    @pytest.fixture(autouse=True)
+    def gel(self):
+        from infrastructure.common.qt.ui import effects
+        effects.wear("gel")
+        yield
+        effects.wear("none")
+
+    @pytest.fixture
+    def surface(self, qapp, qtbot):
+        surface, _ = _surface(qapp)
+        surface.setFixedWidth(1920)
+        surface.show()
+        yield surface
+        surface.hide()
+
+    @staticmethod
+    def _over_an_app(surface):
+        surface.show_for_context(
+            foreground=AppTarget(index=0, app_id="steam", name="Steam"), foreground_is_game=False,
+            hud=FakeHud(), on_action=lambda i: None, on_cancel=None, set_hints=None)
+
+    def test_the_menu_springs_open_past_its_height_and_settles(self, surface, qtbot):
+        heights = []
+        surface._unfold.valueChanged.connect(lambda _p: heights.append(surface._panel.maximumHeight()))
+        surface.expand()
+        qtbot.waitUntil(lambda: surface._panel.maximumHeight() == CONTENT_H, timeout=3000)
+        settled = surface._panel.sizeHint().height()
+        assert max(heights) > settled
+        assert surface._panel.height() == settled
+
+    def test_an_open_menu_wears_no_effect_that_would_hide_wobbling_cards(self, surface, qtbot):
+        surface.expand()
+        assert surface._opacity.isEnabled()
+        qtbot.waitUntil(lambda: not surface._opacity.isEnabled(), timeout=3000)
+
+    def test_a_menu_over_an_app_folds_before_it_leaves_the_screen(self, surface, qtbot):
+        closed = []
+        surface.closed.connect(lambda: closed.append(True))
+        self._over_an_app(surface)
+        qtbot.wait(50)
+        surface.hide_overlay()
+        assert closed == [True] and surface.is_leaving() and surface.isVisible()
+        qtbot.waitUntil(lambda: not surface.isVisible(), timeout=3000)
+
+    def test_the_desktop_coming_up_keeps_the_folding_menu_on_screen(self, surface, qtbot):
+        self._over_an_app(surface)
+        surface.hide_overlay()
+        surface.show_collapsed()
+        qtbot.wait(400)
+        assert surface.is_on_screen() and surface._panel.height() == 0
+
+    def test_a_menu_reopened_while_folding_stays(self, surface, qtbot):
+        self._over_an_app(surface)
+        surface.hide_overlay()
+        self._over_an_app(surface)
+        qtbot.wait(900)
+        assert surface.is_showing() and surface._panel.height() > 100
+
+    def test_the_unfolding_menu_reveals_its_content_without_squashing_it(self, surface, qtbot):
+        heights = []
+        surface._unfold.valueChanged.connect(lambda _p: heights.append(
+            (surface._content.height(), surface._content.sizeHint().height())))
+        surface.expand()
+        qtbot.waitUntil(lambda: surface._panel.maximumHeight() == CONTENT_H, timeout=3000)
+        assert all(shown >= natural for shown, natural in heights[3:])

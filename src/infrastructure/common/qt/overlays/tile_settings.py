@@ -241,9 +241,11 @@ class TileSettings(BaseOverlay):
         _label, trigger = _RECALL_OPTIONS[index]
         if trigger == self._trigger:
             self._render_recall()
+            self._trail_focus()
             return
         self._trigger = trigger
         self._render_recall()
+        self._trail_focus()
         self._on_trigger_changed(trigger)
         self._feedback.play(Cue.CURSOR)
 
@@ -275,6 +277,11 @@ class TileSettings(BaseOverlay):
     def _render_all(self) -> None:
         self._render_recall()
         self._render_color_field()
+        self._trail_focus()
+
+    def _trail_focus(self) -> None:
+        on_color = self._active_group == _Group.COLOR
+        self._trail.move_to(self._color_field if on_color else self._recall_buttons[self._recall_index])
 
     def _render_recall(self) -> None:
         group_focused = self._active_group == _Group.RECALL

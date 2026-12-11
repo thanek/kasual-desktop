@@ -107,3 +107,18 @@ A theme names the radius of its panes; what stands inside them follows:
   round as it is high. Adwaita and Breeze under the System theme keep the
   smaller button corners of their desktop.
 - Nothing is rounder than half its height, past which Qt draws square corners.
+
+## Interface effect
+
+How the interface moves. Worn at once, in every theme.
+
+- **No effect**: buttons stay still, dialogs and popovers come and go at once,
+  the Home menu just unrolls.
+- **Smooth** (the default): things only grow and shrink, gently: the tile under the focus,
+  dialogs, popovers and the Home menu.
+- **Gel**: the edge the focus leaves through is pulled after it and wobbles back
+  into shape; a press squashes the button for a moment. Dialogs, popovers and
+  the Home menu spring open and shrink away.
+
+A new effect is an `InterfaceEffect` in `ui/effects/`, listed there and in
+`domain/appearance/interface_effect.py`.

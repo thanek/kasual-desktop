@@ -33,6 +33,10 @@ class HomeSurfaceView(Protocol):
         """Whether the surface is mapped on demand (over an app / minimized)."""
         ...
 
+    def is_leaving(self) -> bool:
+        """Whether the menu mapped on demand is still folding away."""
+        ...
+
     def expand(self) -> None: ...
     def request_close(self) -> None: ...
     def collapse_immediately(self) -> None: ...
@@ -157,7 +161,7 @@ class HomeChrome:
             if self._surface.is_showing():
                 self._surface.collapse_immediately()
             self._surface.show_collapsed()
-        elif self._surface.is_open():
+        elif self._surface.is_open() or self._surface.is_leaving():
             return   # mapped on demand over an app / minimized — owns its lifetime
         else:
             self._surface.collapse_immediately()

@@ -433,6 +433,8 @@ class _SetupDialog(BaseOverlay):
         for i, button in enumerate(self._buttons):
             role = "primary" if i == index else "secondary"
             styles.style_dialog_button(button, role=role, focused=i == index)
+        if index < len(self._buttons):
+            self._trail.move_to(self._buttons[index])
 
     # ── Actions ──────────────────────────────────────────────────────────────
 

@@ -166,6 +166,13 @@ def refracting() -> bool:
     return _backdrop.refracts
 
 
+def refresh(window: QWidget) -> None:
+    for frosted in window.findChildren(FrostedWindow):
+        frosted.refresh()
+    for over_panes in window.findChildren(_OverPanes):
+        over_panes.update()
+
+
 def frost(window: QWidget, panes: Callable[[], Iterable[Pane | None]],
           watched: Iterable[QWidget] = ()) -> FrostedWindow | None:
     watched = tuple(watched)

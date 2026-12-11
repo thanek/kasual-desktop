@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.font import PLUS_JAKARTA_SANS, FontSelection
+from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.roundness import Roundness
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
@@ -135,8 +136,8 @@ class FakeThemeSelection:
 
 
 class FakeFontPreference:
-    def __init__(self):
-        self.stored = "system"
+    def __init__(self, stored="system"):
+        self.stored = stored
 
     def chosen(self):
         return self.stored
@@ -155,11 +156,13 @@ class FakeUser:
 
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
-             wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None):
+             wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
+             interface_effect_selection=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
         MagicMock(), (user or FakeUser()).ask, theme=theme_selection, font=font_selection,
-        accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection)
+        accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection,
+        interface_effect=interface_effect_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
@@ -553,6 +556,18 @@ class TestAppearance:
         overlay = self._overlay(mock_gamepad)
         assert _tab_titles(overlay) == ["Screen", "Personalization", "Startup"]
         assert {"Theme", "Accent colour", "Rounded corners"} <= set(_labels(overlay))
+
+    def test_a_interface_effect_is_worn_at_once_without_a_restart(self, mock_gamepad):
+        worn, user = [], FakeUser()
+        selection = InterfaceEffectSelection(FakeFontPreference(stored="none"), worn.append)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), interface_effect_selection=selection, user=user)
+        assert {"Interface effect", "No effect", "Smooth", "Gel"} <= set(_labels(overlay))
+        _open(overlay, "Personalization")
+        overlay._handle_pad(Event.DOWN)
+        overlay._handle_pad(Event.SELECT)
+        assert worn == ["none", "smooth"]
+        overlay._handle_pad(Event.CANCEL)
+        assert user.questions == []
 
     def test_is_left_out_without_anything_to_change(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays())

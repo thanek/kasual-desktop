@@ -1,7 +1,7 @@
 """Single application tile displayed on the desktop tile bar."""
 
 import qtawesome as qta
-from PyQt6.QtCore import (Qt, QRect, QSize, QPoint, QEasingCurve,
+from PyQt6.QtCore import (Qt, QRect, QSize, QPoint,
                           QPropertyAnimation, QVariantAnimation,
                           QSequentialAnimationGroup, QPauseAnimation,
                           pyqtSignal)
@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QWidget, QToolButton, QLabel
 from infrastructure.common.qt.desktop.glass_tile import GlassTile
 from infrastructure.common.qt.desktop.tile_button import TileButton
 from infrastructure.common.qt.icons import fitted_icon, resolve_app_icon, tile_artwork
-from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui import effects, styles
 from infrastructure.common.qt.ui.hover import HoverReporting
 from infrastructure.common.qt.ui.glass_pane import glass_drawn_in_qt
 from infrastructure.common.qt.ui.scenery import Scenery
@@ -36,8 +36,6 @@ BADGE_INK     = "#ffffff"
 
 MARQUEE_MS_PER_PX = 30    # scroll speed
 MARQUEE_PAUSE_MS  = 900   # hold at each end before reversing
-
-SCALE_ANIM_MS = 160       # grow/shrink when (de)selected
 
 _FALLBACK_GLYPH = "fa5s.desktop"
 
@@ -116,6 +114,10 @@ class AppTile(HoverReporting, QWidget):
             self._stop_marquee()
             self._btn.setStyleSheet(styles.tile_normal(self._color))
             self._animate_scale(to_selected=False)
+
+    @property
+    def pliable_part(self) -> QWidget:
+        return self if self.casts_shadow else self._btn
 
     @property
     def casts_shadow(self) -> bool:
@@ -239,11 +241,7 @@ class AppTile(HoverReporting, QWidget):
         target = 1.0 if to_selected else 0.0
         if self._scale_anim is not None:
             self._scale_anim.stop()
-        anim = QVariantAnimation(self)
-        anim.setStartValue(self._scale_t)
-        anim.setEndValue(target)
-        anim.setDuration(SCALE_ANIM_MS)
-        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim = _growth(self, self._scale_t, target)
         anim.valueChanged.connect(self._apply_scale)
         if to_selected:
             anim.finished.connect(self._start_marquee)
@@ -330,6 +328,16 @@ def tile_for_app(app, scenery: Scenery | None) -> AppTile:
                    qicon=resolve_app_icon(app), scenery=scenery)
 
 
+def _growth(tile: QWidget, start: float, target: float) -> QVariantAnimation:
+    growth = effects.worn().tile_growth
+    anim = QVariantAnimation(tile)
+    anim.setStartValue(start)
+    anim.setEndValue(target)
+    anim.setDuration(growth.duration_ms)
+    anim.setEasingCurve(growth.curve)
+    return anim
+
+
 def _known_glyph(icon_name: str) -> str:
     try:
         qta.icon(icon_name)
@@ -370,6 +378,10 @@ class AddTile(HoverReporting, QWidget):
         self._apply_icon(selected=selected)
         self._animate_scale(to_selected=selected)
 
+    @property
+    def pliable_part(self) -> QWidget:
+        return self
+
     def _apply_icon(self, selected: bool) -> None:
         color = styles.colors().accent if selected else styles.colors().outline_idle
         self._btn.setIcon(qta.icon("fa5s.plus-circle", color=styles.qcolor(color)))
@@ -385,11 +397,7 @@ class AddTile(HoverReporting, QWidget):
         target = 1.0 if to_selected else 0.0
         if self._scale_anim is not None:
             self._scale_anim.stop()
-        anim = QVariantAnimation(self)
-        anim.setStartValue(self._scale_t)
-        anim.setEndValue(target)
-        anim.setDuration(SCALE_ANIM_MS)
-        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim = _growth(self, self._scale_t, target)
         anim.valueChanged.connect(self._apply_scale)
         anim.start()
         self._scale_anim = anim

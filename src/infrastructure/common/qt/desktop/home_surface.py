@@ -24,7 +24,7 @@ from collections.abc import Callable
 
 from PyQt6.QtCore import (
     Qt, QEvent, QRect, QTimer, QPropertyAnimation, QParallelAnimationGroup,
-    QEasingCurve, pyqtSignal,
+    QVariantAnimation, pyqtSignal,
 )
 from PyQt6.QtGui import QPainter, QRegion
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QGraphicsOpacityEffect
@@ -39,7 +39,8 @@ from domain.system.brightness import BrightnessControl
 from domain.system.hud import HUD_OFF, HudControl, HudLevel
 from domain.system.power_menu import PowerMenu
 from domain.system.volume import VolumeControl
-from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui import effects, glass, styles
+from infrastructure.common.qt.ui.effects.effect import PLAIN_MS
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
@@ -56,7 +57,8 @@ logger = logging.getLogger(__name__)
 # Caps the expanded panel; sized for the busiest context (a game with both a
 # brightness slider and the HUD slider, ~526px) — tighter clips row content.
 CONTENT_H   = 550
-MORPH_MS    = 180   # collapse↔expand animation duration
+MORPH_MS    = PLAIN_MS
+_TALLEST_OVERSHOOT_H = CONTENT_H + GNOME_PANEL_CLEARANCE
 # The surface is ALWAYS this tall (sized for the expanded state) and anchored to
 # the top: collapse/expand only morphs the inner content, never the surface — so
 # KWin never sees a resize/remap to animate. Budgeted with the panel clearance so
@@ -147,6 +149,7 @@ class HomeSurface(QWidget):
         outer.addStretch(1)
 
         self._opacity = QGraphicsOpacityEffect(self._panel)
+        self._opacity.opacityChanged.connect(self._drop_the_effect_while_opaque)
         self._opacity.setOpacity(0.0)
         self._panel.setGraphicsEffect(self._opacity)
         self._panel.setMaximumHeight(0)
@@ -154,12 +157,19 @@ class HomeSurface(QWidget):
                     watched=[self._header, self._panel])
 
         self._anim = QParallelAnimationGroup(self)
-        self._a_h = QPropertyAnimation(self._panel, b"maximumHeight")
-        self._a_h.setDuration(MORPH_MS)
-        self._a_h.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._unfold = QVariantAnimation(self)
+        self._unfold.setStartValue(0.0)
+        self._unfold.setEndValue(1.0)
+        self._unfold.valueChanged.connect(self._unfold_to)
+        self._unfold.finished.connect(self._let_the_panel_fit_its_content)
+        self._height_before = 0
+        self._unfolding = False
+        self._unfolded_share = effects.worn().unfolding.opening
+        self._full_motion = False
+        self._leaving = False
         self._a_o = QPropertyAnimation(self._opacity, b"opacity")
         self._a_o.setDuration(MORPH_MS)
-        self._anim.addAnimation(self._a_h)
+        self._anim.addAnimation(self._unfold)
         self._anim.addAnimation(self._a_o)
 
     @property
@@ -280,12 +290,17 @@ class HomeSurface(QWidget):
             self.setGeometry(g.x(), g.y(), g.width(), SURFACE_H)
 
     def hide(self) -> None:
+        self._leaving = False
         self._hiding.hide()
 
     def is_on_screen(self) -> bool:
         return self.isVisible() and not self._hiding.is_hidden
 
+    def is_leaving(self) -> bool:
+        return self._leaving
+
     def show_collapsed(self) -> None:
+        self._leaving = False
         self._hiding.unhide()
         self.position_at_top()
         self.show()
@@ -335,7 +350,7 @@ class HomeSurface(QWidget):
         self._teardown_menu()
         self._morph(open_=False)
         self._end_hints()
-        QTimer.singleShot(MORPH_MS, self._settle_collapsed)
+        QTimer.singleShot(effects.worn().unfolding.close_ms, self._settle_collapsed)
 
     def collapse_immediately(self) -> None:
         """Snap to the collapsed visuals with no animation and drop the menu if it
@@ -347,9 +362,7 @@ class HomeSurface(QWidget):
             self._expanded = False
             self._on_demand = False
         self._fuse_with_panel(False)
-        self._anim.stop()
-        self._panel.setMaximumHeight(0)
-        self._opacity.setOpacity(0.0)
+        self._snap_folded()
         # Hide outright and force a fresh frame: a re-mapped layer-shell surface
         # keeps its last buffer until Qt commits a new one, and setting
         # maxHeight/opacity while unmapped triggers no repaint — leaving a ghost.
@@ -361,6 +374,8 @@ class HomeSurface(QWidget):
             # surface may not be ready to commit, so a synchronous repaint alone
             # can miss and leave the ghost.
             QTimer.singleShot(0, self.repaint)
+        if self._leaving:
+            self.hide()
 
     def dismiss(self) -> None:
         """Close whichever menu is live — the on-demand overlay (contexts 2/3) or
@@ -391,6 +406,7 @@ class HomeSurface(QWidget):
         if self.is_open():
             return
         self._on_demand = True
+        self._leaving = False
         self._hover_gate.block_until_moved()
         self._fuse_with_panel(True)
         self._content.configure(
@@ -404,11 +420,11 @@ class HomeSurface(QWidget):
         self.position_at_top()
         self.show()
         self.raise_()
-        # No morph here — the surface is being mapped already expanded.
-        self._anim.stop()
         self._panel.show()   # undo any prior collapse's panel.hide()
-        self._panel.setMaximumHeight(CONTENT_H)
-        self._opacity.setOpacity(1.0)
+        if effects.worn().unfolding.full_motion:
+            self._morph(open_=True)
+        else:
+            self._snap_unfolded()
         self._gamepad.push_handler(self._content.handle_pad)
         self._feedback.play(Cue.POPUP_OPEN)
         self._refresh_input_region()   # mapped already open → full input region
@@ -418,18 +434,30 @@ class HomeSurface(QWidget):
         if not self._on_demand:
             return
         self._on_demand = False
-        self._fuse_with_panel(False)
         self._teardown_menu()
-        self._anim.stop()
-        self._panel.setMaximumHeight(0)
-        self._opacity.setOpacity(0.0)
+        if effects.worn().unfolding.full_motion and self.isVisible():
+            self._leaving = True
+            self._morph(open_=False)
+            QTimer.singleShot(effects.worn().unfolding.close_ms, self._finish_leaving)
+        else:
+            self._leave_the_screen()
+        self.closed.emit()
+
+    def _finish_leaving(self) -> None:
+        if self._leaving:
+            self._leave_the_screen()
+        else:
+            self._settle_collapsed()
+
+    def _leave_the_screen(self) -> None:
+        self._fuse_with_panel(False)
+        self._snap_folded()
         self._panel.hide()
         # Commit the collapsed frame while still mapped, then unmap: the
         # compositor retains the last buffer after unmap, so hiding straight from
         # the expanded layout would leave that menu as a dead ghost on re-map.
         self.repaint()
         self.hide()
-        self.closed.emit()
 
     def is_showing(self) -> bool:
         return self._on_demand
@@ -482,11 +510,56 @@ class HomeSurface(QWidget):
 
     def _morph(self, *, open_: bool) -> None:
         self._anim.stop()
-        self._a_h.setStartValue(self._panel.maximumHeight())
-        self._a_h.setEndValue(CONTENT_H if open_ else 0)
+        unfolding = effects.worn().unfolding
+        self._unfolded_share = unfolding.opening if open_ else unfolding.closing
+        self._full_motion = unfolding.full_motion
+        self._unfold.setDuration(unfolding.open_ms if open_ else unfolding.close_ms)
+        self._height_before = self._height_now()
+        self._unfolding = open_
         self._a_o.setStartValue(self._opacity.opacity())
         self._a_o.setEndValue(1.0 if open_ else 0.0)
+        self._a_o.setDuration(MORPH_MS if open_ else unfolding.close_ms)
         self._anim.start()
+
+    def _height_now(self) -> int:
+        tallest = self._panel.maximumHeight()
+        return min(tallest, self._panel.height()) if self._full_motion and tallest else tallest
+
+    def _height_unfolded(self) -> int:
+        return min(self._panel.sizeHint().height(), CONTENT_H) if self._full_motion else CONTENT_H
+
+    def _unfold_to(self, progress: float) -> None:
+        change = (self._height_unfolded() if self._unfolding else 0) - self._height_before
+        height = round(self._height_before + change * self._unfolded_share(progress))
+        height = max(0, min(height, _TALLEST_OVERSHOOT_H))
+        self._panel.setMaximumHeight(height)
+        self._panel.setMinimumHeight(height if self._full_motion else 0)
+        self._content.setMinimumHeight(self._content.sizeHint().height() if self._full_motion else 0)
+
+    def _let_the_panel_fit_its_content(self) -> None:
+        self._release_minimum_heights()
+        if self._unfolding:
+            self._panel.setMaximumHeight(CONTENT_H)
+
+    def _release_minimum_heights(self) -> None:
+        self._panel.setMinimumHeight(0)
+        self._content.setMinimumHeight(0)
+
+    def _snap_folded(self) -> None:
+        self._snap(0, opacity=0.0)
+
+    def _snap_unfolded(self) -> None:
+        self._snap(CONTENT_H, opacity=1.0)
+
+    def _snap(self, height: int, *, opacity: float) -> None:
+        self._anim.stop()
+        self._release_minimum_heights()
+        self._panel.setMaximumHeight(height)
+        self._opacity.setOpacity(opacity)
+
+    def _drop_the_effect_while_opaque(self, opacity: float) -> None:
+        """At full opacity Qt hands effects nested in this one a dead painter, and their widgets vanish."""
+        self._opacity.setEnabled(opacity < 1.0)
 
     # ── Status (delegated to the header — the top bar's old role) ─────────────
 

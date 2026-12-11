@@ -65,6 +65,9 @@ class SwatchGrid(QWidget):
         bind_hover(swatch, lambda: on_hover(index))
         return swatch
 
+    def swatch(self, index: int) -> QPushButton:
+        return self._swatches[index]
+
     def render(self, *, focused: int | None, chosen: str | None) -> None:
         for index, (swatch, color) in enumerate(zip(self._swatches, self._colors)):
             _paint_swatch(swatch, color,

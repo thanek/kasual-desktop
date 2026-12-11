@@ -176,6 +176,7 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
             self._confirm_selection()
 
     def _toggle(self, index: int) -> None:
+        self._trail.press()
         self._rows[index].flip()
         self._feedback.play(Cue.SELECT)
 
@@ -194,6 +195,9 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
             on_confirm_row = index == len(self._rows)
             styles.style_dialog_button(
                 self._confirm, role="primary", focused=on_confirm_row)
+        focused = self._rows[index] if index < len(self._rows) else self._confirm
+        if focused is not None:
+            self._trail.move_to(focused)
         if index < len(self._candidates):
             self._scroll.ensureWidgetVisible(self._rows[index])
 

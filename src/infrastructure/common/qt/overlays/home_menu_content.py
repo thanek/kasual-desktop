@@ -36,6 +36,7 @@ from domain.system.hud import HudControl, HudLevel
 from domain.system.power_menu import PowerMenu
 from domain.system.volume import Volume, VolumeControl
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.hover import HoverReporting, ParkedCursorGate
 
 logger = logging.getLogger(__name__)
@@ -208,6 +209,7 @@ class HomeMenuContent(QWidget):
         # Optional status header, navigated as zone 0 when present ("up" flows
         # into it); its selection highlight paints on the header itself.
         self._header = None
+        self._trail = FocusTrail()
         # Funnel back to the host so it can tear down/collapse its own surface when
         # an item is activated or B is pressed; defaults to a no-op until configure.
         self._request_hide: Callable[[], None] = lambda: None
@@ -247,6 +249,7 @@ class HomeMenuContent(QWidget):
         self._set_hints = set_hints
         self._request_hide = request_hide
         self._header = header
+        self._trail = header.trail if header is not None else FocusTrail()
         self._on_power_chooser = on_power_chooser
         self._hud = hud
         sections = compose_home_sections(
@@ -262,6 +265,7 @@ class HomeMenuContent(QWidget):
         )
         self._build(sections.sections)
         self._focus_default(foreground, desktop_minimized)
+        self._start_trail()
         self._render()
         self.sync_hints()
 
@@ -482,6 +486,11 @@ class HomeMenuContent(QWidget):
         with QSignalBlocker(row.slider):
             row.slider.setValue(value.value)
         row.vlabel.setText(f"{value.value}%")
+
+    def _start_trail(self) -> None:
+        zone = self._zones[self._active] if self._zones else None
+        if zone is not None and zone.widgets:
+            self._trail.start_at(zone.widgets[zone.index])
 
     def _focus_default(self, foreground: Target | None, desktop_minimized: bool) -> None:
         """Pre-focus the card most likely wanted on open: "Return to {app}" over a
@@ -754,6 +763,8 @@ class HomeMenuContent(QWidget):
                 continue
             for wi, widget in enumerate(zone.widgets):
                 widget.set_selected(active and wi == zone.index)
+            if active and zone.widgets:
+                self._trail.move_to(zone.widgets[zone.index])
 
     def sync_hints(self) -> None:
         if self._set_hints is None or not self._zones:

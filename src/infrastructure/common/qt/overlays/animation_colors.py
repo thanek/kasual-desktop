@@ -115,6 +115,7 @@ class AnimationColors(BaseOverlay):
         return self._selection.colors_of(self._animation).colors
 
     def _take_from_system(self) -> None:
+        self._trail.press()
         self._selection.take_colors_from_system(self._animation)
         self._show_colors()
         self._feedback.play(Cue.SELECT)
@@ -204,6 +205,8 @@ class AnimationColors(BaseOverlay):
                                        focused=on_sources and index == self._source_index)
         for index, field in enumerate(self._fields):
             style_choice_row(field, selected=not on_sources and index == self._cursor.index)
+        self._trail.move_to(self._sources[self._source_index][0] if on_sources
+                            else self._fields[self._cursor.index])
 
     def _on_outside_click(self) -> None:
         self._close()

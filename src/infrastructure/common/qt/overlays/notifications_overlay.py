@@ -271,6 +271,8 @@ class NotificationsOverlay(BaseOverlay):
     def _paint_selection(self, index: int) -> None:
         for i, row in enumerate(self._rows):
             row.setStyleSheet(_row_style(selected=i == index, unread=self._is_unread(i)))
+        if 0 <= index < len(self._rows):
+            self._trail.move_to(self._rows[index])
 
     def _render_selection(self, index: int) -> None:
         self._paint_selection(index)

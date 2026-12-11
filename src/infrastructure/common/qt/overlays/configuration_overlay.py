@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
+from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.worn_after_restart import WornAfterRestart
@@ -227,6 +228,9 @@ class ConfigurationOverlay(BaseOverlay):
         if look.roundness is not None:
             groups.append((translate("Kasual Desktop", "Rounded corners"),
                            partial(self._add_roundness, look.roundness)))
+        if look.interface_effect is not None:
+            groups.append((translate("Kasual Desktop", "Interface effect"),
+                           partial(self._add_interface_effect, look.interface_effect)))
         return groups
 
     def _tab_column(self) -> QWidget:
@@ -407,6 +411,22 @@ class ConfigurationOverlay(BaseOverlay):
             self._show_mark(mark, choice.chosen)
         self._feedback.play(Cue.SELECT)
         self._look_changed = True
+
+    def _add_interface_effect(self, selection: InterfaceEffectSelection, section: _Section) -> None:
+        rows: list[_ChoiceWidgets] = []
+        for choice in selection.choices():
+            widgets = self._choice_frame(choice)
+            rows.append(widgets)
+            self._add_row(section, _Row(
+                widgets.frame, activate=partial(self._wear_interface_effect, selection, choice.value, rows),
+                pickable=choice.pickable, chosen=choice.chosen))
+
+    def _wear_interface_effect(self, selection: InterfaceEffectSelection, effect: str,
+                            rows: list[_ChoiceWidgets]) -> None:
+        selection.choose(effect)
+        self._trail.press()
+        self._show_choices(selection.choices(), rows)
+        self._feedback.play(Cue.SELECT)
 
     def _add_wallpaper(self, selection: WallpaperSelection, section: _Section) -> None:
         rows: list[_ChoiceWidgets] = []
@@ -693,6 +713,13 @@ class ConfigurationOverlay(BaseOverlay):
                 style_choice_row(row.frame, selected=selected and self._side == 0)
                 for place, button in enumerate(row.side_buttons, start=1):
                     style_choice_row(button, selected=selected and self._side == place)
+        if self._sections:
+            self._trail.move_to(self._focused_frame())
+
+    def _focused_frame(self) -> QFrame:
+        if not self._in_section:
+            return self._section.tab.frame
+        return (self._row.frame, *self._row.side_buttons)[self._side]
 
     @staticmethod
     def _style_tab(tab: _Tab, *, focused: bool, current: bool) -> None:
@@ -753,7 +780,7 @@ class ConfigurationOverlay(BaseOverlay):
         elif event == Event.LEFT:
             self._leave_section()
         elif event == Event.SELECT and self._side > 0:
-            self._row.sides[self._side - 1].press()
+            self._press_side()
         elif event == Event.ACTIONS and self._row.options is not None:
             self._row.options()
         elif event in SCROLL_EVENTS:
@@ -852,10 +879,15 @@ class ConfigurationOverlay(BaseOverlay):
         self._point_at(section_index, row_index)
         self._side = place
         self._render()
-        self._row.sides[place - 1].press()
+        self._press_side()
 
     def _activate(self, index: int) -> None:
+        self._trail.press()
         self._section.content[index].activate()
+
+    def _press_side(self) -> None:
+        self._trail.press()
+        self._row.sides[self._side - 1].press()
 
     def _close_and(self, pick: Callable[[], None]) -> None:
         if self._dismiss(sound=Cue.SELECT):

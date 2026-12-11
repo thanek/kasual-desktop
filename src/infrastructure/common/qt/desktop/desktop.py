@@ -54,6 +54,7 @@ from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
 from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
+from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
@@ -142,7 +143,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # The top bar is the Home surface's collapsed header, created here (the
         # builder later builds the surface around it) and handed to the
         # FocusNavigator as the TopBarView.
-        self._home_header = HomeHeader(self._open_system_action, CARD_WIDTH)
+        trail = FocusTrail()
+        self._home_header = HomeHeader(self._open_system_action, CARD_WIDTH, trail)
         # Mouse parity with the tile bar: hover moves the highlight, a click
         # activates the button — routed through the same navigator slots gamepad A
         # follows.
@@ -161,10 +163,10 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         glass_pane.show_home_through(self.grab, self.is_visible)
         hover_gate = ParkedCursorGate()
         self._tilebar = TileBar(self._apps, self._app_manager, processes=processes, scenery=self._scenery,
-                                hover_gate=hover_gate, on_launch_ended=self._foreground.clear_if_app)
+                                hover_gate=hover_gate, trail=trail, on_launch_ended=self._foreground.clear_if_app)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
         self._tilebar.tile_context_menu.connect(self._on_tile_context_menu)
-        self._shelves = LibraryShelves(self._scenery, hover_gate)
+        self._shelves = LibraryShelves(self._scenery, hover_gate, trail)
         self._shelves.hovered.connect(self._on_shelf_hovered)
         self._shelves.play_requested.connect(self._play_library_game)
         self._shelves.menu_requested.connect(self._on_shelf_context_menu)

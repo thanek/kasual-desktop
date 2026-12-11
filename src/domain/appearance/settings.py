@@ -1,8 +1,9 @@
-"""Kasual Desktop's look as the user sets it: the theme, the font, the accent colour and the corners, worn after one restart the user agrees to, and the wallpaper, worn at once."""
+"""Kasual Desktop's look as the user sets it: the theme, the font, the accent colour and the corners, worn after one restart the user agrees to, and the wallpaper and the button effect, worn at once."""
 
 from typing import Protocol
 
 from domain.appearance.accent import AccentSelection
+from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.font import FontSelection
 from domain.appearance.roundness import RoundnessSelection
 from domain.appearance.theme import AskToConfirm, Restart, ThemeSelection
@@ -20,7 +21,8 @@ class AppearanceSettings:
                  font: FontSelection | None = None,
                  accent: AccentSelection | None = None,
                  roundness: RoundnessSelection | None = None,
-                 wallpaper: WallpaperSelection | None = None) -> None:
+                 wallpaper: WallpaperSelection | None = None,
+                 interface_effect: InterfaceEffectSelection | None = None) -> None:
         self._restart = restart
         self._ask = ask
         self.theme = theme
@@ -28,6 +30,7 @@ class AppearanceSettings:
         self.accent = accent
         self.roundness = roundness
         self.wallpaper = wallpaper
+        self.interface_effect = interface_effect
 
     def _parts(self) -> list[_Worn]:
         return [part for part in (self.theme, self.font, self.accent, self.roundness) if part is not None]

@@ -15,6 +15,7 @@ class FakeHomeSurface:
     def __init__(self, expanded=False, on_demand=False):
         self.expanded = expanded
         self.on_demand = on_demand
+        self.leaving = False
         self.calls = []
 
     def is_expanded(self):
@@ -25,6 +26,9 @@ class FakeHomeSurface:
 
     def is_showing(self):
         return self.on_demand
+
+    def is_leaving(self):
+        return self.leaving
 
     def expand(self):
         self.expanded = True
@@ -142,6 +146,13 @@ class TestSurfaceVisibilitySync:
 
     def test_desktop_down_leaves_on_demand_overlay_mapped(self):
         surface = FakeHomeSurface(on_demand=True)
+        chrome, _ = _chrome(visible=False, surface=surface)
+        chrome.sync()
+        assert surface.calls == []
+
+    def test_desktop_down_lets_a_menu_fold_away_on_its_own(self):
+        surface = FakeHomeSurface()
+        surface.leaving = True
         chrome, _ = _chrome(visible=False, surface=surface)
         chrome.sync()
         assert surface.calls == []

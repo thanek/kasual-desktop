@@ -21,6 +21,7 @@ from domain.shell.introspection import TILE_ADD, TILE_APP, TILE_WINDOW
 from domain.shared.text import truncate
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.scenery import Scenery
@@ -54,6 +55,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
                  processes: ProcessTree = ProcessTree(),
                  scenery: Scenery | None = None,
                  hover_gate: ParkedCursorGate | None = None,
+                 trail: FocusTrail | None = None,
                  on_launch_ended: Callable[[str], None] = lambda _app_id: None,
                  clock_ms: Callable[[], float] = _monotonic_ms,
                  parent: QWidget | None = None) -> None:
@@ -64,6 +66,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._icon_resolver = WindowIconResolver()
         self._processes     = processes
         self._hover_gate    = hover_gate or ParkedCursorGate()
+        self._trail         = trail or FocusTrail()
         self._on_launch_ended = on_launch_ended
         self._clock_ms      = clock_ms
         self._launches      = LaunchWatch(_LAUNCH_PATIENCE_MS)
@@ -166,7 +169,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     def current_context(self) -> Target | None:
         return self._context_for_index(self._tile_index)
 
-    def current_tile(self) -> QWidget | None:
+    def current_tile(self) -> AppTile | AddTile | None:
         tiles = self._all_tiles()
         return tiles[self._tile_index] if 0 <= self._tile_index < len(tiles) else None
 
@@ -474,7 +477,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     def _total(self) -> int:
         return self._first_dynamic_index() + len(self._dynamic_tiles)
 
-    def _all_tiles(self) -> list[QWidget]:
+    def _all_tiles(self) -> list[AppTile | AddTile]:
         pinned = self._tiles[:self._apps.pinned_count]
         windows = [tile for _, _, tile in self._dynamic_tiles]
         return [*pinned, self._add_tile, *self._launched_tiles(), *windows]
@@ -485,6 +488,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     def _render_tiles(self, scroll: bool = True) -> None:
         for i, tile in enumerate(self._all_tiles()):
             tile.set_selected(self._focused and i == self._tile_index)
+        focused = self.current_tile()
+        if self._focused and focused is not None:
+            self._trail.move_to(focused.pliable_part)
         if self._focused and scroll:
             QTimer.singleShot(0, self.center_current)
 
@@ -499,6 +505,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         ctx = self._context_for_index(idx)
         if ctx is None:
             return
+        self._trail.press()
         if isinstance(ctx, AddTileTarget):
             self.add_requested.emit()
         else:

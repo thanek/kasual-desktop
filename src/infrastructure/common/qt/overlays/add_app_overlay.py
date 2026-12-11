@@ -134,6 +134,7 @@ class AddAppOverlay(BaseOverlay):
 
     def _toggle(self, index: int) -> None:
         if index < len(self._rows):
+            self._trail.press()
             self._rows[index].flip()
             self._feedback.play(Cue.SELECT)
 
@@ -148,4 +149,5 @@ class AddAppOverlay(BaseOverlay):
         for i, row in enumerate(self._rows):
             row.set_selected(i == index)
         if index < len(self._rows):
+            self._trail.move_to(self._rows[index])
             self._scroll.ensureWidgetVisible(self._rows[index], 0, _MARGIN_AROUND_ROWS)

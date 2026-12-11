@@ -82,6 +82,7 @@ class PowerPopoverController:
         self._popover = popover
         self._overlays.register(popover)
         popover.closed.connect(self._on_closed)
+        popover.gone.connect(self._release_input)
         self._hintbar.show_hints(home_hints.TILE_POPOVER)
         # Hold the surface's input region open, or its header-only mask (while
         # collapsed) would clip this dropdown.
@@ -89,12 +90,14 @@ class PowerPopoverController:
             self._home_surface.hold_input_open(True)
         popover.show_below(button, gap=gap)
 
+    def _release_input(self) -> None:
+        """The mask also clips painting, so it narrows only once the chooser has left."""
+        if self._popover is None:
+            self._home_surface.hold_input_open(False)
+
     def _on_closed(self) -> None:
         self._overlays.forget(self._popover)
         self._popover = None
-        # Release the input-region hold taken while the chooser floated over the
-        # collapsed header, so it narrows back to the header-only mask.
-        self._home_surface.hold_input_open(False)
         if self._home_surface.is_open():
             self._home_surface.refresh_hints()
         else:

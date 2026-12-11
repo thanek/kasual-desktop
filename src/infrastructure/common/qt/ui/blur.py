@@ -5,6 +5,7 @@ from PyQt6.QtGui import QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QGraphicsBlurEffect, QGraphicsPixmapItem, QGraphicsScene
 
 _BLUR_DOWNSCALE = 4
+DROP_SHADOW_RADIUS_PER_BLUR = 3.5
 
 
 def blurred(sharp: QPixmap, radius: float) -> QPixmap:

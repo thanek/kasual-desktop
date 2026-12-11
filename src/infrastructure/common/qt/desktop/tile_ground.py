@@ -6,10 +6,9 @@ from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.desktop.app_tile import AppTile
 from infrastructure.common.qt.ui import styles
-from infrastructure.common.qt.ui.blur import blurred
+from infrastructure.common.qt.ui.blur import DROP_SHADOW_RADIUS_PER_BLUR, blurred
 from infrastructure.common.qt.ui.styles import TileShadow
 
-_SHADOW_BLUR_PER_BLUR_RADIUS = 3.5
 _EDGE_OVERLAP_PX = 1
 
 
@@ -60,7 +59,7 @@ def _blurred_silhouette(face: QSize, radius: int, shadow: TileShadow, ratio: flo
     painter.setBrush(styles.qcolor(shadow.color, shadow.alpha))
     painter.drawRoundedRect(QRectF(shadow.blur, shadow.blur, face.width(), face.height()), radius, radius)
     painter.end()
-    return blurred(silhouette, shadow.blur * ratio / _SHADOW_BLUR_PER_BLUR_RADIUS)
+    return blurred(silhouette, shadow.blur * ratio / DROP_SHADOW_RADIUS_PER_BLUR)
 
 
 def _margins(width: int) -> QMargins:

@@ -12,6 +12,7 @@ from domain.provisioning.game_library import GameShelf
 from domain.shared.i18n import translate
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from .app_tile import AppTile, tile_for_app
@@ -52,11 +53,12 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
     cursor_shown   = pyqtSignal(object)
 
     def __init__(self, scenery: Scenery | None, hover_gate: ParkedCursorGate,
-                 parent: QWidget | None = None) -> None:
+                 trail: FocusTrail | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setStyleSheet("background: transparent;")
         self._scenery = scenery
         self._hover_gate = hover_gate
+        self._trail = trail or FocusTrail()
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(_SHELF_SPACING)
@@ -90,6 +92,7 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
         self._render()
 
     def select(self, shelf: int) -> None:
+        self._trail.press()
         self.play_requested.emit(self.current_game(shelf))
 
     def launcher(self, shelf: int) -> str:
@@ -102,7 +105,7 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
     def tiles(self, shelf: int) -> Sequence[QWidget]:
         return self._shelves[shelf].tiles
 
-    def current_tile(self, shelf: int) -> QWidget:
+    def current_tile(self, shelf: int) -> AppTile:
         held = self._shelves[shelf]
         return held.tiles[held.cursor]
 
@@ -184,7 +187,9 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
             for index, tile in enumerate(held.tiles):
                 tile.set_selected(focused and index == held.cursor)
         if self._focused is not None and self._focused < self.count:
-            self.cursor_shown.emit(self.current_tile(self._focused))
+            focused_tile = self.current_tile(self._focused)
+            self._trail.move_to(focused_tile.pliable_part)
+            self.cursor_shown.emit(focused_tile)
 
     def _on_hovered(self, shelf: int, index: int) -> None:
         if not self._hover_gate.lets_through():

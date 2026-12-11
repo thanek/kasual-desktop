@@ -107,7 +107,8 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
-    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopFontPreference,
+    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopInterfaceEffectPreference,
+    DesktopFontPreference,
     DesktopLibraryPreference, DesktopOutputPreference,
     DesktopPowerPreference,
     DesktopRoundnessPreference, DesktopThemePreference, DesktopWallpaperPreference,
@@ -121,6 +122,7 @@ from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.display.rescale import RescaleWhenIdle
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
+from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.font import FontSelection
 from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
@@ -130,7 +132,7 @@ from domain.appearance.wallpaper import WallpaperSelection
 from domain.audio.background_sound import BackgroundSoundSelection
 from infrastructure.common.bundled import asset_dir
 from domain.menu.palette import TILE_COLORS
-from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui import effects, glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
@@ -287,6 +289,7 @@ def main() -> None:
     _wear_the_chosen_theme(theme_preference, accent_preference, roundness_preference, appearance)
     font_preference = DesktopFontPreference()
     write_with(app, font_preference.chosen())
+    interface_effect = InterfaceEffectSelection(DesktopInterfaceEffectPreference(), effects.wear)
 
     session_restart = ExecSessionRestart(app)
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
@@ -396,7 +399,8 @@ def main() -> None:
             session_restart, ask_to_restart,
             theme=ThemeSelection(theme_preference), font=FontSelection(font_preference),
             accent=accent_selection,
-            roundness=RoundnessSelection(roundness_preference), wallpaper=wallpaper)
+            roundness=RoundnessSelection(roundness_preference), wallpaper=wallpaper,
+            interface_effect=interface_effect)
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
             wallpaper=wallpaper, feedback=feedback,

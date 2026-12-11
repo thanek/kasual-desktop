@@ -32,6 +32,7 @@ from domain.menu.entry import POWER
 from domain.system.actions import ACTIONS, CONFIGURATION, NETWORK, NOTIFICATIONS
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.hover import HoverReporting
 
 HEADER_H = 80    # matches the old top bar / hint bar height
@@ -166,8 +167,10 @@ class HomeHeader(QWidget):
     button_context_menu = pyqtSignal(int)   # right-click → the button's dropdown (Power)
     toggle_requested    = pyqtSignal()      # grab-handle click → open/close the menu
 
-    def __init__(self, on_activate: Callable[[str], None], width: int) -> None:
+    def __init__(self, on_activate: Callable[[str], None], width: int,
+                 trail: FocusTrail | None = None) -> None:
         super().__init__()
+        self.trail = trail or FocusTrail()
         self._on_activate = on_activate
         self._selected: int | None = None
 
@@ -329,9 +332,12 @@ class HomeHeader(QWidget):
         for i, btn in enumerate(self._buttons):
             btn.setStyleSheet(_btn_style(i == index))
         self._style_power_badge(selected=index == _NAV_KEYS.index(POWER))
+        if index is not None:
+            self.trail.move_to(self._buttons[index])
 
     def trigger(self, index: int) -> None:
         if 0 <= index < len(_NAV_KEYS):
+            self.trail.press()
             self._on_activate(_NAV_KEYS[index])
 
     def has_menu_at(self, index: int) -> bool:

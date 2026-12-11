@@ -139,3 +139,4 @@ class ConfirmDialog(BaseOverlay):
     def _refresh_buttons(self, index: int) -> None:
         styles.style_dialog_button(self._btn_yes, role="primary", focused=index == 0)
         styles.style_dialog_button(self._btn_no, role="secondary", focused=index == 1)
+        self._trail.move_to((self._btn_yes, self._btn_no)[index])

@@ -203,6 +203,8 @@ class ColorPicker(BaseOverlay):
                 focused=on_extras and index == self._extra_index)
         self._swatches.render(focused=None if on_extras else self._cursor.index,
                               chosen=self._chosen)
+        self._trail.move_to(self._extra_buttons[self._extra_index] if on_extras
+                            else self._swatches.swatch(self._cursor.index))
 
     def _on_outside_click(self) -> None:
         self._close()
