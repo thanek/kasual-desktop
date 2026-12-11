@@ -191,7 +191,6 @@ class StatusLight(QWidget):
         inset = _OUTLINE_PX / 2
         _paint_pill(painter, light.adjusted(inset, inset, -inset, -inset), color)
 
-
     def _paint_glow(self, painter: QPainter, light: QRectF, color: QColor, spread: float) -> None:
         radius = max(0, styles.shapes().tile_radius - styles.tile_rim_px())
         ground = QPainterPath()

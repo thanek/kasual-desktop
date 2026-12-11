@@ -11,7 +11,10 @@ from infrastructure.common.qt.desktop.status_light import BAR_H, DOT_H, Shape, S
 from infrastructure.common.qt.ui import effects, styles
 
 _CHANGED_OVER_S = 0.5
-_RESTED_S = 1.0
+_REST_S = 0.5
+_RESTED_S = _CHANGED_OVER_S + _REST_S
+_BREATH_S = 3.2
+_STRETCH_AND_BACK_S = 1.6
 
 
 @pytest.fixture(autouse=True)
@@ -84,11 +87,10 @@ def test_a_running_app_has_a_bar_breathing_shallowly(light, now):
 
 def test_the_bar_rests_at_its_full_width_before_every_breath(light, now):
     light.show_status(AppStatus.RUNNING)
-    breath_and_rest_s = 4.2
-    for since in (_CHANGED_OVER_S, _CHANGED_OVER_S + breath_and_rest_s):
-        resting = [_shape_at(light, now, since + step / 20).stretch for step in range(1, 20)]
-        assert resting == [1.0] * 19
-        assert _shape_at(light, now, since + 1.5).stretch < 1.0
+    for since in (_CHANGED_OVER_S, _CHANGED_OVER_S + _REST_S + _BREATH_S):
+        resting = {_shape_at(light, now, since + _REST_S * step / 10).stretch for step in range(1, 10)}
+        assert resting == {1.0}
+        assert _shape_at(light, now, since + _REST_S + _BREATH_S / 2).stretch < 0.87
 
 
 def test_the_bar_fills_up_and_stays_still_once_the_focus_leaves_the_tile(light, heartbeat, now):
@@ -135,10 +137,11 @@ def test_a_closing_app_shrinks_its_bar_to_a_dot_of_another_color(light, now):
 def test_the_closing_dot_rests_then_keeps_turning_into_a_bar_and_back(light, now):
     light.show_status(AppStatus.CLOSING)
     color = styles.colors().stopping
-    for since in (_CHANGED_OVER_S, _CHANGED_OVER_S + 2.6):
-        assert _shape_at(light, now, since + 0.9).stretch == 0.0
-        assert _shape_at(light, now, since + 1.8).stretch == pytest.approx(1.0)
-        assert _shape_at(light, now, since + 2.59).stretch < 0.01
+    cycle_s = _REST_S + _STRETCH_AND_BACK_S
+    for since in (_CHANGED_OVER_S, _CHANGED_OVER_S + cycle_s):
+        assert _shape_at(light, now, since + 0.9 * _REST_S).stretch == 0.0
+        assert _shape_at(light, now, since + _REST_S + _STRETCH_AND_BACK_S / 2).stretch == pytest.approx(1.0)
+        assert _shape_at(light, now, since + cycle_s - 0.01).stretch < 0.01
         assert _color(light) == color
 
 
