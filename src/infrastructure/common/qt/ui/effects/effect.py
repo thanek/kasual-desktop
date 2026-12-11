@@ -47,6 +47,7 @@ PLAIN_MS = 180
 
 
 class InterfaceEffect:
+    lively = False
     unfolding = Unfolding(PLAIN_MS, PLAIN_MS, ease_out, ease_out)
     tile_growth = Growth(160, QEasingCurve.Type.OutCubic)
 

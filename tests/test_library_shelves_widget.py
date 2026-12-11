@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from PyQt6.QtCore import QPoint
 
+from domain.catalog.app_status import AppStatus
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf
@@ -82,10 +83,11 @@ def test_a_hover_under_a_parked_cursor_is_ignored(qapp):
 
 def test_a_tile_shows_whether_its_game_is_running(qapp):
     widget = _shelves(qapp, _shelf("Steam", "Portal", "Doom"))
-    widget.show_running(lambda game: game.app.name == "Doom")
-    assert [tile._running for tile in widget._shelves[0].tiles] == [False, True]
-    widget.show_running(lambda _game: False)
-    assert [tile._running for tile in widget._shelves[0].tiles] == [False, False]
+    widget.show_statuses(
+        lambda game: AppStatus.RUNNING if game.app.name == "Doom" else AppStatus.IDLE)
+    assert [tile.status for tile in widget._shelves[0].tiles] == [AppStatus.IDLE, AppStatus.RUNNING]
+    widget.show_statuses(lambda _game: AppStatus.IDLE)
+    assert [tile.status for tile in widget._shelves[0].tiles] == [AppStatus.IDLE, AppStatus.IDLE]
 
 
 def _page(qapp, *shelves):

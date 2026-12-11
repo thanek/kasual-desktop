@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 
+from domain.catalog.app_status import AppStatus
 from domain.navigation.bar_views import ShelvesFocusView
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf
@@ -16,6 +17,7 @@ from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from .app_tile import AppTile, tile_for_app
+from .heartbeat import Heartbeat
 from .tile_ground import TileGround
 
 _TITLE_PX = 32
@@ -53,12 +55,14 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
     cursor_shown   = pyqtSignal(object)
 
     def __init__(self, scenery: Scenery | None, hover_gate: ParkedCursorGate,
-                 trail: FocusTrail | None = None, parent: QWidget | None = None) -> None:
+                 trail: FocusTrail | None = None, heartbeat: Heartbeat | None = None,
+                 parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setStyleSheet("background: transparent;")
         self._scenery = scenery
         self._hover_gate = hover_gate
         self._trail = trail or FocusTrail()
+        self._heartbeat = heartbeat or Heartbeat()
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(_SHELF_SPACING)
@@ -109,10 +113,10 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
         held = self._shelves[shelf]
         return held.tiles[held.cursor]
 
-    def show_running(self, is_running: Callable[[CandidateApp], bool]) -> None:
+    def show_statuses(self, status_of: Callable[[CandidateApp], AppStatus]) -> None:
         for held in self._shelves:
             for game, tile in zip(held.shelf.games, held.tiles):
-                tile.set_running(is_running(game))
+                tile.show_status(status_of(game))
 
     def show_shelves(self, shelves: Sequence[GameShelf]) -> None:
         shown = [shelf for shelf in shelves if shelf.games]
@@ -159,7 +163,7 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
         self._indent(held)
         shelf_number = len(self._shelves)
         for index, game in enumerate(shelf.games):
-            tile = tile_for_app(game.app, self._scenery)
+            tile = tile_for_app(game.app, self._scenery, self._heartbeat)
             tile.hovered.connect(lambda s=shelf_number, i=index: self._on_hovered(s, i))
             tile.clicked.connect(lambda s=shelf_number, i=index: self._on_clicked(s, i))
             tile.right_clicked.connect(lambda s=shelf_number, i=index: self._on_right_clicked(s, i))

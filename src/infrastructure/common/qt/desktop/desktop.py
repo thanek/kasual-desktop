@@ -62,6 +62,7 @@ from infrastructure.common.qt.ui.target_screen import place_on_target_screen
 from .app_add_controller import AppAddController
 from .dialog_host_controller import DialogHostController
 from .setup_check_controller import SetupCheckController
+from .heartbeat import Heartbeat
 from .hint_bar import HintBar
 from .home_surface import HomeSurface
 from .library_shelves import LibraryShelves
@@ -157,16 +158,18 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._home_header.toggle_requested.connect(self._gamepad.trigger_btn_mode)
         self._topbar = self._home_header
         self._backdrop: AnimatedBackdrop | None = None
+        self._heartbeat = Heartbeat(parent=self)
         self._scenery = Scenery(None, styles.colors().backdrop)
         self.wear_wallpaper()
         self.hear_background_sound()
         glass_pane.show_home_through(self.grab, self.is_visible)
         hover_gate = ParkedCursorGate()
         self._tilebar = TileBar(self._apps, self._app_manager, processes=processes, scenery=self._scenery,
-                                hover_gate=hover_gate, trail=trail, on_launch_ended=self._foreground.clear_if_app)
+                                hover_gate=hover_gate, trail=trail, heartbeat=self._heartbeat,
+                                on_launch_ended=self._foreground.clear_if_app)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
         self._tilebar.tile_context_menu.connect(self._on_tile_context_menu)
-        self._shelves = LibraryShelves(self._scenery, hover_gate, trail)
+        self._shelves = LibraryShelves(self._scenery, hover_gate, trail, self._heartbeat)
         self._shelves.hovered.connect(self._on_shelf_hovered)
         self._shelves.play_requested.connect(self._play_library_game)
         self._shelves.menu_requested.connect(self._on_shelf_context_menu)
@@ -283,7 +286,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def _refresh_shelf_status(self) -> None:
         if self._library_games is not None:
-            self._shelves.show_running(self._library_games.is_running)
+            self._shelves.show_statuses(self._library_games.status)
 
     def _refresh_libraries(self) -> None:
         self._shelves.show_shelves(self._app_adder.shelves() if self._app_adder is not None else [])
@@ -584,7 +587,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def _play_scenery_only_while_in_front(self) -> None:
         in_front = self._surface.is_visible()
-        for part in (self._backdrop, self._background_sound_player):
+        for part in (self._backdrop, self._background_sound_player, self._heartbeat):
             if part is not None and in_front:
                 part.play()
             elif part is not None:

@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock
 
+from domain.catalog.app_status import AppStatus
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.launch_watch import LaunchWatch
@@ -142,6 +143,9 @@ class _Favorites:
 
     def is_running(self, index):
         return index in self.running
+
+    def status(self, index):
+        return AppStatus.RUNNING if self.is_running(index) else AppStatus.IDLE
 
     def show_launched(self, app):
         return self.apps.launch(app)
@@ -350,9 +354,11 @@ class TestRunningLibraryGames:
         apps = _live()
         library, favorites, _, _ = _library(apps)
         assert not library.is_running(_game())
+        assert library.status(_game()) is AppStatus.IDLE
         library.play(_game())
         favorites.running.add(2)
         assert library.is_running(_game())
+        assert library.status(_game()) is AppStatus.RUNNING
         assert library.target(_game()).running
 
     def test_a_game_is_running_while_its_favorite_tile_runs(self):

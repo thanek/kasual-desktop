@@ -8,7 +8,10 @@ from PyQt6.QtCore import (Qt, QRect, QSize, QPoint,
 from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QWidget, QToolButton, QLabel
 
+from domain.catalog.app_status import AppStatus
 from infrastructure.common.qt.desktop.glass_tile import GlassTile
+from infrastructure.common.qt.desktop.heartbeat import Heartbeat
+from infrastructure.common.qt.desktop.status_light import StatusLight
 from infrastructure.common.qt.desktop.tile_button import TileButton
 from infrastructure.common.qt.icons import fitted_icon, resolve_app_icon, tile_artwork
 from infrastructure.common.qt.ui import effects, styles
@@ -25,9 +28,6 @@ TILE_SEL_W    = round(TILE_W * SELECTED_SCALE)
 TILE_SEL_H    = round(TILE_H * SELECTED_SCALE)
 ICON_SIZE     = 123
 ICON_SIZE_SEL = round(ICON_SIZE * SELECTED_SCALE)
-BAR_W_RATIO   = 0.7
-BAR_H         = 8
-BAR_MARGIN    = 12
 BADGE_SIZE    = 30
 BADGE_GLYPH   = 18
 BADGE_MARGIN  = 10
@@ -47,7 +47,7 @@ class AppTile(HoverReporting, QWidget):
     right_clicked = pyqtSignal()
 
     def __init__(self, name: str, icon_name: str, color: str, qicon=None, full_name: str | None = None,
-                 scenery: Scenery | None = None, parent=None):
+                 scenery: Scenery | None = None, heartbeat: Heartbeat | None = None, parent=None):
         super().__init__(parent)
         self._color = color
         self._btn = TileButton(self)
@@ -79,10 +79,7 @@ class AppTile(HoverReporting, QWidget):
         self._marquee_lbl = QLabel(self._marquee_clip)
         self._marquee_lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
-        self._closing = False
-        self._running = False
-        self._status_bar = QLabel(self)
-        self._status_bar.hide()
+        self._status_light = StatusLight(heartbeat or Heartbeat(), self)
         self._origin_badge: QLabel | None = None
 
         self.setFixedSize(TILE_SEL_W, TILE_SEL_H)
@@ -107,6 +104,7 @@ class AppTile(HoverReporting, QWidget):
         self._is_selected = selected
         self._btn.show_cover_title(selected)
         self._btn.set_drifting(selected)
+        self._status_light.set_tile_focused(selected)
         if selected:
             self._btn.setStyleSheet(styles.tile_selected(self._color))
             self._animate_scale(to_selected=True)   # marquee starts once grow finishes
@@ -159,16 +157,12 @@ class AppTile(HoverReporting, QWidget):
     def painted_color(self) -> str:
         return self._btn.palette().color(self._btn.backgroundRole()).name()
 
-    def set_running(self, running: bool) -> None:
-        if running == self._running:
-            return
-        self._running = running
-        if not running:
-            self._closing = False
-            self._status_bar.setGraphicsEffect(None)
-            self._status_bar.hide()
-        elif not self._closing:
-            self._show_status_bar(styles.colors().running)
+    @property
+    def status(self) -> AppStatus:
+        return self._status_light.status
+
+    def show_status(self, status: AppStatus) -> None:
+        self._status_light.show_status(status)
 
     def show_origin(self, glyph: str) -> None:
         badge = QLabel(self)
@@ -181,14 +175,6 @@ class AppTile(HoverReporting, QWidget):
         self._origin_badge = badge
         self._place_origin_badge()
         badge.show()
-
-    def set_closing(self) -> None:
-        self._closing = True
-        self._running = True
-        self._show_status_bar(styles.colors().stopping)
-
-    def is_closing(self) -> bool:
-        return self._closing
 
     # ── Private helpers ─────────────────────────────────────────────────────
 
@@ -226,9 +212,7 @@ class AppTile(HoverReporting, QWidget):
         self._btn.setIconSize(QSize(icon, icon))
         if self._glass is not None:
             self._glass.setGeometry(self._btn.geometry())
-        bar_w = round(w * BAR_W_RATIO)
-        self._status_bar.setFixedSize(bar_w, BAR_H)
-        self._status_bar.move(ox + (w - bar_w) // 2, oy + h - BAR_H - BAR_MARGIN)
+        self._status_light.fit(self._btn.geometry())
         self._place_origin_badge()
 
     def _place_origin_badge(self) -> None:
@@ -257,13 +241,6 @@ class AppTile(HoverReporting, QWidget):
         self._repaint_shadow()
         if self._glass is not None:
             self._glass.set_lift(self._scale_t)
-
-    def _show_status_bar(self, color: str) -> None:
-        self._status_bar.setStyleSheet(
-            f"background-color: {color}; border-radius: {styles.rounded(BAR_H / 2)}px; border: 1px solid {styles.colors().backdrop};"
-        )
-        styles.apply_card_shadow(self._status_bar, offset_x=0, offset_y=0, blur=12, alpha=140, color=color)
-        self._status_bar.show()
 
     def _start_marquee(self) -> None:
         # A deselect mid-grow stops the animation that calls this, but bail anyway.
@@ -323,9 +300,9 @@ class AppTile(HoverReporting, QWidget):
         return anim
 
 
-def tile_for_app(app, scenery: Scenery | None) -> AppTile:
+def tile_for_app(app, scenery: Scenery | None, heartbeat: Heartbeat) -> AppTile:
     return AppTile(name=app.name, icon_name=app.icon or _FALLBACK_GLYPH, color=app.color,
-                   qicon=resolve_app_icon(app), scenery=scenery)
+                   qicon=resolve_app_icon(app), scenery=scenery, heartbeat=heartbeat)
 
 
 def _growth(tile: QWidget, start: float, target: float) -> QVariantAnimation:

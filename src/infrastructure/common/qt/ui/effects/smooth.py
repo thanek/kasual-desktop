@@ -18,6 +18,7 @@ _FADE_IN_SPEED = 2
 
 
 class Smooth(InterfaceEffect):
+    lively = True
     unfolding = Unfolding(_UNFOLD_MS, _FOLD_MS, ease_out, ease_out, full_motion=True)
     tile_growth = Growth(_TILE_GROWS_MS, QEasingCurve.Type.OutCubic)
 

@@ -9,6 +9,7 @@ from PyQt6.QtCore import Qt, QTimer, QEasingCurve, QPropertyAnimation, pyqtSigna
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QScrollArea
 
 from domain.catalog.app import App
+from domain.catalog.app_status import AppStatus, StartingApps
 from domain.catalog.launch_watch import LaunchWatch
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.target import AddTileTarget, AppTarget, Target, target_at_index
@@ -29,6 +30,7 @@ from domain.lifecycle.tile_bar_view import TileBarView
 from domain.navigation.bar_views import TileFocusView, TileReorderView
 from domain.provisioning.game_origin import launcher_of
 from .app_tile import AddTile, AppTile, TILE_H, TILE_SEL_H, tile_for_app
+from .heartbeat import Heartbeat
 from .tile_ground import TileGround
 from .window_icons import WindowIconResolver
 
@@ -56,6 +58,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
                  scenery: Scenery | None = None,
                  hover_gate: ParkedCursorGate | None = None,
                  trail: FocusTrail | None = None,
+                 heartbeat: Heartbeat | None = None,
                  on_launch_ended: Callable[[str], None] = lambda _app_id: None,
                  clock_ms: Callable[[], float] = _monotonic_ms,
                  parent: QWidget | None = None) -> None:
@@ -67,9 +70,11 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._processes     = processes
         self._hover_gate    = hover_gate or ParkedCursorGate()
         self._trail         = trail or FocusTrail()
+        self._heartbeat     = heartbeat or Heartbeat()
         self._on_launch_ended = on_launch_ended
         self._clock_ms      = clock_ms
         self._launches      = LaunchWatch(_LAUNCH_PATIENCE_MS)
+        self._starting      = StartingApps(_LAUNCH_PATIENCE_MS)
 
         self._tile_index = 0
         self._focused    = True
@@ -116,7 +121,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._render_tiles()
 
     def _make_static_tile(self, app: App) -> AppTile:
-        tile = tile_for_app(app, self._scenery)
+        tile = tile_for_app(app, self._scenery, self._heartbeat)
         origin = launcher_of(app)
         if origin is not None:
             tile.show_origin(origin.glyph)
@@ -248,7 +253,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
 
     def pin_window(self, app: App, window_id: str) -> None:
         tile = self._seat_pinned(app)
-        tile.set_running(True)
+        tile.show_status(AppStatus.RUNNING)
         self._pinned_window_ids.add(window_id)
         self._rebuild_dynamic_tiles()
         self._focus(tile)
@@ -259,7 +264,6 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     def show_launched(self, app: App) -> int:
         index = self._apps.launch(app)
         tile = self._make_static_tile(app)
-        tile.set_running(True)
         self._tiles.append(tile)
         self._tile_layout.insertWidget(
             self._tile_layout.indexOf(self._separator) + len(self._launched_tiles()), tile)
@@ -271,6 +275,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     def pin_launched(self, index: int, app: App) -> None:
         focused = self.current_tile()
         self._launches.forget(self._apps[index].id)
+        self._starting.rename(self._apps[index].id, app.id)
         tile = self._tiles.pop(index)
         pinned_index = self._apps.pin_launched(index, app)
         self._tiles.insert(pinned_index, tile)
@@ -318,6 +323,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         for index in reversed(ended):
             app_id = self._apps[index].id
             self._launches.forget(app_id)
+            self._starting.forget(app_id)
             self._discard_tile(index)
             self._on_launch_ended(app_id)
         self._sync_separator()
@@ -373,10 +379,15 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._scroll_anim = anim
 
     def set_static_closing(self, idx: int) -> None:
-        self._tiles[idx].set_closing()
+        self._starting.forget(self._apps[idx].id)
+        self._tiles[idx].show_status(AppStatus.CLOSING)
+
+    def set_static_starting(self, idx: int) -> None:
+        self._starting.started(self._apps[idx].id, self._clock_ms())
+        self._tiles[idx].show_status(AppStatus.STARTING)
 
     def is_closing(self, idx: int) -> bool:
-        return idx < len(self._tiles) and self._tiles[idx].is_closing()
+        return idx < len(self._tiles) and self._tiles[idx].status is AppStatus.CLOSING
 
     def has_dynamic_window(self, win_id: str) -> bool:
         return any(wid == win_id for wid, _, _ in self._dynamic_tiles)
@@ -389,10 +400,35 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
     def is_tile_running(self, idx: int, windows: Sequence[Window]) -> bool:
         return is_app_running(idx, self._apps, windows, self._app_manager.is_running)
 
+    def status(self, index: int) -> AppStatus:
+        if self._is_still_starting(self._apps[index]):
+            return AppStatus.STARTING
+        if not self.is_running(index):
+            return AppStatus.IDLE
+        return AppStatus.CLOSING if self.is_closing(index) else AppStatus.RUNNING
+
     def refresh_status(self) -> None:
-        for i, tile in enumerate(self._tiles[:self._apps.pinned_count]):
-            tile.set_running(self.is_tile_running(i, self._last_windows))
+        for index, tile in enumerate(self._tiles):
+            tile.show_status(self.status(index))
         self._drop_ended_launches()
+
+    def _is_still_starting(self, app: App) -> bool:
+        if not self._starting.awaits(app.id):
+            return False
+        return self._starting.still_starting(
+            app.id,
+            has_window=self._has_window(app),
+            may_still_come=app.launches_through_steam or self._app_manager.is_running(app.id),
+            now_ms=self._clock_ms())
+
+    def _has_window(self, app: App) -> bool:
+        pid = self._app_manager.running_pid(app.id)
+        shares_its_process_with_other_games = app.steam_app_id is not None
+        if any(belongs_to_app(w, app, pid, self._processes) for w in self._last_windows):
+            return True
+        if pid is None or shares_its_process_with_other_games:
+            return False
+        return any(w.pid and pid in self._processes.lineage(w.pid) for w in self._last_windows)
 
     # ── Dynamic tiles (currently open windows) ─────────────────────────────
 
@@ -464,8 +500,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             qicon=self._icon_resolver.resolve_icon(w.desktop_file, w.resource_class, w.pid),
             full_name=combined,
             scenery=self._scenery,
+            heartbeat=self._heartbeat,
         )
-        tile.set_running(True)
+        tile.show_status(AppStatus.RUNNING)
         self._wire(tile)
         return tile
 

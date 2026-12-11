@@ -8,16 +8,19 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest
+from dataclasses import replace
 from unittest.mock import MagicMock, patch
 from PyQt6.QtCore import QPoint
 
 from infrastructure.common.qt.desktop.tile_bar import TileBar
 from infrastructure.common.qt.desktop.app_tile import AddTile, AppTile
 from domain.catalog.app import App
+from domain.catalog.app_status import AppStatus
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.target import AddTileTarget, AppTarget, WindowTarget
 from domain.catalog.window import Window
+from domain.catalog.window_rules import ProcessTree
 
 
 def _win(id_: str, title: str = "App") -> Window:
@@ -300,7 +303,7 @@ class TestPinWindow:
         bar = bar_with_tiles
         bar.update_windows([_win("100", "Foo")])
         bar.pin_window(App(name="Foo", command="foo"), window_id="100")
-        assert not bar._tiles[-1]._status_bar.isHidden()
+        assert bar._tiles[-1].status is AppStatus.RUNNING
 
     def test_window_for_resolves_open_window(self, bar_with_tiles):
         bar = bar_with_tiles
@@ -487,7 +490,7 @@ class TestLaunchedFromLibrary:
         bar = self._bar(app_manager, [0])
         index = bar.show_launched(App(name="Portal", command="steam", args=("steam://rungameid/10",), id="steam_10"))
         bar.refresh_status()
-        assert bar._tiles[index]._running
+        assert bar._tiles[index].status is AppStatus.RUNNING
 
     def test_a_steam_game_closed_while_in_front_still_leaves_and_hands_the_front_back(self, qapp, app_manager):
         ended = []
@@ -538,3 +541,83 @@ class TestLibraryBadge:
                  App(name="Firefox", command="firefox"))
         bar = TileBar(apps=LiveCatalog(AppCatalog(games)), app_manager=app_manager)
         assert [tile._origin_badge is not None for tile in bar._tiles] == [True, True, False]
+
+
+_STEAM_GAME = App(name="Portal", command="steam", args=("steam://rungameid/10",), id="steam_10")
+_PLAIN_APP = App(name="Player", command="player", id="player")
+
+
+class TestStarting:
+    def _bar(self, app_manager, app, now=None, processes=ProcessTree()):
+        now = now if now is not None else [0]
+        app_manager.running_pid.return_value = None
+        return TileBar(apps=LiveCatalog(AppCatalog((app,))), app_manager=app_manager,
+                       processes=processes, clock_ms=lambda: now[0])
+
+    def _status_after_refresh(self, bar):
+        bar.refresh_status()
+        return bar._tiles[0].status
+
+    def test_an_app_is_starting_until_its_window_comes(self, qapp, app_manager):
+        app_manager.is_running.return_value = True
+        bar = self._bar(app_manager, _PLAIN_APP)
+        bar.set_static_starting(0)
+        assert self._status_after_refresh(bar) is AppStatus.STARTING
+        bar.update_windows([Window(id="p", title="Player", pid=7, resource_class="player")])
+        assert self._status_after_refresh(bar) is AppStatus.RUNNING
+
+    def test_a_window_of_an_unknown_class_counts_when_the_app_owns_its_process(self, qapp, app_manager):
+        app_manager.is_running.return_value = True
+        bar = self._bar(app_manager, _PLAIN_APP, processes=ProcessTree(parent_of={7: 5}.get))
+        app_manager.running_pid.return_value = 5
+        bar.set_static_starting(0)
+        bar.update_windows([Window(id="p", title="?", pid=7, resource_class="python3")])
+        assert self._status_after_refresh(bar) is AppStatus.RUNNING
+
+    def test_a_steam_window_is_not_yet_the_game_steam_is_starting(self, qapp, app_manager):
+        app_manager.is_running.return_value = True
+        bar = self._bar(app_manager, _STEAM_GAME)
+        app_manager.running_pid.return_value = 5
+        bar.set_static_starting(0)
+        bar.update_windows([Window(id="s", title="Steam", pid=5, resource_class="steam")])
+        assert self._status_after_refresh(bar) is AppStatus.STARTING
+
+    def test_a_steam_game_is_still_starting_after_its_forwarder_has_exited(self, qapp, app_manager):
+        bar = self._bar(app_manager, _STEAM_GAME)
+        bar.set_static_starting(0)
+        assert self._status_after_refresh(bar) is AppStatus.STARTING
+
+    def test_an_app_that_died_before_its_window_is_idle(self, qapp, app_manager):
+        bar = self._bar(app_manager, _PLAIN_APP)
+        bar.set_static_starting(0)
+        assert self._status_after_refresh(bar) is AppStatus.IDLE
+
+    def test_an_app_that_never_shows_a_window_counts_as_running_after_the_patience(self, qapp, app_manager):
+        now = [0]
+        app_manager.is_running.return_value = True
+        bar = self._bar(app_manager, _PLAIN_APP, now)
+        bar.set_static_starting(0)
+        now[0] = 10**9
+        assert self._status_after_refresh(bar) is AppStatus.RUNNING
+
+    def test_an_app_without_windows_that_was_not_just_launched_is_running(self, qapp, app_manager):
+        app_manager.is_running.return_value = True
+        bar = self._bar(app_manager, _PLAIN_APP)
+        assert self._status_after_refresh(bar) is AppStatus.RUNNING
+
+    def test_an_app_closed_while_starting_is_closing_and_then_idle(self, qapp, app_manager):
+        app_manager.is_running.return_value = True
+        bar = self._bar(app_manager, _PLAIN_APP)
+        bar.set_static_starting(0)
+        bar.set_static_closing(0)
+        assert self._status_after_refresh(bar) is AppStatus.CLOSING
+        app_manager.is_running.return_value = False
+        assert self._status_after_refresh(bar) is AppStatus.IDLE
+
+    def test_a_game_kept_while_starting_is_still_starting(self, qapp, app_manager):
+        bar = self._bar(app_manager, _PLAIN_APP)
+        index = bar.show_launched(_STEAM_GAME)
+        bar.set_static_starting(index)
+        bar.pin_launched(index, replace(_STEAM_GAME, id="portal"))
+        bar.refresh_status()
+        assert bar._tiles[1].status is AppStatus.STARTING

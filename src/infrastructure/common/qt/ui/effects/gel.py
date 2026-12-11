@@ -40,6 +40,7 @@ def _springing_open(progress: float) -> float:
 
 
 class Gel(InterfaceEffect):
+    lively = True
     unfolding = Unfolding(_UNFOLD_MS, _FOLD_MS, _springing_open, _ease_in_back, full_motion=True)
 
     def focus_lost(self, button: QWidget, towards: Direction) -> None:

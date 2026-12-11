@@ -313,6 +313,7 @@ class TestOnTileActivated:
         c.gamepad.pop_handler.assert_called_once_with(c.pad)
         c.dh.arm.assert_called_once_with(app)
         c.ds.arm.assert_called_once_with(app)
+        c.tilebar.set_static_starting.assert_called_once_with(0)
 
     def test_launch_env_contributed_by_the_context(self):
         c = _make(launch_env=lambda app: {"MANGOHUD": "1"})
@@ -342,6 +343,7 @@ class TestOnTileActivated:
         c.lc.on_tile_activated(AppTarget(index=0, app_id="app0", name="App"))
         c.dh.arm.assert_not_called()
         c.ds.arm.assert_not_called()
+        c.tilebar.set_static_starting.assert_not_called()
 
     def test_closing_app_activation_is_ignored(self):
         """Activating an app tile mid-shutdown is a no-op (the relocated guard)."""

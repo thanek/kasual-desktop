@@ -149,6 +149,7 @@ class AppLifecycle(AppControl):
                 self._transitions.show.arm(app)
                 self._transitions.cede_depth.arm(app)
                 self._starting = app.id
+                self._tilebar.set_static_starting(idx)
 
     def _steam_client_runs_without_big_picture(self, idx: int) -> bool:
         app = self._apps[idx]

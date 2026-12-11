@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import Protocol
 
 from domain.catalog.app import App, ORDER_DEFAULT
+from domain.catalog.app_status import AppStatus
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.target import AppTarget, LibraryTarget, app_target
 from domain.provisioning.candidate import CandidateApp
@@ -17,6 +18,7 @@ class FavoritesView(Protocol):
     def pin_launched(self, index: int, app: App) -> None: ...
     def add_app(self, app: App) -> None: ...
     def is_running(self, index: int) -> bool: ...
+    def status(self, index: int) -> AppStatus: ...
 
 
 class LibraryGames:
@@ -38,6 +40,10 @@ class LibraryGames:
     def is_running(self, game: CandidateApp) -> bool:
         index = pinned_index(game, self._apps)
         return index is not None and self._favorites.is_running(index)
+
+    def status(self, game: CandidateApp) -> AppStatus:
+        index = pinned_index(game, self._apps)
+        return AppStatus.IDLE if index is None else self._favorites.status(index)
 
     def play(self, game: CandidateApp) -> None:
         index = pinned_index(game, self._apps)

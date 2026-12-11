@@ -1,5 +1,5 @@
 """
-Testy AppTile — maszyna stanów paska statusu (running / closing).
+Testy AppTile — światełko stanu, hover, kolor, tytuł i okładka.
 """
 
 import sys
@@ -10,6 +10,7 @@ import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QSize
 from PyQt6.QtGui import QEnterEvent, QIcon, QPixmap
 
+from domain.catalog.app_status import AppStatus
 from infrastructure.common.qt.desktop.app_tile import ICON_SIZE, TILE_H, TILE_W, AppTile
 from infrastructure.common.qt.desktop.tile_button import TITLE_GAP
 from infrastructure.common.qt.ui import styles
@@ -25,55 +26,27 @@ def _enter_at(pt: QPoint) -> QEnterEvent:
     return QEnterEvent(QPointF(0, 0), p, p)
 
 
-class TestDotRunning:
-    def test_set_running_true_shows_dot(self, tile):
-        tile.set_running(True)
-        assert not tile._status_bar.isHidden()
+class TestStatus:
+    def test_an_idle_tile_shows_no_light(self, tile):
+        assert tile.status is AppStatus.IDLE
+        assert tile._status_light.isHidden()
 
-    def test_set_running_false_hides_dot(self, tile):
-        tile.set_running(True)
-        tile.set_running(False)
-        assert tile._status_bar.isHidden()
+    @pytest.mark.parametrize("status", [AppStatus.STARTING, AppStatus.RUNNING, AppStatus.CLOSING])
+    def test_any_other_status_lights_it(self, tile, status):
+        tile.show_status(status)
+        assert tile.status is status
+        assert not tile._status_light.isHidden()
 
-    def test_dot_hidden_by_default(self, tile):
-        assert tile._status_bar.isHidden()
+    def test_the_light_knows_whether_its_tile_is_focused(self, tile):
+        tile.set_selected(True)
+        assert tile._status_light._tile_focused
+        tile.set_selected(False)
+        assert not tile._status_light._tile_focused
 
-    def test_set_running_false_resets_closing_flag(self, tile):
-        tile.set_closing()
-        tile.set_running(False)
-        assert tile._closing is False
-
-
-class TestDotClosing:
-    def test_set_closing_shows_dot(self, tile):
-        tile.set_closing()
-        assert not tile._status_bar.isHidden()
-
-    def test_set_closing_sets_flag(self, tile):
-        tile.set_closing()
-        assert tile._closing is True
-
-    def test_set_running_true_after_closing_keeps_dot_visible(self, tile):
-        tile.set_closing()
-        tile.set_running(True)   # TileBar.refresh_status wywołuje to co 500 ms
-        assert not tile._status_bar.isHidden()
-
-    def test_set_running_true_after_closing_does_not_reset_flag(self, tile):
-        tile.set_closing()
-        tile.set_running(True)
-        assert tile._closing is True
-
-    def test_set_running_false_after_closing_hides_dot(self, tile):
-        tile.set_closing()
-        tile.set_running(False)  # proces zakończył działanie
-        assert tile._status_bar.isHidden()
-
-    def test_closing_dot_color_differs_from_running(self, tile):
-        tile.set_running(True)
-        green_style = tile._status_bar.styleSheet()
-        tile.set_closing()
-        orange_style = tile._status_bar.styleSheet()
-        assert green_style != orange_style
+    def test_the_light_goes_out_once_the_app_is_gone(self, tile):
+        tile.show_status(AppStatus.CLOSING)
+        tile.show_status(AppStatus.IDLE)
+        assert tile._status_light.isHidden()
 
 
 class TestHoverSuppression:
