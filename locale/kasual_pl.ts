@@ -209,10 +209,10 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Pokaż/ukryj menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="266" />
-        <location filename="../src/domain/navigation/hints.py" line="253" />
-        <location filename="../src/domain/navigation/hints.py" line="242" />
-        <location filename="../src/domain/navigation/hints.py" line="217" />
+        <location filename="../src/domain/navigation/hints.py" line="274" />
+        <location filename="../src/domain/navigation/hints.py" line="261" />
+        <location filename="../src/domain/navigation/hints.py" line="250" />
+        <location filename="../src/domain/navigation/hints.py" line="225" />
         <location filename="../src/domain/navigation/hints.py" line="207" />
         <location filename="../src/domain/navigation/hints.py" line="186" />
         <location filename="../src/domain/navigation/hints.py" line="176" />
@@ -255,7 +255,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="267" />
+        <location filename="../src/domain/navigation/hints.py" line="275" />
         <location filename="../src/domain/navigation/hints.py" line="166" />
         <location filename="../src/domain/navigation/hints.py" line="81" />
         <source>Options</source>
@@ -278,11 +278,12 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Zamknij menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="268" />
-        <location filename="../src/domain/navigation/hints.py" line="254" />
-        <location filename="../src/domain/navigation/hints.py" line="243" />
-        <location filename="../src/domain/navigation/hints.py" line="229" />
-        <location filename="../src/domain/navigation/hints.py" line="218" />
+        <location filename="../src/domain/navigation/hints.py" line="276" />
+        <location filename="../src/domain/navigation/hints.py" line="262" />
+        <location filename="../src/domain/navigation/hints.py" line="251" />
+        <location filename="../src/domain/navigation/hints.py" line="237" />
+        <location filename="../src/domain/navigation/hints.py" line="226" />
+        <location filename="../src/domain/navigation/hints.py" line="217" />
         <location filename="../src/domain/navigation/hints.py" line="208" />
         <location filename="../src/domain/navigation/hints.py" line="147" />
         <location filename="../src/domain/navigation/hints.py" line="138" />
@@ -378,17 +379,17 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Własny obraz: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="70" />
+        <location filename="../src/domain/audio/background_sound.py" line="100" />
         <source>No background sound</source>
         <translation>Bez dźwięku tła</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="151" />
+        <location filename="../src/domain/audio/background_sound.py" line="181" />
         <source>Own sound…</source>
         <translation>Własny dźwięk…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="152" />
+        <location filename="../src/domain/audio/background_sound.py" line="182" />
         <source>Own sound: {0}</source>
         <translation>Własny dźwięk: {0}</translation>
     </message>
@@ -923,78 +924,78 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="184" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="186" />
         <source>Screen</source>
         <translation>Ekran</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="187" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="189" />
         <source>Audio output</source>
         <translation>Wyjście audio</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="191" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="193" />
         <source>Personalization</source>
         <translation>Personalizacja</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="194" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="196" />
         <source>Libraries</source>
         <translation>Biblioteki</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="198" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="200" />
         <source>Startup</source>
         <translation>Uruchamianie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="214" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="216" />
         <source>Wallpaper</source>
         <translation>Tapeta</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="217" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="219" />
         <source>Background sound</source>
         <translation>Dźwięk tła</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="220" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="222" />
         <source>Theme</source>
         <translation>Motyw</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="223" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="225" />
         <source>Fonts</source>
         <translation>Czcionki</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="585" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="226" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="595" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="228" />
         <source>Accent colour</source>
         <translation>Kolor akcentu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="229" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="231" />
         <source>Rounded corners</source>
         <translation>Zaokrąglenie narożników</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="232" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="234" />
         <source>Interface effect</source>
         <translation>Efekt interfejsu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="466" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="468" />
         <source>Own picture</source>
         <translation>Własny obraz</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="513" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="523" />
         <source>Own sound</source>
         <translation>Własny dźwięk</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="547" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="557" />
         <source>Show library labels</source>
         <translation>Pokazuj etykiety bibliotek</translation>
     </message>
@@ -1048,6 +1049,31 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="397" />
         <source>Copy to clipboard</source>
         <translation>Kopiuj do schowka</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="37" />
+        <source>Author</source>
+        <translation>Autor</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="38" />
+        <source>License</source>
+        <translation>Licencja</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="39" />
+        <source>Source</source>
+        <translation>Źródło</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="46" />
+        <source>Adapted to play in a loop in Kasual Desktop.</source>
+        <translation>Dostosowano do odtwarzania w pętli w Kasual Desktop.</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="61" />
+        <source>Close</source>
+        <translation>Zamknij</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/picture_preview.py" line="62" />

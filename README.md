@@ -206,13 +206,21 @@ Raspberry Pi OS, details for each desktop, and documentation for developers.
 Kasual Desktop is free software licensed under the **GNU General Public License
 v3.0 or later**. See [LICENSE](LICENSE) for details.
 
-The bundled fonts keep their own licenses, which lie next to the font files in
-[assets/fonts/](assets/fonts/README.md#licenses).
+The bundled fonts and background music keep their own licenses, described next to
+the files in [assets/fonts/](assets/fonts/README.md#licenses) and
+[assets/sounds/](assets/sounds/README.md).
 
 ## Credits
 
 This project uses the **Classic UI SFX** pack by `Chhoff`, which can be found
 [here](https://chhoffmusic.itch.io/classic-ui-sfx).
+
+Background music by **Kevin MacLeod** ([incompetech.com](https://incompetech.com)),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and by
+**The Cynic Project** ([cynicmusic.com](https://cynicmusic.com)), released under CC0.
+"The Long Pause" was generated with AI (Google Lyria 3.5). See
+[assets/sounds/](assets/sounds/README.md) for the list of tracks and the changes
+made to them.
 
 ## AI notice
 

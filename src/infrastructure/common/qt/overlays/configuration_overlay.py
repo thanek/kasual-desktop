@@ -51,6 +51,7 @@ from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
 from .animation_colors import AnimationColors
 from .file_picker import PICTURES, SOUNDS, FilePicker, folder_or_home
+from .sound_credits import SoundCredits
 
 _CARD_WIDTH = 1100
 _CARD_HEIGHT = 620
@@ -61,7 +62,8 @@ _GAP_BEFORE_SCROLLBAR = 8
 _MAX_LABEL_CHARS = 44
 _MARK_GLYPH = "fa5s.check"
 _OPTIONS_GLYPH = "fa5s.cog"
-_OPTIONS_WIDTH = 56
+_CREDITS_GLYPH = "fa5s.copyright"
+_SIDE_BUTTON_WIDTH = 56
 _SLIDER_VALUE_WIDTH = 150
 _VOLUME_GLYPH = "fa5s.volume-down"
 _MOVE_UP_GLYPH = "fa5s.arrow-up"
@@ -362,7 +364,7 @@ class ConfigurationOverlay(BaseOverlay):
     @staticmethod
     def _side_button(side: _Side, press: Callable[[], None], hover: Callable[[], None]) -> QFrame:
         button, layout = choice_row()
-        button.setFixedWidth(_OPTIONS_WIDTH)
+        button.setFixedWidth(_SIDE_BUTTON_WIDTH)
         icon = QLabel()
         icon.setStyleSheet("background: transparent;")
         color = styles.colors().text if side.enabled else styles.colors().text_unavailable
@@ -486,11 +488,19 @@ class ConfigurationOverlay(BaseOverlay):
         for choice in selection.choices():
             widgets = self._choice_frame(choice)
             rows.append(widgets)
+            sides = ((_Side(_CREDITS_GLYPH, partial(self._open_sound_credits, choice.value)),)
+                     if isinstance(choice.value, LibrarySound) else ())
             self._add_row(section, _Row(
                 widgets.frame, activate=self._background_sound_action(selection, choice.value, rows),
-                pickable=choice.pickable, chosen=choice.chosen))
+                pickable=choice.pickable, chosen=choice.chosen, sides=sides))
         self._add_slider(section, range(SILENT, FULL_VOLUME + 1, VOLUME_STEP), selection.volume,
                          volume_label, selection.set_volume, glyph=_VOLUME_GLYPH)
+
+    def _open_sound_credits(self, sound: LibrarySound) -> None:
+        sound_credits = SoundCredits(sound, self._gamepad, self._feedback, dim=False)
+        sound_credits.closed.connect(lambda: self._show_hints(self._current_hints()))
+        self.open_above(sound_credits)
+        self._show_hints(home_hints.SOUND_CREDITS)
 
     def _background_sound_action(self, selection: BackgroundSoundSelection,
                                  choice: BackgroundSoundChoice,

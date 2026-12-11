@@ -1,7 +1,7 @@
 """The sound Kasual Desktop plays behind itself: none, one from its library or a file the user picked, at the volume the user set, heard at once."""
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePath
 from typing import Protocol
@@ -22,13 +22,43 @@ class SoundSource(StrEnum):
 
 
 @dataclass(frozen=True)
+class License:
+    name: str
+    url: str
+
+
+@dataclass(frozen=True)
 class LibrarySound:
     file: str
-    title: Callable[[], str] = field(compare=False)
+    title: str
+    author: str
+    license: License
+    source_url: str
+
+    @property
+    def label(self) -> str:
+        return f"{self.title} – {self.author}"
 
 
-LIBRARY: tuple[LibrarySound, ...] = ()
-DEFAULT_SOURCE = SoundSource.NONE
+_CC_BY = License("Creative Commons: By Attribution 4.0 (CC BY 4.0)",
+                 "https://creativecommons.org/licenses/by/4.0/")
+_CC0 = License("CC0 1.0 Universal (public domain)",
+               "https://creativecommons.org/publicdomain/zero/1.0/")
+_INCOMPETECH = "https://incompetech.com/music/royalty-free/music.html"
+
+THE_LONG_PAUSE = LibrarySound(
+    "The_Long_Pause.ogg", "The Long Pause", "Google Lyria 3.5 (AI)", _CC0,
+    "https://gemini.google/overview/music-generation/")
+LIBRARY = (
+    LibrarySound("Ethereal_Relaxation.ogg", "Ethereal Relaxation", "Kevin MacLeod", _CC_BY,
+                 _INCOMPETECH),
+    LibrarySound("Galactic_Rap.ogg", "Galactic Rap", "Kevin MacLeod", _CC_BY, _INCOMPETECH),
+    LibrarySound("Synthwave_15k.ogg", "Synthwave 15k", "The Cynic Project", _CC0,
+                 "https://opengameart.org/content/calm-ambient-2-synthwave-15k"),
+    THE_LONG_PAUSE,
+)
+DEFAULT_SOURCE = SoundSource.LIBRARY
+DEFAULT_LIBRARY_SOUND = THE_LONG_PAUSE
 
 BackgroundSoundChoice = SoundSource | LibrarySound
 
@@ -69,7 +99,7 @@ class BackgroundSoundSelection:
         worn = self._worn_choice()
         silence = Choice(translate("Kasual Desktop", "No background sound"), SoundSource.NONE,
                          pickable=True, chosen=worn is SoundSource.NONE)
-        library = [Choice(sound.title(), sound, pickable=True, chosen=worn == sound)
+        library = [Choice(sound.label, sound, pickable=True, chosen=worn == sound)
                    for sound in self._library]
         own = Choice(self._own_label(), SoundSource.OWN, pickable=True, chosen=worn is SoundSource.OWN)
         return [silence, *library, own]

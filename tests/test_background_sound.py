@@ -1,14 +1,20 @@
 """The background sound the user picks: none, from the library or their own, at their volume."""
 
+from pathlib import Path
+
 import pytest
 
+from domain.audio import background_sound
 from domain.audio.background_sound import (
-    DEFAULT_VOLUME, BackgroundSoundSelection, HeardSound, LibrarySound, SoundSource,
+    DEFAULT_VOLUME, BackgroundSoundSelection, HeardSound, LibrarySound, License, SoundSource,
 )
 
-DROPS = LibrarySound("Drops.mp3", lambda: "Drops")
-LIBRARY = (DROPS, LibrarySound("Pulse.mp3", lambda: "Pulse"))
+FREE = License("Free License", "https://example.org/free")
+DROPS = LibrarySound("Drops.mp3", "Drops", "Rain Maker", FREE, "https://example.org/drops")
+PULSE = LibrarySound("Pulse.mp3", "Pulse", "Rain Maker", FREE, "https://example.org/pulse")
+LIBRARY = (DROPS, PULSE)
 LIBRARY_FOLDER = "/usr/share/kasual-desktop/assets/sounds/bg"
+BUNDLED_FOLDER = Path(__file__).parent.parent / "assets" / "sounds"
 
 
 class FakePreference:
@@ -69,6 +75,20 @@ def _chosen(selection):
     return [choice.value for choice in selection.choices() if choice.chosen]
 
 
+class TestBundledLibrary:
+    def test_lists_exactly_the_bundled_files(self):
+        bundled = {file.name for file in (BUNDLED_FOLDER / "bg").iterdir()}
+        assert {sound.file for sound in background_sound.LIBRARY} == bundled
+
+    @pytest.mark.parametrize("sound", background_sound.LIBRARY, ids=lambda sound: sound.title)
+    def test_credits_every_sound_in_the_readme(self, sound):
+        credits = (BUNDLED_FOLDER / "README.md").read_text(encoding="utf-8")
+        assert sound.title in credits
+        assert sound.author in credits
+        assert sound.license.url in credits
+        assert sound.source_url in credits
+
+
 class TestChoices:
     def test_offers_silence_then_the_library_then_an_own_sound(self, selection):
         values = [choice.value for choice in selection.choices()]
@@ -78,9 +98,9 @@ class TestChoices:
         assert _chosen(selection) == [SoundSource.NONE]
         assert selection.heard() == HeardSound(None, DEFAULT_VOLUME)
 
-    def test_names_each_library_sound(self, selection):
+    def test_names_each_library_sound_and_credits_its_author(self, selection):
         labels = [choice.label for choice in selection.choices()]
-        assert "Drops" in labels
+        assert "Drops – Rain Maker" in labels
 
     def test_names_the_own_sound_once_picked(self, selection):
         assert selection.choices()[-1].label == "Own sound…"

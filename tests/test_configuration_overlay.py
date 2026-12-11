@@ -15,7 +15,7 @@ from domain.appearance.settings import AppearanceSettings
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
 from domain.menu.palette import TILE_COLORS
 from domain.appearance.wallpaper import Animation, AnimatedWallpaper, WallpaperSelection, WallpaperSource
-from domain.audio.background_sound import BackgroundSoundSelection, LibrarySound
+from domain.audio.background_sound import BackgroundSoundSelection, LibrarySound, License
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
@@ -753,7 +753,9 @@ class TestAccentColour:
         assert mock_gamepad.top_handler() == overlay._handle_pad
 
 
-LIBRARY = (LibrarySound("Drops.mp3", lambda: "Drops"),)
+LIBRARY = (LibrarySound("Drops.mp3", "Drops", "Rain Maker",
+                        License("Free License", "https://example.org/free"),
+                        "https://example.org/drops"),)
 
 
 class TestBackgroundSound:
@@ -795,7 +797,7 @@ class TestBackgroundSound:
 
     def test_offers_silence_the_library_an_own_sound_and_the_volume(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_sound(mock_gamepad)
-        assert {"Background sound", "No background sound", "Drops", "Own sound…",
+        assert {"Background sound", "No background sound", "Drops – Rain Maker", "Own sound…",
                 "30%"} <= set(_labels(overlay))
         assert self._marked(overlay) == [0]
         assert self._slider(overlay).value() == 30
@@ -806,6 +808,26 @@ class TestBackgroundSound:
         assert selection.heard().path == f"/lib/{LIBRARY[0].file}"
         assert self._marked(overlay) == [1]
         assert mock_gamepad.top_handler() == overlay._handle_pad
+
+    def test_only_the_library_sounds_have_credits(self, mock_gamepad):
+        overlay, _selection, _shown = self._on_the_sound(mock_gamepad)
+        assert [len(row.sides) for row in overlay._section.content] == [0, *[1] * len(LIBRARY), 0, 0]
+
+    def test_the_button_beside_a_library_sound_shows_its_credits(self, mock_gamepad):
+        overlay, selection, shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.RIGHT, Event.SELECT)
+        assert {"Drops", "Rain Maker", "Free License", "https://example.org/free",
+                "https://example.org/drops"} <= set(_labels(overlay._above))
+        assert shown[-1] == hints.SOUND_CREDITS
+        assert selection.heard().path is None
+
+    @pytest.mark.parametrize("event", [Event.SELECT, Event.CANCEL])
+    def test_closing_the_credits_returns_to_the_configuration(self, mock_gamepad, event):
+        overlay, _selection, shown = self._on_the_sound(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.RIGHT, Event.SELECT)
+        mock_gamepad.top_handler()(event)
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+        assert shown[-1] == hints.CONFIGURATION_WITH_BUTTONS
 
     def test_left_and_right_step_the_volume(self, mock_gamepad):
         overlay, selection, shown = self._on_the_sound(mock_gamepad)

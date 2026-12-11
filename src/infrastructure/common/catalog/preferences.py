@@ -17,7 +17,7 @@ from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
 from domain.appearance.wallpaper import Animation, WallpaperPreference, WallpaperSource
 from domain.audio.background_sound import (
-    DEFAULT_SOURCE, DEFAULT_VOLUME, FULL_VOLUME, SILENT,
+    DEFAULT_LIBRARY_SOUND, DEFAULT_SOURCE, DEFAULT_VOLUME, FULL_VOLUME, SILENT,
     BackgroundSoundPreference, SoundSource,
 )
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
@@ -310,8 +310,8 @@ class DesktopBackgroundSoundPreference(BackgroundSoundPreference):
     def set_source(self, source: SoundSource) -> None:
         _store(_BACKGROUND_SOUND_SOURCE_KEY, str(source))
 
-    def library_sound(self) -> str | None:
-        return _stored_text(_LIBRARY_BACKGROUND_SOUND_KEY)
+    def library_sound(self) -> str:
+        return _stored_text(_LIBRARY_BACKGROUND_SOUND_KEY) or DEFAULT_LIBRARY_SOUND.file
 
     def set_library_sound(self, file: str) -> None:
         _store(_LIBRARY_BACKGROUND_SOUND_KEY, file)

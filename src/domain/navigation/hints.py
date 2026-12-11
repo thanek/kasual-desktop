@@ -210,6 +210,14 @@ FILE_PICKER = Hints(
     ),
 )
 
+SOUND_CREDITS = Hints(
+    directions=(),
+    overlay=_HOME_MENU,
+    actions=(
+        ButtonHint(Button.B, translate("HintBar", "Close")),
+    ),
+)
+
 NETWORK = Hints(
     directions=(),
     overlay=_HOME_MENU,
