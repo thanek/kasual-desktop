@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import signal
+import tempfile
 import time
 
 from collections.abc import Callable
+from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
@@ -25,7 +28,9 @@ from tests.behavioral.harness.virtual_pad import VirtualPad
 _SVC  = 'org.consoledesktop.FileBrowser'
 _PATH = '/Browser'
 
-MAX_ENTRIES = 40   # entries to walk past looking for a folder before giving up
+MAX_ENTRIES_WALKED = 40
+FILES_FILLING_A_FEW_ROWS_WITHOUT_SCROLLING = 14
+_SORTS_NEAR_THE_TOP = '0 Kasual Desktop test '
 
 
 class FileBrowserUnavailable(RuntimeError):
@@ -109,61 +114,113 @@ def _prove_the_pad_arrives(browser: FileBrowserClient, pad: VirtualPad) -> None:
     raise ScenarioAborted('the File Browser is not reading the pad')
 
 
-def browse_folders(browser: FileBrowserClient, pad: VirtualPad) -> None:
-    """Walk the listing to a folder, go into it, and come back out.
+def make_folder_to_browse() -> Path:
+    folder = Path(tempfile.mkdtemp(prefix=_SORTS_NEAR_THE_TOP, dir=Path.home()))
+    for number in range(FILES_FILLING_A_FEW_ROWS_WITHOUT_SCROLLING):
+        (folder / f'{number:02}.txt').touch()
+    return folder
 
-    Every press is read back: this is the only proof that the pad Kasual Desktop
-    re-emits is reaching the app it launched, rather than being swallowed on the way.
 
-    The walk goes sideways, never down. The browser opens as an icon grid, where down
-    is a whole row — as many entries as the viewport fits across, and off the end of a
-    short listing entirely. Right is one entry in the grid, and the listing is walked
-    one entry at a time.
-    """
-    home = browser.snapshot()
-    start = home['current_dir']
+def remove_folder(folder: Path) -> None:
+    shutil.rmtree(folder, ignore_errors=True)
 
+
+def browse_folder(browser: FileBrowserClient, pad: VirtualPad, folder: Path) -> None:
     _prove_the_pad_arrives(browser, pad)
+    _return_to_the_first_entry(browser, pad)
+    _walk_to(browser, pad, folder.name)
+    _walk_into(browser, pad, folder)
+    _check_vertical_moves_keep_the_column(browser, pad)
+    _walk_back_out(browser, pad, folder)
 
-    for _ in range(MAX_ENTRIES):
-        snapshot = browser.snapshot()
-        if snapshot['focused_is_dir']:
-            break
-        before = snapshot['focused_index']
-        pad.right()
-        try:
-            browser.wait_until(lambda s, b=before: s['focused_index'] != b,
-                               timeouts.TILE_FOCUS,
-                               f'the cursor to move off entry {before}')
-        except TimeoutError as exc:
-            report('the cursor walked to a folder', 'FAIL',
-                   f'the cursor would not move off entry {before}')
-            raise ScenarioAborted('the File Browser stopped reading the pad') from exc
-    else:
-        report('the cursor walked to a folder', 'WARN',
-               f'no folder among the first {MAX_ENTRIES} entries of {start}')
-        return
 
-    entry = browser.snapshot()['focused_entry']
+def _press_and_await_move(browser: FileBrowserClient, press: Callable[[], None]) -> dict:
+    before = browser.snapshot()['focused_index']
+    press()
+    try:
+        return browser.wait_until(lambda s: s['focused_index'] != before,
+                                  timeouts.TILE_FOCUS, f'the cursor to move off entry {before}')
+    except TimeoutError as exc:
+        report('the cursor follows the pad', 'FAIL', f'it would not move off entry {before}')
+        raise ScenarioAborted('the File Browser stopped reading the pad') from exc
+
+
+def _return_to_the_first_entry(browser: FileBrowserClient, pad: VirtualPad) -> None:
+    while browser.snapshot()['focused_index'] > 0:
+        _press_and_await_move(browser, pad.left)
+
+
+def _walk_to(browser: FileBrowserClient, pad: VirtualPad, entry: str) -> None:
+    snapshot = browser.snapshot()
+    reachable = min(snapshot['entries'], MAX_ENTRIES_WALKED)
+    while snapshot['focused_entry'] != entry and snapshot['focused_index'] < reachable - 1:
+        snapshot = _press_and_await_move(browser, pad.right)
+    if snapshot['focused_entry'] != entry:
+        report('the cursor walked to a folder', 'FAIL',
+               f'{entry!r} is not among the first {reachable} entries')
+        raise ScenarioAborted('the folder to browse was not found')
     report('the cursor walked to a folder', 'PASS', f'the cursor is on {entry!r}')
 
+
+def _walk_into(browser: FileBrowserClient, pad: VirtualPad, folder: Path) -> None:
     pad.confirm()
     try:
-        inside = browser.wait_until(lambda s: s['current_dir'] != start,
-                                    timeouts.APP_START, f'the browser inside {entry!r}')
-    except TimeoutError:
-        report('walked into a folder', 'FAIL', f'A pressed on {entry!r}, still in {start}')
-        return
-    report('walked into a folder', 'PASS', f'{start} → {inside["current_dir"]}')
+        browser.wait_until(lambda s: s['current_dir'] == str(folder),
+                           timeouts.APP_START, f'the browser inside {folder}')
+    except TimeoutError as exc:
+        report('walked into a folder', 'FAIL',
+               f'A pressed, now in {browser.snapshot()["current_dir"]}')
+        raise ScenarioAborted('the File Browser did not open the folder') from exc
+    report('walked into a folder', 'PASS', str(folder))
 
+
+def _walk_to_the_second_row(browser: FileBrowserClient, pad: VirtualPad) -> int | None:
+    here = browser.snapshot()
+    while here['focused_index'] < here['entries'] - 1:
+        previous, here = here, _press_and_await_move(browser, pad.right)
+        wrapped_to_a_new_row = here['focused_left'] <= previous['focused_left']
+        if wrapped_to_a_new_row:
+            return here['focused_index']
+    return None
+
+
+def _check_vertical_moves_keep_the_column(browser: FileBrowserClient, pad: VirtualPad) -> None:
+    second_row = _walk_to_the_second_row(browser, pad)
+    if second_row is None:
+        report('up and down keep the column', 'WARN', 'every icon fits in one row')
+        return
+    back_on_the_first_entry = _press_lands_on(
+        browser, pad.up, 0, 'up lands on the icon directly above')
+    if back_on_the_first_entry:
+        _press_lands_on(
+            browser, pad.down, second_row, 'down lands on the icon directly below')
+
+
+def _press_lands_on(browser: FileBrowserClient, press: Callable[[], None],
+                    expected: int, step: str) -> bool:
+    before = browser.snapshot()['focused_index']
+    press()
+    try:
+        browser.wait_until(lambda s: s['focused_index'] == expected, timeouts.TILE_FOCUS,
+                           f'the cursor on entry {expected}')
+    except TimeoutError:
+        landed = browser.snapshot()['focused_index']
+        report(step, 'FAIL', f'from entry {before} to {landed}, not {expected}')
+        return False
+    report(step, 'PASS', f'from entry {before} to {expected}')
+    return True
+
+
+def _walk_back_out(browser: FileBrowserClient, pad: VirtualPad, folder: Path) -> None:
     pad.back()
     try:
-        browser.wait_until(lambda s: s['current_dir'] == start, timeouts.APP_START,
-                           f'the browser back in {start}')
+        browser.wait_until(lambda s: s['current_dir'] == str(folder.parent),
+                           timeouts.APP_START, f'the browser back in {folder.parent}')
     except TimeoutError:
-        report('walked back out', 'FAIL', f'B pressed, still in {inside["current_dir"]}')
+        report('walked back out', 'FAIL',
+               f'B pressed, still in {browser.snapshot()["current_dir"]}')
         return
-    report('walked back out', 'PASS', f'back in {start}')
+    report('walked back out', 'PASS', f'back in {folder.parent}')
 
 
 def shut_down(browser: FileBrowserClient) -> None:

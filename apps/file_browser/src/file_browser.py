@@ -958,15 +958,14 @@ class FileBrowserWindow(QMainWindow):
             self._navigate(parent)
 
     def snapshot(self) -> dict:
-        """Where the browser is and what its cursor is on (see introspection.py)."""
         item = self._file_list.currentItem()
-        target = item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+        row = self._file_list.currentRow()
         return {
             'pid': os.getpid(),
             'current_dir': str(self._current),
             'focused_entry': item.text() if item is not None else None,
-            'focused_index': self._file_list.currentRow(),
-            'focused_is_dir': isinstance(target, Path) and target.is_dir(),
+            'focused_index': row,
+            'focused_left': self._icon_left(row) if item is not None else None,
             'entries': self._file_list.count(),
         }
 
@@ -1269,9 +1268,14 @@ class FileBrowserWindow(QMainWindow):
     # ─────────────────────────────────────────────────────────────────────
 
     def _icon_cols(self) -> int:
-        viewport_w = self._file_list.viewport().width()
-        col_w = self._file_list.gridSize().width()
-        return max(1, viewport_w // col_w)
+        count = self._file_list.count()
+        second_row_start = (
+            row for row in range(1, count) if self._icon_left(row) <= self._icon_left(row - 1)
+        )
+        return next(second_row_start, max(1, count))
+
+    def _icon_left(self, row: int) -> int:
+        return self._file_list.visualItemRect(self._file_list.item(row)).left()
 
     def _update_statusbar(self) -> None:
         item = self._file_list.currentItem()
