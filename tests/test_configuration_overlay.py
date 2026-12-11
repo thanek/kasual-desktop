@@ -15,7 +15,7 @@ from domain.appearance.settings import AppearanceSettings
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
 from domain.menu.palette import TILE_COLORS
 from domain.appearance.wallpaper import Animation, AnimatedWallpaper, WallpaperSelection, WallpaperSource
-from domain.audio.background_sound import LIBRARY, BackgroundSoundSelection, SoundSource
+from domain.audio.background_sound import BackgroundSoundSelection, LibrarySound
 from domain.audio.kasual_output import output_choices
 from domain.audio.output import AudioOutput
 from domain.display.choices import screen_choices
@@ -629,7 +629,7 @@ class TestAppearance:
                            font_selection=FontSelection(FakeFontPreference()))
         labels = _labels(overlay)
         assert labels.index("Theme") < labels.index("Fonts")
-        assert {"Inter", "Outfit", "Plus Jakarta Sans", "Satoshi"} <= set(labels)
+        assert {"Inter", "Outfit", "Plus Jakarta Sans"} <= set(labels)
 
     def test_picking_a_font_asks_to_restart_on_leaving(self, mock_gamepad):
         user, preference = FakeUser(), FakeFontPreference()
@@ -753,6 +753,9 @@ class TestAccentColour:
         assert mock_gamepad.top_handler() == overlay._handle_pad
 
 
+LIBRARY = (LibrarySound("Drops.mp3", lambda: "Drops"),)
+
+
 class TestBackgroundSound:
     @pytest.fixture
     def home(self, tmp_path, monkeypatch):
@@ -764,7 +767,7 @@ class TestBackgroundSound:
     def _on_the_sound(self, mock_gamepad):
         from test_background_sound import FakePreference
         selection = BackgroundSoundSelection(FakePreference(), lambda file: f"/lib/{file}",
-                                             lambda _path: True)
+                                             lambda _path: True, LIBRARY)
         overlay = _overlay(mock_gamepad, FakeDisplays(), background_sound=selection)
         shown = []
         overlay.hints_changed.connect(shown.append)

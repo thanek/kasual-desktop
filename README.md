@@ -206,6 +206,9 @@ Raspberry Pi OS, details for each desktop, and documentation for developers.
 Kasual Desktop is free software licensed under the **GNU General Public License
 v3.0 or later**. See [LICENSE](LICENSE) for details.
 
+The bundled fonts keep their own licenses, which lie next to the font files in
+[assets/fonts/](assets/fonts/README.md#licenses).
+
 ## Credits
 
 This project uses the **Classic UI SFX** pack by `Chhoff`, which can be found

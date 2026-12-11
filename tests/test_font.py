@@ -1,6 +1,6 @@
 """Tests for choosing the typeface Kasual Desktop writes with."""
 
-from domain.appearance.font import OUTFIT, SATOSHI, SYSTEM_FONT, FontSelection
+from domain.appearance.font import INTER, OUTFIT, SYSTEM_FONT, FontSelection
 
 
 class FakePreference:
@@ -23,7 +23,7 @@ def test_offers_the_system_font_first_then_the_bundled_ones():
     selection, _preference = build()
     assert [(choice.label, choice.chosen) for choice in selection.choices()] == [
         ("System", True), ("Inter", False), ("Outfit", False),
-        ("Plus Jakarta Sans", False), ("Satoshi", False)]
+        ("Plus Jakarta Sans", False)]
 
 
 def test_another_font_is_kept_for_a_restart():
@@ -34,7 +34,7 @@ def test_another_font_is_kept_for_a_restart():
 
 
 def test_coming_back_to_the_worn_font_awaits_no_restart():
-    selection, _preference = build(SATOSHI)
+    selection, _preference = build(INTER)
     selection.choose(OUTFIT)
-    selection.choose(SATOSHI)
+    selection.choose(INTER)
     assert not selection.awaits_restart()

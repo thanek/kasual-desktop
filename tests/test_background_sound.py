@@ -3,10 +3,11 @@
 import pytest
 
 from domain.audio.background_sound import (
-    DEFAULT_VOLUME, LIBRARY, BackgroundSoundSelection, HeardSound, SoundSource,
+    DEFAULT_VOLUME, BackgroundSoundSelection, HeardSound, LibrarySound, SoundSource,
 )
 
-DROPS = LIBRARY[0]
+DROPS = LibrarySound("Drops.mp3", lambda: "Drops")
+LIBRARY = (DROPS, LibrarySound("Pulse.mp3", lambda: "Pulse"))
 LIBRARY_FOLDER = "/usr/share/kasual-desktop/assets/sounds/bg"
 
 
@@ -58,7 +59,7 @@ def preference():
 
 @pytest.fixture
 def selection(preference, existing):
-    selection = BackgroundSoundSelection(preference, _in_library, existing.__contains__)
+    selection = BackgroundSoundSelection(preference, _in_library, existing.__contains__, LIBRARY)
     selection.changes = []
     selection.on_change(lambda: selection.changes.append(selection.heard()))
     return selection

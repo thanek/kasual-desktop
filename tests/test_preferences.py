@@ -14,12 +14,12 @@ from infrastructure.common.catalog.preferences import (
     DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
-from domain.appearance.font import SATOSHI, SYSTEM_FONT
+from domain.appearance.font import OUTFIT, SYSTEM_FONT
 from domain.appearance.roundness import Roundness
 from domain.appearance.theme import GLASS, SIMPLE
 from domain.appearance.palette import NIGHT_SKY
 from domain.appearance.wallpaper import Animation, WallpaperSource
-from domain.audio.background_sound import DEFAULT_VOLUME, THE_LONG_PAUSE, SoundSource
+from domain.audio.background_sound import DEFAULT_VOLUME, SoundSource
 from domain.menu.palette import TILE_COLORS
 
 
@@ -185,8 +185,8 @@ class TestFontPreference:
         assert DesktopFontPreference().chosen() == SYSTEM_FONT
 
     def test_remembers_the_chosen_font(self, cfg):
-        DesktopFontPreference().set_chosen(SATOSHI)
-        assert DesktopFontPreference().chosen() == SATOSHI
+        DesktopFontPreference().set_chosen(OUTFIT)
+        assert DesktopFontPreference().chosen() == OUTFIT
 
     def test_an_unknown_font_falls_back_to_the_system_one(self, cfg):
         (cfg / "preferences.json").write_text(json.dumps({"font": "comic_sans"}))
@@ -283,10 +283,10 @@ class TestWallpaperPreference:
 
 
 class TestBackgroundSoundPreference:
-    def test_plays_the_long_pause_softly_until_told_otherwise(self, cfg):
+    def test_plays_nothing_until_told_otherwise(self, cfg):
         preference = DesktopBackgroundSoundPreference()
-        assert preference.source() is SoundSource.LIBRARY
-        assert preference.library_sound() == THE_LONG_PAUSE.file
+        assert preference.source() is SoundSource.NONE
+        assert preference.library_sound() is None
         assert preference.own_sound() is None
         assert preference.volume() == DEFAULT_VOLUME == 30
 
@@ -304,7 +304,7 @@ class TestBackgroundSoundPreference:
     @pytest.mark.parametrize("stored", ["radio", 3, None])
     def test_an_unknown_source_is_the_default(self, cfg, stored):
         (cfg / "preferences.json").write_text(json.dumps({"background_sound": stored}))
-        assert DesktopBackgroundSoundPreference().source() is SoundSource.LIBRARY
+        assert DesktopBackgroundSoundPreference().source() is SoundSource.NONE
 
     @pytest.mark.parametrize("stored", [-5, 101, 50.5, "50", True, None])
     def test_an_unusable_volume_is_the_default(self, cfg, stored):
@@ -316,4 +316,4 @@ class TestBackgroundSoundPreference:
         (cfg / "preferences.json").write_text(json.dumps(
             {"own_background_sound": stored, "library_background_sound": stored}))
         assert DesktopBackgroundSoundPreference().own_sound() is None
-        assert DesktopBackgroundSoundPreference().library_sound() == THE_LONG_PAUSE.file
+        assert DesktopBackgroundSoundPreference().library_sound() is None

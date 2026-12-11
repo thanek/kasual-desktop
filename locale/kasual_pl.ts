@@ -41,28 +41,6 @@
         <translation>Pozostałe</translation>
     </message>
 </context><context>
-    <name>BackgroundSound</name>
-    <message>
-        <location filename="../src/domain/audio/background_sound.py" line="31" />
-        <source>The Long Pause</source>
-        <translation>Długa pauza</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/audio/background_sound.py" line="33" />
-        <source>Drops</source>
-        <translation>Krople</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/audio/background_sound.py" line="34" />
-        <source>Pulse</source>
-        <translation>Puls</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/audio/background_sound.py" line="36" />
-        <source>Voyage</source>
-        <translation>Podróż</translation>
-    </message>
-</context><context>
     <name>ConfirmDialog</name>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/confirm_dialog.py" line="62" />
@@ -144,7 +122,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Przypnij do menu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/desktop/library_shelves.py" line="37" />
+        <location filename="../src/infrastructure/common/qt/desktop/library_shelves.py" line="39" />
         <source>{0} library</source>
         <translation>Biblioteka {0}</translation>
     </message>
@@ -329,7 +307,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
     <name>Kasual Desktop</name>
     <message>
         <location filename="../src/domain/appearance/theme.py" line="27" />
-        <location filename="../src/domain/appearance/font.py" line="18" />
+        <location filename="../src/domain/appearance/font.py" line="17" />
         <location filename="../src/domain/appearance/accent.py" line="27" />
         <source>System</source>
         <translation>Systemowy</translation>
@@ -345,17 +323,17 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Wygląd systemu się zmienił. Uruchomić ponownie Kasual Desktop teraz, aby go przejąć?</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/interface_effect.py" line="19" />
+        <location filename="../src/domain/appearance/interface_effect.py" line="20" />
         <source>No effect</source>
         <translation>Brak efektu</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/interface_effect.py" line="20" />
+        <location filename="../src/domain/appearance/interface_effect.py" line="21" />
         <source>Smooth</source>
         <translation>Płynny</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/interface_effect.py" line="21" />
+        <location filename="../src/domain/appearance/interface_effect.py" line="22" />
         <source>Gel</source>
         <translation>Żel</translation>
     </message>
@@ -400,17 +378,17 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Własny obraz: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="76" />
+        <location filename="../src/domain/audio/background_sound.py" line="70" />
         <source>No background sound</source>
         <translation>Bez dźwięku tła</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="157" />
+        <location filename="../src/domain/audio/background_sound.py" line="151" />
         <source>Own sound…</source>
         <translation>Własny dźwięk…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="158" />
+        <location filename="../src/domain/audio/background_sound.py" line="152" />
         <source>Own sound: {0}</source>
         <translation>Własny dźwięk: {0}</translation>
     </message>

@@ -1,6 +1,6 @@
 """The sound Kasual Desktop plays behind itself: none, one from its library or a file the user picked, at the volume the user set, heard at once."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import PurePath
@@ -27,16 +27,8 @@ class LibrarySound:
     title: Callable[[], str] = field(compare=False)
 
 
-THE_LONG_PAUSE = LibrarySound(
-    "The_Long_Pause.mp3", lambda: translate("BackgroundSound", "The Long Pause"))
-LIBRARY = (
-    LibrarySound("Drops.mp3", lambda: translate("BackgroundSound", "Drops")),
-    LibrarySound("Pulse.mp3", lambda: translate("BackgroundSound", "Pulse")),
-    THE_LONG_PAUSE,
-    LibrarySound("Voyage.mp3", lambda: translate("BackgroundSound", "Voyage")),
-)
-DEFAULT_SOURCE = SoundSource.LIBRARY
-DEFAULT_LIBRARY_SOUND = THE_LONG_PAUSE
+LIBRARY: tuple[LibrarySound, ...] = ()
+DEFAULT_SOURCE = SoundSource.NONE
 
 BackgroundSoundChoice = SoundSource | LibrarySound
 
@@ -61,10 +53,12 @@ class BackgroundSoundPreference(Protocol):
 class BackgroundSoundSelection:
     def __init__(self, preference: BackgroundSoundPreference,
                  path_in_library: Callable[[str], str],
-                 sound_exists: Callable[[str], bool]) -> None:
+                 sound_exists: Callable[[str], bool],
+                 library: Sequence[LibrarySound] = LIBRARY) -> None:
         self._preference = preference
         self._path_in_library = path_in_library
         self._sound_exists = sound_exists
+        self._library = library
         self._auditioned: str | None = None
         self._listeners: list[Callable[[], None]] = []
 
@@ -76,7 +70,7 @@ class BackgroundSoundSelection:
         silence = Choice(translate("Kasual Desktop", "No background sound"), SoundSource.NONE,
                          pickable=True, chosen=worn is SoundSource.NONE)
         library = [Choice(sound.title(), sound, pickable=True, chosen=worn == sound)
-                   for sound in LIBRARY]
+                   for sound in self._library]
         own = Choice(self._own_label(), SoundSource.OWN, pickable=True, chosen=worn is SoundSource.OWN)
         return [silence, *library, own]
 
@@ -144,7 +138,7 @@ class BackgroundSoundSelection:
 
     def _library_sound(self) -> LibrarySound | None:
         file = self._preference.library_sound()
-        return next((sound for sound in LIBRARY if sound.file == file
+        return next((sound for sound in self._library if sound.file == file
                      and self._sound_exists(self._path_in_library(file))), None)
 
     def _own_sound_exists(self) -> bool:

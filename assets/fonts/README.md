@@ -18,9 +18,13 @@ because distro packages of qtawesome break the FA5 fonts:
 
 ## Licenses
 
-- **Font Awesome 5 Free** fonts (`*.ttf`): [SIL OFL 1.1](https://scripts.sil.org/OFL) —
-  © Fonticons, Inc. <https://fontawesome.com>
-- **Charmaps** (`*-charmap-*.json`): MIT, from qtawesome.
+Every bundled font ships with its license in a file next to it:
+
+- **Font Awesome 5 Free** fonts (`*.ttf`): © Font Awesome <https://fontawesome.com>,
+  [SIL OFL 1.1](LICENSE-fontawesome.txt).
+- **Charmaps** (`*-charmap-*.json`): © The Spyder development team, from qtawesome,
+  [MIT](LICENSE-qtawesome.txt).
+- **UI typefaces**: see below.
 
 ## UI typefaces (`ui/`)
 
@@ -31,5 +35,3 @@ Typefaces the user can choose in Configuration → Personalization → Fonts
 - **Outfit** (`ui/Outfit/`): © The Outfit Project Authors, [SIL OFL 1.1](ui/Outfit/LICENSE.txt).
 - **Plus Jakarta Sans** (`ui/PlusJakartaSans/`): © The Plus Jakarta Sans Project Authors,
   [SIL OFL 1.1](ui/PlusJakartaSans/OFL.txt).
-- **Satoshi** (`ui/Satoshi/`): © Indian Type Foundry, from [Fontshare](https://www.fontshare.com/fonts/satoshi),
-  [ITF Free Font License](ui/Satoshi/FFL.txt).

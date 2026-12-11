@@ -7,8 +7,7 @@ SYSTEM_FONT = "system"
 INTER = "inter"
 OUTFIT = "outfit"
 PLUS_JAKARTA_SANS = "plus_jakarta_sans"
-SATOSHI = "satoshi"
-FONTS = (SYSTEM_FONT, INTER, OUTFIT, PLUS_JAKARTA_SANS, SATOSHI)
+FONTS = (SYSTEM_FONT, INTER, OUTFIT, PLUS_JAKARTA_SANS)
 
 FontPreference = LookPreference
 
@@ -19,7 +18,6 @@ def font_label(font: str) -> str:
         INTER: "Inter",
         OUTFIT: "Outfit",
         PLUS_JAKARTA_SANS: "Plus Jakarta Sans",
-        SATOSHI: "Satoshi",
     }[font]
 
 

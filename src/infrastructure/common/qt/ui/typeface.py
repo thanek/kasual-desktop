@@ -6,7 +6,7 @@ from pathlib import Path
 from PyQt6.QtGui import QFont, QFontDatabase
 from PyQt6.QtWidgets import QApplication
 
-from domain.appearance.font import INTER, OUTFIT, PLUS_JAKARTA_SANS, SATOSHI
+from domain.appearance.font import INTER, OUTFIT, PLUS_JAKARTA_SANS
 from infrastructure.common.bundled import asset_dir
 
 logger = logging.getLogger(__name__)
@@ -15,7 +15,6 @@ _BUNDLED_FOLDERS = {
     INTER: "Inter",
     OUTFIT: "Outfit",
     PLUS_JAKARTA_SANS: "PlusJakartaSans",
-    SATOSHI: "Satoshi",
 }
 
 
