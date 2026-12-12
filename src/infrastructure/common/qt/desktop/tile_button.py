@@ -1,5 +1,6 @@
 """A tile's face: an icon over orbs drifting in its colours, a header with the title below, or a full cover."""
 
+import random
 import time
 
 from PyQt6.QtCore import QRect, QRectF, QSize, Qt, QTimer
@@ -7,6 +8,7 @@ from PyQt6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, 
 from PyQt6.QtWidgets import QStyle, QStyleOptionToolButton, QStylePainter, QToolButton
 
 from domain.appearance.palette import Rgb
+from domain.appearance.wandering_tempo import WanderingTempo
 from infrastructure.common.qt.desktop.color_orbs import Orb, orbs_blend, orbs_from, paint_orbs
 from infrastructure.common.qt.ui import styles
 
@@ -36,7 +38,8 @@ class TileButton(QToolButton):
         self._drift.setInterval(ORB_FRAME_MS)
         self._drift.timeout.connect(self.update)
         self._drifting_wanted = False
-        self._drifted_s = 0.0
+        self._drift_tempo = WanderingTempo(random.Random())
+        self._drifted_real_s = 0.0
         self._drift_resumed_at = 0.0
 
     @property
@@ -115,13 +118,16 @@ class TileButton(QToolButton):
 
     def _pause_drift(self) -> None:
         if self._drift.isActive():
-            self._drifted_s = self._drift_seconds()
+            self._drifted_real_s = self._drift_real_seconds()
             self._drift.stop()
 
     def _drift_seconds(self) -> float:
+        return self._drift_tempo.progress_at(self._drift_real_seconds())
+
+    def _drift_real_seconds(self) -> float:
         if not self._drift.isActive():
-            return self._drifted_s
-        return self._drifted_s + time.monotonic() - self._drift_resumed_at
+            return self._drifted_real_s
+        return self._drifted_real_s + time.monotonic() - self._drift_resumed_at
 
     def paintEvent(self, event) -> None:
         self._paint_panel()
