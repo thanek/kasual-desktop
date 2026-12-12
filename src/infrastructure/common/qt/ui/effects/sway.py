@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QGraphicsDropShadowEffect, QGraphicsEffect, QWidget
 
 from infrastructure.common.qt.ui import glass
 from infrastructure.common.qt.ui.effects.cast_shadow import CastShadow
+from infrastructure.common.qt.ui.effects.shadow_plate import ShadowPlate
 
 _ROOM_FOR_OVERSHOOT = 0.08
 _GLASS_SHOWS_FROM_OPACITY = 0.5
@@ -64,6 +65,7 @@ class Sway(QGraphicsEffect):
         self._panel = panel
         self._origin = origin
         self._shadow = shadow
+        self._plate = ShadowPlate(panel, shadow) if shadow is not None else None
         self.pose = AT_REST
         self._motion: Motion = lambda _progress: AT_REST
         self._gone: Callable[[], None] | None = None
@@ -79,6 +81,7 @@ class Sway(QGraphicsEffect):
         panel.setGraphicsEffect(self)
 
     def enter(self, motion: Motion, duration_ms: int) -> None:
+        self._set_in_motion()
         self._motion = motion
         self._animation.setDuration(duration_ms)
         self._awaits_first_frame = True
@@ -91,7 +94,7 @@ class Sway(QGraphicsEffect):
         self._awaits_first_frame = False
         self._start_once_seen.stop()
         self._animation.stop()
-        self.setEnabled(True)
+        self._set_in_motion()
         self._motion = motion
         self._animation.setDuration(duration_ms)
         self._animation.start()
@@ -108,19 +111,8 @@ class Sway(QGraphicsEffect):
         if self._awaits_first_frame:
             self._awaits_first_frame = False
             self._start_once_seen.start(0)
-        if self.pose == AT_REST:
-            self._draw_at_rest(painter)
-        elif self.pose.opacity > 0:
-            self._draw_in_motion(painter)
-
-    def _draw_at_rest(self, painter: QPainter) -> None:
-        if self._shadow is not None:
-            self._shadow.paint(painter, self._panel.size(), self._picture)
-        self.drawSource(painter)
-
-    def _draw_in_motion(self, painter: QPainter) -> None:
         picture = self._picture()
-        if picture.isNull():
+        if picture.isNull() or self.pose.opacity <= 0:
             return
         painter.save()
         painter.setOpacity(painter.opacity() * self.pose.opacity)
@@ -135,6 +127,11 @@ class Sway(QGraphicsEffect):
         picture, _offset = self.sourcePixmap(Qt.CoordinateSystem.LogicalCoordinates,
                                              QGraphicsEffect.PixmapPadMode.NoPad)
         return picture
+
+    def _set_in_motion(self) -> None:
+        if self._plate is not None:
+            self._plate.hide()
+        self.setEnabled(True)
 
     def _transform(self, area: QRectF) -> QTransform:
         x = area.left() + area.width() * self._origin.x()
@@ -151,8 +148,13 @@ class Sway(QGraphicsEffect):
         if gone is not None:
             _leaving.discard(self)
             gone()
-        elif self._shadow is None:
-            self.setEnabled(False)
+        else:
+            self._come_to_rest()
+
+    def _come_to_rest(self) -> None:
+        self.setEnabled(False)
+        if self._plate is not None:
+            self._plate.show_under_panel()
 
 
 def _shrinking_away(start: Pose, shrink: Callable[[float], float]) -> Motion:
