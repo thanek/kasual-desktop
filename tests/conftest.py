@@ -71,3 +71,9 @@ def mock_gamepad(qapp):
         from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
         gw = GamepadWatcher()
     return gw
+
+
+@pytest.fixture
+def connected_gamepad(mock_gamepad):
+    mock_gamepad._on_connected_hop()
+    return mock_gamepad
