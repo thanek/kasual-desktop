@@ -18,8 +18,9 @@ GLOW = 22
 _GLOW_ALPHA = 190
 _GLOW_STOPS = 8
 _SHARE_OF_WIDTH = 0.7
-_BOTTOM_MARGIN = 12
+_BOTTOM_MARGIN = 20
 _OUTLINE_PX = 1
+ROOM_FROM_BOTTOM = _BOTTOM_MARGIN + BAR_H // 2 + DOT_H // 2
 _OUTLINE_DARKER_PERCENT = 110
 
 _CHANGEOVER_S = 0.5
@@ -28,6 +29,8 @@ _GLIDE_S = 1.6
 _BREATH_S = 3.2
 _BREATH_DEPTH = 0.14
 _STRETCH_AND_BACK_S = 1.6
+_PULSE_S = 2.0
+_PULSE_DEPTH = 0.18
 
 
 @dataclass(frozen=True)
@@ -174,8 +177,10 @@ class StatusLight(QWidget):
         if self._status is AppStatus.IDLE:
             return None
         moving = effects.worn().lively and not self._at_rest()
-        shape = _MOTIONS[self._status](seconds) if moving else _STILL[self._status]
-        return shape, _color_of(self._status)
+        color = _color_of(self._status)
+        if not moving:
+            return _STILL[self._status], color
+        return _MOTIONS[self._status](seconds), _pulsing(color, seconds)
 
     def paintEvent(self, _event) -> None:
         look = self.look()
@@ -227,6 +232,12 @@ def _paint_pill(painter: QPainter, pill: QRectF, color: QColor) -> None:
     radius = pill.height() / 2 * styles.shapes().roundness
     painter.setBrush(color)
     painter.drawRoundedRect(pill, radius, radius)
+
+
+def _pulsing(color: QColor, seconds: float) -> QColor:
+    swing = _PULSE_DEPTH * math.sin(2 * math.pi * seconds / _PULSE_S)
+    toward = QColor(Qt.GlobalColor.white) if swing > 0 else QColor(Qt.GlobalColor.black)
+    return _mixed(color, toward, abs(swing))
 
 
 def _between(start: Shape, end: Shape, share: float) -> Shape:

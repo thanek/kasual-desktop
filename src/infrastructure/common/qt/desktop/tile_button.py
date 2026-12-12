@@ -10,11 +10,12 @@ from PyQt6.QtWidgets import QStyle, QStyleOptionToolButton, QStylePainter, QTool
 from domain.appearance.palette import Rgb
 from domain.appearance.wandering_tempo import WanderingTempo
 from infrastructure.common.qt.desktop.color_orbs import Orb, orbs_blend, orbs_from, paint_orbs
+from infrastructure.common.qt.desktop.status_light import ROOM_FROM_BOTTOM
 from infrastructure.common.qt.ui import styles
 
 TITLE_GAP = 6
 _TITLE_SIDE_MARGIN = 8
-_COVER_TITLE_BOTTOM_MARGIN = 18
+_COVER_TITLE_BOTTOM_MARGIN = ROOM_FROM_BOTTOM + TITLE_GAP
 _SCRIM_SHARE_OF_HEIGHT = 0.45
 _SCRIM_ALPHA = 200
 ORBS_OPACITY = 0.8

@@ -75,7 +75,7 @@ def test_the_dot_stretches_into_the_bar_once_the_app_runs(light, now):
     stretches = [_shape_at(light, now, 0.9 + step / 20).stretch for step in range(11)]
     assert stretches == sorted(stretches)
     assert stretches[-1] == pytest.approx(1.0)
-    assert _color(light) == color.name()
+    assert _color(light) == styles.qcolor(styles.colors().running).name()
 
 
 def test_a_running_app_has_a_bar_breathing_shallowly(light, now):
@@ -136,13 +136,40 @@ def test_a_closing_app_shrinks_its_bar_to_a_dot_of_another_color(light, now):
 
 def test_the_closing_dot_rests_then_keeps_turning_into_a_bar_and_back(light, now):
     light.show_status(AppStatus.CLOSING)
-    color = styles.colors().stopping
     cycle_s = _REST_S + _STRETCH_AND_BACK_S
     for since in (_CHANGED_OVER_S, _CHANGED_OVER_S + cycle_s):
         assert _shape_at(light, now, since + 0.9 * _REST_S).stretch == 0.0
         assert _shape_at(light, now, since + _REST_S + _STRETCH_AND_BACK_S / 2).stretch == pytest.approx(1.0)
         assert _shape_at(light, now, since + cycle_s - 0.01).stretch < 0.01
-        assert _color(light) == color
+
+
+def _lightness_over_a_while(light, now):
+    lightness = []
+    for step in range(80):
+        now[0] = _CHANGED_OVER_S + step / 20
+        lightness.append(light.look()[1].lightness())
+    return lightness
+
+
+@pytest.mark.parametrize("status", [AppStatus.STARTING, AppStatus.RUNNING, AppStatus.CLOSING])
+def test_a_moving_light_pulses_lighter_and_darker_than_its_color(light, now, status):
+    light.show_status(status)
+    base = styles.qcolor(styles.colors().stopping if status is AppStatus.CLOSING
+                         else styles.colors().running).lightness()
+    lightness = _lightness_over_a_while(light, now)
+    assert min(lightness) < base < max(lightness)
+
+
+def test_a_running_light_keeps_its_color_once_the_focus_leaves_the_tile(light, now):
+    light.set_tile_focused(False)
+    light.show_status(AppStatus.RUNNING)
+    assert len(set(_lightness_over_a_while(light, now))) == 1
+
+
+def test_without_an_effect_the_light_does_not_pulse(light, now):
+    effects.wear(NO_EFFECT)
+    light.show_status(AppStatus.STARTING)
+    assert len(set(_lightness_over_a_while(light, now))) == 1
 
 
 @pytest.mark.parametrize("status", [AppStatus.STARTING, AppStatus.RUNNING])

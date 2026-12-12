@@ -12,6 +12,7 @@ from PyQt6.QtGui import QEnterEvent, QIcon, QPixmap
 
 from domain.catalog.app_status import AppStatus
 from infrastructure.common.qt.desktop.app_tile import ICON_SIZE, TILE_H, TILE_W, AppTile
+from infrastructure.common.qt.desktop.status_light import GLOW
 from infrastructure.common.qt.desktop.tile_button import TITLE_GAP
 from infrastructure.common.qt.ui import styles
 
@@ -172,6 +173,13 @@ class TestArtwork:
         assert tile._btn._cover_title_shown is True
         tile.set_selected(False)
         assert tile._btn._cover_title_shown is False
+
+    def test_a_cover_title_ends_above_the_status_light(self, qapp, tmp_path):
+        tile = AppTile(name="Game", icon_name="fa5b.steam", color="#1b2838",
+                       qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=600, height=900))))
+        tile.show_status(AppStatus.STARTING)
+        title_bottom = tile._btn.y() + tile._btn.title_top(tile._btn.size(), ICON_SIZE, 20) + 20
+        assert title_bottom < tile._status_light.y() + GLOW
 
     def test_a_square_icon_keeps_the_icon_size(self, tile):
         assert tile._btn.iconSize() == QSize(ICON_SIZE, ICON_SIZE)
