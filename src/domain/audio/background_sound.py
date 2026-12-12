@@ -9,7 +9,7 @@ from typing import Protocol
 from domain.shared.choice import Choice
 from domain.shared.i18n import translate
 
-DEFAULT_VOLUME = 30
+DEFAULT_VOLUME = 50
 VOLUME_STEP = 5
 SILENT = 0
 FULL_VOLUME = 100

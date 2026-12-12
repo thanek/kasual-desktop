@@ -25,6 +25,8 @@ class Animation(StrEnum):
 
 WallpaperChoice = WallpaperSource | Animation
 
+DEFAULT_WALLPAPER_SOURCE = WallpaperSource.ANIMATED
+
 
 @dataclass(frozen=True)
 class AnimatedWallpaper:

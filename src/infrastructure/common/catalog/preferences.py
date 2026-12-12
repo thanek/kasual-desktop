@@ -12,10 +12,10 @@ from pathlib import Path
 from domain.appearance.palette import COLOR_COUNT, Palette, from_hex, palette_from, to_hex
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.interface_effect import DEFAULT_EFFECT, INTERFACE_EFFECTS, InterfaceEffectPreference
-from domain.appearance.font import FONTS, SYSTEM_FONT, FontPreference
+from domain.appearance.font import DEFAULT_FONT, FONTS, FontPreference
 from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
-from domain.appearance.wallpaper import Animation, WallpaperPreference, WallpaperSource
+from domain.appearance.wallpaper import DEFAULT_WALLPAPER_SOURCE, Animation, WallpaperPreference, WallpaperSource
 from domain.audio.background_sound import (
     DEFAULT_LIBRARY_SOUND, DEFAULT_SOURCE, DEFAULT_VOLUME, FULL_VOLUME, SILENT,
     BackgroundSoundPreference, SoundSource,
@@ -193,7 +193,7 @@ class DesktopRoundnessPreference(RoundnessPreference):
 class DesktopFontPreference(FontPreference):
     def chosen(self) -> str:
         stored = _read().get(_FONT_KEY)
-        return stored if stored in FONTS else SYSTEM_FONT
+        return stored if stored in FONTS else DEFAULT_FONT
 
     def set_chosen(self, font: str) -> None:
         data = _read()
@@ -245,7 +245,7 @@ def _strings(stored: object) -> list[str]:
 class DesktopWallpaperPreference(WallpaperPreference):
     def source(self) -> WallpaperSource:
         stored = _read().get(_WALLPAPER_SOURCE_KEY)
-        return WallpaperSource(stored) if stored in tuple(WallpaperSource) else WallpaperSource.SYSTEM
+        return WallpaperSource(stored) if stored in tuple(WallpaperSource) else DEFAULT_WALLPAPER_SOURCE
 
     def set_source(self, source: WallpaperSource) -> None:
         data = _read()

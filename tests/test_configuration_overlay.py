@@ -868,9 +868,9 @@ class TestBackgroundSound:
     def test_offers_silence_the_library_an_own_sound_and_the_volume(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_sound(mock_gamepad)
         assert {"Background sound", "No background sound", "Drops – Rain Maker", "Own sound…",
-                "30%"} <= set(_labels(overlay))
+                "50%"} <= set(_labels(overlay))
         assert self._marked(overlay) == [0]
-        assert self._slider(overlay).value() == 30
+        assert self._slider(overlay).value() == 50
 
     def test_a_library_sound_plays_at_once_and_the_overlay_stays(self, mock_gamepad):
         overlay, selection, _shown = self._on_the_sound(mock_gamepad)
@@ -902,9 +902,9 @@ class TestBackgroundSound:
     def test_left_and_right_step_the_volume(self, mock_gamepad):
         overlay, selection, shown = self._on_the_sound(mock_gamepad)
         _press(overlay, *[Event.DOWN] * (len(LIBRARY) + 2), Event.LEFT, Event.LEFT, Event.RIGHT)
-        assert selection.volume() == 25
-        assert "25%" in _labels(overlay)
-        assert self._slider(overlay).value() == 25
+        assert selection.volume() == 45
+        assert "45%" in _labels(overlay)
+        assert self._slider(overlay).value() == 45
         assert shown[-1] == hints.CONFIGURATION_SLIDER
 
     def test_the_volume_stops_at_full(self, mock_gamepad):

@@ -18,7 +18,7 @@ from PyQt6.QtCore import QCoreApplication, QEventLoop, QLockFile
 from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
 from domain.appearance.theme import SIMPLE, THEMES
-from domain.appearance.wallpaper import WallpaperSource
+from domain.appearance.wallpaper import DEFAULT_WALLPAPER_SOURCE, WallpaperSource
 from tests.behavioral.harness import progress
 
 _SVC  = 'org.consoledesktop.KasualDesktop'
@@ -74,7 +74,7 @@ def running_theme() -> str:
 
 def running_wallpaper_source() -> WallpaperSource:
     source = _running_preferences().get('wallpaper')
-    return WallpaperSource(source) if source in tuple(WallpaperSource) else WallpaperSource.SYSTEM
+    return WallpaperSource(source) if source in tuple(WallpaperSource) else DEFAULT_WALLPAPER_SOURCE
 
 
 # What the harness reads. A KD that answers with less than this is a KD older than

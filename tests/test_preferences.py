@@ -14,7 +14,7 @@ from infrastructure.common.catalog.preferences import (
     DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
-from domain.appearance.font import OUTFIT, SYSTEM_FONT
+from domain.appearance.font import OUTFIT, PLUS_JAKARTA_SANS
 from domain.appearance.roundness import Roundness
 from domain.appearance.theme import GLASS, SIMPLE
 from domain.appearance.palette import NIGHT_SKY
@@ -181,16 +181,16 @@ class TestAccentPreference:
 
 
 class TestFontPreference:
-    def test_writes_with_the_system_font_until_another_is_chosen(self, cfg):
-        assert DesktopFontPreference().chosen() == SYSTEM_FONT
+    def test_writes_with_plus_jakarta_sans_until_another_is_chosen(self, cfg):
+        assert DesktopFontPreference().chosen() == PLUS_JAKARTA_SANS
 
     def test_remembers_the_chosen_font(self, cfg):
         DesktopFontPreference().set_chosen(OUTFIT)
         assert DesktopFontPreference().chosen() == OUTFIT
 
-    def test_an_unknown_font_falls_back_to_the_system_one(self, cfg):
+    def test_an_unknown_font_falls_back_to_plus_jakarta_sans(self, cfg):
         (cfg / "preferences.json").write_text(json.dumps({"font": "comic_sans"}))
-        assert DesktopFontPreference().chosen() == SYSTEM_FONT
+        assert DesktopFontPreference().chosen() == PLUS_JAKARTA_SANS
 
 
 class TestLibraryPreference:
@@ -230,8 +230,8 @@ class TestRoundnessPreference:
 
 
 class TestWallpaperPreference:
-    def test_follows_the_system_until_told_otherwise(self, cfg):
-        assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
+    def test_animates_until_told_otherwise(self, cfg):
+        assert DesktopWallpaperPreference().source() is WallpaperSource.ANIMATED
         assert DesktopWallpaperPreference().own_picture() is None
 
     def test_remembers_the_source_and_the_own_picture_apart(self, cfg):
@@ -242,9 +242,9 @@ class TestWallpaperPreference:
         assert DesktopWallpaperPreference().own_picture() == "/home/user/lake.png"
 
     @pytest.mark.parametrize("stored", ["video", 3, None])
-    def test_an_unknown_source_follows_the_system(self, cfg, stored):
+    def test_an_unknown_source_animates(self, cfg, stored):
         (cfg / "preferences.json").write_text(json.dumps({"wallpaper": stored}))
-        assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
+        assert DesktopWallpaperPreference().source() is WallpaperSource.ANIMATED
 
     @pytest.mark.parametrize("stored", ["", 3, ["/a.png"]])
     def test_an_unusable_own_picture_is_none(self, cfg, stored):
@@ -283,12 +283,12 @@ class TestWallpaperPreference:
 
 
 class TestBackgroundSoundPreference:
-    def test_plays_the_long_pause_softly_until_told_otherwise(self, cfg):
+    def test_plays_the_long_pause_at_half_volume_until_told_otherwise(self, cfg):
         preference = DesktopBackgroundSoundPreference()
         assert preference.source() is SoundSource.LIBRARY
         assert preference.library_sound() == THE_LONG_PAUSE.file
         assert preference.own_sound() is None
-        assert preference.volume() == DEFAULT_VOLUME == 30
+        assert preference.volume() == DEFAULT_VOLUME == 50
 
     def test_remembers_the_source_the_sounds_and_the_volume_apart(self, cfg):
         DesktopBackgroundSoundPreference().set_library_sound("drone.mp3")

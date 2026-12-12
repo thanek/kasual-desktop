@@ -8,6 +8,7 @@ INTER = "inter"
 OUTFIT = "outfit"
 PLUS_JAKARTA_SANS = "plus_jakarta_sans"
 FONTS = (SYSTEM_FONT, INTER, OUTFIT, PLUS_JAKARTA_SANS)
+DEFAULT_FONT = PLUS_JAKARTA_SANS
 
 FontPreference = LookPreference
 
