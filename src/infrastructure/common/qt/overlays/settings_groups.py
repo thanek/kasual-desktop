@@ -17,6 +17,7 @@ from domain.audio.background_sound import (
     FULL_VOLUME, SILENT, VOLUME_STEP, BackgroundSoundChoice, BackgroundSoundSelection, LibrarySound,
     SoundSource, volume_label,
 )
+from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
@@ -67,15 +68,26 @@ class SettingsGroup(Protocol):
     def fill(self, host: SettingsHost, section: object) -> None: ...
 
 
-def personalization_groups(appearance: AppearanceSettings | None,
-                           background_sound: BackgroundSoundSelection | None,
-                           ) -> list[tuple[str, SettingsGroup]]:
+def _offered_only(offered: list[tuple[str, SettingsGroup | None]]) -> list[tuple[str, SettingsGroup]]:
+    return [(title, group) for title, group in offered if group is not None]
+
+
+def audio_groups(audio_output: OutputPicker,
+                 background_sound: BackgroundSoundSelection | None) -> list[tuple[str, SettingsGroup]]:
+    offered: list[tuple[str, SettingsGroup | None]] = [
+        (translate("Kasual Desktop", "Audio output"),
+         ChoicesGroup(output_choices(audio_output), audio_output.choose) if audio_output.options() else None),
+        (translate("Kasual Desktop", "Background sound"),
+         BackgroundSoundGroup(background_sound) if background_sound is not None else None),
+    ]
+    return _offered_only(offered)
+
+
+def personalization_groups(appearance: AppearanceSettings | None) -> list[tuple[str, SettingsGroup]]:
     look = appearance or AppearanceSettings(None, None)
     offered: list[tuple[str, SettingsGroup | None]] = [
         (translate("Kasual Desktop", "Wallpaper"),
          WallpaperGroup(look.wallpaper) if look.wallpaper is not None else None),
-        (translate("Kasual Desktop", "Background sound"),
-         BackgroundSoundGroup(background_sound) if background_sound is not None else None),
         (translate("Kasual Desktop", "Theme"), LookGroup(look.theme) if look.theme is not None else None),
         (translate("Kasual Desktop", "Fonts"), LookGroup(look.font) if look.font is not None else None),
         (translate("Kasual Desktop", "Accent colour"),
@@ -85,7 +97,7 @@ def personalization_groups(appearance: AppearanceSettings | None,
         (translate("Kasual Desktop", "Interface effect"),
          InterfaceEffectGroup(look.interface_effect) if look.interface_effect is not None else None),
     ]
-    return [(title, group) for title, group in offered if group is not None]
+    return _offered_only(offered)
 
 
 def _show_rechosen(host: SettingsHost, choices: list[Choice], rows: list[ChoiceWidgets]) -> None:

@@ -298,12 +298,13 @@ class TestAudioSection:
     def test_lists_every_output_under_its_own_tab(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS),
                            FakeOutputPicker([SPEAKERS, HDMI]))
-        assert _tab_titles(overlay) == ["Screen", "Audio output"]
+        assert _tab_titles(overlay) == ["Screen", "Sound"]
         assert {"USB Audio Speakers", "HDMI Audio"} <= set(_labels(overlay))
         assert _labels(overlay).count("Chosen by the system") == 2
 
     def test_is_left_out_when_the_system_offers_no_outputs(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        assert "Sound" not in _tab_titles(overlay)
         assert "Audio output" not in _labels(overlay)
 
     def test_picking_an_output_chooses_it_for_kasual_and_leaves_the_screen_alone(
@@ -311,7 +312,7 @@ class TestAudioSection:
         displays = FakeDisplays(MONITORS)
         outputs = FakeOutputPicker([SPEAKERS, HDMI])
         overlay = _overlay(mock_gamepad, displays, outputs)
-        _open(overlay, "Audio output")
+        _open(overlay, "Sound")
         _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
         assert outputs.choices == ["alsa.hdmi"]
         assert displays.choices == []
@@ -319,14 +320,14 @@ class TestAudioSection:
     def test_picking_the_system_hands_the_choice_back(self, mock_gamepad):
         outputs = FakeOutputPicker([SPEAKERS, HDMI], chosen="alsa.hdmi")
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), outputs)
-        _open(overlay, "Audio output")
+        _open(overlay, "Sound")
         _press(overlay, Event.UP, Event.UP, Event.SELECT)
         assert outputs.choices == [SYSTEM_DECIDES]
 
     def test_skips_an_unplugged_output(self, mock_gamepad):
         outputs = FakeOutputPicker([SPEAKERS, HEADPHONES, HDMI])
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), outputs)
-        _open(overlay, "Audio output")
+        _open(overlay, "Sound")
         _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
         assert outputs.choices == ["alsa.hdmi"]
 
@@ -593,7 +594,7 @@ class TestSectionSwitching:
     def test_never_lands_on_an_unplugged_output(self, mock_gamepad):
         overlay = self._overlay(
             mock_gamepad, output=HEADPHONES.id, outputs=(HEADPHONES, HDMI))
-        _open(overlay, "Audio output")
+        _open(overlay, "Sound")
         assert overlay._row_cursor.index == 0
 
     def test_staying_put_makes_no_sound(self, mock_gamepad):
@@ -843,7 +844,7 @@ class TestBackgroundSound:
         overlay = _overlay(mock_gamepad, FakeDisplays(), background_sound=selection)
         shown = []
         overlay.hints_changed.connect(shown.append)
-        _open(overlay, "Personalization")
+        _open(overlay, "Sound")
         return overlay, selection, shown
 
     def _marked(self, overlay):
@@ -854,16 +855,22 @@ class TestBackgroundSound:
         from PyQt6.QtWidgets import QSlider
         return overlay.findChild(QSlider)
 
-    def test_sits_between_the_wallpaper_and_the_theme(self, mock_gamepad):
+    def test_sits_under_the_audio_output_in_the_sound_tab(self, mock_gamepad):
         from test_background_sound import FakePreference
-        wallpaper = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),
-                                       lambda _path: True, lambda _path: [])
         sound = BackgroundSoundSelection(FakePreference(), lambda file: file, lambda _path: True)
-        overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
-                           wallpaper_selection=wallpaper, background_sound=sound)
-        labels = _labels(overlay)
-        assert labels.index("Wallpaper") < labels.index("Background sound") < labels.index("Theme")
-        assert _tab_titles(overlay) == ["Screen", "Personalization"]
+        overlay = _overlay(mock_gamepad, FakeDisplays(), FakeOutputPicker([SPEAKERS, HDMI]),
+                           theme_selection=FakeThemeSelection(), background_sound=sound)
+        _open(overlay, "Sound")
+        labels = _labels(overlay._section.page)
+        assert labels.index("Audio output") < labels.index("HDMI Audio") < labels.index("Background sound")
+        assert _tab_titles(overlay) == ["Screen", "Sound", "Personalization"]
+
+    def test_keeps_the_sound_tab_without_audio_outputs(self, mock_gamepad):
+        from test_background_sound import FakePreference
+        sound = BackgroundSoundSelection(FakePreference(), lambda file: file, lambda _path: True)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), background_sound=sound)
+        assert _tab_titles(overlay) == ["Screen", "Sound"]
+        assert "Audio output" not in _labels(overlay)
 
     def test_offers_silence_the_library_an_own_sound_and_the_volume(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_sound(mock_gamepad)

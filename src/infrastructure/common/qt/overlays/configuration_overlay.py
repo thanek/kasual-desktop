@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
 
 from domain.appearance.settings import AppearanceSettings
 from domain.audio.background_sound import BackgroundSoundSelection
-from domain.audio.kasual_output import OutputPicker, output_choices
+from domain.audio.kasual_output import OutputPicker
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
@@ -36,7 +36,7 @@ from infrastructure.common.qt.ui.choice_row import (
 from .base_overlay import BaseOverlay
 from .hud_setup_group import HudSetupGroup
 from .settings_groups import (
-    ChoicesGroup, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup,
+    ChoicesGroup, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup, audio_groups,
     personalization_groups,
 )
 from .settings_rows import Row, Side
@@ -135,10 +135,9 @@ class ConfigurationOverlay(BaseOverlay):
 
         self._add_section(translate("Kasual Desktop", "Screen"), _SCREEN_ICON, [
             (None, ChoicesGroup(screen_choices(displays), displays.choose))])
-        if audio_output.options():
-            self._add_section(translate("Kasual Desktop", "Audio output"), _AUDIO_ICON, [
-                (None, ChoicesGroup(output_choices(audio_output), audio_output.choose))])
-        if personalization := personalization_groups(appearance, background_sound):
+        if audio := audio_groups(audio_output, background_sound):
+            self._add_section(translate("Kasual Desktop", "Sound"), _AUDIO_ICON, audio)
+        if personalization := personalization_groups(appearance):
             self._add_section(translate("Kasual Desktop", "Personalization"), _PERSONALIZATION_ICON,
                               personalization)
         if libraries is not None:
