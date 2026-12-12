@@ -4,51 +4,51 @@
 <context>
     <name>AboutOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="52" />
+        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="49" />
         <source>Version {0}</source>
         <translation>Wersja {0}</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="59" />
+        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="56" />
         <source>Author</source>
         <translation>Autor</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="61" />
+        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="58" />
         <source>License</source>
         <translation>Licencja</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="74" />
+        <location filename="../src/infrastructure/common/qt/overlays/about_overlay.py" line="71" />
         <source>Close</source>
         <translation>Zamknij</translation>
     </message>
 </context><context>
     <name>AddAppOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="60" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="57" />
         <source>Recommended</source>
         <translation>Polecane</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="61" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="58" />
         <source>{launcher} library</source>
         <translation>Biblioteka {launcher}</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="63" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="60" />
         <source>Others</source>
         <translation>Pozostałe</translation>
     </message>
 </context><context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/confirm_dialog.py" line="62" />
+        <location filename="../src/infrastructure/common/qt/overlays/confirm_dialog.py" line="49" />
         <source>Yes</source>
         <translation>Tak</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/confirm_dialog.py" line="63" />
+        <location filename="../src/infrastructure/common/qt/overlays/confirm_dialog.py" line="50" />
         <source>No</source>
         <translation>Nie</translation>
     </message>
@@ -132,7 +132,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Ulubione</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="75" />
+        <location filename="../src/infrastructure/common/qt/overlays/add_app_overlay.py" line="72" />
         <source>Add app</source>
         <translation>Dodaj aplikację</translation>
     </message>
@@ -147,22 +147,22 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Przytrzymując</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="130" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="128" />
         <source>Call Kasual Desktop menu:</source>
         <translation>Wywołaj menu Kasual Desktop:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="133" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="131" />
         <source>Tile color:</source>
         <translation>Kolor kafelka:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="142" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="139" />
         <source>Settings — {0}</source>
         <translation>Ustawienia — {0}</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="256" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="253" />
         <source>Tile color</source>
         <translation>Kolor kafla</translation>
     </message>
@@ -300,7 +300,7 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
 </context><context>
     <name>InfoDialog</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/info_dialog.py" line="46" />
+        <location filename="../src/infrastructure/common/qt/overlays/info_dialog.py" line="33" />
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -677,56 +677,6 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Kasual Desktop w środowisku {0} wymaga działającego rozszerzenia Kasual Helper. To okno pomoże Ci przejść krok po kroku proces instalacji tego rozszerzenia w Twoim pulpicie.</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/hud.py" line="44" />
-        <source>The performance HUD reaches only some games</source>
-        <translation>HUD wydajności trafia tylko do części gier</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud.py" line="46" />
-        <source>Kasual Desktop has no recipe for reaching the rest of this system's games. The ones it starts itself still get the HUD; the ones a running launcher starts do not.</source>
-        <translation>Kasual Desktop nie zna sposobu, by dosięgnąć pozostałych gier w tym systemie. Te, które uruchamia sam, nadal dostają HUD; te, które uruchamia już działający launcher — nie.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud.py" line="65" />
-        <source>Every game in this session can show the HUD</source>
-        <translation>Każda gra w tej sesji może pokazać HUD</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud.py" line="72" />
-        <source>Only games Kasual Desktop starts get the HUD</source>
-        <translation>HUD dostają tylko gry uruchomione przez Kasual Desktop</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud.py" line="74" />
-        <source>MangoHud draws over a game only when that game was started with MANGOHUD=1 in its environment. Kasual Desktop passes it to what it launches — but a launcher that is already running takes the request over and starts the game itself, from its own environment, and the HUD never loads. Over such a game the Home Menu offers no HUD toggle, because there would be nothing on screen for it to switch.</source>
-        <translation>MangoHud rysuje po grze tylko wtedy, gdy została uruchomiona ze zmienną MANGOHUD=1 w środowisku. Kasual Desktop podaje ją temu, co uruchamia — ale launcher, który już działa, przejmuje żądanie i sam startuje grę, ze swojego środowiska, więc HUD nigdy się nie wczytuje. Nad taką grą menu główne nie oferuje przełącznika HUD-a, bo nie byłoby na ekranie niczego, co miałby przełączyć.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud_recipes.py" line="37" />
-        <source>Let Kasual Desktop start your launcher</source>
-        <translation>Niech to Kasual Desktop uruchomi twój launcher</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud_recipes.py" line="39" />
-        <source>Close Steam (or Heroic, or Lutris) and start it from its tile, or pick a game tile with the launcher closed. A launcher Kasual Desktop starts is given the HUD, and hands it to every game it goes on to start — while one that was already running starts them from its own environment, without it. Nothing to install, nothing to undo.</source>
-        <translation>Zamknij Steama (albo Heroica, albo Lutrisa) i uruchom go z jego kafelka, albo wybierz kafelek gry przy zamkniętym launcherze. Launcher uruchomiony przez Kasual Desktop dostaje HUD i przekazuje go każdej grze, którą potem uruchomi — podczas gdy ten, który już działał, startuje je ze swojego środowiska, bez HUD-a. Nic do instalowania, nic do cofania.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud_recipes.py" line="53" />
-        <source>Or hand the whole session to MangoHud</source>
-        <translation>Albo oddaj MangoHudowi całą sesję</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud_recipes.py" line="55" />
-        <source>Files in ~/.config/environment.d hold what a desktop session starts everything else with, so this reaches every game whoever starts it — and every other Vulkan application too, which is the cost. MangoHud runs inside each process it attaches to, and a fault in it takes that application down. The command loads the file into the session as well; a launcher already running keeps the environment it started with and hands that one to its games, so restart it. To undo all this, delete the file and reload the session the same way.</source>
-        <translation>Pliki w ~/.config/environment.d trzymają to, z czym sesja pulpitu uruchamia całą resztę, więc dosięga to każdej gry, kimkolwiek by ją uruchomił — a przy okazji każdej innej aplikacji Vulkan, i to jest koszt. MangoHud działa wewnątrz każdego procesu, do którego się podłącza, a jego awaria kładzie tę aplikację. Komenda wczytuje plik również do bieżącej sesji; launcher, który już działa, zachowuje środowisko, z jakim wystartował, i to jemu przekazuje swoim grom, więc zrestartuj go. Aby to wszystko cofnąć, skasuj plik i przeładuj sesję w ten sam sposób.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/hud_recipes.py" line="72" />
-        <source>Either way this leaves the HUD loaded, not shown: whether it is on screen stays MangoHud's own setting, and the Home Menu's toggle over a game.</source>
-        <translation>Tak czy inaczej HUD zostaje wczytany, a nie pokazany: to, czy jest na ekranie, pozostaje ustawieniem samego MangoHuda i przełącznika w menu głównym nad grą.</translation>
-    </message>
-    <message>
         <location filename="../src/domain/preflight/layer_shell.py" line="56" />
         <source>Kasual Desktop cannot place its own windows</source>
         <translation>Kasual Desktop nie może sam rozmieścić swoich okien</translation>
@@ -902,105 +852,134 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Nakładka wydajności</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="103" />
+        <location filename="../src/domain/system/hud_setup.py" line="28" />
+        <source>Kasual Desktop has no recipe for reaching the rest of this system's games. The ones it starts itself still get the HUD; the ones a running launcher starts do not.</source>
+        <translation>Kasual Desktop nie zna sposobu, by dosięgnąć pozostałych gier w tym systemie. Te, które uruchamia sam, nadal dostają HUD; te, które uruchamia już działający launcher — nie.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup.py" line="49" />
+        <source>Kasual Desktop does not see MangoHud</source>
+        <translation>Kasual Desktop nie widzi MangoHuda</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup.py" line="51" />
+        <source>MangoHud draws a performance overlay over games: frame rate, processor and graphics card load, temperatures. Kasual Desktop switches it on and off from the Home Menu through MangoHud's own configuration file, and until that file exists it leaves the HUD alone.</source>
+        <translation>MangoHud rysuje nad grami nakładkę wydajności: liczbę klatek, obciążenie procesora i karty graficznej, temperatury. Kasual Desktop włącza go i wyłącza z menu głównego przez własny plik konfiguracyjny MangoHuda, a dopóki tego pliku nie ma, nie rusza HUD-a.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup.py" line="64" />
+        <source>Every game in this session can show the HUD</source>
+        <translation>Każda gra w tej sesji może pokazać HUD</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup.py" line="71" />
+        <source>Only games Kasual Desktop starts get the HUD</source>
+        <translation>HUD dostają tylko gry uruchomione przez Kasual Desktop</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup.py" line="73" />
+        <source>MangoHud draws over a game only when that game was started with MANGOHUD=1 in its environment. Kasual Desktop passes it to what it launches — but a launcher that is already running takes the request over and starts the game itself, from its own environment, and the HUD never loads. Over such a game the Home Menu offers no HUD toggle, because there would be nothing on screen for it to switch.</source>
+        <translation>MangoHud rysuje po grze tylko wtedy, gdy została uruchomiona ze zmienną MANGOHUD=1 w środowisku. Kasual Desktop podaje ją temu, co uruchamia — ale launcher, który już działa, przejmuje żądanie i sam startuje grę, ze swojego środowiska, więc HUD nigdy się nie wczytuje. Nad taką grą menu główne nie oferuje przełącznika HUD-a, bo nie byłoby na ekranie niczego, co miałby przełączyć.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="38" />
+        <source>Install MangoHud</source>
+        <translation>Zainstaluj MangoHuda</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="39" />
+        <source>MangoHud is in the software centre and the package manager of most distributions, under the name mangohud.</source>
+        <translation>MangoHud jest w centrum oprogramowania i menedżerze pakietów większości dystrybucji, pod nazwą mangohud.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="50" />
+        <source>Create its configuration file</source>
+        <translation>Utwórz jego plik konfiguracyjny</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="51" />
+        <source>An empty file is enough: MangoHud fills in its defaults, and Kasual Desktop writes the level you pick in the Home Menu into it.</source>
+        <translation>Wystarczy pusty plik: MangoHud uzupełni go swoimi domyślnymi ustawieniami, a Kasual Desktop zapisze w nim poziom wybrany w menu głównym.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="63" />
+        <source>Let Kasual Desktop start your launcher</source>
+        <translation>Niech to Kasual Desktop uruchomi twój launcher</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="65" />
+        <source>Close Steam (or Heroic, or Lutris) and start it from its tile, or pick a game tile with the launcher closed. A launcher Kasual Desktop starts is given the HUD, and hands it to every game it goes on to start — while one that was already running starts them from its own environment, without it. Nothing to install, nothing to undo.</source>
+        <translation>Zamknij Steama (albo Heroica, albo Lutrisa) i uruchom go z jego kafelka, albo wybierz kafelek gry przy zamkniętym launcherze. Launcher uruchomiony przez Kasual Desktop dostaje HUD i przekazuje go każdej grze, którą potem uruchomi — podczas gdy ten, który już działał, startuje je ze swojego środowiska, bez HUD-a. Nic do instalowania, nic do cofania.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="79" />
+        <source>Or hand the whole session to MangoHud</source>
+        <translation>Albo oddaj MangoHudowi całą sesję</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="81" />
+        <source>Files in ~/.config/environment.d hold what a desktop session starts everything else with, so this reaches every game whoever starts it — and every other Vulkan application too, which is the cost. MangoHud runs inside each process it attaches to, and a fault in it takes that application down. The command loads the file into the session as well; a launcher already running keeps the environment it started with and hands that one to its games, so restart it. To undo all this, delete the file and reload the session the same way.</source>
+        <translation>Pliki w ~/.config/environment.d trzymają to, z czym sesja pulpitu uruchamia całą resztę, więc dosięga to każdej gry, kimkolwiek by ją uruchomił — a przy okazji każdej innej aplikacji Vulkan, i to jest koszt. MangoHud działa wewnątrz każdego procesu, do którego się podłącza, a jego awaria kładzie tę aplikację. Komenda wczytuje plik również do bieżącej sesji; launcher, który już działa, zachowuje środowisko, z jakim wystartował, i to jemu przekazuje swoim grom, więc zrestartuj go. Aby to wszystko cofnąć, skasuj plik i przeładuj sesję w ten sam sposób.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="98" />
+        <source>Games Kasual Desktop starts get the HUD as soon as the file exists; check again here to see whether the rest of them do too.</source>
+        <translation>Gry uruchamiane przez Kasual Desktop dostaną HUD, gdy tylko plik powstanie; sprawdź tu ponownie, czy dostają go też pozostałe.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/system/hud_setup_recipes.py" line="106" />
+        <source>Either way this leaves the HUD loaded, not shown: whether it is on screen stays MangoHud's own setting, and the Home Menu's toggle over a game.</source>
+        <translation>Tak czy inaczej HUD zostaje wczytany, a nie pokazany: to, czy jest na ekranie, pozostaje ustawieniem samego MangoHuda i przełącznika w menu głównym nad grą.</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="100" />
         <source>Take colours from the system wallpaper</source>
         <translation>Pobierz kolory z tapety systemowej</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="125" />
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="105" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="122" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="102" />
         <source>Take colours from a picture</source>
         <translation>Pobierz kolory z obrazu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="221" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="218" />
         <source>Background</source>
         <translation>Tło</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="222" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="219" />
         <source>Light {0}</source>
         <translation>Światło {0}</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="186" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="136" />
         <source>Screen</source>
         <translation>Ekran</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="189" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="139" />
         <source>Audio output</source>
         <translation>Wyjście audio</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="193" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="142" />
         <source>Personalization</source>
         <translation>Personalizacja</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="196" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="145" />
         <source>Libraries</source>
         <translation>Biblioteki</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="200" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="150" />
         <source>Startup</source>
         <translation>Uruchamianie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="216" />
-        <source>Wallpaper</source>
-        <translation>Tapeta</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="219" />
-        <source>Background sound</source>
-        <translation>Dźwięk tła</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="222" />
-        <source>Theme</source>
-        <translation>Motyw</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="225" />
-        <source>Fonts</source>
-        <translation>Czcionki</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="595" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="228" />
-        <source>Accent colour</source>
-        <translation>Kolor akcentu</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="231" />
-        <source>Rounded corners</source>
-        <translation>Zaokrąglenie narożników</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="234" />
-        <source>Interface effect</source>
-        <translation>Efekt interfejsu</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="468" />
-        <source>Own picture</source>
-        <translation>Własny obraz</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="523" />
-        <source>Own sound</source>
-        <translation>Własny dźwięk</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="557" />
-        <source>Show library labels</source>
-        <translation>Pokazuj etykiety bibliotek</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="177" />
+        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="174" />
         <source>Nothing to pick here</source>
         <translation>Nie ma tu nic do wybrania</translation>
     </message>
@@ -1010,70 +989,127 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Zasilanie</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="146" />
-        <source>Recent notifications</source>
-        <translation>Ostatnie powiadomienia</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="169" />
-        <source>No notifications</source>
-        <translation>Brak powiadomień</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="198" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="188" />
+        <location filename="../src/infrastructure/common/qt/overlays/hud_setup_group.py" line="74" />
         <source>Check again</source>
         <translation>Sprawdź ponownie</translation>
     </message>
     <message>
+        <location filename="../src/infrastructure/common/qt/overlays/hud_setup_group.py" line="110" />
+        <source>Over a running game, open the Home Menu: its Performance overlay slider switches the HUD and picks how much it shows.</source>
+        <translation>Nad uruchomioną grą otwórz menu główne: suwak „Nakładka wydajności” włącza HUD i wybiera, ile pokazuje.</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="143" />
+        <source>Recent notifications</source>
+        <translation>Ostatnie powiadomienia</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/notifications_overlay.py" line="165" />
+        <source>No notifications</source>
+        <translation>Brak powiadomień</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="75" />
+        <source>Wallpaper</source>
+        <translation>Tapeta</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="77" />
+        <source>Background sound</source>
+        <translation>Dźwięk tła</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="79" />
+        <source>Theme</source>
+        <translation>Motyw</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="80" />
+        <source>Fonts</source>
+        <translation>Czcionki</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="320" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="81" />
+        <source>Accent colour</source>
+        <translation>Kolor akcentu</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="83" />
+        <source>Rounded corners</source>
+        <translation>Zaokrąglenie narożników</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="85" />
+        <source>Interface effect</source>
+        <translation>Efekt interfejsu</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="176" />
+        <source>Own picture</source>
+        <translation>Własny obraz</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="224" />
+        <source>Own sound</source>
+        <translation>Własny dźwięk</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="299" />
+        <source>Show library labels</source>
+        <translation>Pokazuj etykiety bibliotek</translation>
+    </message>
+    <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="76" />
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="205" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="195" />
         <source>Quit</source>
         <translation>Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="206" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="196" />
         <source>Continue</source>
         <translation>Kontynuuj</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="262" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="252" />
         <source>Work through these steps in a terminal, then check again.</source>
         <translation>Wykonaj te kroki w terminalu, a potem sprawdź ponownie.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="266" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="256" />
         <source>Work through these steps in a terminal, then check again. You can also continue now and come back later.</source>
         <translation>Wykonaj te kroki w terminalu, a potem sprawdź ponownie. Możesz też kontynuować teraz i wrócić do tego później.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="397" />
-        <source>Copy to clipboard</source>
-        <translation>Kopiuj do schowka</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="37" />
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="35" />
         <source>Author</source>
         <translation>Autor</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="38" />
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="36" />
         <source>License</source>
         <translation>Licencja</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="39" />
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="37" />
         <source>Source</source>
         <translation>Źródło</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="46" />
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="44" />
         <source>Adapted to play in a loop in Kasual Desktop.</source>
         <translation>Dostosowano do odtwarzania w pętli w Kasual Desktop.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="61" />
+        <location filename="../src/infrastructure/common/qt/overlays/sound_credits.py" line="58" />
         <source>Close</source>
         <translation>Zamknij</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/ui/command_field.py" line="50" />
+        <source>Copy to clipboard</source>
+        <translation>Kopiuj do schowka</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/picture_preview.py" line="62" />
@@ -1124,6 +1160,10 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop nie został uruchomiony</translation>
+    </message>
+    <message>
+        <source>The performance HUD reaches only some games</source>
+        <translation type="vanished">HUD wydajności trafia tylko do części gier</translation>
     </message>
     <message>
         <source>Appearance</source>
@@ -1256,12 +1296,12 @@ Włączyć je teraz?</translation>
 </context><context>
     <name>OnboardingOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="64" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="61" />
         <source>Welcome — pick your apps</source>
         <translation>Witaj - wybierz aplikacje, z którymi wystartujesz</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="80" />
+        <location filename="../src/infrastructure/common/qt/overlays/onboarding_overlay.py" line="77" />
         <source>Confirm</source>
         <translation>Potwierdź</translation>
     </message>

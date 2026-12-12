@@ -148,10 +148,8 @@ def main() -> int:
         print(f'empty {target} — first launch will run onboarding', file=sys.stderr)
 
     from infrastructure.common.catalog.preferences import (
-        DesktopBackgroundHintMemory, DesktopDisplayPreference, DesktopHudSetupMemory,
-        DesktopThemePreference,
+        DesktopBackgroundHintMemory, DesktopDisplayPreference, DesktopThemePreference,
     )
-    DesktopHudSetupMemory().mark_shown()
     DesktopBackgroundHintMemory().mark_shown()
     if args.display is not None:
         DesktopDisplayPreference().set_preferred(args.display)

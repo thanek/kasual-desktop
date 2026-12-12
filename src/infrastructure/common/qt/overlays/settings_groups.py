@@ -5,7 +5,7 @@ from functools import partial
 from pathlib import Path
 from typing import Protocol
 
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QLabel, QWidget
 
 from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
 from domain.appearance.interface_effect import InterfaceEffectSelection
@@ -49,6 +49,7 @@ class SettingsHost(Protocol):
     @property
     def feedback(self) -> Feedback: ...
     def add_row(self, section: object, row: Row) -> None: ...
+    def add_widget(self, section: object, widget: QWidget) -> None: ...
     def add_slider(self, section: object, steps: range, chosen: Callable[[], int],
                    label_of: Callable[[int], str], choose: Callable[[int], bool],
                    glyph: str | None = None) -> None: ...

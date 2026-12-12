@@ -48,6 +48,7 @@ from domain.audio.background_sound import BackgroundSoundSelection
 from domain.system.action_view import make_action_confirm
 from domain.system.actions import ActionDeps
 from domain.appearance.settings import AppearanceSettings
+from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
 from domain.system.power_control import PowerControl
 from domain.system.power_menu import PowerMenu
@@ -123,6 +124,7 @@ def build_desktop(
     gamepad_access: GamepadAccessCheck | None = None,
     power_preference: PowerPreference | None = None,
     launch_policy: LaunchPolicy = LaunchPolicy(),
+    hud_setup: SetupReadiness | None = None,
 ) -> Desktop:
     processes = ProcessTree(process_facts.parent_of, process_facts.group_of)
     # Shared: the widget registers/forgets overlays; the coordinator pauses/
@@ -150,6 +152,7 @@ def build_desktop(
         processes=processes,
         app_adder=app_adder,
         gamepad_access=gamepad_access,
+        hud_setup=hud_setup,
     )
 
     nav = FocusNavigator(

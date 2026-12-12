@@ -19,6 +19,7 @@ from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
+from domain.setup.readiness import SetupReadiness
 from kasual_kit.hints import Hints
 from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
@@ -33,6 +34,7 @@ from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, lay_out_as_choice_row, style_choice_row,
 )
 from .base_overlay import BaseOverlay
+from .hud_setup_group import HudSetupGroup
 from .settings_groups import (
     ChoicesGroup, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup,
     personalization_groups,
@@ -53,6 +55,7 @@ _AUDIO_ICON = "fa5s.volume-up"
 _PERSONALIZATION_ICON = "fa5s.palette"
 _STARTUP_ICON = "fa5s.power-off"
 _LIBRARIES_ICON = "mdi6.bookshelf"
+_HUD_ICON = "fa5s.tachometer-alt"
 
 
 @dataclass
@@ -88,6 +91,7 @@ class ConfigurationOverlay(BaseOverlay):
         appearance: AppearanceSettings | None = None,
         background_sound: BackgroundSoundSelection | None = None,
         libraries: LibraryArrangement | None = None,
+        hud_setup: SetupReadiness | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
@@ -140,6 +144,8 @@ class ConfigurationOverlay(BaseOverlay):
         if libraries is not None:
             self._add_section(translate("Kasual Desktop", "Libraries"), _LIBRARIES_ICON, [
                 (None, LibrariesGroup(libraries)), (None, LibraryTitlesGroup(libraries))])
+        if hud_setup is not None:
+            self._add_section("MangoHud", _HUD_ICON, [(None, HudSetupGroup(hud_setup))])
         if autostart is not None:
             self._add_section(translate("Kasual Desktop", "Startup"), _STARTUP_ICON, [
                 (None, StartupGroup(autostart))])
@@ -276,6 +282,10 @@ class ConfigurationOverlay(BaseOverlay):
             section.rows.addWidget(self._side_by_side(row.frame, buttons))
             row = replace(row, side_buttons=buttons)
         section.content.append(replace(row, group=len(section.group_rows_to_return_to) - 1))
+
+    @staticmethod
+    def add_widget(section: _Section, widget: QWidget) -> None:
+        section.rows.addWidget(widget)
 
     @staticmethod
     def _side_button(side: Side, press: Callable[[], None], hover: Callable[[], None]) -> QFrame:

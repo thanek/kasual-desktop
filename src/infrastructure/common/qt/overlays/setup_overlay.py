@@ -8,16 +8,14 @@ are the exception — those are things Kasual Desktop can do on its own behalf.
 import enum
 from collections.abc import Callable
 
-import qtawesome
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QFont, QFontMetrics, QPainter, QPen
 from PyQt6.QtWidgets import (
-    QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
     QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from domain.input.pad_control import PadControl
-from kasual_kit.corners import concentric
 from domain.menu.cursor import MenuCursor
 from domain.setup.plan import (
     Readiness, ReadinessReport, Remedy, StatusLine, StepStatus, Verification,
@@ -26,6 +24,7 @@ from domain.setup.ports import SetupView, VerificationProbe
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.command_field import command_field
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from infrastructure.common.qt.ui.target_screen import target_screen
@@ -36,12 +35,6 @@ _CARD_MARGIN = 40
 _CARD_MAX_HEIGHT_RATIO = 0.9
 _BUTTON_MIN_WIDTH = 150
 _BUTTON_HEIGHT = 72
-_COPIED_FEEDBACK_MS = 1500
-_COPY_ICON = "fa5s.copy"
-_COPIED_ICON = "fa5s.check-circle"
-_COPY_ICON_BOX = 40
-_COPY_INSET_PX = 6
-_COPY_ICON_PX = 20
 
 _DONE_MARK = "✓"
 _PENDING_MARK = "○"
@@ -367,54 +360,7 @@ class _SetupDialog(BaseOverlay):
             status.step.instruction,
         ))
         if status.step.command:
-            layout.addWidget(self._command_field(status.step.command))
-
-    def _command_field(self, command: str) -> QWidget:
-        field = QWidget()
-        field.setStyleSheet(
-            f"background-color: {styles.colors().backdrop}; border-radius: {styles.shapes().row_radius}px;")
-        row = QHBoxLayout(field)
-        row.setContentsMargins(14, _COPY_INSET_PX, _COPY_INSET_PX, _COPY_INSET_PX)
-        row.setSpacing(8)
-
-        label = _wrapped(
-            f"font-family: monospace; font-size: 16px; color: {styles.colors().accent};"
-            " background: transparent;",
-            command,
-        )
-        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        label.setCursor(Qt.CursorShape.IBeamCursor)
-        row.addWidget(label, stretch=1)
-
-        copy = QPushButton()
-        copy.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        copy.setCursor(Qt.CursorShape.PointingHandCursor)
-        copy.setFixedSize(_COPY_ICON_BOX, _COPY_ICON_BOX)
-        copy.setIconSize(QSize(_COPY_ICON_PX, _COPY_ICON_PX))
-        copy.setToolTip(translate("Kasual Desktop", "Copy to clipboard"))
-        copy.setStyleSheet(
-            "QPushButton { background: transparent; border: none; }"
-            f"QPushButton:hover {{ background-color: {styles.colors().surface_hi};"
-            f" border-radius: {concentric(styles.shapes().row_radius, _COPY_INSET_PX)}px; }}"
-            + styles.tooltip()
-        )
-        self._show_copy_idle(copy)
-        copy.clicked.connect(lambda _checked=False: self._copy(command, copy))
-        row.addWidget(copy)
-        return field
-
-    @staticmethod
-    def _show_copy_idle(button: QPushButton) -> None:
-        button.setIcon(qtawesome.icon(_COPY_ICON, color=styles.colors().accent))
-        button.setProperty("copied", False)
-
-    def _copy(self, command: str, button: QPushButton) -> None:
-        clipboard = QApplication.clipboard()
-        if clipboard is not None:
-            clipboard.setText(command)
-        button.setIcon(qtawesome.icon(_COPIED_ICON, color=styles.colors().running))
-        button.setProperty("copied", True)
-        _later(_COPIED_FEEDBACK_MS, button, lambda: self._show_copy_idle(button))
+            layout.addWidget(command_field(status.step.command, _wrapped))
 
     def _fit_steps_height(self) -> None:
         """A maximum rather than a fixed height: the card's own cap is what makes
@@ -605,15 +551,6 @@ def _visible_before_measuring(widget: QWidget) -> None:
     next cycle, and a hidden child contributes nothing to its layout's size hint —
     which the callers here read straight away."""
     widget.show()
-
-
-def _later(delay_ms: int, owner: QWidget, action: Callable[[], None]) -> None:
-    """A timer owned by *owner*, so rebuilding the card destroys it rather than
-    leaving it to fire at a widget Qt has already deleted."""
-    timer = QTimer(owner)
-    timer.setSingleShot(True)
-    timer.timeout.connect(action)
-    timer.start(delay_ms)
 
 
 def _wrapped(style: str, text: str = "") -> QLabel:

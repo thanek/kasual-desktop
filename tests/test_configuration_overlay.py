@@ -157,7 +157,7 @@ class FakeUser:
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
              wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
-             interface_effect_selection=None):
+             interface_effect_selection=None, hud_setup=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
         MagicMock(), (user or FakeUser()).ask, theme=theme_selection, font=font_selection,
@@ -166,7 +166,7 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
-        libraries=libraries)
+        libraries=libraries, hud_setup=hud_setup)
 
 
 def _labels(overlay):
@@ -452,6 +452,76 @@ class TestStartupSection:
         _open(overlay, "Startup")
         _press(overlay, Event.SELECT)
         assert self._switch(overlay).isChecked() is False
+
+
+class FakeHudEnvironment:
+    def __init__(self, carried):
+        self.carried = carried
+
+    def carried_by_session(self):
+        return self.carried
+
+
+class FakeHud:
+    def __init__(self, available=True):
+        self.available = available
+
+    def is_available(self):
+        return self.available
+
+
+class NoFacts:
+    def machine(self):
+        from domain.setup.plan import MachineProfile
+        return MachineProfile(arch="x86_64")
+
+    def has_command(self, name):
+        return False
+
+    def path_exists(self, pattern):
+        return False
+
+
+def _hud_setup(environment, hud=None):
+    from domain.setup.readiness import SetupReadiness
+    from domain.system.hud_setup import HudInSession
+    from domain.system.hud_setup_recipes import all_recipes
+    return SetupReadiness(HudInSession(environment, hud or FakeHud()), NoFacts(), all_recipes())
+
+
+class TestMangoHudSection:
+    def test_is_left_out_where_there_is_no_hud_to_set_up(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        assert "MangoHud" not in _tab_titles(overlay)
+
+    def test_a_session_carrying_the_hud_needs_no_instructions(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(), hud_setup=_hud_setup(FakeHudEnvironment(True)))
+        labels = _labels(overlay)
+        assert "Every game in this session can show the HUD" in labels
+        assert not any("Let Kasual Desktop start your launcher" in label for label in labels)
+
+    def test_a_session_without_it_shows_the_ways_out(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(), hud_setup=_hud_setup(FakeHudEnvironment(False)))
+        labels = _labels(overlay)
+        assert "Only games Kasual Desktop starts get the HUD" in labels
+        assert any("Let Kasual Desktop start your launcher" in label for label in labels)
+        assert any("MANGOHUD=1 >" in label for label in labels)
+
+    def test_without_mangohud_it_says_how_to_set_it_up(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(),
+                           hud_setup=_hud_setup(FakeHudEnvironment(True), FakeHud(available=False)))
+        labels = _labels(overlay)
+        assert "Kasual Desktop does not see MangoHud" in labels
+        assert any("Install MangoHud" in label for label in labels)
+
+    def test_checking_again_shows_what_changed_since(self, mock_gamepad):
+        environment = FakeHudEnvironment(False)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), hud_setup=_hud_setup(environment))
+        environment.carried = True
+        _open(overlay, "MangoHud")
+        _press(overlay, Event.SELECT)
+        assert "Every game in this session can show the HUD" in _labels(overlay)
+        assert overlay._handle_pad in mock_gamepad._stack
 
 
 class TestLongLists:

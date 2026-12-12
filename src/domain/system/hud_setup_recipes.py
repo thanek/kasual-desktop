@@ -1,22 +1,17 @@
-"""The two ways to a HUD over a game a launcher started, safest first.
+"""The ways to a HUD over every game, safest first: MangoHud runs inside each process it attaches to, and a fault in it takes that process down.
 
-The order is the point, and the reason is not in the steps: MangoHud runs its own
-sampling threads inside every process it attaches to, and one that faults takes
-that application down — Kasual Desktop's own bundled apps have been killed this
-way. So handing the whole session to it comes second, for all that it is the
-permanent fix, and letting Kasual Desktop start the launcher comes first.
-
-A recipe's strings are translated as it is built, which must therefore happen
-after the composition root installs the translator.
+A recipe's strings are translated as it is built, so after the composition root installs the translator.
 """
 
-from domain.preflight.hud import NO_SESSION_HUD
-from domain.setup.plan import GOAL_REACHED, Recipe, Step
+from domain.setup.plan import COMMAND, GOAL_REACHED, PATH, Check, Recipe, Step
 from domain.shared.i18n import translate
+from domain.system.hud_setup import NO_HUD_CONFIG, NO_SESSION_HUD
 
+MANGOHUD_CONFIG = "~/.config/MangoHud/MangoHud.conf"
 CONFIG_FILE = "~/.config/environment.d/50-kasual-mangohud.conf"
 RELOAD_SESSION = "systemctl --user daemon-reload"
 
+_CREATE_MANGOHUD_CONFIG = f"mkdir -p ~/.config/MangoHud && touch {MANGOHUD_CONFIG}"
 _WRITE_AND_RELOAD = ("mkdir -p ~/.config/environment.d && "
                      f"echo MANGOHUD=1 > {CONFIG_FILE} && {RELOAD_SESSION}")
 
@@ -24,11 +19,42 @@ _WRITE_AND_RELOAD = ("mkdir -p ~/.config/environment.d && "
 def all_recipes() -> tuple[Recipe, ...]:
     return (
         Recipe(
+            key="mangohud-configured",
+            traits=(NO_HUD_CONFIG,),
+            notice=_configured_notice(),
+            steps=(_install_step(), _config_step()),
+        ),
+        Recipe(
             key="mangohud-reaches-games",
             traits=(NO_SESSION_HUD,),
-            notice=_notice(),
+            notice=_reaching_notice(),
             steps=(_launcher_step(), _session_step()),
         ),
+    )
+
+
+def _install_step() -> Step:
+    return Step(
+        title=translate("Kasual Desktop", "Install MangoHud"),
+        instruction=translate(
+            "Kasual Desktop",
+            "MangoHud is in the software centre and the package manager of most "
+            "distributions, under the name mangohud.",
+        ),
+        check=Check(COMMAND, "mangohud"),
+    )
+
+
+def _config_step() -> Step:
+    return Step(
+        title=translate("Kasual Desktop", "Create its configuration file"),
+        instruction=translate(
+            "Kasual Desktop",
+            "An empty file is enough: MangoHud fills in its defaults, and Kasual "
+            "Desktop writes the level you pick in the Home Menu into it.",
+        ),
+        check=Check(PATH, MANGOHUD_CONFIG),
+        command=_CREATE_MANGOHUD_CONFIG,
     )
 
 
@@ -68,7 +94,15 @@ def _session_step() -> Step:
     )
 
 
-def _notice() -> str:
+def _configured_notice() -> str:
+    return translate(
+        "Kasual Desktop",
+        "Games Kasual Desktop starts get the HUD as soon as the file exists; "
+        "check again here to see whether the rest of them do too.",
+    )
+
+
+def _reaching_notice() -> str:
     return translate(
         "Kasual Desktop",
         "Either way this leaves the HUD loaded, not shown: whether it is on screen "

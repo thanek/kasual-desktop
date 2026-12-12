@@ -42,6 +42,7 @@ from domain.shell.home_chrome import HomeChrome
 from domain.shell.introspection import ShellSnapshot
 from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.settings import AppearanceSettings
+from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
 from domain.system.desktop_shell import DesktopShell
 from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
@@ -90,6 +91,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         processes: ProcessTree = ProcessTree(),
         app_adder: AppAdder | None = None,
         gamepad_access: GamepadAccessCheck | None = None,
+        hud_setup: SetupReadiness | None = None,
     ):
         super().__init__()
         self._apps        = apps
@@ -105,6 +107,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._autostart = autostart
         self._appearance_settings = appearance_settings
         self._background_sound = background_sound
+        self._hud_setup = hud_setup
         self._background_sound_player = (
             BackgroundSoundPlayer(self) if background_sound is not None else None)
         # System-action overlays (volume/brightness/…) and the dialog/popover
@@ -598,7 +601,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             autostart=self._autostart, appearance=self._appearance_settings,
             background_sound=self._background_sound,
             libraries=self._app_adder.arrangement if self._app_adder is not None else None,
-            parent=self, dim=False,
+            hud_setup=self._hud_setup, parent=self, dim=False,
         )
         overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
         overlay.libraries_changed.connect(self._refresh_libraries)

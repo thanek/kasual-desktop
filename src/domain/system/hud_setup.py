@@ -1,11 +1,4 @@
-"""The in-game HUD reaching games Kasual Desktop did not start itself.
-
-Kasual Desktop can arm the HUD only for what it launches (see
-:mod:`infrastructure.linux.hud.mangohud`), so a game started by a launcher that
-was already running gets none, and no toggle over it either. This card says so;
-the ways out are in :mod:`domain.preflight.hud_recipes`, and who is asked, how
-often, is the composition root's to decide.
-"""
+"""Whether the in-game HUD can reach the games of this session, as the MangoHud settings tab reports it."""
 
 from __future__ import annotations
 
@@ -14,35 +7,24 @@ from typing import Protocol
 from domain.setup.plan import Assessment, Check, StatusLine, Subject
 from domain.setup.ports import Requirement
 from domain.shared.i18n import translate
+from domain.system.hud import HudControl
 
+NO_HUD_CONFIG = "hud-not-configured"
 NO_SESSION_HUD = "hud-not-in-session"
 
 
 class HudEnvironment(Protocol):
-    """The session's own environment, as the HUD is gated on it."""
-
-    def carried_by_session(self) -> bool:
-        """Whether everything started in this session — launchers included, and
-        so the games they start — comes up with the HUD loaded."""
-        ...
-
-
-class HudSetupMemory(Protocol):
-    """Remembers that the card has been put in front of the user, so it is not
-    put there again."""
-
-    def was_ever_shown(self) -> bool: ...
-    def mark_shown(self) -> None: ...
+    def carried_by_session(self) -> bool: ...
 
 
 class HudInSession(Requirement):
-    def __init__(self, environment: HudEnvironment) -> None:
+    def __init__(self, environment: HudEnvironment, hud: HudControl) -> None:
         self._environment = environment
+        self._hud = hud
 
     def subject(self) -> Subject:
         return Subject(
-            title=translate(
-                "Kasual Desktop", "The performance HUD reaches only some games"),
+            title="MangoHud",
             unsupported=translate(
                 "Kasual Desktop",
                 "Kasual Desktop has no recipe for reaching the rest of this "
@@ -52,12 +34,29 @@ class HudInSession(Requirement):
         )
 
     def assess(self) -> Assessment:
+        if not self._hud.is_available():
+            return Assessment((self._not_configured(),), (NO_HUD_CONFIG,))
         if self._environment.carried_by_session():
             return Assessment((self._reaching(),))
         return Assessment((self._not_reaching(),), (NO_SESSION_HUD,))
 
     def satisfied(self, check: Check) -> bool:
         return False
+
+    @staticmethod
+    def _not_configured() -> StatusLine:
+        return StatusLine(
+            translate("Kasual Desktop", "Kasual Desktop does not see MangoHud"),
+            met=False,
+            detail=translate(
+                "Kasual Desktop",
+                "MangoHud draws a performance overlay over games: frame rate, "
+                "processor and graphics card load, temperatures. Kasual Desktop "
+                "switches it on and off from the Home Menu through MangoHud's own "
+                "configuration file, and until that file exists it leaves the HUD "
+                "alone.",
+            ),
+        )
 
     @staticmethod
     def _reaching() -> StatusLine:

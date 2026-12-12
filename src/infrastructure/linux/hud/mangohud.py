@@ -13,8 +13,9 @@ import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from domain.preflight.hud import HudEnvironment
 from domain.system.hud import HUD_OFF, HudControl, HudLevel
+from domain.system.hud_setup import HudEnvironment
+from domain.system.hud_setup_recipes import MANGOHUD_CONFIG
 from infrastructure.linux.proc import process_environ
 from infrastructure.linux.session_env import session_environ
 
@@ -32,7 +33,7 @@ _MOST_DETAILED_PRESET = 4
 _DETAIL_PRESETS = range(1, _MOST_DETAILED_PRESET + 1)
 _PRESET_HIDING_THE_OVERLAY = 0
 
-_DEFAULT_PATH = Path.home() / ".config" / "MangoHud" / "MangoHud.conf"
+_DEFAULT_PATH = Path(MANGOHUD_CONFIG).expanduser()
 
 
 def _hides_the_overlay(line: str) -> bool:
@@ -90,9 +91,6 @@ def _carries_hud(environ: Mapping[str, str]) -> bool:
 
 
 class MangoHudSession(HudEnvironment):
-    """The session's environment as it stands, not Kasual Desktop's own snapshot of
-    it: the setup card's step moves the one and cannot move the other."""
-
     def __init__(
         self, environ: Callable[[], Mapping[str, str]] = session_environ,
     ) -> None:

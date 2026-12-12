@@ -104,7 +104,7 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from domain.notifications.popups import NotificationPopups
 from infrastructure.common.catalog.preferences import (
-    DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
+    DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
     DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopInterfaceEffectPreference,
     DesktopFontPreference,
     DesktopLibraryPreference, DesktopOutputPreference,
@@ -188,20 +188,12 @@ def _layer_shell_gate(view) -> SetupGate | None:
     )
 
 
-def _hud_gate(view) -> SetupGate | None:
-    from domain.preflight.hud import HudInSession
-    from domain.preflight.hud_recipes import all_recipes
+def _hud_setup(hud: MangoHudControl) -> SetupReadiness:
+    from domain.system.hud_setup import HudInSession
+    from domain.system.hud_setup_recipes import all_recipes
     from infrastructure.linux.hud.mangohud import MangoHudSession
 
-    memory = DesktopHudSetupMemory()
-    if not MangoHudControl().is_available() or memory.was_ever_shown():
-        return None
-    readiness = SetupReadiness(
-        HudInSession(MangoHudSession()), LinuxSystemFacts(), all_recipes())
-    if readiness.is_ready():
-        return None
-    memory.mark_shown()
-    return SetupGate(readiness, view)
+    return SetupReadiness(HudInSession(MangoHudSession(), hud), LinuxSystemFacts(), all_recipes())
 
 
 def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference,
@@ -464,6 +456,7 @@ def main() -> None:
             gamepad_access=GamepadAccessCheck(gamepad_access, gamepad_access_view),
             power_preference=DesktopPowerPreference(),
             launch_policy=_launch_policy(hud),
+            hud_setup=_hud_setup(hud),
             transition_factories=_transition_factories(),
         )
         wallpaper.on_change(desktop.wear_wallpaper)
@@ -526,7 +519,6 @@ def main() -> None:
         lambda: _extension_gate(app, gamepad, feedback),
         lambda: _layer_shell_gate(gamepad_access_view),
         lambda: gamepad_access,
-        lambda: _hud_gate(gamepad_access_view),
     ], start)
 
     QTimer.singleShot(0, feedback.init)

@@ -1,36 +1,35 @@
-"""Tests for the in-game HUD as a setup requirement: what the session's
-environment has to carry for every game to be able to show the overlay, what the
-card says when it does not, and that it lets the user straight through.
+"""Tests for what the MangoHud settings tab reports: whether MangoHud is set up, and whether the session's environment carries it to every game."""
 
-Nothing is read from the real session — the environment is handed in.
-"""
-
-from domain.preflight.hud import NO_SESSION_HUD, HudInSession
-from domain.preflight.hud_recipes import CONFIG_FILE, RELOAD_SESSION, all_recipes
-from domain.setup.gate import SetupGate
 from domain.setup.plan import MachineProfile, Readiness
+from domain.system.hud_setup import NO_HUD_CONFIG, NO_SESSION_HUD, HudInSession
+from domain.system.hud_setup_recipes import (
+    CONFIG_FILE, MANGOHUD_CONFIG, RELOAD_SESSION, all_recipes,
+)
 from domain.setup.readiness import SetupReadiness
 from infrastructure.linux.hud.mangohud import MangoHudSession
 
 
-class _FactsWhereEveryPathExists:
+class _Facts:
+    def __init__(self, commands=(), paths=()):
+        self._commands = commands
+        self._paths = paths
+
     def machine(self) -> MachineProfile:
         return MachineProfile(arch="x86_64", distro_id="fedora")
 
     def has_command(self, name: str) -> bool:
-        return False
+        return name in self._commands
 
     def path_exists(self, pattern: str) -> bool:
-        return True
+        return pattern in self._paths
 
 
-class _View:
-    def __init__(self) -> None:
-        self.reports = []
+class _Hud:
+    def __init__(self, available=True):
+        self.available = available
 
-    def present(self, report, on_recheck, on_done, on_abort, on_remedy, probe=None):
-        self.reports.append(report)
-        self.on_done = on_done
+    def is_available(self) -> bool:
+        return self.available
 
 
 def _session(*blocks):
@@ -38,10 +37,10 @@ def _session(*blocks):
     return MangoHudSession(lambda: next(remaining))
 
 
-def _report(environ):
+def _report(environ, hud=None, facts=None):
     return SetupReadiness(
-        HudInSession(MangoHudSession(lambda: environ)),
-        _FactsWhereEveryPathExists(),
+        HudInSession(MangoHudSession(lambda: environ), hud or _Hud()),
+        facts or _Facts(),
         all_recipes(),
     ).report()
 
@@ -99,32 +98,28 @@ class TestReadiness:
         assert NO_SESSION_HUD in [t for r in all_recipes() for t in r.traits]
 
 
-class TestGate:
-    def _gate(self, environ):
-        view = _View()
-        gate = SetupGate(
-            SetupReadiness(
-                HudInSession(MangoHudSession(lambda: environ)),
-                _FactsWhereEveryPathExists(),
-                all_recipes(),
-            ),
-            view,
-        )
-        return gate, view
+class TestWithoutMangoHud:
+    def test_the_session_is_not_asked_before_mangohud_is_set_up(self):
+        report = _report({"MANGOHUD": "1"}, _Hud(available=False))
+        assert report.state is Readiness.INCOMPLETE
+        assert "does not see MangoHud" in report.statuses[0].text
 
-    def test_a_ready_session_never_sees_the_card(self):
-        gate, view = self._gate({"MANGOHUD": "1"})
-        reached = []
-        gate.ensure(lambda: reached.append(True))
-        assert reached == [True]
-        assert view.reports == []
+    def test_installing_comes_before_the_configuration_file(self):
+        steps = _report({}, _Hud(available=False)).steps
+        assert [s.step.title for s in steps] == ["Install MangoHud", "Create its configuration file"]
 
-    def test_the_card_shows_and_lets_the_user_through(self):
-        """Nothing here stops a game from running — only the toggle over one."""
-        gate, view = self._gate({})
-        reached = []
-        gate.ensure(lambda: reached.append(True))
-        assert len(view.reports) == 1
-        assert reached == []
-        view.on_done()
-        assert reached == [True]
+    def test_the_command_creates_the_file_kasual_desktop_reads(self):
+        assert MANGOHUD_CONFIG in _report({}, _Hud(available=False)).steps[-1].step.command
+
+    def test_steps_already_taken_are_ticked(self):
+        steps = _report({}, _Hud(available=False), _Facts(commands=("mangohud",))).steps
+        assert [s.done for s in steps] == [True, False]
+
+    def test_the_trait_selects_the_recipe(self):
+        assert NO_HUD_CONFIG in [t for r in all_recipes() for t in r.traits]
+
+    def test_a_configured_mangohud_moves_on_to_the_session(self):
+        hud = _Hud(available=False)
+        readiness = SetupReadiness(HudInSession(MangoHudSession(lambda: {}), hud), _Facts(), all_recipes())
+        hud.available = True
+        assert "Only games Kasual Desktop starts" in readiness.report().statuses[0].text
