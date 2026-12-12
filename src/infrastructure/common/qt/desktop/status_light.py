@@ -20,6 +20,7 @@ _GLOW_STOPS = 8
 _SHARE_OF_WIDTH = 0.7
 _BOTTOM_MARGIN = 12
 _OUTLINE_PX = 1
+_OUTLINE_DARKER_PERCENT = 150
 
 _CHANGEOVER_S = 0.5
 _REST_S = 0.5
@@ -187,7 +188,7 @@ class StatusLight(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._paint_glow(painter, light, color, GLOW * shape.size)
-        painter.setPen(QPen(styles.qcolor(styles.colors().backdrop), _OUTLINE_PX))
+        painter.setPen(QPen(color.darker(_OUTLINE_DARKER_PERCENT), _OUTLINE_PX))
         inset = _OUTLINE_PX / 2
         _paint_pill(painter, light.adjusted(inset, inset, -inset, -inset), color)
 
