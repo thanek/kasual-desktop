@@ -121,5 +121,97 @@ void main() {
 }
 """
 
+_NEBULA = """
+uniform float time;
+uniform vec2 size;
+uniform vec3 ground;
+uniform vec3 lights[5];
+
+const float SPEED = 0.1;
+const float SCALE = 1.1;
+const float SCALE_PULSE = 0.06;
+const float WARP = 6.0;
+const float WARP_DRIFT = 0.25;
+const float CONTRAST = 1.25;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
+             mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x),
+             f.y);
+}
+
+float fbm(vec2 p) {
+  float value = 0.0;
+  float amplitude = 0.5;
+  for (int i = 0; i < 5; i++) {
+    value += amplitude * noise(p);
+    p = p * 2.0 + vec2(17.1, 9.2);
+    amplitude *= 0.5;
+  }
+  return value;
+}
+
+float breathing_scale(float seconds) {
+  float swell = 0.65 * sin(seconds * 0.21) + 0.35 * sin(seconds * 0.13 + 1.7);
+  return SCALE * (1.0 + SCALE_PULSE * swell);
+}
+
+float drifting_warp(float seconds) {
+  float drift = 0.6 * sin(seconds * 0.031) + 0.4 * sin(seconds * 0.019 + 2.3);
+  return WARP + WARP_DRIFT * drift;
+}
+
+vec2 warped(vec2 p, float t, float warp) {
+  vec2 q = vec2(fbm(p + vec2(0.0, t * 0.08)),
+                fbm(p + vec2(5.2, 1.3) - t * 0.06));
+  vec2 r = vec2(fbm(p + warp * q + vec2(1.7, 9.2)),
+                fbm(p + warp * q + vec2(8.3, 2.8)));
+  return p + 2.0 * r;
+}
+
+float lightness(vec3 color) {
+  return max(max(color.r, color.g), color.b) + min(min(color.r, color.g), color.b);
+}
+
+vec3 gradient(float t, vec3 a, vec3 b, vec3 c, vec3 d) {
+  return mix(mix(a, b, smoothstep(0.0, 0.55, t)),
+             mix(c, d, smoothstep(0.45, 1.0, t)),
+             smoothstep(0.35, 0.8, t));
+}
+
+vec3 darkest_to_brightest(float t) {
+  vec3 low = lights[0];
+  vec3 middle = lights[1];
+  vec3 high = lights[2];
+  vec3 swap;
+  if (lightness(low) > lightness(middle)) { swap = low; low = middle; middle = swap; }
+  if (lightness(middle) > lightness(high)) { swap = middle; middle = high; high = swap; }
+  if (lightness(low) > lightness(middle)) { swap = low; low = middle; middle = swap; }
+  return gradient(t, ground, low, middle, high);
+}
+
+float dither(vec2 pixel) {
+  return fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+}
+
+void main() {
+  vec2 centre = 0.5 * size / size.y;
+  vec2 here = (gl_FragCoord.xy / size.y - centre) * breathing_scale(time) + centre * SCALE;
+  float field = fbm(warped(here, time * SPEED, drifting_warp(time)));
+  field = clamp((field - 0.5) * CONTRAST + 0.5, 0.0, 1.0);
+  gl_FragColor = vec4(darkest_to_brightest(field) + dither(gl_FragCoord.xy) / 255.0, 1.0);
+}
+"""
+
 FRAGMENTS: dict[Animation, str] = {Animation.DRIFTING_LIGHTS: _DRIFTING_LIGHTS,
-                                     Animation.LIGHT_WAVES: _LIGHT_WAVES}
+                                     Animation.LIGHT_WAVES: _LIGHT_WAVES,
+                                     Animation.NEBULA: _NEBULA}

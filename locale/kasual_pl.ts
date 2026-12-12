@@ -354,27 +354,32 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Szkło</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="73" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="74" />
         <source>System wallpaper</source>
         <translation>Tapeta systemowa</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="75" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="76" />
         <source>Animation: drifting lights</source>
         <translation>Animacja: dryfujące światła</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="76" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="77" />
         <source>Animation: light waves</source>
         <translation>Animacja: fale światła</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="152" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="78" />
+        <source>Animation: nebula</source>
+        <translation>Animacja: mgławica</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/wallpaper.py" line="154" />
         <source>Own picture…</source>
         <translation>Własny obraz…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="153" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="155" />
         <source>Own picture: {0}</source>
         <translation>Własny obraz: {0}</translation>
     </message>

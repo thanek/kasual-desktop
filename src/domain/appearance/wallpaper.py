@@ -21,6 +21,7 @@ class WallpaperSource(StrEnum):
 class Animation(StrEnum):
     DRIFTING_LIGHTS = "drifting_lights"
     LIGHT_WAVES = "light_waves"
+    NEBULA = "nebula"
 
 
 WallpaperChoice = WallpaperSource | Animation
@@ -73,7 +74,8 @@ class WallpaperSelection:
             WallpaperSource.SYSTEM: translate("Kasual Desktop", "System wallpaper"),
             WallpaperSource.OWN: self._own_label(),
             Animation.DRIFTING_LIGHTS: translate("Kasual Desktop", "Animation: drifting lights"),
-            Animation.LIGHT_WAVES: translate("Kasual Desktop", "Animation: light waves")}
+            Animation.LIGHT_WAVES: translate("Kasual Desktop", "Animation: light waves"),
+            Animation.NEBULA: translate("Kasual Desktop", "Animation: nebula")}
         worn = self._worn_choice()
         return [Choice(label, choice, pickable=True, chosen=worn is choice)
                 for choice, label in labels.items()]

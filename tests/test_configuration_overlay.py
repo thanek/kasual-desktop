@@ -1116,7 +1116,7 @@ class TestWallpaper:
     def test_offers_the_system_wallpaper_and_an_own_picture(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
         assert {"Wallpaper", "System wallpaper", "Own picture…"} <= set(_labels(overlay))
-        assert self._marked(overlay) == [True, False, False, False]
+        assert self._marked(overlay) == [True, False, False, False, False]
 
     def test_comes_first_above_the_theme(self, mock_gamepad):
         selection = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),
@@ -1150,7 +1150,7 @@ class TestWallpaper:
         mock_gamepad.top_handler()(Event.SELECT)
         assert selection.current() == Wallpaper(str(home / "beach.jpg"))
         assert "Own picture: beach.jpg" in _labels(overlay)
-        assert self._marked(overlay) == [False, True, False, False]
+        assert self._marked(overlay) == [False, True, False, False, False]
         assert mock_gamepad.top_handler() == overlay._handle_pad
         assert shown[-1] == hints.CONFIGURATION
 
@@ -1171,14 +1171,14 @@ class TestWallpaper:
         _press(overlay, Event.DOWN, Event.SELECT)
         mock_gamepad.top_handler()(Event.CANCEL)
         assert selection.current() == FakeSystemWallpaper().current()
-        assert self._marked(overlay) == [True, False, False, False]
+        assert self._marked(overlay) == [True, False, False, False, False]
         assert shown[-1] == hints.CONFIGURATION
 
     def test_the_system_wallpaper_comes_back_and_stays_open(self, mock_gamepad):
         overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad, "/home/user/lake.png")
         _press(overlay, Event.UP, Event.SELECT)
         assert selection.current() == FakeSystemWallpaper().current()
-        assert self._marked(overlay) == [True, False, False, False]
+        assert self._marked(overlay) == [True, False, False, False, False]
         assert "Own picture: lake.png" in _labels(overlay)
         assert overlay._handle_pad in mock_gamepad._stack
 
@@ -1187,14 +1187,20 @@ class TestWallpaper:
         _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
         assert isinstance(selection.current(), AnimatedWallpaper)
         assert "Animation: drifting lights" in _labels(overlay)
-        assert self._marked(overlay) == [False, False, True, False]
+        assert self._marked(overlay) == [False, False, True, False, False]
         assert overlay._handle_pad in mock_gamepad._stack
 
     def test_the_light_waves_take_over_from_the_drifting_lights(self, mock_gamepad):
         overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad)
         _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT, Event.DOWN, Event.SELECT)
         assert selection.current().animation is Animation.LIGHT_WAVES
-        assert self._marked(overlay) == [False, False, False, True]
+        assert self._marked(overlay) == [False, False, False, True, False]
+
+    def test_the_nebula_is_the_last_animation(self, mock_gamepad):
+        overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.DOWN, Event.DOWN, Event.DOWN, Event.SELECT)
+        assert selection.current().animation is Animation.NEBULA
+        assert self._marked(overlay) == [False, False, False, False, True]
 
     def _on_the_light_waves_colours(self, mock_gamepad, pixels_of=lambda _path: []):
         overlay, selection, shown = self._on_the_wallpaper(mock_gamepad, pixels_of=pixels_of)
@@ -1204,7 +1210,7 @@ class TestWallpaper:
     def test_only_the_animations_have_options(self, mock_gamepad):
         overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
         assert [row.options is not None for row in overlay._section.content] == [
-            False, False, True, True]
+            False, False, True, True, True]
 
     def test_an_animation_hints_at_its_options(self, mock_gamepad):
         overlay, _selection, shown = self._on_the_wallpaper(mock_gamepad)

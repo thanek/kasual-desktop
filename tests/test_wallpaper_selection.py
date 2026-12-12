@@ -79,7 +79,8 @@ class TestWallpaperSelection:
     def test_offers_the_system_wallpaper_an_own_picture_and_every_animation(self):
         selection, _changes = _selection()
         assert [choice.label for choice in selection.choices()] == [
-            "System wallpaper", "Own picture…", "Animation: drifting lights", "Animation: light waves"]
+            "System wallpaper", "Own picture…", "Animation: drifting lights", "Animation: light waves",
+            "Animation: nebula"]
 
     def test_wearing_an_own_picture_shows_it_at_once(self):
         selection, changes = _selection()

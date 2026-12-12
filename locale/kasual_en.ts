@@ -355,27 +355,32 @@ Install Firefox from a system package to use it.</translation>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="73" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="74" />
         <source>System wallpaper</source>
         <translation>System wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="75" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="76" />
         <source>Animation: drifting lights</source>
         <translation>Animation: drifting lights</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="76" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="77" />
         <source>Animation: light waves</source>
         <translation>Animation: light waves</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="152" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="78" />
+        <source>Animation: nebula</source>
+        <translation>Animation: nebula</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/wallpaper.py" line="154" />
         <source>Own picture…</source>
         <translation>Own picture…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="153" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="155" />
         <source>Own picture: {0}</source>
         <translation>Own picture: {0}</translation>
     </message>
