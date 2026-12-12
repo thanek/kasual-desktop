@@ -128,7 +128,7 @@ uniform vec3 ground;
 uniform vec3 lights[5];
 
 const float SPEED = 0.1;
-const float SCALE = 1.1;
+const float SCALE = 0.8;
 const float SCALE_PULSE = 0.06;
 const float WARP = 6.0;
 const float WARP_DRIFT = 0.25;
