@@ -615,7 +615,7 @@ class TestSectionSwitching:
 
 
 class TestAppearance:
-    SIMPLE, ACCENT, CORNERS = 1, 2, 3
+    SIMPLE, CORNERS, ACCENT = 1, 2, 3
 
     def _overlay(self, mock_gamepad, theme=True, user=None):
         return _overlay(mock_gamepad, FakeDisplays(), autostart=FakeAutostart(),
@@ -627,6 +627,40 @@ class TestAppearance:
         overlay = self._overlay(mock_gamepad)
         assert _tab_titles(overlay) == ["Screen", "Personalization", "Startup"]
         assert {"Theme", "Accent colour", "Rounded corners"} <= set(_labels(overlay))
+
+    def test_puts_what_is_worn_at_once_before_what_waits_for_a_restart(self, mock_gamepad):
+        wallpaper = WallpaperSelection(FakeWallpaperPreference(), FakeSystemWallpaper(),
+                                       lambda _path: True, lambda _path: [])
+        effect = InterfaceEffectSelection(FakeFontPreference(stored="none"), lambda _effect: None)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=wallpaper,
+                           interface_effect_selection=effect, theme_selection=FakeThemeSelection(),
+                           roundness_selection=FakeRoundnessSelection(),
+                           accent_selection=FakeAccentSelection(),
+                           font_selection=FontSelection(FakeFontPreference()))
+        headings = ["Wallpaper", "Interface effect", "Theme", "Rounded corners", "Accent colour", "Fonts"]
+        labels = _labels(overlay)
+        assert sorted(headings, key=labels.index) == headings
+
+    RESTART_NOTICE = "Changes to the settings below take effect after Kasual Desktop restarts."
+
+    def test_warns_of_the_restart_just_above_the_theme(self, mock_gamepad):
+        effect = InterfaceEffectSelection(FakeFontPreference(stored="none"), lambda _effect: None)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), interface_effect_selection=effect,
+                           theme_selection=FakeThemeSelection(),
+                           roundness_selection=FakeRoundnessSelection())
+        labels = _labels(overlay)
+        assert labels.count(self.RESTART_NOTICE) == 1
+        assert labels.index("Smooth") < labels.index(self.RESTART_NOTICE) == labels.index("Theme") - 1
+
+    def test_warns_above_the_first_setting_awaiting_a_restart(self, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(), roundness_selection=FakeRoundnessSelection())
+        labels = _labels(overlay)
+        assert labels.index(self.RESTART_NOTICE) == labels.index("Rounded corners") - 1
+
+    def test_does_not_warn_when_nothing_awaits_a_restart(self, mock_gamepad):
+        effect = InterfaceEffectSelection(FakeFontPreference(stored="none"), lambda _effect: None)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), interface_effect_selection=effect)
+        assert self.RESTART_NOTICE not in _labels(overlay)
 
     def test_a_interface_effect_is_worn_at_once_without_a_restart(self, mock_gamepad):
         worn, user = [], FakeUser()
@@ -661,7 +695,7 @@ class TestAppearance:
         for event in (Event.DOWN, Event.DOWN, Event.UP):
             _press(overlay, event)
             visited.append(overlay._row_cursor.index)
-        assert visited == [self.ACCENT, self.CORNERS, self.ACCENT]
+        assert visited == [self.CORNERS, self.ACCENT, self.CORNERS]
 
     def test_bumpers_walk_its_sections_before_the_next_tab(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
@@ -670,8 +704,8 @@ class TestAppearance:
         for event in [Event.SECTION_NEXT] * 3 + [Event.SECTION_PREV] * 4:
             _press(overlay, event)
             visited.append((overlay._tab_cursor.index, overlay._row_cursor.index))
-        assert visited == [(1, self.ACCENT), (1, self.CORNERS), (2, 0),
-                           (1, self.CORNERS), (1, self.ACCENT), (1, self.SIMPLE), (0, 0)]
+        assert visited == [(1, self.CORNERS), (1, self.ACCENT), (2, 0),
+                           (1, self.ACCENT), (1, self.CORNERS), (1, self.SIMPLE), (0, 0)]
         assert overlay._in_section is True
 
     def test_bumpers_come_back_to_the_row_left_in_a_section(self, mock_gamepad):
@@ -713,7 +747,7 @@ class TestAppearance:
     def _changed_corners(self, mock_gamepad, user):
         overlay = self._overlay(mock_gamepad, user=user)
         _open(overlay, "Personalization")
-        _press(overlay, Event.DOWN, Event.DOWN, Event.LEFT)
+        _press(overlay, Event.DOWN, Event.LEFT)
         return overlay
 
     def test_leaving_it_after_a_change_asks_to_restart(self, mock_gamepad):
@@ -727,6 +761,8 @@ class TestAppearance:
     def test_moving_to_another_tab_after_a_change_asks_to_restart(self, mock_gamepad):
         user = FakeUser()
         overlay = self._changed_corners(mock_gamepad, user)
+        _press(overlay, Event.SECTION_NEXT)
+        assert user.questions == []
         _press(overlay, Event.SECTION_NEXT)
         assert len(user.questions) == 1
 

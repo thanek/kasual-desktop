@@ -1,6 +1,7 @@
 """The groups of settings the Configuration overlay offers, each filling its rows through a SettingsHost."""
 
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import Protocol
@@ -68,36 +69,56 @@ class SettingsGroup(Protocol):
     def fill(self, host: SettingsHost, section: object) -> None: ...
 
 
-def _offered_only(offered: list[tuple[str, SettingsGroup | None]]) -> list[tuple[str, SettingsGroup]]:
-    return [(title, group) for title, group in offered if group is not None]
+@dataclass(frozen=True)
+class Heading:
+    title: str
+    notice: str | None = None
+
+
+Offered = list[tuple[Heading, SettingsGroup]]
+
+
+def _offered_only(offered: list[tuple[Heading, SettingsGroup | None]]) -> Offered:
+    return [(heading, group) for heading, group in offered if group is not None]
 
 
 def audio_groups(audio_output: OutputPicker,
-                 background_sound: BackgroundSoundSelection | None) -> list[tuple[str, SettingsGroup]]:
-    offered: list[tuple[str, SettingsGroup | None]] = [
-        (translate("Kasual Desktop", "Audio output"),
+                 background_sound: BackgroundSoundSelection | None) -> Offered:
+    offered: list[tuple[Heading, SettingsGroup | None]] = [
+        (Heading(translate("Kasual Desktop", "Audio output")),
          ChoicesGroup(output_choices(audio_output), audio_output.choose) if audio_output.options() else None),
-        (translate("Kasual Desktop", "Background sound"),
+        (Heading(translate("Kasual Desktop", "Background sound")),
          BackgroundSoundGroup(background_sound) if background_sound is not None else None),
     ]
     return _offered_only(offered)
 
 
-def personalization_groups(appearance: AppearanceSettings | None) -> list[tuple[str, SettingsGroup]]:
+def personalization_groups(appearance: AppearanceSettings | None) -> Offered:
     look = appearance or AppearanceSettings(None, None)
-    offered: list[tuple[str, SettingsGroup | None]] = [
-        (translate("Kasual Desktop", "Wallpaper"),
+    worn_at_once = _offered_only([
+        (Heading(translate("Kasual Desktop", "Wallpaper")),
          WallpaperGroup(look.wallpaper) if look.wallpaper is not None else None),
-        (translate("Kasual Desktop", "Theme"), LookGroup(look.theme) if look.theme is not None else None),
-        (translate("Kasual Desktop", "Fonts"), LookGroup(look.font) if look.font is not None else None),
-        (translate("Kasual Desktop", "Accent colour"),
-         AccentGroup(look.accent) if look.accent is not None else None),
-        (translate("Kasual Desktop", "Rounded corners"),
-         RoundnessGroup(look.roundness) if look.roundness is not None else None),
-        (translate("Kasual Desktop", "Interface effect"),
+        (Heading(translate("Kasual Desktop", "Interface effect")),
          InterfaceEffectGroup(look.interface_effect) if look.interface_effect is not None else None),
-    ]
-    return _offered_only(offered)
+    ])
+    worn_after_restart = _offered_only([
+        (Heading(translate("Kasual Desktop", "Theme")),
+         LookGroup(look.theme) if look.theme is not None else None),
+        (Heading(translate("Kasual Desktop", "Rounded corners")),
+         RoundnessGroup(look.roundness) if look.roundness is not None else None),
+        (Heading(translate("Kasual Desktop", "Accent colour")),
+         AccentGroup(look.accent) if look.accent is not None else None),
+        (Heading(translate("Kasual Desktop", "Fonts")), LookGroup(look.font) if look.font is not None else None),
+    ])
+    return worn_at_once + _noticed_first(worn_after_restart, translate(
+        "Kasual Desktop", "Changes to the settings below take effect after Kasual Desktop restarts."))
+
+
+def _noticed_first(offered: Offered, notice: str) -> Offered:
+    if not offered:
+        return offered
+    (heading, group), *rest = offered
+    return [(replace(heading, notice=notice), group), *rest]
 
 
 def _show_rechosen(host: SettingsHost, choices: list[Choice], rows: list[ChoiceWidgets]) -> None:

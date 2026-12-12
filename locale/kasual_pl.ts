@@ -1016,58 +1016,63 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Brak powiadomień</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="74" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="88" />
         <source>Audio output</source>
         <translation>Wyjście audio</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="76" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="90" />
         <source>Background sound</source>
         <translation>Dźwięk tła</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="85" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="99" />
         <source>Wallpaper</source>
         <translation>Tapeta</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="87" />
-        <source>Theme</source>
-        <translation>Motyw</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="88" />
-        <source>Fonts</source>
-        <translation>Czcionki</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="328" />
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="89" />
-        <source>Accent colour</source>
-        <translation>Kolor akcentu</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="91" />
-        <source>Rounded corners</source>
-        <translation>Zaokrąglenie narożników</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="93" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="101" />
         <source>Interface effect</source>
         <translation>Efekt interfejsu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="184" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="105" />
+        <source>Theme</source>
+        <translation>Motyw</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="107" />
+        <source>Rounded corners</source>
+        <translation>Zaokrąglenie narożników</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="353" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="109" />
+        <source>Accent colour</source>
+        <translation>Kolor akcentu</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="111" />
+        <source>Fonts</source>
+        <translation>Czcionki</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="113" />
+        <source>Changes to the settings below take effect after Kasual Desktop restarts.</source>
+        <translation>Zmiany poniższych ustawień zaczną działać po restarcie Kasual Desktop.</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="209" />
         <source>Own picture</source>
         <translation>Własny obraz</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="232" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="257" />
         <source>Own sound</source>
         <translation>Własny dźwięk</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="307" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="332" />
         <source>Show library labels</source>
         <translation>Pokazuj etykiety bibliotek</translation>
     </message>

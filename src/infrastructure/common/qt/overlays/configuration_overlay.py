@@ -36,8 +36,8 @@ from infrastructure.common.qt.ui.choice_row import (
 from .base_overlay import BaseOverlay
 from .hud_setup_group import HudSetupGroup
 from .settings_groups import (
-    ChoicesGroup, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup, audio_groups,
-    personalization_groups,
+    ChoicesGroup, Heading, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup,
+    audio_groups, personalization_groups,
 )
 from .settings_rows import Row, Side
 
@@ -183,28 +183,37 @@ class ConfigurationOverlay(BaseOverlay):
         return self._hints
 
     def _add_section(self, title: str, glyph: str,
-                     groups: list[tuple[str | None, SettingsGroup]]) -> None:
+                     groups: list[tuple[Heading | None, SettingsGroup]]) -> None:
         section = self._open_section(title, glyph)
-        for group_title, group in groups:
-            self._open_group(section, group_title)
+        for heading, group in groups:
+            self._open_group(section, heading)
             group.fill(self, section)
             self._close_group(section)
         section.rows.addStretch()
         section.row_to_return_to = section.group_rows_to_return_to[0]
 
-    def _open_group(self, section: _Section, title: str | None) -> None:
-        heading = section.rows.itemAt(0).widget()
+    def _open_group(self, section: _Section, heading: Heading | None) -> None:
+        top = section.rows.itemAt(0).widget()
         if section.group_rows_to_return_to:
             section.rows.addSpacing(10)
-            heading = styles.separator()
-            section.rows.addWidget(heading)
+            top = styles.separator()
+            section.rows.addWidget(top)
             section.rows.addSpacing(10)
-        section.group_headings.append(heading)
-        if title is not None:
-            label = QLabel(title)
+        section.group_headings.append(top)
+        if heading is not None:
+            if heading.notice is not None:
+                section.rows.addWidget(self._notice(heading.notice))
+            label = QLabel(heading.title)
             label.setStyleSheet(styles.label(16, styles.colors().text_caption))
             section.rows.addWidget(label)
         section.group_rows_to_return_to.append(len(section.content))
+
+    @staticmethod
+    def _notice(text: str) -> QLabel:
+        label = QLabel(text)
+        label.setWordWrap(True)
+        label.setStyleSheet(styles.label(13, styles.colors().text_caption))
+        return label
 
     @staticmethod
     def _close_group(section: _Section) -> None:
