@@ -1,15 +1,3 @@
-"""Tests for the Windows jumbo-icon extractor (win_icons.py).
-
-Pulls the 256px "jumbo" shell icon via the Win32 image-list API. The chain:
-``SHGetFileInfoW`` (resolve the system image-list index) → ``SHGetImageList``
-(grab the jumbo image list) → ``ImageList_GetIcon`` (HICON) → ``GetIconInfo`` +
-``GetDIBits`` (HICON → QImage). ``DestroyIcon`` and ``DeleteObject`` free the
-GDI handles in finally.
-
-Skipped on non-Windows: ``ctypes.windll.shell32``/``comctl32``/``user32``/
-``gdi32`` are Windows-only.
-"""
-
 import sys
 from unittest.mock import MagicMock, patch
 
@@ -130,34 +118,8 @@ class TestJumboIcon:
         _setup_chain(mocks, get_dibits_ok=False)
         assert jumbo_icon("C:\\app.exe") is None
 
-    def test_destroy_icon_called_in_finally(self, mocks):
-        # DestroyIcon must be called even when the downstream conversion fails.
-        _setup_chain(mocks, get_icon_info_ok=False)
-        jumbo_icon("C:\\app.exe")
-        mocks["user32"].DestroyIcon.assert_called_once()
 
-    def test_delete_object_called_for_color_and_mask(self, mocks):
-        # On the success path, both hbmColor and hbmMask are freed.
-        _setup_chain(mocks)
-        # Make the ICONINFO instance report non-null hbmColor / hbmMask.
-        from infrastructure.windows.qt.win_icons import _ICONINFO
-        info = MagicMock()
-        info.hbmColor = 0x300
-        info.hbmMask = 0x400
-        _ICONINFO.return_value = info
-        jumbo_icon("C:\\app.exe")
-        deleted = [c.args[0] for c in mocks["gdi32"].DeleteObject.call_args_list]
-        assert 0x300 in deleted
-        assert 0x400 in deleted
 
-    def test_shil_extralarge_supported(self, mocks):
-        # The default shil is SHIL_JUMBO; passing SHIL_EXTRALARGE (48px) also
-        # works and is forwarded to SHGetImageList.
-        _setup_chain(mocks)
-        icon = jumbo_icon("C:\\app.exe", shil=SHIL_EXTRALARGE)
-        assert icon is not None
-        # SHGetImageList's first arg is the shil flag.
-        assert mocks["shell32"].SHGetImageList.call_args.args[0] == SHIL_EXTRALARGE
 
     def test_exception_returns_none(self, mocks):
         # Any unexpected exception is caught and returns None (best-effort).

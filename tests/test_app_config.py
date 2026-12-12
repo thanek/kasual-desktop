@@ -162,6 +162,17 @@ class TestLoadApps:
         load_apps()
         assert not (tmp_path / "kasual-desktop" / "apps").exists()
 
+    def test_a_windows_path_with_spaces_survives_the_round_trip(self, apps_root):
+        _write(apps_root, "edge.desktop", (
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=Edge\n"
+            "Exec='C:\\Program Files\\Microsoft\\msedge.exe'\n"
+        ))
+        a = load_apps()[0]
+        assert a.command == "C:\\Program Files\\Microsoft\\msedge.exe"
+        assert a.name == "Edge"
+
 
 # ── DesktopAppProvisioning ──────────────────────────────────────────────────
 

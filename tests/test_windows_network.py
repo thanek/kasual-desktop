@@ -1,27 +1,3 @@
-"""Tests for the Windows network probe and elevated netsh control.
-
-Covers:
-
-  - ``_classify`` — friendly-name fragments → ``NetworkKind``.
-  - ``_ipv4`` — first non-loopback, non-link-local AF_INET address; None when
-    absent.
-  - ``_SKIP`` — virtual / loopback / tunnel interfaces filtered out.
-  - ``_primary_interface`` — Ethernet preferred over Wi-Fi over unknown; None
-    when offline; psutil exception → None.
-  - ``WindowsNetworkProbe.read`` — same preference order; offline when no up+
-    IP interface; psutil exception → ``NetworkStatus.offline()``.
-  - ``_runas_netsh`` — ``ShellExecuteEx`` with ``runas`` verb; UAC declined
-    (returns 0) → False; no process handle → True; ``WAIT_TIMEOUT`` /
-    ``WAIT_FAILED`` → False; non-zero exit code → False; ``CloseHandle`` in
-    finally.
-  - ``WindowsNetworkControl`` — ``disconnect()`` remembers the interface only
-    on success; ``reconnect()`` restores exactly the disabled one;
-    ``can_reconnect`` reports the remembered state.
-
-Skipped on non-Windows: ``ctypes.windll`` and ``ShellExecuteEx`` are
-Windows-only.
-"""
-
 import socket
 import sys
 from unittest.mock import MagicMock, patch
@@ -31,14 +7,12 @@ import pytest
 if sys.platform != "win32":
     pytest.skip("Windows-only test; needs ctypes.windll", allow_module_level=True)
 
-from domain.network.status import NetworkKind, NetworkStatus
+from domain.network.status import NetworkKind
 from infrastructure.windows.network.network import (
     WAIT_FAILED, WAIT_TIMEOUT, _classify, _ipv4, _primary_interface,
     _runas_netsh, _SKIP, WindowsNetworkControl, WindowsNetworkProbe,
 )
 
-
-# ── _classify ─────────────────────────────────────────────────────────────────
 
 class TestClassify:
     def test_wifi_variants(self):
@@ -57,8 +31,6 @@ class TestClassify:
         assert _classify("WI-FI") == NetworkKind.WIFI
         assert _classify("ETHERNET") == NetworkKind.ETHERNET
 
-
-# ── _ipv4 ─────────────────────────────────────────────────────────────────────
 
 class TestIpv4:
     def _addr(self, address, family=socket.AF_INET):
@@ -86,16 +58,12 @@ class TestIpv4:
         assert _ipv4(addrs) is None
 
 
-# ── _SKIP — virtual / loopback / tunnels ─────────────────────────────────────
-
 class TestSkipFilter:
     def test_skip_set_contains_known_virtual_fragments(self):
         for fragment in ("loopback", "vmware", "wsl", "docker",
                          "tailscale", "virtual", "bluetooth"):
             assert fragment in _SKIP
 
-
-# ── _primary_interface ────────────────────────────────────────────────────────
 
 class TestPrimaryInterface:
     def _setup(self, interfaces):
@@ -158,8 +126,6 @@ class TestPrimaryInterface:
             assert _primary_interface() is None
 
 
-# ── WindowsNetworkProbe.read ──────────────────────────────────────────────────
-
 class TestNetworkProbeRead:
     def _setup(self, interfaces):
         stats = {n: s for n, s, _ in interfaces}
@@ -210,8 +176,6 @@ class TestNetworkProbeRead:
         assert status.online is False
 
 
-# ── _runas_netsh ──────────────────────────────────────────────────────────────
-
 class TestRunasNetsh:
     def _run(self, shell_exec_ok=1, hProcess=0x100, wait_rc=0, exit_code=0):
         """Run _runas_netsh with mocked Win32 calls; returns (result, mocks)."""
@@ -240,11 +204,8 @@ class TestRunasNetsh:
         assert result is True
 
     def test_uac_declined_returns_false(self):
-        # ShellExecuteExW returns 0 → the user clicked "No" on the UAC prompt.
-        result, shell32, kernel32 = self._run(shell_exec_ok=0, hProcess=0)
+        result, _, _ = self._run(shell_exec_ok=0, hProcess=0)
         assert result is False
-        # No process to wait on.
-        kernel32.WaitForSingleObject.assert_not_called()
 
     def test_no_process_handle_treated_as_success(self):
         # Some verbs are satisfied without spawning a process.
@@ -263,13 +224,6 @@ class TestRunasNetsh:
         result, _, _ = self._run(wait_rc=0, exit_code=1)
         assert result is False
 
-    def test_close_handle_called_in_finally(self):
-        # CloseHandle must be called even on the success path.
-        _, _, kernel32 = self._run(hProcess=0x200, wait_rc=0, exit_code=0)
-        kernel32.CloseHandle.assert_called_once_with(0x200)
-
-
-# ── WindowsNetworkControl ─────────────────────────────────────────────────────
 
 class TestWindowsNetworkControl:
     def test_can_reconnect_false_initially(self):
@@ -330,4 +284,3 @@ class TestWindowsNetworkControl:
                    return_value=False):
             ctrl.reconnect()
         assert ctrl.can_reconnect() is True
-

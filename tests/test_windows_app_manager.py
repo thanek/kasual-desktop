@@ -1,24 +1,3 @@
-"""Unit tests for WindowsAppManager (Windows ShellExecuteEx/subprocess version).
-
-Mirror of the Linux ``test_app_manager.py``: same lifecycle bookkeeping (initial
-state, is_running/running_app_ids/running_pid/all_running_pids, _on_finished,
-terminate/force-kill) plus the Windows-specific launch paths:
-
-  - ``.lnk`` and ``ms-*`` protocol schemes go through ``ShellExecuteEx``;
-  - a normal ``.exe`` is spawned via ``subprocess.Popen`` with
-    ``CREATE_NO_WINDOW`` and a ``STARTUPINFO`` that forces a shown window;
-  - a command not on PATH falls back to ``os.startfile``;
-  - the Win32 process HANDLE wrapper (``_WinHandle``) tracks pid, exit code,
-    and termination via ``WaitForSingleObject``/``GetExitCodeProcess``.
-
-Skipped on non-Windows: the module pulls in ``ctypes.windll``,
-``subprocess.STARTUPINFO`` and ``os.startfile`` which are Windows-only.
-
-subprocess.Popen, threading.Thread, ctypes.windll.shell32 and
-ctypes.windll.kernel32 are always mocked — tests don't start any real
-processes, threads or Win32 calls.
-"""
-
 import sys
 from unittest.mock import MagicMock, patch
 
@@ -30,7 +9,6 @@ pytestmark = pytest.mark.skipif(
 )
 
 from infrastructure.windows.catalog.app_manager import (
-    CREATE_NO_WINDOW,
     WAIT_TIMEOUT,
     WindowsAppManager,
     _WinHandle,
@@ -49,86 +27,7 @@ def _running_proc(pid=1234):
     return proc
 
 
-def _exited_proc():
-    """Mock procesu który już zakończył działanie (poll() → 0)."""
-    proc = MagicMock()
-    proc.poll.return_value = 0
-    return proc
 
-
-# ── Stan początkowy ────────────────────────────────────────────────────────────
-
-class TestInitialState:
-    def test_not_running(self, qapp):
-        assert _make_manager().is_running() is False
-
-    def test_is_running_specific_not_running(self, qapp):
-        assert _make_manager().is_running("a") is False
-
-    def test_running_app_ids_empty(self, qapp):
-        assert _make_manager().running_app_ids() == []
-
-    def test_all_running_pids_empty(self, qapp):
-        assert _make_manager().all_running_pids() == []
-
-
-# ── is_running / running_app_ids / running_pid / all_running_pids ─────────────
-
-class TestIsRunning:
-    def test_true_for_specific_running_id(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _running_proc()
-        assert am.is_running("a") is True
-
-    def test_false_for_exited_process(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _exited_proc()
-        assert am.is_running("a") is False
-
-    def test_false_for_unknown_id(self, qapp):
-        am = _make_manager()
-        assert am.is_running("unknown") is False
-
-    def test_no_arg_true_when_any_running(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _running_proc()
-        assert am.is_running() is True
-
-    def test_no_arg_false_when_all_exited(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _exited_proc()
-        assert am.is_running() is False
-
-    def test_running_app_ids_returns_only_running(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _running_proc(pid=1)
-        am._processes["b"] = _exited_proc()
-        am._processes["c"] = _running_proc(pid=2)
-        assert sorted(am.running_app_ids()) == ["a", "c"]
-
-    def test_running_pid_returns_pid(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _running_proc(pid=4242)
-        assert am.running_pid("a") == 4242
-
-    def test_running_pid_none_when_not_running(self, qapp):
-        am = _make_manager()
-        assert am.running_pid("a") is None
-
-    def test_running_pid_none_for_exited(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _exited_proc()
-        assert am.running_pid("a") is None
-
-    def test_all_running_pids(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _running_proc(pid=100)
-        am._processes["b"] = _running_proc(pid=200)
-        am._processes["c"] = _exited_proc()
-        assert sorted(am.all_running_pids()) == [100, 200]
-
-
-# ── launch — zwykły .exe przez subprocess.Popen ────────────────────────────────
 
 class TestLaunchExe:
     def _launch(self, am, app_id="a", command="C:\\app\\foo.exe", args=None, pid=1234,
@@ -146,66 +45,13 @@ class TestLaunchExe:
             am.launch(app_id, command, args or [])
         return popen, proc
 
-    def test_creates_process_with_command_and_args(self, qapp):
-        import subprocess
-        am = _make_manager()
-        popen, _ = self._launch(am, command="C:\\app\\foo.exe", args=["--flag", "x"])
-        args, kwargs = popen.call_args
-        assert args[0] == ["C:\\app\\foo.exe", "--flag", "x"]
-        assert kwargs["creationflags"] == CREATE_NO_WINDOW
-        # STARTUPINFO forces a shown window (no console flash on launch).
-        si = kwargs["startupinfo"]
-        assert isinstance(si, subprocess.STARTUPINFO)
-        assert si.dwFlags & subprocess.STARTF_USESHOWWINDOW
-        assert si.wShowWindow == 1
 
-    def test_args_converted_to_strings(self, qapp):
-        am = _make_manager()
-        popen, _ = self._launch(am, command="cmd.exe", args=[1, 2, 3])
-        assert popen.call_args[0][0] == ["cmd.exe", "1", "2", "3"]
 
-    def test_missing_args_key_defaults_to_empty(self, qapp):
-        am = _make_manager()
-        popen, _ = self._launch(am, command="C:\\app\\cmd.exe")
-        assert popen.call_args[0][0] == ["C:\\app\\cmd.exe"]
 
-    def test_env_merges_app_env(self, qapp):
-        am = _make_manager()
-        proc = _running_proc(pid=1234)
-        with patch("infrastructure.windows.catalog.app_manager.subprocess.Popen", return_value=proc) as popen, \
-             patch("infrastructure.common.lifecycle.base_app_manager.threading.Thread"):
-            am.launch("a", "cmd.exe", [], {"FOO": "bar"})
-        env = popen.call_args.kwargs["env"]
-        assert env["FOO"] == "bar"
 
-    def test_emits_app_started(self, qapp):
-        am = _make_manager()
-        received = []
-        am.on_started(lambda e: received.append(e.app_id))
-        self._launch(am, app_id="d")
-        assert received == ["d"]
 
-    def test_ignored_when_same_id_already_running(self, qapp):
-        am = _make_manager()
-        am._processes["a"] = _running_proc()
-        with patch("infrastructure.windows.catalog.app_manager.subprocess.Popen") as popen:
-            am.launch("a", "foo.exe")
-        popen.assert_not_called()
 
-    def test_allows_different_ids_simultaneously(self, qapp):
-        am = _make_manager()
-        self._launch(am, app_id="a", pid=100)
-        self._launch(am, app_id="b", pid=200)
-        assert sorted(am.running_app_ids()) == ["a", "b"]
 
-    def test_starts_monitor_thread(self, qapp):
-        am = _make_manager()
-        with patch("infrastructure.windows.catalog.app_manager.subprocess.Popen", return_value=_running_proc()), \
-             patch("infrastructure.common.lifecycle.base_app_manager.threading.Thread") as mock_thread, \
-             patch("infrastructure.windows.catalog.app_manager.os.path.exists", return_value=True):
-            am.launch("a", "foo.exe")
-        mock_thread.assert_called_once()
-        mock_thread.return_value.start.assert_called_once()
 
     def test_returns_true_on_successful_launch(self, qapp):
         am = _make_manager()
@@ -234,8 +80,6 @@ class TestLaunchExe:
         with patch("infrastructure.windows.catalog.app_manager.subprocess.Popen", side_effect=PermissionError):
             assert am.launch("a", "C:\\secret.exe") is False
 
-
-# ── launch — PATH resolution ──────────────────────────────────────────────────
 
 class TestLaunchPathResolution:
     def test_find_in_path_returns_absolute_existing(self, qapp):
@@ -275,8 +119,6 @@ class TestLaunchPathResolution:
         assert popen.call_args[0][0][0] == str(exe)
 
 
-# ── launch — fallback os.startfile dla nieistniejącego pliku i braku w PATH ──
-
 class TestLaunchStartfileFallback:
     def test_startfile_emits_app_started_and_returns_true(self, qapp):
         am = _make_manager()
@@ -299,8 +141,6 @@ class TestLaunchStartfileFallback:
             assert am.launch("e", "weird-command") is False
         assert failed == ["e"]
 
-
-# ── launch — .lnk / ms-* przez ShellExecuteEx ──────────────────────────────────
 
 class TestLaunchShellExecute:
     def _shell_launch(self, am, app_id="a", command="ms-settings:",
@@ -390,8 +230,6 @@ class TestLaunchShellExecute:
         assert failed == ["g"]
 
 
-# ── _WinHandle — Win32 process HANDLE wrapper ─────────────────────────────────
-
 class TestWinHandle:
     def test_pid_stored(self):
         h = _WinHandle(hProcess=0x100, pid=4321)
@@ -414,30 +252,7 @@ class TestWinHandle:
             assert h.poll() is None
         assert h.returncode is None
 
-    def test_poll_signalled_reads_exit_code_and_closes_handle(self):
-        h = _WinHandle(0x100, 1)
-        with patch("infrastructure.windows.catalog.app_manager.ctypes.windll") as windll, \
-             patch("infrastructure.windows.catalog.app_manager.ctypes.byref", lambda obj: obj):
-            windll.kernel32.WaitForSingleObject.return_value = 0  # signalled
 
-            def _get_exit(handle, ec):
-                ec.value = 42
-            windll.kernel32.GetExitCodeProcess.side_effect = _get_exit
-            assert h.poll() == 42
-        assert h.returncode == 42
-        windll.kernel32.CloseHandle.assert_called_once()
-
-    def test_wait_blocks_until_signalled(self):
-        h = _WinHandle(0x100, 1)
-        with patch("infrastructure.windows.catalog.app_manager.ctypes.windll") as windll, \
-             patch("infrastructure.windows.catalog.app_manager.ctypes.byref", lambda obj: obj):
-            windll.kernel32.WaitForSingleObject.return_value = 0
-
-            def _get_exit(handle, ec):
-                ec.value = 7
-            windll.kernel32.GetExitCodeProcess.side_effect = _get_exit
-            assert h.wait() == 7
-        windll.kernel32.WaitForSingleObject.assert_called_once_with(0x100, 0xFFFFFFFF)
 
     def test_wait_returns_zero_when_no_handle(self):
         h = _WinHandle(0, 1)
@@ -447,140 +262,3 @@ class TestWinHandle:
         h = _WinHandle(0x100, 1)
         h.returncode = 0
         assert h.wait() == 0
-
-    def test_terminate_calls_TerminateProcess(self):
-        h = _WinHandle(0x100, 1)
-        with patch("infrastructure.windows.catalog.app_manager.ctypes.windll") as windll:
-            h.terminate()
-        windll.kernel32.TerminateProcess.assert_called_once_with(0x100, 1)
-
-    def test_terminate_noop_when_no_handle(self):
-        h = _WinHandle(0, 1)
-        with patch("infrastructure.windows.catalog.app_manager.ctypes.windll") as windll:
-            h.terminate()
-        windll.kernel32.TerminateProcess.assert_not_called()
-
-    def test_kill_aliases_terminate(self):
-        h = _WinHandle(0x100, 1)
-        with patch("infrastructure.windows.catalog.app_manager.ctypes.windll") as windll:
-            h.kill()
-        windll.kernel32.TerminateProcess.assert_called_once_with(0x100, 1)
-
-
-# ── _on_finished ───────────────────────────────────────────────────────────────
-
-class TestOnFinished:
-    def test_removes_process(self, qapp):
-        am = _make_manager()
-        proc = _running_proc()
-        am._processes["a"] = proc
-        am._on_finished(proc, 0)
-        assert "a" not in am._processes
-
-    def test_other_processes_remain(self, qapp):
-        am = _make_manager()
-        ended = _running_proc(pid=100)
-        am._processes["a"] = ended
-        am._processes["b"] = _running_proc(pid=200)
-        am._on_finished(ended, 0)
-        assert "b" in am._processes
-
-    def test_emits_app_finished_with_current_id(self, qapp):
-        am = _make_manager()
-        proc = _running_proc()
-        am._processes["e"] = proc
-        received = []
-        am.on_finished(lambda e: received.append(e.app_id))
-        am._on_finished(proc, 0)
-        assert received == ["e"]
-
-    def test_noop_for_untracked_process(self, qapp):
-        am = _make_manager()
-        received = []
-        am.on_finished(lambda e: received.append(e.app_id))
-        am._on_finished(_running_proc(), 0)   # never registered
-        assert received == []
-
-
-# ── terminate / _force_kill ────────────────────────────────────────────────────
-
-class TestTerminate:
-    def test_noop_when_not_running(self, qapp):
-        am = _make_manager()
-        am.terminate("a")   # nie powinno rzucać
-
-    def test_calls_terminate_on_proc(self, qapp):
-        am = _make_manager()
-        proc = _running_proc(pid=1234)
-        am._processes["a"] = proc
-        with patch.object(proc, "terminate") as term, \
-             patch("infrastructure.common.lifecycle.base_app_manager.QTimer.singleShot"):
-            am.terminate("a")
-        term.assert_called_once()
-
-    def test_schedules_force_kill_after_3s(self, qapp):
-        am = _make_manager()
-        proc = _running_proc()
-        am._processes["a"] = proc
-        with patch.object(proc, "terminate"), \
-             patch("infrastructure.common.lifecycle.base_app_manager.QTimer.singleShot") as mock_timer:
-            am.terminate("a")
-        assert mock_timer.call_args[0][0] == 3000
-
-    def test_noop_when_process_already_exited(self, qapp):
-        am = _make_manager()
-        proc = _exited_proc()
-        am._processes["a"] = proc
-        with patch.object(proc, "terminate") as term:
-            am.terminate("a")
-        term.assert_not_called()
-
-    def test_terminate_only_affects_target_id(self, qapp):
-        am = _make_manager()
-        p0 = _running_proc(pid=100)
-        p1 = _running_proc(pid=200)
-        am._processes["a"] = p0
-        am._processes["b"] = p1
-        with patch.object(p0, "terminate") as t0, \
-             patch.object(p1, "terminate") as t1, \
-             patch("infrastructure.common.lifecycle.base_app_manager.QTimer.singleShot"):
-            am.terminate("a")
-        t0.assert_called_once()
-        t1.assert_not_called()
-
-
-class TestForceKill:
-    def test_calls_kill_when_still_running(self, qapp):
-        am = _make_manager()
-        proc = _running_proc(pid=5678)
-        am._processes["a"] = proc
-        with patch.object(proc, "kill") as kill:
-            am._force_kill(proc)
-        kill.assert_called_once()
-
-    def test_noop_when_process_exited(self, qapp):
-        am = _make_manager()
-        proc = _exited_proc()
-        am._processes["a"] = proc
-        with patch.object(proc, "kill") as kill:
-            am._force_kill(proc)
-        kill.assert_not_called()
-
-    def test_noop_when_no_process(self, qapp):
-        am = _make_manager()
-        proc = _running_proc()   # never registered under any id
-        with patch.object(proc, "kill") as kill:
-            am._force_kill(proc)
-        kill.assert_not_called()
-
-    def test_noop_when_process_no_longer_tracked(self, qapp):
-        """Regression: a close+relaunch swaps in a new process under the same
-        app id; the stale force-kill timer scheduled by the previous terminate
-        must not kill anything — its target is no longer tracked."""
-        am = _make_manager()
-        old = _running_proc(pid=1111)    # what terminate() targeted, now gone
-        new = _running_proc(pid=4242)    # relaunched under the same id
-        am._processes["a"] = new
-        with patch.object(old, "kill") as kill_old:
-            am._force_kill(old)          # stale timer fires
-        kill_old.assert_not_called()

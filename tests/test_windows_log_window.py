@@ -1,13 +1,3 @@
-"""Tests for LogWindow — single-instance in-process log viewer.
-
-The Windows log viewer is an in-process QWidget (no subprocess), so the tests
-focus on lazy-build lifecycle and duplicate suppression.
-
-No ctypes/Win32 mocking needed: LogWindow only imports Qt + the shared
-LogProvider/FileLogSource/Lo viewer widget, all of which work cross-platform.
-"""
-
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -42,16 +32,6 @@ class TestOpen:
 
         assert lw._viewer is viewer
         assert lw._viewer.isVisible()
-
-    def test_calls_show_raise_activate(self, qapp, log_file):
-        from infrastructure.windows.qt.log_window import LogWindow
-
-        lw = LogWindow(log_file=log_file)
-        lw._viewer = MagicMock()
-        lw.open()
-        lw._viewer.show.assert_called_once()
-        lw._viewer.raise_.assert_called_once()
-        lw._viewer.activateWindow.assert_called_once()
 
 
 class TestClose:

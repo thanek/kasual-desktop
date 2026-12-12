@@ -161,6 +161,20 @@ def bluetooth_xbox(mock_gamepad):
     return _on_pad(mock_gamepad, XBOX_OVER_BLUETOOTH, "microsoft")
 
 
+class TestKeyboardShortcuts:
+    def test_trigger_btn_mode_skips_the_recall_logic(self, mock_gamepad):
+        fired = []
+        mock_gamepad.on_btn_mode(lambda: fired.append(True))
+        mock_gamepad.trigger_btn_mode()
+        assert fired == [True]
+
+    def test_trigger_home_does_the_same(self, mock_gamepad):
+        fired = []
+        mock_gamepad.on_btn_mode(lambda: fired.append(True))
+        mock_gamepad.trigger_home()
+        assert fired == [True]
+
+
 class TestButtons:
     @pytest.mark.parametrize("code, event", [
         (ecodes.BTN_SOUTH, "select"),

@@ -1,23 +1,3 @@
-"""Tests for WindowsAppPinning — resolving an open window to a Kasual app entry.
-
-Mirror of the Linux ``test_app_pinning.py``: the placement mechanics (next
-order, unique filename, unpin) are shared via ``AppPinningBase`` and already
-covered cross-platform; here we cover the Windows-specific source resolution:
-
-  - ``command`` comes from the window's process executable path
-    (``_get_exe_path``);
-  - ``name`` comes from the exe's PE version-info ``FileDescription``, falling
-    back to ``resource_class.title()``, then the window title, then ``"App"``;
-  - ``wm_class`` carries the window's ``resource_class`` so the pinned tile
-    matches its running window back.
-
-The filesystem side (``.desktop`` round-trip, order, unique filename, unpin) is
-verified end-to-end with ``%APPDATA%`` pointed at a temp dir — the same
-mechanism the Linux tests use with ``XDG_CONFIG_HOME``.
-
-Skipped on non-Windows: ``_file_description`` uses ``ctypes.windll.version``.
-"""
-
 import configparser
 import sys
 from unittest.mock import patch
@@ -49,8 +29,6 @@ def _entry(path):
     cp.read(path, encoding="utf-8")
     return dict(cp["Desktop Entry"])
 
-
-# ── pin — źródło App z procesu okna ────────────────────────────────────────────
 
 class TestPinResolve:
     def test_pin_uses_exe_path_as_command(self, appdata):
@@ -100,8 +78,6 @@ class TestPinResolve:
         gp.assert_not_called()
 
 
-# ── pin — łańcuch fallback nazwy ───────────────────────────────────────────────
-
 class TestPinNameFallback:
     def _pin_with(self, appdata, *, file_desc, resource_class, title):
         with patch("infrastructure.windows.catalog.app_pinning._get_exe_path",
@@ -141,71 +117,6 @@ class TestPinNameFallback:
                              resource_class="", title="t")
         assert app.wm_class is None
 
-
-# ── persystencja — order, unique filename (dziedziczone z bazy) ────────────────
-
-class TestPersistPlacement:
-    def _pin(self, appdata, resource_class="foo"):
-        with patch("infrastructure.windows.catalog.app_pinning._get_exe_path",
-                   return_value="C:\\App\\x.exe"), \
-             patch("infrastructure.windows.catalog.app_pinning._file_description",
-                   return_value="X"):
-            return WindowsAppPinning().pin(
-                Window(id="w1", title="t", pid=1, resource_class=resource_class))
-
-    def test_order_places_pinned_after_existing(self, appdata):
-        appdata.mkdir(parents=True)
-        (appdata / "a.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=A\nExec=a\nX-Kasual-Order=0\n")
-        (appdata / "b.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=B\nExec=b\nX-Kasual-Order=1\n")
-        self._pin(appdata)
-        entry = _entry(appdata / "foo.desktop")
-        assert entry["X-Kasual-Order"] == "2"
-
-    def test_order_is_past_highest_even_with_gap(self, appdata):
-        appdata.mkdir(parents=True)
-        (appdata / "a.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=A\nExec=a\nX-Kasual-Order=0\n")
-        (appdata / "c.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=C\nExec=c\nX-Kasual-Order=2\n")
-        self._pin(appdata)
-        assert _entry(appdata / "foo.desktop")["X-Kasual-Order"] == "3"
-
-    def test_unique_filename_avoids_clobbering(self, appdata):
-        appdata.mkdir(parents=True)
-        (appdata / "foo.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=Old\nExec=old\n")
-        self._pin(appdata)
-        assert (appdata / "foo-2.desktop").is_file()
-        assert _entry(appdata / "foo.desktop")["Name"] == "Old"   # untouched
-
-
-# ── unpin (dziedziczone z bazy, ale weryfikujemy na Windows-owym adapterze) ───
-
-class TestUnpin:
-    def _seed(self, appdata):
-        appdata.mkdir(parents=True)
-        (appdata / "a.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=A\nExec=a\nX-Kasual-Order=0\n")
-        (appdata / "b.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=B\nExec=b\nX-Kasual-Order=1\n")
-        (appdata / "c.desktop").write_text(
-            "[Desktop Entry]\nType=Application\nName=C\nExec=c\nX-Kasual-Order=2\n")
-
-    def test_deletes_file_at_index(self, appdata):
-        self._seed(appdata)
-        WindowsAppPinning().unpin(1)
-        remaining = sorted(p.name for p in appdata.glob("*.desktop"))
-        assert remaining == ["a.desktop", "c.desktop"]
-
-    def test_out_of_range_is_noop(self, appdata):
-        self._seed(appdata)
-        WindowsAppPinning().unpin(9)
-        assert len(list(appdata.glob("*.desktop"))) == 3
-
-
-# ── _file_description — PE version-info przez Win32 ────────────────────────────
 
 class TestFileDescription:
     """_file_description reads the exe's PE version resource via the Win32

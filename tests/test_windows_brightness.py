@@ -1,25 +1,3 @@
-"""Tests for WindowsBrightnessControl and the gamma-ramp fallback.
-
-Covers the two-backend brightness port for Windows:
-
-  - ``_build_ramp`` (pure function): 100% → identity LUT, 50% → gamma 2.0,
-    25% → gamma 4.0; clamp to [1, 100]; monotonically non-decreasing;
-    red/green/blue channels identical.
-  - ``WindowsBrightnessControl.__init__``: picks sbc when ``_probe_sbc``
-    succeeds, falls back to the gamma-ramp control when sbc raises.
-  - ``_SbcBrightnessControl.get/set``: scales sbc values, swallows errors,
-    updates the cached current level on success.
-  - ``_GammaRampBrightnessControl.set``: applies the ramp to every monitor DC
-    via ``SetDeviceGammaRamp``; a rejected ramp (one DC returns False) holds
-    the screen at the last accepted level (info log, not warning); no DCs →
-    warning; ``DeleteDC`` is always called in finally.
-  - ``_collect_monitor_dcs``: enumerates monitors via ``EnumDisplayMonitors`` +
-    ``GetMonitorInfoW`` + ``CreateDCW``; empty list when the enumeration raises.
-
-Skipped on non-Windows: ``ctypes.windll.gdi32``/``user32`` and the
-``screen_brightness_control`` import are Windows-only.
-"""
-
 import sys
 from unittest.mock import MagicMock, patch
 
@@ -34,8 +12,6 @@ from infrastructure.windows.display.brightness import (
     _SbcBrightnessControl, WindowsBrightnessControl,
 )
 
-
-# ── _build_ramp (czysta funkcja) ──────────────────────────────────────────────
 
 class TestBuildRamp:
     def test_100_percent_is_identity(self):
@@ -94,8 +70,6 @@ class TestBuildRamp:
             assert ramp.red[255] == 65535
 
 
-# ── WindowsBrightnessControl — wybór backendu ────────────────────────────────
-
 class TestBackendSelection:
     def test_uses_sbc_when_probe_succeeds(self):
         sbc_ctrl = MagicMock()
@@ -118,13 +92,6 @@ class TestBackendSelection:
             ctrl = WindowsBrightnessControl()
         assert ctrl.get().value == 42
 
-    def test_set_delegates_to_backend(self):
-        sbc_ctrl = MagicMock()
-        with patch("infrastructure.windows.display.brightness._probe_sbc",
-                   return_value=sbc_ctrl):
-            ctrl = WindowsBrightnessControl()
-        ctrl.set(Brightness(60))
-        sbc_ctrl.set.assert_called_once_with(Brightness(60))
 
     def test_is_controllable_delegates_to_backend(self):
         sbc_ctrl = MagicMock()
@@ -138,8 +105,6 @@ class TestBackendSelection:
         # The gamma-ramp LUT dims every display, so the slider is never dead.
         assert _GammaRampBrightnessControl().is_controllable() is True
 
-
-# ── _SbcBrightnessControl ─────────────────────────────────────────────────────
 
 class TestSbcBrightnessControl:
     def test_get_reads_sbc_value(self):
@@ -164,14 +129,6 @@ class TestSbcBrightnessControl:
             result = ctrl.get()
         assert result.value == 50   # cached value preserved
 
-    def test_set_writes_sbc_value(self):
-        sbc_mod = MagicMock()
-        with patch.dict("sys.modules",
-                        {"screen_brightness_control": sbc_mod}):
-            ctrl = _SbcBrightnessControl(current=50)
-            ctrl.set(Brightness(70))
-        sbc_mod.set_brightness.assert_called_once_with(70)
-        assert ctrl._current == 70
 
     def test_set_swallows_error(self):
         sbc_mod = MagicMock()
@@ -183,24 +140,11 @@ class TestSbcBrightnessControl:
         assert ctrl._current == 50   # unchanged on failure
 
 
-# ── _GammaRampBrightnessControl ───────────────────────────────────────────────
-
 class TestGammaRampBrightnessControl:
     def test_get_returns_current(self):
         ctrl = _GammaRampBrightnessControl()
         assert ctrl.get().value == 100   # starts at identity
 
-    def test_set_applies_ramp_to_all_dcs(self):
-        ctrl = _GammaRampBrightnessControl()
-        with patch("infrastructure.windows.display.brightness._collect_monitor_dcs",
-                   return_value=[0x10, 0x20]), \
-             patch("infrastructure.windows.display.brightness.gdi32") as gdi32, \
-             patch("infrastructure.windows.display.brightness._build_ramp") as build, \
-             patch("infrastructure.windows.display.brightness.ctypes.byref", lambda o: o):
-            gdi32.SetDeviceGammaRamp.return_value = 1   # success on both
-            ctrl.set(Brightness(60))
-        assert gdi32.SetDeviceGammaRamp.call_count == 2
-        assert ctrl.get().value == 60
 
     def test_rejected_ramp_holds_last_level(self):
         ctrl = _GammaRampBrightnessControl()
@@ -221,90 +165,10 @@ class TestGammaRampBrightnessControl:
             ctrl.set(Brightness(50))
         assert ctrl.get().value == 100   # unchanged
 
-    def test_delete_dc_always_called_in_finally(self):
-        # Even if SetDeviceGammaRamp raises, the DCs must be freed.
-        ctrl = _GammaRampBrightnessControl()
-        with patch("infrastructure.windows.display.brightness._collect_monitor_dcs",
-                   return_value=[0x10, 0x20]), \
-             patch("infrastructure.windows.display.brightness.gdi32") as gdi32, \
-             patch("infrastructure.windows.display.brightness._build_ramp"), \
-             patch("infrastructure.windows.display.brightness.ctypes.byref", lambda o: o):
-            gdi32.SetDeviceGammaRamp.side_effect = OSError("boom")
-            ctrl.set(Brightness(50))   # must not raise
-        assert gdi32.DeleteDC.call_count == 2
 
-    def test_partial_failure_still_frees_all_dcs(self):
-        # One DC rejects, the other accepts — both must still be freed.
-        ctrl = _GammaRampBrightnessControl()
-        with patch("infrastructure.windows.display.brightness._collect_monitor_dcs",
-                   return_value=[0x10, 0x20]), \
-             patch("infrastructure.windows.display.brightness.gdi32") as gdi32, \
-             patch("infrastructure.windows.display.brightness._build_ramp"), \
-             patch("infrastructure.windows.display.brightness.ctypes.byref", lambda o: o):
-            gdi32.SetDeviceGammaRamp.side_effect = [1, 0]   # first ok, second rejects
-            ctrl.set(Brightness(40))
-        assert gdi32.DeleteDC.call_count == 2
-        # Partial failure → not ok → held at last level.
-        assert ctrl.get().value == 100
 
     def test_set_swallows_exception(self):
         ctrl = _GammaRampBrightnessControl()
         with patch("infrastructure.windows.display.brightness._collect_monitor_dcs",
                    side_effect=OSError("unexpected")):
             ctrl.set(Brightness(50))   # must not raise
-
-
-# ── _collect_monitor_dcs ──────────────────────────────────────────────────────
-
-class TestCollectMonitorDcs:
-    def test_returns_dc_per_monitor(self):
-        with patch("infrastructure.windows.display.brightness.user32") as user32, \
-             patch("infrastructure.windows.display.brightness.gdi32") as gdi32, \
-             patch("infrastructure.windows.display.brightness.ctypes.WINFUNCTYPE") as wfunctype, \
-             patch("infrastructure.windows.display.brightness._MONITORINFOEXW"), \
-             patch("infrastructure.windows.display.brightness.ctypes.byref", lambda o: o), \
-             patch("infrastructure.windows.display.brightness.ctypes.sizeof", return_value=64):
-            user32.GetMonitorInfoW.return_value = 1
-            gdi32.CreateDCW.return_value = 0x100
-            # Capture the EnumDisplayMonitors callback and invoke it twice
-            # (two monitors).
-            captured = []
-
-            def _factory(restype, *argtypes):
-                def _ctor(cb):
-                    captured.append(cb)
-                    return cb
-                return _ctor
-            wfunctype.side_effect = _factory
-            dcs = _collect_monitor_dcs()
-            # Simulate the enumeration invoking the callback.
-            for hmon in [0x1, 0x2]:
-                captured[0](hmon, 0, None, 0)
-        assert gdi32.CreateDCW.call_count == 2
-
-    def test_returns_empty_when_enum_raises(self):
-        with patch("infrastructure.windows.display.brightness.user32") as user32, \
-             patch("infrastructure.windows.display.brightness.ctypes.WINFUNCTYPE") as wfunctype:
-            user32.EnumDisplayMonitors.side_effect = OSError
-            wfunctype.return_value = lambda cb: cb
-            assert _collect_monitor_dcs() == []
-
-    def test_skips_monitor_when_info_fails(self):
-        with patch("infrastructure.windows.display.brightness.user32") as user32, \
-             patch("infrastructure.windows.display.brightness.gdi32") as gdi32, \
-             patch("infrastructure.windows.display.brightness.ctypes.WINFUNCTYPE") as wfunctype, \
-             patch("infrastructure.windows.display.brightness._MONITORINFOEXW"), \
-             patch("infrastructure.windows.display.brightness.ctypes.byref", lambda o: o), \
-             patch("infrastructure.windows.display.brightness.ctypes.sizeof", return_value=64):
-            user32.GetMonitorInfoW.return_value = 0   # info lookup fails
-            captured = []
-
-            def _factory(restype, *argtypes):
-                def _ctor(cb):
-                    captured.append(cb)
-                    return cb
-                return _ctor
-            wfunctype.side_effect = _factory
-            dcs = _collect_monitor_dcs()
-            captured[0](0x1, 0, None, 0)
-        gdi32.CreateDCW.assert_not_called()

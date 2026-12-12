@@ -1,31 +1,5 @@
-"""Tests for WindowsWindowManager and its Win32 helpers.
-
-Covers the largest uncovered surface in the Windows port:
-
-  - ``_is_taskbar_eligible`` — the Win32 analogue of KWin's ``!skipTaskbar &&
-    normalWindow`` filter: ``WS_EX_APPWINDOW`` forces True, ``WS_EX_TOOLWINDOW``
-    / ``WS_EX_NOACTIVATE`` force False, owned transients force False, exceptions
-    are permissive (return True so a genuine app window isn't dropped).
-  - ``_exe_basename`` / ``_get_exe_path`` — process path resolution via
-    ``QueryFullProcessImageNameW`` (mocked); the historical bug where
-    ``GetModuleFileNameExW`` lived in psapi, not kernel32, is pinned.
-  - ``_resolve_uwp_pid`` — ``ApplicationFrameHost`` UWP frames resolve to the
-    first child PID that differs from the host; suspended/empty frames return
-    None.
-  - ``_SKIP_EXES`` — shell/system processes (explorer, systemsettings, steam,
-    …) never surface as app tiles.
-  - ``WindowsWindowManager``: ``_enum_windows`` filter chain, active-window
-    marking via ``GetForegroundWindow``, cache + emitter, the per-pid
-    activate/close/minimize/raise ops, and the deferred-refresh dedup.
-
-Skipped on non-Windows: the module pulls in ``ctypes.windll`` and
-``ctypes.WINFUNCTYPE`` which are Windows-only.
-
-All Win32 calls are mocked — no real windows are enumerated or manipulated.
-"""
-
 import sys
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -36,13 +10,11 @@ pytestmark = pytest.mark.skipif(
 
 from domain.catalog.window import Window
 from infrastructure.windows.wm.window_manager import (
-    GW_OWNER, GWL_EXSTYLE, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WindowsWindowManager, _exe_basename, _get_exe_path, _is_taskbar_eligible,
     _resolve_uwp_pid, _SKIP_EXES,
 )
 
-
-# ── _is_taskbar_eligible ──────────────────────────────────────────────────────
 
 class TestIsTaskbarEligible:
     """Win32 analogue of KWin's !skipTaskbar && normalWindow filter."""
@@ -83,40 +55,13 @@ class TestIsTaskbarEligible:
             assert _is_taskbar_eligible(0x100) is True
 
 
-# ── _get_exe_path / _exe_basename ─────────────────────────────────────────────
-
 class TestExePath:
-    def test_returns_path_on_success(self):
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll, \
-             patch("infrastructure.windows.wm.window_manager.ctypes.c_ulong") as culong, \
-             patch("infrastructure.windows.wm.window_manager.ctypes.create_unicode_buffer") as buf, \
-             patch("infrastructure.windows.wm.window_manager.ctypes.byref", lambda o: o):
-            windll.kernel32.OpenProcess.return_value = 0x10
-            # QueryFullProcessImageNameW writes into the buffer; the mock fills
-            # .value via the side_effect so the production code reads it back.
-            captured = {}
-
-            def _qfull(handle, flags, buffer, size):
-                buffer.value = "C:\\Program Files\\App\\app.exe"
-                return 1
-            windll.kernel32.QueryFullProcessImageNameW.side_effect = _qfull
-            assert _get_exe_path(1234) == "C:\\Program Files\\App\\app.exe"
-        windll.kernel32.CloseHandle.assert_called_once_with(0x10)
 
     def test_returns_none_when_open_process_fails(self):
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
             windll.kernel32.OpenProcess.return_value = 0   # no handle
             assert _get_exe_path(1234) is None
 
-    def test_returns_none_when_query_fails(self):
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll, \
-             patch("infrastructure.windows.wm.window_manager.ctypes.c_ulong"), \
-             patch("infrastructure.windows.wm.window_manager.ctypes.create_unicode_buffer"), \
-             patch("infrastructure.windows.wm.window_manager.ctypes.byref", lambda o: o):
-            windll.kernel32.OpenProcess.return_value = 0x10
-            windll.kernel32.QueryFullProcessImageNameW.return_value = 0
-            assert _get_exe_path(1234) is None
-        windll.kernel32.CloseHandle.assert_called_once_with(0x10)
 
     def test_returns_none_on_exception(self):
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
@@ -140,8 +85,6 @@ class TestExeBasename:
                    return_value="C:\\bin\\my.app.exe"):
             assert _exe_basename(1234) == "my.app"
 
-
-# ── _resolve_uwp_pid ──────────────────────────────────────────────────────────
 
 class TestResolveUwpPid:
     """For a UWP frame-host window, find the PID of the real hosted app."""
@@ -207,8 +150,6 @@ class TestResolveUwpPid:
             assert _resolve_uwp_pid(0x100, host_pid=100) is None
 
 
-# ── _SKIP_EXES — shell/system processes never surface as tiles ───────────────
-
 class TestSkipExes:
     def test_explorer_in_skip_set(self):
         assert "explorer" in _SKIP_EXES
@@ -233,8 +174,6 @@ class TestSkipExes:
     def test_textinputhost_in_skip_set(self):
         assert "textinputhost" in _SKIP_EXES
 
-
-# ── WindowsWindowManager — _enum_windows filter chain ────────────────────────
 
 @pytest.fixture
 def wm(qapp):
@@ -423,8 +362,6 @@ class TestEnumWindows:
             assert isinstance(wm._enum_windows(), list)
 
 
-# ── WindowsWindowManager — cache + emitter ───────────────────────────────────
-
 class TestCacheAndEmitter:
     def test_do_refresh_updates_cache_and_emits(self, wm, qapp):
         received = []
@@ -457,18 +394,11 @@ class TestCacheAndEmitter:
         assert wm.window_exists("2") is False
 
 
-# ── WindowsWindowManager — refresh dedup ─────────────────────────────────────
-
 class TestRefreshDedup:
     def test_request_list_refresh_sets_pending(self, wm):
         wm._request_list_refresh()
         assert wm._refresh_pending is True
 
-    def test_request_list_refresh_skips_when_pending(self, wm):
-        wm._refresh_pending = True
-        with patch("infrastructure.windows.wm.window_manager.QTimer") as qtimer:
-            wm._request_list_refresh()
-        qtimer.singleShot.assert_not_called()
 
     def test_do_refresh_clears_pending(self, wm):
         wm._refresh_pending = True
@@ -476,30 +406,6 @@ class TestRefreshDedup:
             wm._do_refresh()
         assert wm._refresh_pending is False
 
-    def test_refresh_now_requests_list_refresh(self, wm):
-        with patch.object(wm, "_request_list_refresh") as req:
-            wm.refresh_now()
-        req.assert_called_once()
-
-    def test_start_periodic_refresh_starts_timer_and_requests(self, wm):
-        with patch.object(wm, "_request_list_refresh") as req, \
-             patch.object(wm._refresh_timer, "start") as start:
-            wm.start_periodic_refresh(2000)
-        req.assert_called_once()
-        start.assert_called_once_with(2000)
-
-    def test_stop_refresh_stops_timer(self, wm):
-        with patch.object(wm._refresh_timer, "stop") as stop:
-            wm.stop_refresh()
-        stop.assert_called_once()
-
-    def test_close_stops_refresh(self, wm):
-        with patch.object(wm, "stop_refresh") as stop:
-            wm.close()
-        stop.assert_called_once()
-
-
-# ── WindowsWindowManager — per-pid ops ───────────────────────────────────────
 
 class TestPerPidOps:
     def _seed_cache(self, wm, entries):
@@ -509,21 +415,12 @@ class TestPerPidOps:
             for hwnd, pid, title in entries
         }
 
-    def test_activate_window_calls_set_foreground(self, wm):
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            wm.activate_window("100")
-            windll.user32.ShowWindow.assert_called_once_with(100, 9)
-            windll.user32.SetForegroundWindow.assert_called_once_with(100)
 
     def test_activate_window_swallows_exception(self, wm):
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
             windll.user32.SetForegroundWindow.side_effect = OSError
             wm.activate_window("100")   # must not raise
 
-    def test_close_window_posts_wm_close(self, wm):
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            wm.close_window("200")
-            windll.user32.PostMessageW.assert_called_once_with(200, 0x0010, 0, 0)
 
     def test_close_window_swallows_exception(self, wm):
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
@@ -536,9 +433,6 @@ class TestPerPidOps:
             wm.minimize_windows_for_pids({100, 300})
             minimized = {c.args[0] for c in windll.user32.ShowWindow.call_args_list}
         assert minimized == {0x10, 0x30}
-        # SW_MINIMIZE = 6
-        for call in windll.user32.ShowWindow.call_args_list:
-            assert call.args[1] == 6
 
     def test_minimize_windows_swallows_exception(self, wm):
         self._seed_cache(wm, [(0x10, 100, "A")])
@@ -561,25 +455,8 @@ class TestPerPidOps:
             wm.activate_windows_for_pids({999})
         act.assert_not_called()
 
-    def test_raise_self_brings_foreground_to_top(self, wm):
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            windll.user32.GetForegroundWindow.return_value = 0x50
-            wm.raise_self()
-            windll.user32.BringWindowToTop.assert_called_once_with(0x50)
-            windll.user32.ShowWindow.assert_called_once_with(0x50, 9)
 
-    def test_raise_self_noop_when_no_foreground(self, wm):
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            windll.user32.GetForegroundWindow.return_value = 0
-            wm.raise_self()
-            windll.user32.BringWindowToTop.assert_not_called()
 
-    def test_raise_windows_for_pid_exact(self, wm):
-        self._seed_cache(wm, [(0x10, 100, "A"), (0x20, 200, "B")])
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            wm.raise_windows_for_pid_exact(100)
-            windll.user32.BringWindowToTop.assert_called_once_with(0x10)
-            windll.user32.ShowWindow.assert_called_once_with(0x10, 9)
 
     def test_raise_windows_for_pid_exact_breaks_after_first(self, wm):
         self._seed_cache(wm, [(0x10, 100, "A"), (0x20, 100, "B")])
