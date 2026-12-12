@@ -36,6 +36,7 @@ for path in (REPO_ROOT, REPO_ROOT / 'src', REPO_ROOT / 'lib'):
         sys.path.insert(0, str(path))
 
 from domain.appearance.theme import THEMES  # noqa: E402
+from domain.appearance.wallpaper import WallpaperSource  # noqa: E402
 from domain.catalog.app import App  # noqa: E402
 from domain.input.vocabulary import Trigger  # noqa: E402
 from domain.provisioning.candidate import CandidateApp  # noqa: E402
@@ -120,6 +121,11 @@ def _connected_display(name: str) -> str:
     return name
 
 
+def _keep_the_screen_still_for_comparisons() -> None:
+    from infrastructure.common.catalog.preferences import DesktopWallpaperPreference
+    DesktopWallpaperPreference().set_source(WallpaperSource.SYSTEM)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -151,6 +157,7 @@ def main() -> int:
         DesktopBackgroundHintMemory, DesktopDisplayPreference, DesktopThemePreference,
     )
     DesktopBackgroundHintMemory().mark_shown()
+    _keep_the_screen_still_for_comparisons()
     if args.display is not None:
         DesktopDisplayPreference().set_preferred(args.display)
     if args.theme is not None:
