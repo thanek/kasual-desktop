@@ -16,13 +16,14 @@ class BoundedValue:
     """An immutable level in ``[MIN, 100]``. Construction clamps into range."""
 
     MIN:     ClassVar[int] = 0
+    MAX:     ClassVar[int] = 100
     STEP:    ClassVar[int] = 1
     DEFAULT: ClassVar[int] = 50
 
     value: int
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "value", max(self.MIN, min(100, self.value)))
+        object.__setattr__(self, "value", max(self.MIN, min(self.MAX, self.value)))
 
     def adjusted(self, delta: int) -> Self:
         """The same kind of value *delta* steps away (re-clamped)."""

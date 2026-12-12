@@ -32,7 +32,7 @@ from domain.shared.feedback import Cue, Feedback
 from domain.system.actions import HIDE_DESKTOP, VOLUME
 from domain.system.bounded_value import BoundedValue
 from domain.system.brightness import Brightness, BrightnessControl
-from domain.system.hud import HudControl, HudLevel
+from domain.system.hud import HUD_OFF, HudControl, HudLevel
 from domain.system.power_menu import PowerMenu
 from domain.system.volume import Volume, VolumeControl
 from infrastructure.common.qt.ui import styles
@@ -45,6 +45,7 @@ CARD_WIDTH  = 832
 _LIST_WIDTH = round(CARD_WIDTH * 2 / 3)
 _QUICK_WIDTH = _LIST_WIDTH
 _SELECTED_QUICK_ROW_ALPHA = 40
+_SLIDER_ROW_NAME = "sliderrow"
 
 
 class _SliderFrame(HoverReporting, QFrame):
@@ -53,14 +54,15 @@ class _SliderFrame(HoverReporting, QFrame):
     def __init__(self) -> None:
         super().__init__()
         self._selected = False
+        self.setObjectName(_SLIDER_ROW_NAME)
         self.setFrameShape(QFrame.Shape.NoFrame)
 
     def set_selected(self, selected: bool) -> None:
         self._selected = selected
         fill = (styles.with_alpha(styles.colors().accent, _SELECTED_QUICK_ROW_ALPHA)
                 if selected else "transparent")
-        self.setStyleSheet(f"background-color: {fill}; border: 2px solid transparent;"
-                           f" border-radius: {self._radius()}px;")
+        self.setStyleSheet(f"#{_SLIDER_ROW_NAME} {{ background-color: {fill};"
+                           f" border: 2px solid transparent; border-radius: {self._radius()}px; }}")
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -320,8 +322,8 @@ class HomeMenuContent(QWidget):
         for row_i, item in enumerate(section.items):
             control = self._control_for(item.action)
             value = self._last_values.get(item.action) or self._default_value(item.action)
-            slider = self._slider(zone_index, row_i, maximum=100, value=value.value)
-            vlabel = self._value_label(f"{value.value}%")
+            slider = self._slider(zone_index, row_i, maximum=value.MAX, value=value.value)
+            vlabel = self._value_label(f"{value.value}%", widest=[f"{value.MAX}%"])
             caption = self._output_name_caption() if item.action == VOLUME else None
             middle = slider if caption is None else self._with_caption_below(slider, caption)
             rows.append(self._slider_row(zone_index, row_i, item.icon, middle, vlabel))
@@ -337,7 +339,8 @@ class HomeMenuContent(QWidget):
         item = section.items[0]
         level = self._hud.level()
         slider = self._slider(zone_index, 0, maximum=level.most_detailed, value=level.value)
-        vlabel = self._value_label(level.label)
+        vlabel = self._value_label(
+            level.label, widest=[level.at(level.most_detailed).label, level.at(HUD_OFF).label])
         caption = self._caption(item.label)
         row = self._slider_row(zone_index, 0, item.icon,
                                self._with_caption_below(slider, caption), vlabel)
@@ -357,11 +360,13 @@ class HomeMenuContent(QWidget):
         return slider
 
     @staticmethod
-    def _value_label(text: str) -> QLabel:
+    def _value_label(text: str, *, widest: list[str]) -> QLabel:
         vlabel = QLabel(text)
-        vlabel.setFixedWidth(52)
         vlabel.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         vlabel.setStyleSheet(styles.label(18))
+        vlabel.ensurePolished()
+        metrics = vlabel.fontMetrics()
+        vlabel.setFixedWidth(max(metrics.horizontalAdvance(sample) for sample in widest))
         return vlabel
 
     def _slider_row(self, zone_index: int, row_i: int, icon_name: str,
@@ -370,7 +375,7 @@ class HomeMenuContent(QWidget):
         row.set_selected(False)
         row.hovered.connect(lambda zi=zone_index, ci=row_i: self._hover_item(zi, ci))
         rl = QHBoxLayout(row)
-        rl.setContentsMargins(12, 8, 12, 8)
+        rl.setContentsMargins(12, 10, 12, 10)
         rl.setSpacing(12)
         icon = QLabel()
         icon.setPixmap(qta.icon(icon_name, color=styles.colors().text).pixmap(24, 24))
