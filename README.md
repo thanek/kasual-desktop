@@ -212,8 +212,8 @@ the files in [assets/fonts/](assets/fonts/README.md#licenses) and
 
 ## Credits
 
-This project uses the **Classic UI SFX** pack by `Chhoff`, which can be found
-[here](https://chhoffmusic.itch.io/classic-ui-sfx).
+Interface sounds synthesized for Kasual Desktop, plus one by **HaelDB**, all released
+under CC0.
 
 Background music by **Kevin MacLeod** ([incompetech.com](https://incompetech.com)),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and by

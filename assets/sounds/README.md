@@ -2,7 +2,14 @@
 
 ## Feedback sounds (`*.wav`)
 
-From the **Classic UI SFX** pack by [Chhoff](https://chhoffmusic.itch.io/classic-ui-sfx).
+Dedicated to the public domain under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
+
+- `cursor`, `select`, `popup_close`, `start`, `exit`: synthesized for Kasual Desktop
+- `popup_open`: "UI Sounds" by HaelDB (<https://opengameart.org/content/ui-sounds-0>);
+  trimmed and levelled
+
+The File Browser keeps copies of `cursor` and `select` in `apps/file_browser/sounds/`.
 
 ## Background music (`bg/`)
 
