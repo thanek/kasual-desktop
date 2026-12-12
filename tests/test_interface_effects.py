@@ -229,6 +229,18 @@ def test_a_panel_enters_smaller_and_comes_to_rest(board, qtbot, shadowed, effect
 
 
 @pytest.mark.parametrize("effect", [SMOOTH, GEL])
+def test_a_panel_at_rest_still_casts_its_shadow(board, qtbot, effect):
+    board.setStyleSheet("background: white;")
+    effects.wear(effect)
+    card = _card(board, shadowed=True)
+    card.graphicsEffect().setOffset(0, 8)
+    effects.worn().panel_enters(card, CENTRE)
+    qtbot.waitUntil(lambda: sway_of(card).pose == AT_REST, timeout=3000)
+    below = board.grab().toImage().pixelColor(200, 302)
+    assert below.lightness() < 200
+
+
+@pytest.mark.parametrize("effect", [SMOOTH, GEL])
 def test_a_panel_is_gone_only_after_it_left(board, qtbot, effect):
     effects.wear(effect)
     card, gone = _card(board), []

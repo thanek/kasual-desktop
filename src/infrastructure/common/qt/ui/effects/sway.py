@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 
 from PyQt6 import sip
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
-from PyQt6.QtGui import QPainter, QTransform
+from PyQt6.QtGui import QPainter, QPixmap, QTransform
 from PyQt6.QtWidgets import QGraphicsDropShadowEffect, QGraphicsEffect, QWidget
 
 from infrastructure.common.qt.ui import glass
@@ -108,21 +108,33 @@ class Sway(QGraphicsEffect):
         if self._awaits_first_frame:
             self._awaits_first_frame = False
             self._start_once_seen.start(0)
-        picture, offset = self.sourcePixmap(Qt.CoordinateSystem.LogicalCoordinates,
-                                            QGraphicsEffect.PixmapPadMode.NoPad)
-        if picture.isNull() or self.pose.opacity <= 0:
+        if self.pose == AT_REST:
+            self._draw_at_rest(painter)
+        elif self.pose.opacity > 0:
+            self._draw_in_motion(painter)
+
+    def _draw_at_rest(self, painter: QPainter) -> None:
+        if self._shadow is not None:
+            self._shadow.paint(painter, self._panel.size(), self._picture)
+        self.drawSource(painter)
+
+    def _draw_in_motion(self, painter: QPainter) -> None:
+        picture = self._picture()
+        if picture.isNull():
             return
-        place = QPointF(offset)
         painter.save()
         painter.setOpacity(painter.opacity() * self.pose.opacity)
-        if self.pose != AT_REST:
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            painter.setTransform(
-                self._transform(QRectF(place, picture.deviceIndependentSize())), combine=True)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setTransform(self._transform(QRectF(QPointF(), picture.deviceIndependentSize())), combine=True)
         if self._shadow is not None:
-            self._shadow.paint(painter, picture, place)
-        painter.drawPixmap(place, picture)
+            self._shadow.paint(painter, self._panel.size(), lambda: picture)
+        painter.drawPixmap(QPointF(), picture)
         painter.restore()
+
+    def _picture(self) -> QPixmap:
+        picture, _offset = self.sourcePixmap(Qt.CoordinateSystem.LogicalCoordinates,
+                                             QGraphicsEffect.PixmapPadMode.NoPad)
+        return picture
 
     def _transform(self, area: QRectF) -> QTransform:
         x = area.left() + area.width() * self._origin.x()

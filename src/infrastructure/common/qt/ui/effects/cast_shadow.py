@@ -1,6 +1,8 @@
 """The shadow of a drop-shadow effect, kept as a picture so another effect can carry it along."""
 
-from PyQt6.QtCore import QPointF, Qt
+from collections.abc import Callable
+
+from PyQt6.QtCore import QPointF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter, QPixmap
 from PyQt6.QtWidgets import QGraphicsDropShadowEffect
 
@@ -19,12 +21,12 @@ class CastShadow:
     def reach(self) -> float:
         return self._blur + max(abs(self._offset.x()), abs(self._offset.y()))
 
-    def paint(self, painter: QPainter, caster: QPixmap, at: QPointF) -> None:
-        caster_key = (caster.size(), caster.devicePixelRatio())
+    def paint(self, painter: QPainter, size: QSize, caster: Callable[[], QPixmap]) -> None:
+        caster_key = (size, painter.device().devicePixelRatio())
         if caster_key != self._of:
             self._of = caster_key
-            self._picture = self._silhouette(caster)
-        painter.drawPixmap(at + self._offset - QPointF(self._blur, self._blur), self._picture)
+            self._picture = self._silhouette(caster())
+        painter.drawPixmap(self._offset - QPointF(self._blur, self._blur), self._picture)
 
     def _silhouette(self, caster: QPixmap) -> QPixmap:
         ratio = caster.devicePixelRatio()
