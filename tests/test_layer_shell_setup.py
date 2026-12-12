@@ -92,9 +92,10 @@ class TestReadiness:
         assert not report.statuses[0].met
 
     @pytest.mark.parametrize("distro", ["debian", "ubuntu", "pop", "raspbian"])
-    def test_qt5_only_distros_are_sent_to_build_it(self, distro):
-        report = _report(LayerShellState.NO_PLUGIN, distro=distro)
-        assert "Build" in report.steps[0].step.title
+    def test_the_debian_family_installs_with_apt_or_else_builds_it(self, distro):
+        steps = _report(LayerShellState.NO_PLUGIN, distro=distro).steps
+        assert steps[0].step.command == f"sudo apt install {PACKAGE}"
+        assert "build" in steps[1].step.title.lower()
 
     def test_fedora_installs_with_dnf(self):
         report = _report(LayerShellState.NO_PLUGIN, distro="fedora")
@@ -163,11 +164,15 @@ class TestGate:
 
 
 class TestRecipeSelection:
-    def test_the_source_build_wins_over_the_install_on_debian(self):
-        """A Debian-family machine matches both, and installing its Qt 5 package
-        would leave it exactly where it started."""
+    def test_the_debian_family_gets_its_own_recipe_first(self):
         keys = [recipe.key for recipe in all_recipes()]
-        assert keys[0] == "build-layer-shell-qt"
+        assert keys[0] == "debian-layer-shell-qt"
+
+    def test_on_debian_installing_comes_first_and_building_is_the_fallback(self):
+        steps = all_recipes()[0].steps
+        assert "apt install layer-shell-qt" in steps[0].command
+        assert "git clone" in steps[1].command
+        assert "Ubuntu 24.04" in steps[1].instruction
 
     def test_every_recipe_names_the_trait_it_answers(self):
         traits = {trait for recipe in all_recipes() for trait in recipe.traits}

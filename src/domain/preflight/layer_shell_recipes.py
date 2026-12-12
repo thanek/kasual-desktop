@@ -1,15 +1,6 @@
-"""The ways to a working LayerShellQt, one recipe per kind of system.
+"""The ways to a working LayerShellQt, one recipe per kind of system; the first match wins.
 
-Order matters: the first match wins. What separates them is whether the
-distribution has a Qt 6 build to install at all — Debian, Ubuntu and Pop!_OS
-package `layer-shell-qt` for Qt 5 only, so there the way through is to build it —
-and, where it does, which package manager installs it.
-
-Every recipe ends by restarting Kasual Desktop: Qt binds its shell integration
-when the application is created, so nothing installed now reaches this process.
-
-A recipe's strings are translated as it is built, which must therefore happen
-after the composition root installs the translator.
+A recipe's strings are translated as it is built, so after the composition root installs the translator.
 """
 
 from domain.preflight.layer_shell import NO_LIBRARY, NO_PLUGIN
@@ -20,9 +11,8 @@ UPSTREAM = "https://invent.kde.org/plasma/layer-shell-qt"
 
 PACKAGE = "layer-shell-qt"
 
-_QT5_ONLY_DISTROS = ("debian", "ubuntu", "pop", "raspbian", "linuxmint")
+_DEBIAN_FAMILY = ("debian", "ubuntu", "pop", "raspbian", "linuxmint")
 
-# The package is spelled the same everywhere; only the manager differs.
 _INSTALL_COMMANDS = (
     (("fedora", "rhel", "centos"), f"sudo dnf install {PACKAGE}"),
     (("arch", "manjaro", "endeavouros"), f"sudo pacman -S {PACKAGE}"),
@@ -31,28 +21,39 @@ _INSTALL_COMMANDS = (
 
 
 def all_recipes() -> tuple[Recipe, ...]:
-    """Source-build first — a Debian-family machine matches an install recipe too,
-    and installing its Qt 5 package would leave this exactly where it started."""
-    return (_build_from_source(), *_install_recipes())
+    return (_debian_family(), *_install_recipes())
 
 
-def _build_from_source() -> Recipe:
+def _debian_family() -> Recipe:
     return Recipe(
-        key="build-layer-shell-qt",
+        key="debian-layer-shell-qt",
         traits=(NO_PLUGIN,),
-        distros=_QT5_ONLY_DISTROS,
+        distros=_DEBIAN_FAMILY,
         notice=_notice(),
         steps=(
             Step(
                 title=translate(
-                    "Kasual Desktop", "Build LayerShellQt against Qt 6"),
+                    "Kasual Desktop", "Install LayerShellQt for Qt 6"),
                 instruction=translate(
                     "Kasual Desktop",
-                    "This distribution packages layer-shell-qt for Qt 5 only, and "
-                    "the plugin has to match the Qt that PyQt6 runs on. Build the "
-                    "5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x "
-                    "series needs Qt 6.6 or newer. The soname is no guide — it "
-                    "tracks LayerShellQt's own version, not Qt's.",
+                    "From Ubuntu 25.04 and Debian 13 on, the layer-shell-qt package "
+                    "is the Qt 6 build, and installing it is all it takes.",
+                ),
+                check=GOAL_REACHED,
+                command=f"sudo apt install {PACKAGE}",
+            ),
+            Step(
+                title=translate(
+                    "Kasual Desktop", "Or build it against Qt 6"),
+                instruction=translate(
+                    "Kasual Desktop",
+                    "Releases still on Plasma 5 — Ubuntu 24.04, Debian 12 and the "
+                    "distributions built on them, such as Pop!_OS 24.04 and Linux "
+                    "Mint 22 — package layer-shell-qt for Qt 5 only, and the plugin "
+                    "has to match the Qt that PyQt6 runs on. Build the 5.27 series "
+                    "with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt "
+                    "6.6 or newer. The soname is no guide — it tracks LayerShellQt's "
+                    "own version, not Qt's.",
                 ),
                 check=GOAL_REACHED,
                 command=f"git clone {UPSTREAM}",
@@ -63,8 +64,6 @@ def _build_from_source() -> Recipe:
 
 
 def _install_recipes() -> tuple[Recipe, ...]:
-    """The same package, reached by whichever manager the machine has, for each of
-    the two ways it can be half-there."""
     return tuple(
         Recipe(
             key=f"install-{trait}-{'-'.join(distros) or 'other'}",

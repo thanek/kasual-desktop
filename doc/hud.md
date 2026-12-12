@@ -44,6 +44,9 @@ screen reads. How a foreground is recognised as a game differs per platform:
 
 **Requirements**
 
+The **MangoHud** tab of Kasual Desktop's settings checks all of this and says
+what is missing, with the commands that fix it.
+
 - **MangoHud installed** - the Vulkan/OpenGL overlay (v0.8.x recommended). The
   apt package is often too old; building from source may be necessary.
 - **A MangoHud config file at `~/.config/MangoHud/MangoHud.conf`.** Its presence
@@ -82,7 +85,8 @@ screen reads. How a foreground is recognised as a game differs per platform:
   > Vulkan path (`gnome-calculator` survives), which makes the setting look
   > effective when it is not.
   >
-  > **To undo it**, delete the file - Kasual Desktop's setup card writes
+  > **To undo it**, delete the file - the command in the **MangoHud** tab of
+  > Kasual Desktop's settings writes
   > `~/.config/environment.d/50-kasual-mangohud.conf` - and run `systemctl --user
   > daemon-reload`. Logging out is not enough on its own: the user manager
   > survives a logout while any other session of yours is open (a tty counts), and

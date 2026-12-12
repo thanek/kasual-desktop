@@ -717,42 +717,48 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <translation>Wtyczka integracji z Qt jest na miejscu, ale biblioteki LayerShellQt, do której się odwołuje, już nie.</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="47" />
-        <source>Build LayerShellQt against Qt 6</source>
-        <translation>Zbuduj LayerShellQt dla Qt 6</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="49" />
-        <source>This distribution packages layer-shell-qt for Qt 5 only, and the plugin has to match the Qt that PyQt6 runs on. Build the 5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt 6.6 or newer. The soname is no guide — it tracks LayerShellQt's own version, not Qt's.</source>
-        <translation>Ta dystrybucja pakietuje layer-shell-qt wyłącznie dla Qt 5, a wtyczka musi pasować do Qt, na którym działa PyQt6. Serię 5.27 zbuduj z -DQT_MAJOR_VERSION=6 dla Qt 6.4; seria 6.x wymaga Qt 6.6 lub nowszego. Soname niczego nie podpowiada — śledzi wersję samego LayerShellQt, nie Qt.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="76" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="75" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="35" />
         <source>Install LayerShellQt for Qt 6</source>
         <translation>Zainstaluj LayerShellQt dla Qt 6</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="94" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="37" />
+        <source>From Ubuntu 25.04 and Debian 13 on, the layer-shell-qt package is the Qt 6 build, and installing it is all it takes.</source>
+        <translation>Od Ubuntu 25.04 i Debiana 13 pakiet layer-shell-qt jest zbudowany dla Qt 6 i wystarczy go zainstalować.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="46" />
+        <source>Or build it against Qt 6</source>
+        <translation>Albo zbuduj go dla Qt 6</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="48" />
+        <source>Releases still on Plasma 5 — Ubuntu 24.04, Debian 12 and the distributions built on them, such as Pop!_OS 24.04 and Linux Mint 22 — package layer-shell-qt for Qt 5 only, and the plugin has to match the Qt that PyQt6 runs on. Build the 5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt 6.6 or newer. The soname is no guide — it tracks LayerShellQt's own version, not Qt's.</source>
+        <translation>Wydania wciąż oparte na Plasmie 5 — Ubuntu 24.04, Debian 12 i zbudowane na nich dystrybucje, takie jak Pop!_OS 24.04 i Linux Mint 22 — pakują layer-shell-qt wyłącznie dla Qt 5, a wtyczka musi pasować do Qt, na którym działa PyQt6. Serię 5.27 zbuduj z -DQT_MAJOR_VERSION=6 dla Qt 6.4; seria 6.x wymaga Qt 6.6 lub nowszego. Soname niczego nie podpowiada — śledzi wersję samego LayerShellQt, nie Qt.</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="93" />
         <source>The package is called layer-shell-qt. It must be the Qt 6 build: the shell-integration plugin is version-locked to the Qt that PyQt6 runs on, and a Qt 5 one is invisible to this process.</source>
         <translation>Pakiet nazywa się layer-shell-qt. Musi to być wydanie dla Qt 6: wtyczka integracji z powłoką jest przywiązana do wersji Qt, na którym działa PyQt6, a ta dla Qt 5 jest dla tego procesu niewidoczna.</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="103" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="102" />
         <source>Qt's side of the integration is already installed; what is missing is libLayerShellQtInterface, which ships in the same layer-shell-qt package.</source>
         <translation>Część integracji po stronie Qt jest już zainstalowana; brakuje libLayerShellQtInterface, która jest w tym samym pakiecie layer-shell-qt.</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="112" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="111" />
         <source>Restart Kasual Desktop</source>
         <translation>Zrestartuj Kasual Desktop</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="113" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="112" />
         <source>Qt chooses its shell integration once, when the application starts, so this session keeps running without it however the installation goes.</source>
         <translation>Qt wybiera integrację z powłoką raz, przy starcie aplikacji, więc ta sesja i tak będzie działać bez niej, niezależnie od tego, jak pójdzie instalacja.</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="124" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="123" />
         <source>This affects every layer-shell compositor Kasual Desktop supports — KWin, Sway, Hyprland, cosmic-comp, labwc and wayfire — not just this one. GNOME is the exception: there the bundled Shell extension does the same job.</source>
         <translation>Dotyczy to każdego kompozytora z layer-shell obsługiwanego przez Kasual Desktop — KWin, Sway, Hyprland, cosmic-comp, labwc i wayfire — nie tylko tego. Wyjątkiem jest GNOME: tam tę samą pracę wykonuje dołączone rozszerzenie Shella.</translation>
     </message>
@@ -1160,6 +1166,14 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop nie został uruchomiony</translation>
+    </message>
+    <message>
+        <source>Build LayerShellQt against Qt 6</source>
+        <translation type="vanished">Zbuduj LayerShellQt dla Qt 6</translation>
+    </message>
+    <message>
+        <source>This distribution packages layer-shell-qt for Qt 5 only, and the plugin has to match the Qt that PyQt6 runs on. Build the 5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt 6.6 or newer. The soname is no guide — it tracks LayerShellQt's own version, not Qt's.</source>
+        <translation type="vanished">Ta dystrybucja pakietuje layer-shell-qt wyłącznie dla Qt 5, a wtyczka musi pasować do Qt, na którym działa PyQt6. Serię 5.27 zbuduj z -DQT_MAJOR_VERSION=6 dla Qt 6.4; seria 6.x wymaga Qt 6.6 lub nowszego. Soname niczego nie podpowiada — śledzi wersję samego LayerShellQt, nie Qt.</translation>
     </message>
     <message>
         <source>The performance HUD reaches only some games</source>
