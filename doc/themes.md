@@ -1,7 +1,7 @@
 # Themes and appearance
 
-Kasual Desktop's look is set in **Settings → Appearance** (Linux). Three things
-can be chosen there:
+Kasual Desktop's look is set in **Configuration → Personalization** (Linux). This
+page covers three of its settings:
 
 - the **theme**: Simple, Glass or System;
 - the **accent colour**: System, Default, or one of the tile colours;
@@ -9,7 +9,7 @@ can be chosen there:
 
 Each change is saved at once but worn from the next start. Kasual Desktop asks
 whether to restart now; answering *No* keeps the choice for the next start. On
-Windows there is no Appearance section: Kasual Desktop wears the theme saved in
+Windows there is no Personalization section: Kasual Desktop wears the theme saved in
 its preferences, which is Simple unless set by hand.
 
 ## The themes

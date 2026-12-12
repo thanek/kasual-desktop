@@ -15,12 +15,54 @@ No keyboard or mouse needed.
   <p>Click the thumbnail above to watch the video on YouTube.</p>
 </div>
 
+<table align="center">
+  <tr>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/glass-system.jpg"><img src="doc/screenshots/thumbs/glass-system.jpg" width="280" alt="Glass theme with the system wallpaper and a tile's actions menu" /></a>
+      <br /><sub>Glass theme, tile actions</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/system-waves.jpg"><img src="doc/screenshots/thumbs/system-waves.jpg" width="280" alt="System theme with the light waves animation and PlayStation button glyphs" /></a>
+      <br /><sub>System theme, PlayStation pad glyphs</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/glass-library.jpg"><img src="doc/screenshots/thumbs/glass-library.jpg" width="280" alt="Steam library on the main screen, light waves coloured from a picture" /></a>
+      <br /><sub>Game library, wallpaper colours from a picture</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/glass-nebula.jpg"><img src="doc/screenshots/thumbs/glass-nebula.jpg" width="280" alt="Nebula animation, Outfit font and a library game's menu" /></a>
+      <br /><sub>Nebula wallpaper, Outfit font</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/simple-drifting.jpg"><img src="doc/screenshots/thumbs/simple-drifting.jpg" width="280" alt="Simple theme without rounded corners and the power menu" /></a>
+      <br /><sub>Simple theme, square corners, power menu</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/glass-config.jpg"><img src="doc/screenshots/thumbs/glass-config.jpg" width="280" alt="Configuration window open on Personalization" /></a>
+      <br /><sub>Configuration: Personalization</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>Click a screenshot to see it full size.</sub></p>
+
 ## Features
 
 - **Gamepad first.** Every screen is driven with the pad, and hint bars show
-  the buttons of the pad in your hand.
+  the buttons of the pad in your hand. A keyboard works too (see
+  [Using a keyboard](#using-a-keyboard)).
 - **Tile bar for games and apps.** Steam, Heroic, Lutris, single games, any
-  application. Pinned tiles stay, running windows get their own tiles.
+  application. Pinned tiles stay, running windows get their own tiles, and an
+  animated light on a tile tells you the app is running.
+- **All your games on the main screen.** Below your favourites, Kasual Desktop
+  lists the games installed in Steam, Heroic and Lutris, with their covers, so
+  you can start any of them without opening the launcher first (see
+  [Game libraries](#game-libraries-linux)).
+- **Made for the TV.** The interface scales so that a tile always fills a third
+  of the screen, whatever the resolution, and adjusts itself when you switch
+  the TV to a different mode.
 - **Home menu over games.** Switch apps, close a game, change volume and
   brightness, read notifications, and set the in-game performance overlay
   ([HUD](doc/hud.md)) without leaving the game.
@@ -29,11 +71,11 @@ No keyboard or mouse needed.
   audio output it plays through, e.g. the TV instead of the desk speakers,
   without changing your desktop's own sound settings (see
   [Audio output](#audio-output-linux)).
-- **Your look.** Choose the theme (Simple, Glass, or System, which follows
-  your desktop's look), the accent colour and how rounded the corners are, all
-  from the pad on Linux. Glass is real glass where the desktop can blur behind
-  it and frosted where it can't; see [doc/themes.md](doc/themes.md) for the
-  themes and what each desktop gives them.
+- **Your look and sound.** Choose the theme, the wallpaper (including animated
+  ones), background music, fonts and interface effects, all from the pad on
+  Linux (see [Personalization](#personalization-linux)).
+- **Steam the way you like it.** The Steam tile opens Big Picture, and switches
+  a Steam that is already running on the desktop to Big Picture too.
 - **Bundled apps.** File Browser, YouTube and Netflix (proof of concept, through
   a Firefox kiosk window), all made for the pad.
 - **Stays out of your way.** The mouse pointer hides while the pad is in use,
@@ -63,14 +105,19 @@ Technical details for each desktop are in [doc/compositors.md](doc/compositors.m
 Kasual Desktop recognises the pad by its buttons' positions, so the same button
 does the same thing on every pad, and hint bars show the glyphs printed on it:
 
-- **Xbox and Xbox-style pads** (including 8BitDo in X-input mode),
+- **Xbox and Xbox-style pads**, wired or over Bluetooth (including 8BitDo in
+  X-input mode),
 - **PlayStation** (DualShock, DualSense),
 - **Nintendo** (Switch Pro Controller and compatible),
+- **DirectInput pads**: Logitech pads in D mode, 8BitDo pads in D-input mode
+  and licensed DirectInput pads,
 - **generic USB pads**.
 
 On Linux Kasual Desktop takes the pad over while it is in charge and passes it
-on to the games it launches (Steam and others see an ordinary controller). On
-Windows the pad handling is **experimental**.
+on to the games it launches. Games see your controller under its own name and
+can make it rumble. On Windows the pad handling is **experimental**.
+
+In long lists, the **right stick** scrolls quickly through the page.
 
 ## Installation
 
@@ -177,6 +224,55 @@ X-Kasual-Order=20
 
 Kasual Desktop reads the folder at startup, so restart it after adding a file.
 
+## Game libraries (Linux)
+
+Below the tile bar, Kasual Desktop shows a section for each game launcher it
+finds: **Steam**, **Heroic** and **Lutris**. Every installed game gets a tile
+with its cover; pick it to start the game through its launcher. A favourite
+tile that comes from a library carries the library's badge.
+
+In **Configuration → Libraries** you choose which libraries appear on the main
+screen and whether the games' names are shown under their covers.
+
+## Personalization (Linux)
+
+**Configuration → Personalization** sets how Kasual Desktop looks and sounds:
+
+- **Theme**: Simple (the default, Kasual Desktop's own flat look), Glass
+  (translucent panes; real glass where the desktop can blur behind it, frosted
+  where it can't) or System (your desktop's own colours). See
+  [doc/themes.md](doc/themes.md) for what each desktop gives them.
+- **Accent colour** and **Rounded corners**.
+- **Fonts** for the interface (Plus Jakarta Sans by default, also Inter and
+  Outfit).
+- **Interface effect**: how the focused button reacts, Smooth (the default) or
+  Gel, or no effect.
+- **Wallpaper**: your desktop's wallpaper, a picture of your own, or an
+  animation: drifting lights, light waves or nebula. An animation takes its
+  colours from a palette, from the system wallpaper or from a picture you pick.
+
+Some of these take effect after a restart; Kasual Desktop asks whether to
+restart now.
+
+**Background sound**, in the **Sound** tab under the audio output, plays music
+quietly while you browse the desktop: one of the bundled tracks or a sound file
+of your own. It fades in gently and stays on when you switch the audio output.
+
+## Using a keyboard
+
+Every screen also works with the keyboard; the hint bars then show keys instead
+of pad buttons.
+
+| Key | Does |
+|---|---|
+| Arrows | Move |
+| Enter | Select |
+| Esc | Back |
+| Space | Actions (like Y on the pad) |
+| `[` / `]` | Previous / next section |
+| `-` / `=` | Volume down / up |
+| Page Up / Page Down | Scroll |
+
 ## Audio output (Linux)
 
 The **Audio output** setting in the Configuration menu picks the device Kasual
@@ -195,7 +291,9 @@ not touch the sound at all.
   Mint 22.** Releases still on Plasma 5 ship LayerShellQt for Qt 5 only, and
   Kasual Desktop needs the Qt 6 build. See
   [doc/development.md](doc/development.md#layershellqt-on-debian-and-ubuntu).
-- **No performance overlay option over a game.** See [doc/hud.md](doc/hud.md).
+- **No performance overlay option over a game.** The **MangoHud** tab in the
+  Configuration menu checks your setup and tells you what to do; more in
+  [doc/hud.md](doc/hud.md).
 
 ## Documentation
 
