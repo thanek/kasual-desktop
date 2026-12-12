@@ -45,17 +45,17 @@ _CC_BY = License("Creative Commons: By Attribution 4.0 (CC BY 4.0)",
 _CC0 = License("CC0 1.0 Universal (public domain)",
                "https://creativecommons.org/publicdomain/zero/1.0/")
 _INCOMPETECH = "https://incompetech.com/music/royalty-free/music.html"
+_GEMINI_MUSIC = "https://gemini.google/overview/music-generation/"
 
 THE_LONG_PAUSE = LibrarySound(
-    "The_Long_Pause.ogg", "The Long Pause", "Google Lyria 3.5 (AI)", _CC0,
-    "https://gemini.google/overview/music-generation/")
+    "The_Long_Pause.ogg", "The Long Pause", "Google Lyria 3.5 (AI)", _CC0, _GEMINI_MUSIC)
 LIBRARY = (
-    LibrarySound("Ethereal_Relaxation.ogg", "Ethereal Relaxation", "Kevin MacLeod", _CC_BY,
-                 _INCOMPETECH),
     LibrarySound("Galactic_Rap.ogg", "Galactic Rap", "Kevin MacLeod", _CC_BY, _INCOMPETECH),
     LibrarySound("Synthwave_15k.ogg", "Synthwave 15k", "The Cynic Project", _CC0,
                  "https://opengameart.org/content/calm-ambient-2-synthwave-15k"),
     THE_LONG_PAUSE,
+    LibrarySound("Low_Light_Protocol.ogg", "Low Light Protocol", "Google Lyria 3.5 (AI)", _CC0,
+                 _GEMINI_MUSIC),
 )
 DEFAULT_SOURCE = SoundSource.LIBRARY
 DEFAULT_LIBRARY_SOUND = THE_LONG_PAUSE

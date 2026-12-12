@@ -219,7 +219,7 @@ under CC0.
 Background music by **Kevin MacLeod** ([incompetech.com](https://incompetech.com)),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and by
 **The Cynic Project** ([cynicmusic.com](https://cynicmusic.com)), released under CC0.
-"The Long Pause" was generated with AI (Google Lyria 3.5). See
+"The Long Pause" and "Low Light Protocol" were generated with AI (Google Lyria 3.5). See
 [assets/sounds/](assets/sounds/README.md) for the list of tracks and the changes
 made to them.
 
