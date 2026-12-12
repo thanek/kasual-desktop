@@ -214,7 +214,6 @@ class DialogHostController:
             on_select=self._on_tile_select,
             gamepad=self._gamepad,
             feedback=self._feedback,
-            parent=self._parent,
         )
         self._tile_popover = popover
         self._overlays.register(popover)

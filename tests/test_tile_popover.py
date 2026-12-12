@@ -31,16 +31,12 @@ def _items():
 
 
 def _popover(mock_gamepad, on_select=None):
-    parent = QWidget()
-    pop = TilePopoverMenu(
+    return TilePopoverMenu(
         items=_items(),
         on_select=on_select or MagicMock(),
         gamepad=mock_gamepad,
         feedback=MagicMock(),
-        parent=parent,
     )
-    pop._test_parent = parent   # keep the parent alive for the test's duration
-    return pop
 
 
 class TestActionsToggleClose:
@@ -89,15 +85,12 @@ class TestWrapAround:
         assert pop._cursor.index == 2          # Move
 
     def test_wrapping_steps_over_a_trailing_separator(self, mock_gamepad):
-        parent = QWidget()
         pop = TilePopoverMenu(
             items=[MenuItem("Launch", LAUNCH), MenuItem("", SEPARATOR)],
             on_select=MagicMock(),
             gamepad=mock_gamepad,
             feedback=MagicMock(),
-            parent=parent,
         )
-        pop._test_parent = parent
         pop._handle_pad(Event.DOWN)            # only Launch is selectable
         assert pop._cursor.index == 0
 
@@ -133,10 +126,10 @@ class TestFrostedPopover:
         with qtbot.waitSignal(surface.destroyed):
             pass
 
-    def test_without_glass_it_stays_inside_its_parent(self, mock_gamepad):
+    def test_without_glass_it_still_floats_above_the_top_bar(self, mock_gamepad):
         glass.use(glass.NoBackdrop())
         pop = _popover(mock_gamepad)
-        assert pop.parent() is pop._test_parent
+        assert isinstance(pop.window(), PopoverSurface)
 
 
 @pytest.mark.parametrize("theme, card, row", [

@@ -61,9 +61,9 @@ class PowerPopoverController:
             self._home_surface.collapse()
         # The expanded menu's own zone system never touches nav; seed it here too.
         self._nav.focus_topbar_at(self._header.default_index)
-        self._open(self._header.power_button(), parent=self._home_surface, gap=22)
+        self._open(self._header.power_button(), gap=22)
 
-    def _open(self, button, *, parent, gap: int = 12) -> None:
+    def _open(self, button, *, gap: int = 12) -> None:
         if button is None:
             return
         default = self._power_menu.default_key()
@@ -76,24 +76,13 @@ class PowerPopoverController:
             on_select=lambda item: self._power_menu.select(item.action),
             gamepad=self._gamepad,
             feedback=self._feedback,
-            parent=parent,
             initial_index=default_index,
         )
         self._popover = popover
         self._overlays.register(popover)
         popover.closed.connect(self._on_closed)
-        popover.gone.connect(self._release_input)
         self._hintbar.show_hints(home_hints.TILE_POPOVER)
-        # Hold the surface's input region open, or its header-only mask (while
-        # collapsed) would clip this dropdown.
-        if parent is self._home_surface:
-            self._home_surface.hold_input_open(True)
         popover.show_below(button, gap=gap)
-
-    def _release_input(self) -> None:
-        """The mask also clips painting, so it narrows only once the chooser has left."""
-        if self._popover is None:
-            self._home_surface.hold_input_open(False)
 
     def _on_closed(self) -> None:
         self._overlays.forget(self._popover)

@@ -119,7 +119,6 @@ class HomeSurface(QWidget):
         self.setFixedHeight(SURFACE_H)
         # Mouse input is scoped by mask, not WA_TransparentForMouseEvents (which
         # would empty the Wayland input region entirely) — see _refresh_input_region.
-        self._input_open_hold = False
         self._hiding = SurfaceHiding(self, _ANCHORS)
 
         outer = QVBoxLayout(self)
@@ -226,22 +225,15 @@ class HomeSurface(QWidget):
 
     def _refresh_input_region(self) -> None:
         """Scope the pointer input region to the interactive area: header-only
-        when collapsed and idle, full surface when open or held open for a child
-        popover. The mask also clips painting, so callers narrow it back to the
-        header only once the morph has finished."""
+        when collapsed and idle, full surface when open. The mask also clips
+        painting, so callers narrow it back to the header only once the morph has
+        finished."""
         if not self.isVisible():
             return
-        if self.is_open() or self._input_open_hold:
+        if self.is_open():
             self.clearMask()
         else:
             self.setMask(QRegion(self._pill_rect()))
-
-    def hold_input_open(self, hold: bool) -> None:
-        """Keep the full input region while a child popover (the Power chooser)
-        floats over the collapsed header, then restore the header-only mask when it
-        closes — otherwise the header mask would clip the dropdown below it."""
-        self._input_open_hold = hold
-        self._refresh_input_region()
 
     def mousePressEvent(self, event) -> None:
         if self.is_open() and not self._point_in_menu(event.pos()):

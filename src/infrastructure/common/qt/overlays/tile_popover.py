@@ -36,7 +36,7 @@ def _card_radius() -> int:
 
 
 class TilePopoverMenu(QWidget):
-    """Small popover menu rendered as a child widget of Desktop, positioned above a tile."""
+    """Small popover menu floating in a surface of its own, above the top bar."""
 
     closed = pyqtSignal()
     gone = pyqtSignal()
@@ -47,12 +47,11 @@ class TilePopoverMenu(QWidget):
         on_select: Callable[[MenuItem], None],
         gamepad: PadControl,
         feedback: Feedback,
-        parent: QWidget,
         *,
         initial_index: int = 0,
     ) -> None:
-        self._surface = PopoverSurface() if glass.frosting() else None
-        super().__init__(self._surface or parent)
+        self._surface = PopoverSurface()
+        super().__init__(self._surface)
         self._items = items
         self._on_select = on_select
         self._gamepad = gamepad
@@ -86,8 +85,7 @@ class TilePopoverMenu(QWidget):
         card_layout.setContentsMargins(_ROW_INSET_PX, _ROW_INSET_PX, _ROW_INSET_PX, _ROW_INSET_PX)
         card_layout.setSpacing(4)
         layout.addWidget(self._card)
-        window = self._surface or self
-        glass.frost(window, lambda: [self._card_pane(window)],
+        glass.frost(self._surface, lambda: [self._card_pane()],
                     watched=[self._card])
 
         # One widget per item, parallel to `items` so a row index maps straight to
@@ -144,8 +142,7 @@ class TilePopoverMenu(QWidget):
         self._show_anchored(anchor, below=True, gap=gap)
 
     def _show_anchored(self, anchor: QWidget, *, below: bool, gap: int = 12) -> None:
-        if self._surface:
-            self._surface.cover()
+        self._surface.cover()
         self.adjustSize()
         anchor_global = anchor.mapToGlobal(QPoint(0, 0))
         parent_global = self.parent().mapToGlobal(QPoint(0, 0))
@@ -201,14 +198,12 @@ class TilePopoverMenu(QWidget):
     def pause(self) -> None:
         if not self._closed:
             self._gamepad.pop_handler(self._handle_pad)
-            if self._surface:
-                self._surface.withdraw()
+            self._surface.withdraw()
 
     def resume(self) -> None:
         if not self._closed:
             self._gamepad.push_handler(self._handle_pad)
-            if self._surface:
-                self._surface.cover()
+            self._surface.cover()
 
     def cancel(self) -> None:
         if not self._closed:
@@ -219,16 +214,11 @@ class TilePopoverMenu(QWidget):
     def _tear_down(self) -> None:
         self.hide()
         self.gone.emit()
-        if self._surface:
-            self._surface.withdraw()
-            self._surface.deleteLater()
-        else:
-            self.deleteLater()
+        self._surface.withdraw()
+        self._surface.deleteLater()
 
-    def _card_pane(self, window: QWidget) -> glass.Pane | None:
-        pane = glass.pane_over(self._card, window, _card_radius())
-        sways_with_its_window = window is self
-        return pane if sways_with_its_window else pane_in_motion(pane, self)
+    def _card_pane(self) -> glass.Pane | None:
+        return pane_in_motion(glass.pane_over(self._card, self._surface, _card_radius()), self)
 
     def _dress_card(self) -> None:
         radius = _card_radius()
