@@ -1,0 +1,344 @@
+"""The groups of settings the Configuration overlay offers, each filling its rows through a SettingsHost."""
+
+from collections.abc import Callable
+from functools import partial
+from pathlib import Path
+from typing import Protocol
+
+from PyQt6.QtWidgets import QLabel
+
+from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
+from domain.appearance.interface_effect import InterfaceEffectSelection
+from domain.appearance.roundness import Roundness, RoundnessSelection
+from domain.appearance.settings import AppearanceSettings
+from domain.appearance.wallpaper import Animation, WallpaperChoice, WallpaperSelection, WallpaperSource
+from domain.appearance.worn_after_restart import WornAfterRestart
+from domain.audio.background_sound import (
+    FULL_VOLUME, SILENT, VOLUME_STEP, BackgroundSoundChoice, BackgroundSoundSelection, LibrarySound,
+    SoundSource, volume_label,
+)
+from domain.input.pad_control import PadControl
+from domain.navigation import hints as home_hints
+from domain.provisioning.library_arrangement import LibraryArrangement
+from domain.shared.choice import Choice
+from domain.shared.feedback import Cue, Feedback
+from domain.shared.i18n import translate
+from domain.system.autostart import Autostart, autostart_label
+from infrastructure.common.qt.ui.color_field import ColorField
+from infrastructure.common.qt.ui.picture_preview import PicturePreview
+from infrastructure.common.qt.ui.sound_preview import SoundPreview
+from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
+from kasual_kit.hints import Hints
+from .animation_colors import AnimationColors
+from .base_overlay import BaseOverlay
+from .color_picker import ColorExtra, ColorPicker
+from .file_picker import PICTURES, SOUNDS, FilePicker, folder_or_home
+from .settings_rows import ChoiceWidgets, Row, Side, choice_frame, labelled_switch, show_choices
+from .sound_credits import SoundCredits
+
+_OPTIONS_GLYPH = "fa5s.cog"
+_CREDITS_GLYPH = "fa5s.copyright"
+_VOLUME_GLYPH = "fa5s.volume-down"
+_MOVE_UP_GLYPH = "fa5s.arrow-up"
+_MOVE_DOWN_GLYPH = "fa5s.arrow-down"
+
+
+class SettingsHost(Protocol):
+    @property
+    def gamepad(self) -> PadControl: ...
+    @property
+    def feedback(self) -> Feedback: ...
+    def add_row(self, section: object, row: Row) -> None: ...
+    def add_slider(self, section: object, steps: range, chosen: Callable[[], int],
+                   label_of: Callable[[int], str], choose: Callable[[int], bool],
+                   glyph: str | None = None) -> None: ...
+    def open_above(self, overlay: BaseOverlay) -> None: ...
+    def open_above_with_hints(self, overlay: BaseOverlay, hints: Hints) -> None: ...
+    def show_hints(self, hints: Hints) -> None: ...
+    def close_and(self, pick: Callable[[], None]) -> None: ...
+    def look_changed(self) -> None: ...
+    def press_trail(self) -> None: ...
+    def move_row_cursor(self, step: int) -> None: ...
+    def announce_libraries_changed(self) -> None: ...
+
+
+class SettingsGroup(Protocol):
+    def fill(self, host: SettingsHost, section: object) -> None: ...
+
+
+def personalization_groups(appearance: AppearanceSettings | None,
+                           background_sound: BackgroundSoundSelection | None,
+                           ) -> list[tuple[str, SettingsGroup]]:
+    look = appearance or AppearanceSettings(None, None)
+    offered: list[tuple[str, SettingsGroup | None]] = [
+        (translate("Kasual Desktop", "Wallpaper"),
+         WallpaperGroup(look.wallpaper) if look.wallpaper is not None else None),
+        (translate("Kasual Desktop", "Background sound"),
+         BackgroundSoundGroup(background_sound) if background_sound is not None else None),
+        (translate("Kasual Desktop", "Theme"), LookGroup(look.theme) if look.theme is not None else None),
+        (translate("Kasual Desktop", "Fonts"), LookGroup(look.font) if look.font is not None else None),
+        (translate("Kasual Desktop", "Accent colour"),
+         AccentGroup(look.accent) if look.accent is not None else None),
+        (translate("Kasual Desktop", "Rounded corners"),
+         RoundnessGroup(look.roundness) if look.roundness is not None else None),
+        (translate("Kasual Desktop", "Interface effect"),
+         InterfaceEffectGroup(look.interface_effect) if look.interface_effect is not None else None),
+    ]
+    return [(title, group) for title, group in offered if group is not None]
+
+
+def _show_rechosen(host: SettingsHost, choices: list[Choice], rows: list[ChoiceWidgets]) -> None:
+    show_choices(choices, rows)
+    host.feedback.play(Cue.SELECT)
+
+
+class ChoicesGroup:
+    def __init__(self, choices: list[Choice], pick: Callable) -> None:
+        self._choices = choices
+        self._pick = pick
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        for choice in self._choices:
+            host.add_row(section, Row(
+                choice_frame(choice).frame,
+                activate=partial(host.close_and, partial(self._pick, choice.value)),
+                pickable=choice.pickable,
+                chosen=choice.chosen,
+            ))
+
+
+class _WornChoicesGroup:
+    def __init__(self, selection: WornAfterRestart | InterfaceEffectSelection) -> None:
+        self._selection = selection
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        rows: list[ChoiceWidgets] = []
+        for choice in self._selection.choices():
+            widgets = choice_frame(choice)
+            rows.append(widgets)
+            host.add_row(section, Row(
+                widgets.frame, activate=partial(self._wear, host, choice.value, rows),
+                pickable=choice.pickable, chosen=choice.chosen))
+
+    def _wear(self, host: SettingsHost, value: str, rows: list[ChoiceWidgets]) -> None:
+        raise NotImplementedError
+
+
+class LookGroup(_WornChoicesGroup):
+    def _wear(self, host: SettingsHost, look: str, rows: list[ChoiceWidgets]) -> None:
+        self._selection.choose(look)
+        _show_rechosen(host, self._selection.choices(), rows)
+        host.look_changed()
+
+
+class InterfaceEffectGroup(_WornChoicesGroup):
+    def _wear(self, host: SettingsHost, effect: str, rows: list[ChoiceWidgets]) -> None:
+        self._selection.choose(effect)
+        host.press_trail()
+        _show_rechosen(host, self._selection.choices(), rows)
+
+
+class WallpaperGroup:
+    def __init__(self, selection: WallpaperSelection) -> None:
+        self._selection = selection
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        rows: list[ChoiceWidgets] = []
+        selection = self._selection
+        wear: dict[WallpaperChoice, Callable[[], None]] = {
+            WallpaperSource.SYSTEM: partial(self._wear, host, selection.wear_system, rows),
+            WallpaperSource.OWN: partial(self._pick_own, host, rows)}
+        wear |= {animation: partial(self._wear, host, partial(selection.wear_animated, animation), rows)
+                 for animation in Animation}
+        for choice in selection.choices():
+            widgets = choice_frame(choice)
+            rows.append(widgets)
+            options = (partial(self._open_animation_colors, host, choice.value, choice.label)
+                       if isinstance(choice.value, Animation) else None)
+            sides = (Side(_OPTIONS_GLYPH, options),) if options is not None else ()
+            host.add_row(section, Row(widgets.frame, activate=wear[choice.value],
+                                      pickable=choice.pickable, chosen=choice.chosen,
+                                      options=options, sides=sides))
+
+    def _open_animation_colors(self, host: SettingsHost, animation: Animation, title: str) -> None:
+        colors = AnimationColors(title, self._selection, animation, host.gamepad, host.feedback,
+                                 dim=False)
+        colors.hints_changed.connect(host.show_hints)
+        host.open_above_with_hints(colors, home_hints.ANIMATION_COLORS)
+
+    def _wear(self, host: SettingsHost, wear: Callable[[], None], rows: list[ChoiceWidgets]) -> None:
+        wear()
+        _show_rechosen(host, self._selection.choices(), rows)
+
+    def _pick_own(self, host: SettingsHost, rows: list[ChoiceWidgets]) -> None:
+        picker = FilePicker(
+            translate("Kasual Desktop", "Own picture"),
+            folder_or_home(self._selection.folder_to_pick_from()), PICTURES,
+            partial(self._wear_own, rows),
+            host.gamepad, host.feedback, dim=False, preview=PicturePreview)
+        host.open_above_with_hints(picker, home_hints.FILE_PICKER)
+
+    def _wear_own(self, rows: list[ChoiceWidgets], picture: Path) -> None:
+        self._selection.wear_own(str(picture))
+        show_choices(self._selection.choices(), rows)
+
+
+class BackgroundSoundGroup:
+    def __init__(self, selection: BackgroundSoundSelection) -> None:
+        self._selection = selection
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        rows: list[ChoiceWidgets] = []
+        selection = self._selection
+        for choice in selection.choices():
+            widgets = choice_frame(choice)
+            rows.append(widgets)
+            sides = ((Side(_CREDITS_GLYPH, partial(self._open_credits, host, choice.value)),)
+                     if isinstance(choice.value, LibrarySound) else ())
+            host.add_row(section, Row(
+                widgets.frame, activate=self._action(host, choice.value, rows),
+                pickable=choice.pickable, chosen=choice.chosen, sides=sides))
+        host.add_slider(section, range(SILENT, FULL_VOLUME + 1, VOLUME_STEP), selection.volume,
+                        volume_label, selection.set_volume, glyph=_VOLUME_GLYPH)
+
+    @staticmethod
+    def _open_credits(host: SettingsHost, sound: LibrarySound) -> None:
+        host.open_above_with_hints(SoundCredits(sound, host.gamepad, host.feedback, dim=False),
+                                   home_hints.SOUND_CREDITS)
+
+    def _action(self, host: SettingsHost, choice: BackgroundSoundChoice,
+                rows: list[ChoiceWidgets]) -> Callable[[], None]:
+        if choice is SoundSource.OWN:
+            return partial(self._pick_own, host, rows)
+        play = (partial(self._selection.play_from_library, choice)
+                if isinstance(choice, LibrarySound) else self._selection.play_nothing)
+        return partial(self._play, host, play, rows)
+
+    def _play(self, host: SettingsHost, play: Callable[[], None], rows: list[ChoiceWidgets]) -> None:
+        play()
+        _show_rechosen(host, self._selection.choices(), rows)
+
+    def _pick_own(self, host: SettingsHost, rows: list[ChoiceWidgets]) -> None:
+        picker = FilePicker(
+            translate("Kasual Desktop", "Own sound"),
+            folder_or_home(self._selection.folder_to_pick_from()), SOUNDS,
+            partial(self._play_own, rows),
+            host.gamepad, host.feedback, dim=False,
+            preview=partial(SoundPreview, listen=self._audition))
+        picker.gone.connect(self._selection.end_audition)
+        host.open_above_with_hints(picker, home_hints.FILE_PICKER)
+
+    def _play_own(self, rows: list[ChoiceWidgets], sound: Path) -> None:
+        self._selection.play_own(str(sound))
+        show_choices(self._selection.choices(), rows)
+
+    def _audition(self, sound: Path | None) -> None:
+        self._selection.audition(str(sound) if sound is not None else None)
+
+
+class StartupGroup:
+    def __init__(self, autostart: Autostart) -> None:
+        self._autostart = autostart
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        frame, _label, switch = labelled_switch(autostart_label(), self._autostart.is_enabled())
+        host.add_row(section, Row(frame, activate=partial(self._flip, host, switch)))
+
+    def _flip(self, host: SettingsHost, switch: ToggleSwitch) -> None:
+        self._autostart.set_enabled(not self._autostart.is_enabled())
+        switch.set_on(self._autostart.is_enabled())
+        host.feedback.play(Cue.SELECT)
+
+
+class LibrariesGroup:
+    def __init__(self, arrangement: LibraryArrangement) -> None:
+        self._arrangement = arrangement
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        rows: list[tuple[QLabel, ToggleSwitch]] = []
+        libraries = self._arrangement.libraries()
+        last = len(libraries) - 1
+        for place, library in enumerate(libraries):
+            frame, label, switch = labelled_switch(library.launcher, library.visible)
+            rows.append((label, switch))
+            host.add_row(section, Row(
+                frame, activate=partial(self._flip, host, place, rows),
+                sides=(Side(_MOVE_UP_GLYPH, partial(self._move, host, place, -1, rows),
+                            enabled=place > 0),
+                       Side(_MOVE_DOWN_GLYPH, partial(self._move, host, place, +1, rows),
+                            enabled=place < last))))
+
+    def _flip(self, host: SettingsHost, place: int, rows: list[tuple[QLabel, ToggleSwitch]]) -> None:
+        self._arrangement.flip(self._arrangement.libraries()[place].launcher)
+        self._show(rows)
+        host.feedback.play(Cue.SELECT)
+        host.announce_libraries_changed()
+
+    def _move(self, host: SettingsHost, place: int, step: int,
+              rows: list[tuple[QLabel, ToggleSwitch]]) -> None:
+        if not self._arrangement.move(self._arrangement.libraries()[place].launcher, step):
+            return
+        self._show(rows, animate=False)
+        host.feedback.play(Cue.SELECT)
+        host.move_row_cursor(step)
+        host.announce_libraries_changed()
+
+    def _show(self, rows: list[tuple[QLabel, ToggleSwitch]], animate: bool = True) -> None:
+        for (label, switch), library in zip(rows, self._arrangement.libraries()):
+            label.setText(library.launcher)
+            switch.set_on(library.visible, animate=animate)
+
+
+class LibraryTitlesGroup:
+    def __init__(self, arrangement: LibraryArrangement) -> None:
+        self._arrangement = arrangement
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        frame, _label, switch = labelled_switch(
+            translate("Kasual Desktop", "Show library labels"), self._arrangement.titles_shown())
+        host.add_row(section, Row(frame, activate=partial(self._flip, host, switch)))
+
+    def _flip(self, host: SettingsHost, switch: ToggleSwitch) -> None:
+        self._arrangement.flip_titles()
+        switch.set_on(self._arrangement.titles_shown())
+        host.feedback.play(Cue.SELECT)
+        host.announce_libraries_changed()
+
+
+class AccentGroup:
+    def __init__(self, selection: AccentSelection) -> None:
+        self._selection = selection
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        chosen = self._selection.chosen()
+        frame = ColorField(accent_label(chosen), accent_color(chosen, None))
+        host.add_row(section, Row(frame, activate=partial(self._pick, host, frame)))
+
+    def _pick(self, host: SettingsHost, color_field: ColorField) -> None:
+        host.open_above(ColorPicker(
+            translate("Kasual Desktop", "Accent colour"), self._selection.palette,
+            self._selection.chosen(), partial(self._wear, host, color_field),
+            host.gamepad, host.feedback,
+            extras=[ColorExtra(accent, accent_label(accent), accent_color(accent, None))
+                    for accent in NAMED_ACCENTS],
+            dim=False))
+
+    def _wear(self, host: SettingsHost, color_field: ColorField, accent: str) -> None:
+        self._selection.choose(accent)
+        color_field.show_color(accent_label(accent), accent_color(accent, None))
+        host.look_changed()
+
+
+class RoundnessGroup:
+    def __init__(self, selection: RoundnessSelection) -> None:
+        self._selection = selection
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        host.add_slider(section, range(Roundness.OFF, Roundness.MAXIMAL + 1), self._selection.chosen,
+                        lambda raw: Roundness(raw).label, partial(self._choose, host))
+
+    def _choose(self, host: SettingsHost, raw: int) -> bool:
+        chosen = self._selection.choose(Roundness(raw))
+        if chosen:
+            host.look_changed()
+        return chosen

@@ -32,6 +32,8 @@ through `PYTHONPATH`, so nothing leaks into the applications Kasual Desktop laun
 | `palette` | The colours Kasual Desktop's chrome shares with its apps |
 | `key_presses` | Key presses an app makes to itself, as `QKeyEvent`s to its focused widget — no virtual keyboard, so nothing for the compositor or a key remapper to replay |
 | `screen` | Full screen on Kasual Desktop's display |
+| `sound_clips` | `SoundClips`: short WAV cues decoded once and played through Qt Audio |
+| `fontawesome` | `install_bundled_fontawesome5()`: the bundled Font Awesome 5 fonts in place of the distro's qtawesome ones |
 
 ## Why apps do not read the pad themselves
 

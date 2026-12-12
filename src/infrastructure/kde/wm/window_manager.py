@@ -287,7 +287,8 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
     def refresh_now(self) -> None:
         self._request_list_refresh()
 
-    def refresh_blocking(self) -> None:
+    def bring_cache_up_to_date(self) -> None:
+        # KWin pushes every window-stack change, so the cache already follows it.
         self._request_list_refresh()
 
     def get_active_window_id(self) -> str | None:

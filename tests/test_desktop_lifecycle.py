@@ -87,7 +87,7 @@ def _make_desktop(mock_gamepad, apps=None, wallpaper=None, pinning=None,
                   tile_settings=None, process_manager=None):
     wm = MagicMock()
 
-    from infrastructure.common.qt.desktop import build_desktop
+    from infrastructure.common.qt.desktop import TileStores, build_desktop
     from domain.notifications.center import NotificationCenter
     from domain.notifications.popups import UncontrolledPopups
     return build_desktop(
@@ -102,9 +102,8 @@ def _make_desktop(mock_gamepad, apps=None, wallpaper=None, pinning=None,
         displays=MagicMock(),
         audio_outputs=MagicMock(),
         audio_output=MagicMock(),
-        order_store=MagicMock(),
-        settings_store=tile_settings or MagicMock(),
-        app_pinning=pinning or MagicMock(),
+        tile_stores=TileStores(order=MagicMock(), settings=tile_settings or MagicMock(),
+                               pinning=pinning or MagicMock()),
     )
 
 

@@ -119,8 +119,6 @@ class TileSettings(BaseOverlay):
     # ── Layout ───────────────────────────────────────────────────────────────
 
     def _build(self, app_name: str) -> None:
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card = self.build_card(self._card_width())
         layout = QVBoxLayout(card)
         layout.setContentsMargins(48, 40, 48, 40)
@@ -132,7 +130,6 @@ class TileSettings(BaseOverlay):
         layout.addWidget(styles.separator())
         layout.addWidget(_section_label(translate("Desktop", "Tile color:")))
         layout.addWidget(self._build_color_field(), alignment=Qt.AlignmentFlag.AlignCenter)
-        outer.addWidget(card)
 
     @staticmethod
     def _card_width() -> int:

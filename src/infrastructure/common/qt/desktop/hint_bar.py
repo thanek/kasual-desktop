@@ -10,7 +10,6 @@ pushed via :meth:`show_hints` (the ``HintBarView`` port).
 """
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from domain.navigation.bar_views import HintBarView
@@ -19,6 +18,7 @@ from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import glass, styles
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
+from infrastructure.common.qt.ui.translucent_surface import wipe_before_repaint
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
 from infrastructure.common.qt.ui.top_surface import (
     GNOME_PANEL_CLEARANCE, home_chrome_edge_margin,
@@ -88,14 +88,7 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         )
 
     def paintEvent(self, event) -> None:
-        # The semi-transparent background darkens on repaint unless the buffer is
-        # wiped first; Source mode replaces rather than blends.
-        painter = QPainter(self)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-        painter.fillRect(event.rect(), Qt.GlobalColor.transparent)
-
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
+        wipe_before_repaint(self, event.rect())
 
     def hide(self) -> None:
         self._hiding.hide()

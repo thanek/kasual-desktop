@@ -44,9 +44,6 @@ class NetworkOverlay(BaseOverlay):
         # The domain decides which action the button performs and whether it can.
         self._button = view.connect_button(status, control.can_reconnect())
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
         card = self.build_card(560)
         layout = QVBoxLayout(card)
         layout.setContentsMargins(40, 32, 40, 32)
@@ -92,7 +89,6 @@ class NetworkOverlay(BaseOverlay):
         self._btn.clicked.connect(self._activate)
         layout.addWidget(self._btn)
 
-        outer.addWidget(card)
 
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()

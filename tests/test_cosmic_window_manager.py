@@ -153,7 +153,7 @@ class TestOperations:
              _toplevel("id-c", "other")],
             {"id-a": frozenset({11}), "id-b": frozenset({12}),
              "id-c": frozenset({99})})
-        with patch("infrastructure.cosmic.wm.window_manager.expand_pid_tree",
+        with patch("infrastructure.linux.wm.base.expand_pid_tree",
                    return_value={10, 11, 12}):
             wm.minimize_windows_for_pids({10})
         assert sorted(mirror.minimized) == [100, 101]
@@ -164,7 +164,7 @@ class TestOperations:
         wm, mirror, _client = manager_for([_toplevel("id-a", "term")],
                                  {"id-a": frozenset({10, 40})})
         assert wm.cached_windows()[0].pid == 0
-        with patch("infrastructure.cosmic.wm.window_manager.expand_pid_tree",
+        with patch("infrastructure.linux.wm.base.expand_pid_tree",
                    return_value={40, 41}):
             wm.activate_windows_for_pids({40})
         assert mirror.activated == [100]
@@ -172,7 +172,7 @@ class TestOperations:
     def test_windows_outside_the_tree_are_left_alone(self, manager_for):
         wm, mirror, _client = manager_for([_toplevel("id-a", "other")],
                                  {"id-a": frozenset({99})})
-        with patch("infrastructure.cosmic.wm.window_manager.expand_pid_tree",
+        with patch("infrastructure.linux.wm.base.expand_pid_tree",
                    return_value={10}):
             wm.minimize_windows_for_pids({10})
         assert mirror.minimized == []

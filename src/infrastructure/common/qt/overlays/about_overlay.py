@@ -30,9 +30,6 @@ class AboutOverlay(BaseOverlay):
     def __init__(self, version: str, gamepad: PadControl, feedback: Feedback) -> None:
         super().__init__(gamepad, self._handle_pad, feedback, keyboard=Keyboard.ON_DEMAND)
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
         card = self.build_card(560)
         layout = QVBoxLayout(card)
         layout.setContentsMargins(48, 44, 48, 44)
@@ -78,7 +75,6 @@ class AboutOverlay(BaseOverlay):
         self._btn_close.clicked.connect(self._close)
         layout.addWidget(self._btn_close, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        outer.addWidget(card)
 
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()

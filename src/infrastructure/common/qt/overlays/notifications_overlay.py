@@ -127,9 +127,6 @@ class NotificationsOverlay(BaseOverlay):
             wrap=False,
         )
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
         card = self.build_card(640)
         # Hug the content vertically (like the Home Overlay) so a short list does
         # not leave a tall empty card — the height tracks the number of rows.
@@ -152,7 +149,6 @@ class NotificationsOverlay(BaseOverlay):
 
         layout.addWidget(self._build_list())
 
-        outer.addWidget(card)
 
         self._cursor.reset(0)
         self._feedback.play(Cue.POPUP_OPEN)

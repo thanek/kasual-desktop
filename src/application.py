@@ -1,11 +1,9 @@
-"""Application controller — wiring between gamepad, desktop, overlay, and tray.
-
-Depends only on domain ports (gamepad events, desktop control, the overlay
-factory, the session collaborators) — no `infrastructure.*` imports.
-"""
+"""Application controller: global gamepad events steering the Desktop, the Home overlay and the tray."""
 
 import logging
+from collections.abc import Callable
 
+from domain.catalog.target import Target
 from domain.menu.entry import CLOSE_APP, RETURN_TO_APP, RETURN_TO_DESKTOP
 from domain.menu.item import MenuItem
 from domain.shared.event_emitter import Unsubscribe
@@ -25,11 +23,6 @@ logger = logging.getLogger(__name__)
 
 
 class Application:
-    """Connects all application components and handles global events:
-      - BTN_MODE → builds context menu and shows the Home overlay (HomeSurface)
-      - connect / disconnect → synchronizes state of desktop, overlay, and tray
-    """
-
     def __init__(
         self,
         gamepad:         GamepadSignals,
@@ -48,26 +41,16 @@ class Application:
         self._wm              = wm
         self._overlay_factory = overlay_factory
         self._hud             = hud
-        # BTN_MODE opens the sectioned Home Overlay: the factory yields a
-        # SectionedHomeOverlay that composes its own zones; the controller hands it
-        # only the foreground context plus the dispatch/cancel/hint callbacks.
         self._overlay: SectionedHomeOverlay | None = None
         self._session         = SessionPolicy(view=desktop, indicator=tray, sound=sound)
-        # System actions (sleep/shutdown/…) run through the domain ActionRunner,
-        # gating the confirmable ones on the Desktop's tracked confirm dialog.
         self._action_runner = ActionRunner(
             action_deps, make_action_confirm(desktop.show_confirm)
         )
-
-        # Observe the gamepad through the domain port; keep the unsubscribe
-        # tokens so shutdown() can detach cleanly.
         self._subscriptions: list[Unsubscribe] = [
             gamepad.on_btn_mode(self._on_btn_mode),
             gamepad.on_connected(self._on_connected),
             gamepad.on_disconnected(self._on_disconnected),
         ]
-
-    # ── Event handling ─────────────────────────────────────────────────────
 
     def _close_overlay(self) -> None:
         if self._overlay is not None:
@@ -75,88 +58,60 @@ class Application:
             self._overlay = None
 
     def _on_btn_mode(self) -> None:
-        """BTN_MODE: show the Home Overlay over whatever is on screen.
-
-        The overlay is a layer-shell surface in the `overlay` layer, so it
-        floats above the live app/game without minimizing it or touching the
-        Desktop. Leaving to the Desktop is handled by _return_to_desktop.
-        """
-        # Context 1 (Home view): when the persistent Home surface is enabled and
-        # the Desktop is on screen, BTN_MODE morphs it open/closed in place rather
-        # than mapping a fresh overlay; contexts 2/3 (minimized / over an app)
-        # fall through to the map-on-demand overlay below.
         if self._desktop.try_toggle_home_surface():
             return
-
         if self._overlay is not None:
             if self._overlay.is_showing():
                 self._overlay.request_close()
                 return
             self._close_overlay()
-
-        # A fresh Home Overlay supersedes whatever is on screen: cancel the
-        # other overlays so they aren't merely covered.
         self._desktop.dismiss_overlays()
+        self._open_home_overlay()
 
-        self._wm.refresh_blocking()
+    def _open_home_overlay(self) -> None:
+        self._wm.bring_cache_up_to_date()
         current = self._app_control.current_app()
-        # cancel (B button) returns to the running app when one is foreground;
-        # on the bare Desktop it just closes the overlay (None).
-        on_cancel = (
-            (lambda t=current: self._app_control.restore_app(t))
-            if current is not None else None
-        )
-
         self._overlay = self._overlay_factory.create_home_overlay()
         self._overlay.on_closed(self._on_overlay_closed)
-
-        # The overlay composes its own sections (it holds the controls and the
-        # power menu); hand it the context plus the dispatch/cancel/hint callbacks.
-        # The zoned hint bar is driven via set_overlay_hints; desktop_minimized
-        # lets it pre-focus "Minimize" vs "Return to Home screen".
         self._overlay.show_for_context(
             current,
             self._app_control.foreground_is_game(),
             self._hud,
             on_action=self._dispatch_home,
-            on_cancel=on_cancel,
+            on_cancel=self._back_to(current),
             set_hints=self._desktop.set_overlay_hints,
             desktop_minimized=not self._desktop.is_visible(),
             foreground_pid=self._app_control.foreground_game_pid(),
         )
-        # Swap the standalone hint bar to the overlay-menu controls (and keep it
-        # on screen even over a running app). The bar is its own surface, so it
-        # doesn't fade with the overlay — it just changes content.
+        self._hand_the_hint_bar_to_the_overlay()
+
+    def _back_to(self, current: Target | None) -> Callable[[], None] | None:
+        if current is None:
+            return None
+        return lambda: self._app_control.restore_app(current)
+
+    def _hand_the_hint_bar_to_the_overlay(self) -> None:
         self._desktop.begin_overlay_hints()
-        # show_for_context already computed this zone's hints, but that ran
-        # before begin_overlay_hints granted the bar to the overlay — re-push
-        # them now that it will actually take.
         self._overlay.refresh_hints()
 
     def _dispatch_home(self, item: MenuItem) -> None:
-        """Perform the behaviour for an activated Home Overlay item."""
         if item.action == RETURN_TO_APP:
             self._app_control.restore_app(item.target)
         elif item.action == CLOSE_APP:
             self._app_control.request_close_app(item.target)
         elif item.action == RETURN_TO_DESKTOP:
-            # From a running app we leave it (minimize + raise KD); on the bare
-            # Desktop we just bring KD to the front.
-            if self._app_control.current_app() is not None:
-                self._return_to_desktop()
-            else:
-                self._desktop.show_desktop()
+            self._go_to_desktop()
         else:
-            # A system-action key (volume, sleep, …).
             self._action_runner.run(item.action)
 
-    def _return_to_desktop(self) -> None:
-        """Leave the running app and surface the Desktop.
+    def _go_to_desktop(self) -> None:
+        if self._app_control.current_app() is not None:
+            self._leave_the_app_for_desktop()
+        else:
+            self._desktop.show_desktop()
 
-        Safety net: the Desktop is a `top`-layer surface, which is not
-        guaranteed to stack above an exclusive-fullscreen game, so we still
-        minimize the foreground app and raise ourselves via KWin.
-        """
+    def _leave_the_app_for_desktop(self) -> None:
+        # A top-layer surface is not guaranteed to stack above an exclusive-fullscreen game.
         pid = self._app_control.foreground_pid()
         if pid is not None:
             self._wm.minimize_windows_for_pids({pid})
@@ -172,13 +127,10 @@ class Application:
         self._session.gamepad_connected_changed(False, self._overlay)
 
     def _on_overlay_closed(self) -> None:
-        """Drop the overlay reference once it's dismissed and restore the screen
-        hints on the standalone hint bar (or let it go if the Desktop is down)."""
         self._close_overlay()
         self._desktop.end_overlay_hints()
 
     def shutdown(self) -> None:
-        """Detach from the gamepad and drop any open overlay (app teardown)."""
         for unsubscribe in self._subscriptions:
             unsubscribe()
         self._subscriptions.clear()

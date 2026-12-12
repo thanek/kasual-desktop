@@ -6,7 +6,6 @@ from PyQt6.QtWidgets import (
 )
 
 from domain.input.pad_control import PadControl
-from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.shared.feedback import Cue, Feedback
 from infrastructure.common.qt.ui import styles
@@ -40,22 +39,10 @@ class ConfirmDialog(BaseOverlay):
             on_dismiss=self._cancel,
             feedback=feedback,
             wrap=True,
+            left_right_too=True,
         )
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        card = self.build_card(680)
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(48, 48, 48, 48)
-        layout.setSpacing(36)
-
-        lbl = QLabel(question)
-        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl.setWordWrap(True)
-        lbl.setStyleSheet(styles.label(26))
-        layout.addWidget(lbl)
+        layout = self.build_message_card(question)
 
         btn_row = QHBoxLayout()
         btn_row.setSpacing(20)
@@ -71,7 +58,6 @@ class ConfirmDialog(BaseOverlay):
         btn_row.addWidget(self._btn_no)
         layout.addLayout(btn_row)
 
-        outer.addWidget(card)
         self._cursor.reset(0)
 
         self._feedback.play(Cue.POPUP_OPEN)
@@ -95,25 +81,8 @@ class ConfirmDialog(BaseOverlay):
     def confirm_focused(self) -> bool:
         return self._cursor.index == 0
 
-    # ── Focus state (backed by cursor index) ───────────────────────────────
-
-    @property
-    def _focus_yes(self) -> bool:
-        return self._cursor.index == 0
-
-    @_focus_yes.setter
-    def _focus_yes(self, value: bool) -> None:
-        self._cursor.index = 0 if value else 1
-
-    # ── Gamepad handler ────────────────────────────────────────────────────
-
     def _handle_pad(self, event: str) -> None:
-        if event == Event.LEFT:
-            self._cursor.handle_pad(Event.UP)
-        elif event == Event.RIGHT:
-            self._cursor.handle_pad(Event.DOWN)
-        else:
-            self._cursor.handle_pad(event)
+        self._cursor.handle_pad(event)
 
     # ── Pointer ──────────────────────────────────────────────────────────────
 

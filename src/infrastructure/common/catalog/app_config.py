@@ -12,6 +12,7 @@ Intentionally Qt-free: ``load_apps()`` runs before the ``QApplication`` exists
 import configparser
 import logging
 import os
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
@@ -54,49 +55,56 @@ def provisioned_marker() -> Path:
 
 
 def load_apps() -> AppCatalog:
-    """Return the :class:`AppCatalog` built from the ``.desktop`` files in :func:`apps_dir`.
-
-    A malformed or hidden entry is skipped rather than aborting the whole load.
-    A missing directory yields an empty catalog — creating it is provisioning's
-    job (see :class:`DesktopAppProvisioning`).
-    """
     directory = apps_dir()
     if not directory.is_dir():
         logger.info("Apps dir %s missing — empty catalog", directory)
         return AppCatalog()
 
     logger.info("Loading apps from %s", directory)
-    entries: list[tuple[int, str, App]] = []
-    for path in directory.glob("*.desktop"):
-        try:
-            parsed = _parse_desktop(path)
-        except Exception as exc:
-            logger.warning("Skipping %s: %s", path.name, exc)
-            continue
-        if parsed is None:
-            continue
-        order, app = parsed
-        entries.append((order, path.name,
-                        replace(with_bundled_identity(app), id=path.stem)))
+    entries = [(order, path.name, replace(with_bundled_identity(app), id=path.stem))
+               for order, path, app in _tile_entries(directory)]
 
     catalog = AppCatalog.from_entries(entries)
     logger.info("Loaded %d app(s)", len(catalog))
     return catalog
 
 
-def _parse_desktop(path: Path) -> "tuple[int, App] | None":
-    """Read one ``.desktop`` file and hand its ``[Desktop Entry]`` to the domain.
-
-    The configparser mechanics live here; the mapping rules live in the domain
-    factory. Returns its ``(order, app) | None``; may raise on a malformed entry.
-    """
+def _desktop_parser() -> configparser.ConfigParser:
     parser = configparser.ConfigParser(interpolation=None, strict=False)
-    parser.optionxform = str  # .desktop keys are case-sensitive
-    parser.read(path, encoding="utf-8")
+    parser.optionxform = str
+    return parser
 
+
+def _strict_desktop_entry(path: Path) -> dict[str, str] | None:
+    parser = _desktop_parser()
+    parser.read(path, encoding="utf-8")
     if not parser.has_section("Desktop Entry"):
         return None
-    return App.from_desktop_entry(dict(parser["Desktop Entry"]))
+    return dict(parser["Desktop Entry"])
+
+
+def read_desktop_entry(path: Path) -> dict[str, str] | None:
+    try:
+        return _strict_desktop_entry(path)
+    except (OSError, configparser.Error):
+        return None
+
+
+def _parse_desktop(path: Path) -> "tuple[int, App] | None":
+    entry = _strict_desktop_entry(path)
+    return None if entry is None else App.from_desktop_entry(entry)
+
+
+def _tile_entries(directory: Path) -> Iterator[tuple[int, Path, App]]:
+    for path in directory.glob("*.desktop"):
+        try:
+            parsed = _parse_desktop(path)
+        except Exception as exc:
+            logger.warning("Skipping %s: %s", path.name, exc)
+            continue
+        if parsed is not None:
+            order, app = parsed
+            yield order, path, app
 
 
 class DesktopAppProvisioning(AppProvisioning, PinnedApps):
@@ -159,7 +167,7 @@ def next_order(directory: Path) -> int:
     orders = [
         int(value)
         for path in directory.glob("*.desktop")
-        for value in [(_desktop_entry(path) or {}).get("X-Kasual-Order")]
+        for value in [(read_desktop_entry(path) or {}).get("X-Kasual-Order")]
         if value is not None and value.lstrip("-").isdigit()
     ]
     return max(orders, default=-1) + 1
@@ -172,18 +180,6 @@ def free_desktop_path(directory: Path, base: str) -> Path:
         path = directory / f"{base}-{suffix}.desktop"
         suffix += 1
     return path
-
-
-def _desktop_entry(path: Path) -> dict[str, str] | None:
-    try:
-        parser = configparser.RawConfigParser()
-        parser.optionxform = str
-        parser.read(path, encoding="utf-8")
-    except (OSError, configparser.Error):
-        return None
-    if not parser.has_section("Desktop Entry"):
-        return None
-    return dict(parser["Desktop Entry"])
 
 
 class DesktopTileOrderStore(TileOrderStore):
@@ -237,28 +233,11 @@ class DesktopTileSettingsStore(TileSettingsStore):
 
 
 def _ordered_desktop_paths() -> list[Path]:
-    """The valid app ``.desktop`` files, in the catalog's render order.
-
-    Applies the same filter (skip non-tiles/malformed) and ordering
-    (``(X-Kasual-Order, filename)``) as :func:`load_apps` /
-    :meth:`AppCatalog.from_entries`, so a position here matches a tile index.
-    """
     directory = apps_dir()
     if not directory.is_dir():
         return []
-    entries: list[tuple[int, Path]] = []
-    for path in directory.glob("*.desktop"):
-        try:
-            parsed = _parse_desktop(path)
-        except Exception as exc:
-            logger.warning("Skipping %s: %s", path.name, exc)
-            continue
-        if parsed is None:
-            continue
-        order, _ = parsed
-        entries.append((order, path))
-    entries.sort(key=lambda e: (e[0], e[1].name))
-    return [path for _, path in entries]
+    entries = sorted((order, path.name, path) for order, path, _ in _tile_entries(directory))
+    return [path for _, _, path in entries]
 
 
 def _is_key_line(line: str, key: str) -> bool:
@@ -308,12 +287,7 @@ def _remove_key(path: Path, key: str) -> None:
 
 
 def _write_desktop(path: Path, entry: dict[str, str]) -> None:
-    """Write one ``[Desktop Entry]`` mapping to *path* (mirror of _parse_desktop).
-
-    Same ``configparser`` mechanics, case-sensitive keys, and a leading
-    Kasual-Desktop comment header."""
-    parser = configparser.ConfigParser(interpolation=None, strict=False)
-    parser.optionxform = str  # .desktop keys are case-sensitive
+    parser = _desktop_parser()
     parser["Desktop Entry"] = entry
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("# Kasual Desktop app entry\n")

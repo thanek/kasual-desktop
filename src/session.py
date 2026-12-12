@@ -1,12 +1,4 @@
-"""Session-wiring shared by both composition roots (`main.py`, `windows_main.py`).
-
-Each platform builds its own OS-specific adapters, then hands them to these
-helpers for the wiring that is identical either way — logging setup, the
-provisioning branch, display choice, tray/controller assembly, and the deferred-start/
-stop-on-quit pattern used by the notification and network monitors. Kept here
-rather than duplicated so a fix made for one platform can't silently miss the
-other.
-"""
+"""Session wiring identical on both composition roots (`main.py`, `windows_main.py`)."""
 
 import faulthandler
 import logging
@@ -46,7 +38,6 @@ _no_keep_alive: Callable[[object], None] = lambda _obj: None
 
 
 def setup_logging(log_dir: Path) -> Path:
-    """File + stderr handlers under `log_dir`. `KASUAL_DEBUG` raises the level to DEBUG."""
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "kasual.log"
 
@@ -58,23 +49,15 @@ def setup_logging(log_dir: Path) -> Path:
 
     level = logging.DEBUG if os.environ.get("KASUAL_DEBUG") else logging.INFO
     logging.basicConfig(level=level, handlers=[stream_handler, file_handler])
-    _record_crashes(log_file)
+    _dump_python_stacks_on_fatal_signals(log_file)
     return log_file
 
 
-# Kept open for the lifetime of the process: faulthandler writes to this file
-# descriptor from a signal handler, long after Python has stopped running.
+# Never closed: faulthandler writes to it from a signal handler, after Python has stopped.
 _crash_log = None
 
 
-def _record_crashes(log_file: Path) -> None:
-    """Have a fatal signal leave a Python stack behind in the log.
-
-    A segfault inside Qt or a C extension otherwise leaves nothing at all — the
-    process is gone before any handler runs and the log simply stops mid-sentence,
-    which says only that Kasual died, never where. Every thread is dumped: the
-    notification monitor and the gamepad watcher both live off the GUI thread.
-    """
+def _dump_python_stacks_on_fatal_signals(log_file: Path) -> None:
     global _crash_log
     try:
         _crash_log = open(log_file, "a", encoding="utf-8", buffering=1)
@@ -200,12 +183,9 @@ def draw_the_controls_in_hand(
 
 
 def wire_notification_badge(source, desktop) -> None:
-    """Keeps the top-bar notifications badge in sync with the in-memory count."""
     source.on_notification(lambda _n: desktop.refresh_notification_badge())
 
 
-def defer_start(app: QApplication, monitor) -> None:
-    """Starts `monitor` once the event loop is running — never on the critical
-    startup path — and stops it on quit."""
+def start_once_running_stop_on_quit(app: QApplication, monitor) -> None:
     QTimer.singleShot(0, monitor.start)
     app.aboutToQuit.connect(monitor.stop)

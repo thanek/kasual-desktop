@@ -21,6 +21,7 @@ from domain.lifecycle.window_manager import WindowManager
 from domain.shell.wallpaper import SystemWallpaper
 
 if TYPE_CHECKING:
+    from PyQt6.QtCore import QCoreApplication
     from domain.display.display import DisplayPlacement, PrimaryDisplay
     from domain.display.relaunch import AnnouncedRelaunch
     from domain.input.pointer_hiding import PointerHiding
@@ -161,7 +162,7 @@ class NullWindowManager(WindowManager):
     def refresh_now(self) -> None:
         pass
 
-    def refresh_blocking(self) -> None:
+    def bring_cache_up_to_date(self) -> None:
         pass
 
     def get_active_window_id(self) -> str | None:
@@ -360,6 +361,21 @@ def build_primary_display(compositor: Compositor) -> "PrimaryDisplay | None":
         return None
     from infrastructure.gnome.display.primary import GnomePrimaryDisplay
     return GnomePrimaryDisplay()
+
+
+def let_launched_windows_follow_kasual(compositor: Compositor, window_manager: WindowManager,
+                                      paused: Callable[[], bool],
+                                      owner: "QCoreApplication") -> None:
+    if compositor is Compositor.KDE:
+        from infrastructure.kde.display.follow_kasual import KdeWindowsFollowKasual
+        follow = KdeWindowsFollowKasual(paused=paused)
+        follow.setParent(owner)
+        follow.start()
+        owner.aboutToQuit.connect(follow.stop)
+    elif compositor is Compositor.COSMIC:
+        from infrastructure.cosmic.wm.window_manager import CosmicWindowManager
+        if isinstance(window_manager, CosmicWindowManager):
+            window_manager.follow_kasual(paused=paused)
 
 
 def build_notification_popups(compositor: Compositor) -> "NotificationPopups":

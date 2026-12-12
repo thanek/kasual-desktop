@@ -6,14 +6,14 @@ import json
 import logging
 import subprocess
 
-from infrastructure.linux.wm.base import PollingWindowManager
+from infrastructure.linux.wm.base import LinuxPollingWindowManager
 
 logger = logging.getLogger(__name__)
 
 _CLI_TIMEOUT_S = 2.0
 
 
-class WlrootsWindowManager(PollingWindowManager):
+class WlrootsWindowManager(LinuxPollingWindowManager):
     def _run(self, args: list[str]) -> None:
         try:
             subprocess.run(

@@ -10,7 +10,6 @@ import datetime
 import json
 import mimetypes
 import os
-import subprocess
 import sys
 import threading
 import time
@@ -1130,6 +1129,9 @@ class FileBrowserWindow(QMainWindow):
     def _on_server_icon(self, row: int, data: bytes) -> None:
         if self._current is not _DLNA or not data:
             return
+        self._show_thumb(row, data)
+
+    def _show_thumb(self, row: int, data: bytes) -> None:
         item = self._file_list.item(row)
         if item is None:
             return
@@ -1246,14 +1248,7 @@ class FileBrowserWindow(QMainWindow):
     def _on_dlna_thumb(self, row: int, gen: int, data: bytes) -> None:
         if gen != self._dlna_browse_gen or not data:
             return
-        item = self._file_list.item(row)
-        if item is None:
-            return
-        pix = QPixmap()
-        if not pix.loadFromData(data):
-            return
-        item.setIcon(_make_thumb_icon(pix))
-        self._file_list.viewport().update()
+        self._show_thumb(row, data)
 
     @staticmethod
     def _dlna_breadcrumb(loc: DlnaLocation) -> str:

@@ -19,7 +19,7 @@ from domain.catalog.window import Window
 from domain.menu.ports import AppPinning
 
 from .app_config import (  # noqa: F401 (re-exported)
-    _desktop_entry, _ordered_desktop_paths, _write_desktop, apps_dir, free_desktop_path, next_order,
+    _ordered_desktop_paths, read_desktop_entry, _write_desktop, apps_dir, free_desktop_path, next_order,
 )
 
 logger = logging.getLogger(__name__)
@@ -76,7 +76,7 @@ class AppPinningBase(AppPinning):
         return free_desktop_path(
             directory, _slugify(window.resource_class or window.desktop_file or app.name) or "app")
 
-    _read_entry = staticmethod(_desktop_entry)
+    _read_entry = staticmethod(read_desktop_entry)
 
 
 _SLUG_STRIP = re.compile(r"[^a-z0-9._-]+")

@@ -86,14 +86,14 @@ class TestOps:
 
     def test_minimize_expands_pids_and_passes_json(self, qapp):
         wm = GnomeWindowManager()
-        with patch(f"{_WM}.expand_pid_tree", return_value={1000, 1001}), \
+        with patch("infrastructure.linux.wm.base.expand_pid_tree", return_value={1000, 1001}), \
              patch(f"{_WM}.helper.call") as call:
             wm.minimize_windows_for_pids({1000})
         call.assert_called_once_with("MinimizeWindowsForPids", json.dumps([1000, 1001]))
 
     def test_minimize_noop_when_no_pids(self, qapp):
         wm = GnomeWindowManager()
-        with patch(f"{_WM}.expand_pid_tree", return_value=set()), \
+        with patch("infrastructure.linux.wm.base.expand_pid_tree", return_value=set()), \
              patch(f"{_WM}.helper.call") as call:
             wm.minimize_windows_for_pids(set())
         call.assert_not_called()
@@ -101,7 +101,7 @@ class TestOps:
     def test_activate_for_pids_matches_expanded(self, qapp):
         wm = GnomeWindowManager()
         self._seed(wm, [("100", 1000), ("101", 2000)])
-        with patch(f"{_WM}.expand_pid_tree", return_value={1000}), \
+        with patch("infrastructure.linux.wm.base.expand_pid_tree", return_value={1000}), \
              patch(f"{_WM}.helper.call") as call:
             wm.activate_windows_for_pids({1000})
         call.assert_called_once_with("ActivateWindow", "100")
@@ -119,7 +119,7 @@ class TestOps:
         self._seed(wm, [("100", 1000)])
         still_unfocused = [Window(id="100", title="", pid=1000, resource_class="x")]
         self._fire_readback()
-        with patch(f"{_WM}.expand_pid_tree", return_value={1000}), \
+        with patch("infrastructure.linux.wm.base.expand_pid_tree", return_value={1000}), \
              patch.object(GnomeWindowManager, "_enum_windows",
                           return_value=still_unfocused), \
              patch(f"{_WM}.helper.call") as call:
@@ -132,7 +132,7 @@ class TestOps:
         self._seed(wm, [("100", 1000)])
         focused = [Window(id="100", title="", pid=1000, resource_class="x", active=True)]
         self._fire_readback()
-        with patch(f"{_WM}.expand_pid_tree", return_value={1000}), \
+        with patch("infrastructure.linux.wm.base.expand_pid_tree", return_value={1000}), \
              patch.object(GnomeWindowManager, "_enum_windows", return_value=focused), \
              patch(f"{_WM}.helper.call") as call:
             wm.activate_windows_for_pids({1000})
@@ -170,7 +170,7 @@ class TestBaseMachinery:
     def test_refresh_dedup(self, qapp):
         wm = GnomeWindowManager()
         wm._refresh_pending = True
-        with patch(f"{_WM}.QTimer") as qtimer:
+        with patch("infrastructure.common.qt.polling_window_manager.QTimer") as qtimer:
             wm._request_list_refresh()
         qtimer.singleShot.assert_not_called()
 

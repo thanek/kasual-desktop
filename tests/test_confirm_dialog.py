@@ -35,7 +35,7 @@ class TestHandlerRegistration:
 
     def test_deregisters_handler_after_confirm(self, mock_gamepad):
         dlg = _make_dialog(mock_gamepad)
-        dlg._handle_pad("select")   # _focus_yes=True → potwierdza i zamyka
+        dlg._handle_pad("select")
         assert dlg._handle_pad not in mock_gamepad._stack
 
     def test_deregisters_handler_after_cancel(self, mock_gamepad):
@@ -50,14 +50,14 @@ class TestPadSelect:
     def test_select_with_focus_yes_calls_on_confirmed(self, mock_gamepad):
         called = []
         dlg = _make_dialog(mock_gamepad, on_confirmed=lambda: called.append(True))
-        assert dlg._focus_yes is True
+        assert dlg.confirm_focused is True
         dlg._handle_pad("select")
         assert called == [True]
 
     def test_select_with_focus_no_calls_on_cancelled(self, mock_gamepad):
         called = []
         dlg = _make_dialog(mock_gamepad, on_cancelled=lambda: called.append(True))
-        dlg._focus_yes = False
+        dlg._handle_pad("right")
         dlg._handle_pad("select")
         assert called == [True]
 
@@ -99,20 +99,20 @@ class TestPadCancelClose:
 class TestPadFocusToggle:
     def test_right_toggles_focus_to_no(self, mock_gamepad):
         dlg = _make_dialog(mock_gamepad)
-        assert dlg._focus_yes is True
+        assert dlg.confirm_focused is True
         dlg._handle_pad("right")
-        assert dlg._focus_yes is False
+        assert dlg.confirm_focused is False
 
     def test_left_toggles_focus_to_no(self, mock_gamepad):
         dlg = _make_dialog(mock_gamepad)
         dlg._handle_pad("left")
-        assert dlg._focus_yes is False
+        assert dlg.confirm_focused is False
 
     def test_double_toggle_restores_focus(self, mock_gamepad):
         dlg = _make_dialog(mock_gamepad)
         dlg._handle_pad("left")
         dlg._handle_pad("left")
-        assert dlg._focus_yes is True
+        assert dlg.confirm_focused is True
 
 
 # ── Guard podwójnego zamknięcia ────────────────────────────────────────────────

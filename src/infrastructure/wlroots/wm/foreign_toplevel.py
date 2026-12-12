@@ -13,18 +13,18 @@ import logging
 from PyQt6.QtCore import QObject
 
 from domain.catalog.window import Window
-from infrastructure.linux.proc import expand_pid_tree, process_name
+from infrastructure.linux.proc import process_name
 from infrastructure.linux.wayland.client import WaylandClient, WaylandError
 from infrastructure.linux.wayland.pid_lookup import (
     MIN_NAME_LENGTH, AppIdPidResolver, app_id_keys,
 )
 from infrastructure.wlroots.wayland.foreign_toplevel import ForeignToplevelManager
-from infrastructure.linux.wm.base import PollingWindowManager
+from infrastructure.linux.wm.base import LinuxPollingWindowManager
 
 logger = logging.getLogger(__name__)
 
 
-class ForeignToplevelWindowManager(PollingWindowManager):
+class ForeignToplevelWindowManager(LinuxPollingWindowManager):
     def __init__(
         self,
         client: WaylandClient,
@@ -79,9 +79,7 @@ class ForeignToplevelWindowManager(PollingWindowManager):
         self._client.close()
 
     def _windows_for_pids(self, pids: set[int]) -> list[Window]:
-        """Windows of the process subtree *pids*: by pid where one was resolved, and
-        by app id against the subtree's process names where none was."""
-        owned = expand_pid_tree(pids)
+        owned = self._owned_pids(pids)
         names = {(process_name(pid) or "").lower() for pid in owned} - {""}
         return [w for w in self._cache.values()
                 if w.pid in owned

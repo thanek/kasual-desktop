@@ -24,15 +24,18 @@ class MenuCursor(Cursor):
         *,
         wrap: bool = False,
         is_selectable: Callable[[int], bool] | None = None,
+        left_right_too: bool = False,
     ) -> None:
         super().__init__(count, render, on_activate, on_dismiss, feedback)
         self._wrap = wrap
+        self._backward = {Event.UP, Event.LEFT} if left_right_too else {Event.UP}
+        self._forward = {Event.DOWN, Event.RIGHT} if left_right_too else {Event.DOWN}
         self._is_selectable = is_selectable or (lambda _i: True)
 
     def _destination(self, event: str) -> int | None:
-        if event == Event.UP:
+        if event in self._backward:
             return self._shifted(-1)
-        if event == Event.DOWN:
+        if event in self._forward:
             return self._shifted(+1)
         return None
 

@@ -18,7 +18,6 @@ from PyQt6.QtWidgets import (
 
 from domain.input.pad_control import PadControl
 from kasual_kit.corners import concentric
-from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
 from domain.setup.plan import (
     Readiness, ReadinessReport, Remedy, StatusLine, StepStatus, Verification,
@@ -103,10 +102,9 @@ class _SetupDialog(BaseOverlay):
             on_dismiss=self._leave,
             feedback=feedback,
             wrap=True,
+            left_right_too=True,
         )
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card = self.build_card(_CARD_WIDTH)
         card.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Maximum)
         screen = target_screen()
@@ -131,7 +129,6 @@ class _SetupDialog(BaseOverlay):
         self._confirmation_detail = self._build_detail_label()
         layout.addWidget(self._confirmation_detail)
         layout.addLayout(self._build_buttons(report))
-        outer.addWidget(card)
 
         self._apply(report)
         self._cursor.reset(0)
@@ -501,12 +498,7 @@ class _SetupDialog(BaseOverlay):
     # ── Navigation ───────────────────────────────────────────────────────────
 
     def _handle_pad(self, event: str) -> None:
-        if event == Event.LEFT:
-            self._cursor.handle_pad(Event.UP)
-        elif event == Event.RIGHT:
-            self._cursor.handle_pad(Event.DOWN)
-        else:
-            self._cursor.handle_pad(event)
+        self._cursor.handle_pad(event)
 
 
 class _Timeline(QWidget):

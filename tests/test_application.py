@@ -195,7 +195,7 @@ class FakeWM:
     def raise_self(self):
         self.raised.append("self")
 
-    def refresh_blocking(self):
+    def bring_cache_up_to_date(self):
         self.refreshed_blocking += 1
 
 
@@ -260,7 +260,7 @@ class TestBtnModeOverlay:
         desktop = FakeDesktop(current="Steam")
 
         class WindowListCatchingUp(FakeWM):
-            def refresh_blocking(self):
+            def bring_cache_up_to_date(self):
                 desktop._current = "The Witcher 3"
 
         _, _, gamepad, factory, _, _ = make_app(desktop=desktop, wm=WindowListCatchingUp())

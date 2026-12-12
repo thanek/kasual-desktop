@@ -6,7 +6,7 @@ from functools import partial
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 from domain.appearance.palette import Rgb, from_hex, to_hex
 from domain.appearance.wallpaper import Animation, WallpaperSelection
@@ -75,8 +75,6 @@ class AnimationColors(BaseOverlay):
         return self._fields
 
     def _build(self, title: str) -> None:
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card = self.build_card(_CARD_WIDTH)
         layout = QVBoxLayout(card)
         layout.setContentsMargins(40, 32, 40, 32)
@@ -94,7 +92,6 @@ class AnimationColors(BaseOverlay):
             bind_hover(field, partial(self._hover_color, place))
             self._fields.append(field)
             layout.addWidget(field)
-        outer.addWidget(card)
 
     def _sources_row(self) -> QHBoxLayout:
         row = QHBoxLayout()

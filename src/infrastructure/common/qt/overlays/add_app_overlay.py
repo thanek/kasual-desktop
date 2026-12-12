@@ -43,8 +43,6 @@ class AddAppOverlay(BaseOverlay):
             feedback=feedback,
         )
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card = self.build_card(_CARD_WIDTH)
         card.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Maximum)
         layout = QVBoxLayout(card)
@@ -54,7 +52,6 @@ class AddAppOverlay(BaseOverlay):
         layout.addWidget(self._title())
         self._scroll, rows = list_scroll()
         layout.addWidget(self._scroll)
-        outer.addWidget(card)
 
         groups = [
             (self.tr("Recommended"), offer.recommended),

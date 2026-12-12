@@ -129,8 +129,6 @@ class FilePicker(BaseOverlay):
         return self._folder
 
     def _build(self, title: str) -> None:
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         with_preview = 0 if self._preview is None else _PREVIEW_BOX.width() + _PREVIEW_GAP
         card = self.build_card(_CARD_WIDTH + with_preview)
         card.setFixedHeight(_CARD_HEIGHT)
@@ -161,7 +159,6 @@ class FilePicker(BaseOverlay):
         if self._preview is not None:
             body.addWidget(self._preview)
         layout.addLayout(body, 1)
-        outer.addWidget(card)
 
     def _open_folder(self, folder: Path, focus_on: Path | None = None) -> None:
         self._folder = folder

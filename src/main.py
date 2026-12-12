@@ -3,6 +3,7 @@ import os
 import signal
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
@@ -21,17 +22,12 @@ from infrastructure.linux.compositor import (
     build_display_placement, build_notification_popups, build_pointer_hiding,
     build_primary_display, build_screensaver_waker,
     build_system_wallpaper, build_tray_icon_source, build_window_manager,
-    detect_compositor, layer_shell_available, system_look_family,
+    detect_compositor, layer_shell_available, let_launched_windows_follow_kasual,
+    system_look_family,
 )
 
-# The platform and the shell integration must be selected before QApplication is
-# created; setdefault lets the environment override (e.g. tests force offscreen).
-# Naming an integration Qt cannot load is not a soft failure: the Wayland plugin
-# then has none at all and every window stays unmapped, so Kasual runs, logs
-# nothing obviously wrong, and is invisible.
 COMPOSITOR = detect_compositor()
-# Not merely "not GNOME": naming an integration this Qt cannot load leaves the
-# Wayland plugin with none at all, and every window then stays unmapped.
+# Before QApplication; naming an integration Qt cannot load leaves every window unmapped.
 LAYER_SHELL = layer_shell_available(COMPOSITOR)
 if LAYER_SHELL:
     os.environ.setdefault("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell")
@@ -42,17 +38,18 @@ from PyQt6.QtWidgets import QApplication
 
 from version import get_version, test_api_enabled
 from session import (
-    build_controller, build_tray, defer_start, expire_popups_while_a_gamepad_drives,
+    build_controller, build_tray, draw_the_controls_in_hand, expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
-    draw_the_controls_in_hand, minimize_if_visible, run_onboarding_or_start, setup_logging,
-    wire_notification_badge,
+    minimize_if_visible, run_onboarding_or_start, setup_logging,
+    start_once_running_stop_on_quit, wire_notification_badge,
 )
 from infrastructure.common.audio.feedback import SoundFeedback
 from infrastructure.common.single_instance import SingleInstanceGuard
 from infrastructure.linux.apps_channel import AppsChannel
-from infrastructure.linux.notifications.popups import FreedesktopNotificationPopups
 from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
-from infrastructure.common.qt.desktop import build_desktop
+from infrastructure.common.qt.desktop import (
+    Desktop, GamepadAccessCheck, LaunchPolicy, ProcessFacts, TileStores, TransitionFactories, build_desktop,
+)
 from infrastructure.linux.qt.desktop.cede_depth import CedeDepthWatcher
 from infrastructure.linux.qt.desktop.deferred_hide import DeferredHide
 from infrastructure.linux.qt.desktop.deferred_show import DeferredShow
@@ -105,6 +102,7 @@ from infrastructure.linux.notifications.notifications import FreedesktopNotifica
 from infrastructure.linux.notifications.notifier import FreedesktopNotifier
 from infrastructure.linux.network.network_manager import NMNetworkControl, NMNetworkMonitor
 from domain.notifications.center import NotificationCenter
+from domain.notifications.popups import NotificationPopups
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopHudSetupMemory,
     DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopInterfaceEffectPreference,
@@ -147,8 +145,6 @@ _AUDIO_RETURNS_AFTER_RESUME_WITHIN_S = 15.0
 
 
 def _extension_gate(app, gamepad, feedback) -> SetupGate | None:
-    """On GNOME the helper extension carries every window operation, so nothing
-    may start before it answers; everywhere else there is nothing to gate."""
     if COMPOSITOR is not Compositor.GNOME:
         return None
     from domain.preflight.extension import ENABLE, LOG_OUT, HelperExtension
@@ -174,17 +170,9 @@ def _extension_gate(app, gamepad, feedback) -> SetupGate | None:
 
 
 def _layer_shell_gate(view) -> SetupGate | None:
-    """Without wlr-layer-shell nothing can place its own surfaces, and the
-    interface arrives scattered instead of anchored. Non-blocking: Qt binds its
-    shell integration at startup, so no card could turn green in this session —
-    it says what happened and what to do before the next one.
-
-    X11 and the offscreen platform place windows for their clients, and GNOME's
-    helper extension does the same job, so only the rest has anything to miss.
-    """
-    if LAYER_SHELL or COMPOSITOR is Compositor.GNOME:
-        return None
-    if QGuiApplication.platformName() != "wayland":
+    gnome_extension_places_windows = COMPOSITOR is Compositor.GNOME
+    x11_or_offscreen_places_windows = QGuiApplication.platformName() != "wayland"
+    if LAYER_SHELL or gnome_extension_places_windows or x11_or_offscreen_places_windows:
         return None
     from domain.preflight.layer_shell import LayerShellSurfaces
     from domain.preflight.layer_shell_recipes import all_recipes
@@ -201,8 +189,6 @@ def _layer_shell_gate(view) -> SetupGate | None:
 
 
 def _hud_gate(view) -> SetupGate | None:
-    """Non-blocking, and asked at most once; a machine with no MangoHud config has
-    no HUD to lose and is never asked at all."""
     from domain.preflight.hud import HudInSession
     from domain.preflight.hud_recipes import all_recipes
     from infrastructure.linux.hud.mangohud import MangoHudSession
@@ -234,9 +220,6 @@ def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference
 
 
 def _gamepad_access_gate(view) -> SetupGate:
-    """Reaching the pad through evdev needs device nodes a desktop session does
-    not open by default, and Kasual Desktop cannot tell that apart from having
-    no controller at all — so it says so instead of looking broken."""
     rule_source = Path(__file__).parent.parent / "packaging" / RULE_FILE
     return SetupGate(
         SetupReadiness(
@@ -248,10 +231,160 @@ def _gamepad_access_gate(view) -> SetupGate:
     )
 
 
+@dataclass(frozen=True)
+class _ChosenLook:
+    theme: DesktopThemePreference
+    accent: DesktopAccentPreference
+    roundness: DesktopRoundnessPreference
+    font: DesktopFontPreference
+    portal: PortalAppearance
+    interface_effect: InterfaceEffectSelection
+
+
+def _create_application(version: str, install_root: Path) -> QApplication:
+    apply_qt_multimedia_overrides()
+    app = QApplication(sys.argv)
+    app.setApplicationName("Kasual Desktop")
+    # The app_id the GNOME helper extension pins by, and the .desktop the compositor associates.
+    app.setDesktopFileName("kasual-desktop")
+    app.setApplicationVersion(version)
+    app.setQuitOnLastWindowClosed(False)
+    scale_like_a_full_hd_tv(app, replace_this_process)
+    CursorAutoHide(app)
+    install_translations(app, str(install_root / "locale"))
+    return app
+
+
+def _quit_if_already_running(app: QApplication, log_file: Path) -> SingleInstanceGuard:
+    guard = SingleInstanceGuard(log_file.parent, FreedesktopNotifier())
+    if not guard.try_lock():
+        sys.exit(0)
+    app.aboutToQuit.connect(guard.release)
+    return guard
+
+
+def _wear_the_chosen_look(app: QApplication) -> _ChosenLook:
+    install_bundled_fontawesome5()
+    look = _ChosenLook(
+        theme=DesktopThemePreference(),
+        accent=DesktopAccentPreference(),
+        roundness=DesktopRoundnessPreference(),
+        font=DesktopFontPreference(),
+        portal=PortalAppearance(parent=app),
+        interface_effect=InterfaceEffectSelection(DesktopInterfaceEffectPreference(), effects.wear),
+    )
+    _wear_the_chosen_theme(look.theme, look.accent, look.roundness, look.portal)
+    write_with(app, look.font.chosen())
+    return look
+
+
+def _app_adder(provisioning: DesktopAppProvisioning, provisioning_uc: Provisioning) -> AppAdder:
+    libraries = [SteamLibrary(), HeroicLibrary(), LutrisLibrary()]
+    arrangement = LibraryArrangement(
+        DesktopLibraryPreference(), [library.launcher for library in libraries])
+    return AppAdder(XdgInstalledApps(), provisioning_uc, provisioning, libraries=libraries,
+                    arrangement=arrangement)
+
+
+def _keep_launched_apps_on_kasual_screen(app: QApplication, process_manager: AppManager) -> None:
+    primary = build_primary_display(COMPOSITOR)
+    if primary is None:
+        return
+    primary.reclaim()
+    launched_apps = LaunchedAppsFollowKasual(process_manager, primary, QtScheduler())
+    app.aboutToQuit.connect(launched_apps.release)
+
+
+def _rescale_when_idle(app: QApplication, process_manager: AppManager,
+                       relaunch: AnnouncedRelaunch) -> None:
+    rescale = RescaleWhenIdle(lambda: kasual_desktop_scale_is_stale(app), process_manager, relaunch)
+    ScreenWatcher(rescale.rescale_if_needed, parent=app)
+
+
+def _sound_follows_kasual(app: QApplication, gamepad: GamepadWatcher,
+                          audio_outputs: PactlAudioOutputs) -> BackgroundKasualOutput:
+    kasual_output = BackgroundKasualOutput(
+        KasualOutput(DesktopOutputPreference(), audio_outputs,
+                     DesktopBorrowedOutputMemory(),
+                     PollingPatience(within_s=_AUDIO_RETURNS_AFTER_RESUME_WITHIN_S)),
+        AudioWorker(),
+    )
+    if not gamepad.is_connected():
+        kasual_output.give_back()
+    app.aboutToQuit.connect(kasual_output.give_back_before_exit)
+    return kasual_output
+
+
+def _notification_popups(app: QApplication, gamepad: GamepadWatcher) -> NotificationPopups:
+    popups = build_notification_popups(COMPOSITOR)
+    expire_popups_while_a_gamepad_drives(gamepad, popups)
+    start_once_running_stop_on_quit(app, popups)
+    return popups
+
+
+def _appearance_settings(look: _ChosenLook, session_restart: ExecSessionRestart,
+                         ask_to_restart: Callable[[str, Callable[[], None]], None],
+                         ) -> AppearanceSettings:
+    accent = AccentSelection(look.accent, TILE_COLORS, session_restart, ask=ask_to_restart)
+    look.portal.on_change(accent.system_accent_changed)
+    wallpaper = WallpaperSelection(
+        DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile,
+        picture_pixels)
+    return AppearanceSettings(
+        session_restart, ask_to_restart,
+        theme=ThemeSelection(look.theme), font=FontSelection(look.font),
+        accent=accent, roundness=RoundnessSelection(look.roundness), wallpaper=wallpaper,
+        interface_effect=look.interface_effect)
+
+
+def _background_sound() -> BackgroundSoundSelection:
+    return BackgroundSoundSelection(
+        DesktopBackgroundSoundPreference(), lambda file: str(asset_dir("sounds") / "bg" / file),
+        os.path.isfile)
+
+
+def _transition_factories() -> TransitionFactories:
+    return TransitionFactories(
+        hide=lambda wm, pm, on_cede, on_hide: DeferredHide(
+            wm, pm, on_cede=on_cede, on_hide=on_hide, always_cede=COMPOSITOR in CEDE_BY_SINKING),
+        show=lambda wm, pm, on_show: DeferredShow(wm, pm, on_show=on_show),
+        cede_depth=lambda wm, pm, on_sink: CedeDepthWatcher(wm, pm, on_sink=on_sink),
+    )
+
+
+def _launch_policy(hud: MangoHudControl) -> LaunchPolicy:
+    return LaunchPolicy(
+        env=lambda app: {**hud_launch_env(hud, app), **steam_input_launch_env(app)},
+        refusal=vod_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
+    )
+
+
+def _no_screensaver_while_shown(app: QApplication, desktop: Desktop) -> None:
+    inhibitor = ScreenSaverInhibitor()
+    VisibilityInhibitor(inhibitor, parent=app).watch(desktop)
+    app.aboutToQuit.connect(inhibitor.release)
+
+
+def _show_network_status(app: QApplication, desktop: Desktop) -> None:
+    network_monitor = NMNetworkMonitor(parent=app)
+    network_monitor.on_changed(desktop.update_network_status)
+    desktop.update_network_status(network_monitor.current())
+
+
+def _pass_gates_then(gates: list[Callable[[], SetupGate | None]], start: Callable[[], None]) -> None:
+    if not gates:
+        start()
+        return
+    gate = gates[0]()
+    rest = lambda: _pass_gates_then(gates[1:], start)
+    if gate is None:
+        rest()
+    else:
+        gate.ensure(rest)
+
+
 def main() -> None:
-    # Restore default Ctrl+C handling: Qt's Wayland event loop swallows SIGINT
-    # (Python's handler never runs while app.exec() blocks), leaving the app
-    # unkillable from the terminal. SIG_DFL lets the OS terminate it directly.
+    # Qt's Wayland event loop swallows SIGINT, so Python's handler would never run.
     signal.signal(signal.SIGINT, signal.SIG_DFL)
 
     log_file = setup_logging(Path.home() / ".local" / "cache" / "kasual")
@@ -259,37 +392,10 @@ def main() -> None:
     logger.info("Running Kasual Desktop %s", version)
     logger.info("Detected compositor: %s", COMPOSITOR.value)
 
-    apply_qt_multimedia_overrides()
-    app = QApplication(sys.argv)
-    app.setApplicationName("Kasual Desktop")
-    # Deterministic Wayland app_id: the wm_class the GNOME Helper extension pins by,
-    # and the .desktop the compositor associates the window with.
-    app.setDesktopFileName("kasual-desktop")
-    app.setApplicationVersion(version)
-    app.setQuitOnLastWindowClosed(False)
-    scale_like_a_full_hd_tv(app, replace_this_process)
-
-    CursorAutoHide(app)
-
-    # Before the single-instance check — its notification is a second instance's
-    # only visible string.
     install_root = Path(__file__).parent.parent
-    install_translations(app, str(install_root / "locale"))
-
-    guard = SingleInstanceGuard(log_file.parent, FreedesktopNotifier())
-    if not guard.try_lock():
-        sys.exit(0)
-    app.aboutToQuit.connect(guard.release)
-
-    install_bundled_fontawesome5()
-    theme_preference = DesktopThemePreference()
-    accent_preference = DesktopAccentPreference()
-    roundness_preference = DesktopRoundnessPreference()
-    appearance = PortalAppearance(parent=app)
-    _wear_the_chosen_theme(theme_preference, accent_preference, roundness_preference, appearance)
-    font_preference = DesktopFontPreference()
-    write_with(app, font_preference.chosen())
-    interface_effect = InterfaceEffectSelection(DesktopInterfaceEffectPreference(), effects.wear)
+    app = _create_application(version, install_root)
+    single_instance_lock_held_while_running = _quit_if_already_running(app, log_file)  # noqa: F841
+    look = _wear_the_chosen_look(app)
 
     session_restart = ExecSessionRestart(app)
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
@@ -297,117 +403,50 @@ def main() -> None:
 
     gamepad = GamepadWatcher()
     keyboard = KeyboardPad(gamepad, app)
-    screensaver_waker = build_screensaver_waker(COMPOSITOR)
-    gamepad.on_activity(screensaver_waker.poke)
+    gamepad.on_activity(build_screensaver_waker(COMPOSITOR).poke)
     hide_idle_pointer_while_a_gamepad_drives(app, gamepad, build_pointer_hiding(COMPOSITOR))
     feedback = SoundFeedback()
 
     autostart = build_autostart(launcher_for(install_root), COMPOSITOR)
-
     provisioning = DesktopAppProvisioning()
     provisioning_uc = Provisioning(
         provisioning, WhichAppDiscovery(), bundled_base=str(install_root),
     )
-    libraries = [SteamLibrary(), HeroicLibrary(), LutrisLibrary()]
-    app_adder = AppAdder(XdgInstalledApps(), provisioning_uc, provisioning, libraries=libraries,
-                         arrangement=LibraryArrangement(
-                             DesktopLibraryPreference(), [library.launcher for library in libraries]))
-
+    app_adder = _app_adder(provisioning, provisioning_uc)
     gamepad_access_view = QtSetupView(gamepad, feedback)
     gamepad_access = _gamepad_access_gate(gamepad_access_view)
 
-    def keep_launched_apps_on_kasual_screen(process_manager: AppManager) -> None:
-        primary = build_primary_display(COMPOSITOR)
-        if primary is None:
-            return
-        primary.reclaim()
-        launched_apps = LaunchedAppsFollowKasual(process_manager, primary, QtScheduler())
-        app.aboutToQuit.connect(launched_apps.release)
-
-    def rescale_when_idle(process_manager: AppManager) -> None:
-        rescale = RescaleWhenIdle(lambda: kasual_desktop_scale_is_stale(app), process_manager, relaunch)
-        ScreenWatcher(rescale.rescale_if_needed, parent=app)
-
-    def sound_follows_kasual(audio_outputs: PactlAudioOutputs,
-                             worker: AudioWorker) -> BackgroundKasualOutput:
-        kasual_output = BackgroundKasualOutput(
-            KasualOutput(DesktopOutputPreference(), audio_outputs,
-                         DesktopBorrowedOutputMemory(),
-                         PollingPatience(within_s=_AUDIO_RETURNS_AFTER_RESUME_WITHIN_S)),
-            worker,
-        )
-        if not gamepad.is_connected():
-            kasual_output.give_back()
-        app.aboutToQuit.connect(kasual_output.give_back_before_exit)
-        return kasual_output
-
     def start_session() -> DesktopControl:
-        """Bring up the Desktop and controller from the (now-provisioned) apps.
-
-        Deferred behind onboarding via a callback continuation rather than a
-        nested QEventLoop, matching how the rest of the app defers work."""
         apps = load_apps()
         logger.info("Loaded %d apps", len(apps))
 
         wm = build_window_manager(COMPOSITOR)
-        # One PowerControl shared by the Desktop's action runner and the Application.
         power = SilencedPowerControl(SystemdPowerControl(), feedback, QtScheduler())
-
-        # One persisted power-default preference is the single source of truth
-        # shared by the Home Overlay's Power split-button and the top bar's
-        # single Power button.
-        power_preference = DesktopPowerPreference()
-
-        # Recent-notifications feature: the freedesktop monitor (source port) feeds
-        # the platform-agnostic NotificationCenter, which the Desktop's overlay reads.
         notification_center = NotificationCenter()
-        # Parented to the QApplication so Qt owns it for the app's lifetime: as a
-        # local it would otherwise be garbage-collected after start_session()
-        # returns — before the deferred QTimer.singleShot(0, …start) below fires —
-        # and the monitor would silently never start.
+        # Parented to app: as a local it would be collected before its deferred start.
         notification_monitor = FreedesktopNotificationMonitor(parent=app)
         notification_monitor.on_notification(notification_center.record)
 
-        notification_popups = build_notification_popups(COMPOSITOR)
-        expire_popups_while_a_gamepad_drives(gamepad, notification_popups)
-        if isinstance(notification_popups, FreedesktopNotificationPopups):
-            defer_start(app, notification_popups)
-
-        volume = PactlVolumeControl()
-        audio_worker = AudioWorker()
         audio_outputs = PactlAudioOutputs()
-        kasual_output = sound_follows_kasual(audio_outputs, audio_worker)
-        brightness = select_brightness_control()
-        # Ahead of the controller below: launching a game already needs it.
+        kasual_output = _sound_follows_kasual(app, gamepad, audio_outputs)
         hud = MangoHudControl()
         process_manager = AppManager()
-        keep_launched_apps_on_kasual_screen(process_manager)
-        rescale_when_idle(process_manager)
+        _keep_launched_apps_on_kasual_screen(app, process_manager)
+        _rescale_when_idle(app, process_manager, relaunch)
+
         def ask_to_restart(question: str, agreed: Callable[[], None]) -> None:
             desktop.show_confirm(question, agreed)
 
-        accent_selection = AccentSelection(
-            accent_preference, TILE_COLORS, session_restart, ask=ask_to_restart)
-        appearance.on_change(accent_selection.system_accent_changed)
-        wallpaper = WallpaperSelection(
-            DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile,
-            picture_pixels)
-        background_sound = BackgroundSoundSelection(
-            DesktopBackgroundSoundPreference(), lambda file: str(asset_dir("sounds") / "bg" / file),
-            os.path.isfile)
-        appearance_settings = AppearanceSettings(
-            session_restart, ask_to_restart,
-            theme=ThemeSelection(theme_preference), font=FontSelection(font_preference),
-            accent=accent_selection,
-            roundness=RoundnessSelection(roundness_preference), wallpaper=wallpaper,
-            interface_effect=interface_effect)
+        appearance_settings = _appearance_settings(look, session_restart, ask_to_restart)
+        wallpaper = appearance_settings.wallpaper
+        background_sound = _background_sound()
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
             wallpaper=wallpaper, feedback=feedback,
-            volume=volume, brightness=brightness,
+            volume=PactlVolumeControl(), brightness=select_brightness_control(),
             power=power, scheduler=QtScheduler(),
             process_manager=process_manager, notifications=notification_center,
-            notification_popups=notification_popups,
+            notification_popups=_notification_popups(app, gamepad),
             network_control=NMNetworkControl(),
             displays=display_selection,
             audio_outputs=audio_outputs,
@@ -415,59 +454,26 @@ def main() -> None:
             autostart=autostart,
             appearance_settings=appearance_settings,
             background_sound=background_sound,
-            order_store=DesktopTileOrderStore(),
-            settings_store=DesktopTileSettingsStore(),
-            app_pinning=DesktopAppPinning(),
+            tile_stores=TileStores(order=DesktopTileOrderStore(),
+                                   settings=DesktopTileSettingsStore(),
+                                   pinning=DesktopAppPinning()),
             surface=build_desktop_surface(COMPOSITOR),
-            parent_of=parent_pid,
-            group_of=process_group,
-            is_game_pid=is_game_pid,
+            process_facts=ProcessFacts(parent_of=parent_pid, group_of=process_group,
+                                       is_game_pid=is_game_pid),
             app_adder=app_adder,
-            setup_gate=gamepad_access,
-            setup_view=gamepad_access_view,
-            power_preference=power_preference,
-            launch_env=lambda app: {**hud_launch_env(hud, app), **steam_input_launch_env(app)},
-            launch_refusal=vod_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
-            deferred_hide_factory=lambda wm_, pm_, on_cede, on_hide:
-                DeferredHide(wm_, pm_, on_cede=on_cede, on_hide=on_hide,
-                             always_cede=COMPOSITOR in CEDE_BY_SINKING),
-            deferred_show_factory=lambda wm_, pm_, on_show:
-                DeferredShow(wm_, pm_, on_show=on_show),
-            cede_depth_factory=lambda wm_, pm_, on_sink:
-                CedeDepthWatcher(wm_, pm_, on_sink=on_sink),
+            gamepad_access=GamepadAccessCheck(gamepad_access, gamepad_access_view),
+            power_preference=DesktopPowerPreference(),
+            launch_policy=_launch_policy(hud),
+            transition_factories=_transition_factories(),
         )
         wallpaper.on_change(desktop.wear_wallpaper)
         background_sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
-        # Subscribed after `record` above, so the count is already updated when
-        # this runs; delivered on the GUI thread by the monitor's signal hop.
         wire_notification_badge(notification_monitor, desktop)
+        let_launched_windows_follow_kasual(COMPOSITOR, wm, desktop.is_paused, app)
+        _no_screensaver_while_shown(app, desktop)
+        _show_network_status(app, desktop)
 
-        if COMPOSITOR is Compositor.KDE:
-            from infrastructure.kde.display.follow_kasual import KdeWindowsFollowKasual
-            follow_kasual = KdeWindowsFollowKasual(paused=desktop.is_paused)
-            follow_kasual.setParent(app)
-            follow_kasual.start()
-            app.aboutToQuit.connect(follow_kasual.stop)
-        elif COMPOSITOR is Compositor.COSMIC:
-            from infrastructure.cosmic.wm.window_manager import CosmicWindowManager
-            if isinstance(wm, CosmicWindowManager):
-                wm.follow_kasual(paused=desktop.is_paused)
-
-        # No screensaver while the Desktop is on screen; released when it hides,
-        # so an idle session with KD minimized still locks/blanks normally.
-        inhibitor = ScreenSaverInhibitor()
-        VisibilityInhibitor(inhibitor, parent=app).watch(desktop)
-        app.aboutToQuit.connect(inhibitor.release)
-
-        # Parented to `app`, or this QObject would be GC'd once this method
-        # returns, silently tearing down its D-Bus subscriptions.
-        network_monitor = NMNetworkMonitor(parent=app)
-        network_monitor.on_changed(desktop.update_network_status)
-        desktop.update_network_status(network_monitor.current())
-
-        # The log viewer runs in its own process so it is a normal xdg window,
-        # not a layer-shell surface (see LogViewerLauncher).
         log_viewer = LogViewerLauncher(
             log_file=str(log_file),
             entry=Path(__file__).parent / "log_viewer_main.py",
@@ -477,10 +483,8 @@ def main() -> None:
             version=version, gamepad=gamepad, displays=display_selection,
             quit_fn=app.quit, icon_for=build_tray_icon_source(),
         )
-
         DesktopRemote(show=greeted_show(feedback, desktop),
                       hide=minimize_if_visible(desktop), parent=app)
-
         controller = build_controller(
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,
             power=power, hud=hud, sound=kasual_output,
@@ -496,14 +500,10 @@ def main() -> None:
 
         if test_api_enabled():
             from infrastructure.linux.introspection import ShellIntrospectionService
-            # Parented to `app` for the same reason as the monitors above.
             ShellIntrospectionService(desktop, hud, parent=app)
 
         wm.start_periodic_refresh(3000)
-        # Start the notification monitor only once the event loop is running, so
-        # its subprocess spawn can never sit on the critical startup path (e.g.
-        # delaying the gamepad-connected activation). Non-essential to bring-up.
-        defer_start(app, notification_monitor)
+        start_once_running_stop_on_quit(app, notification_monitor)
         app.aboutToQuit.connect(controller.shutdown)
         app.aboutToQuit.connect(log_viewer.close)
         return desktop
@@ -522,28 +522,12 @@ def main() -> None:
             provisioning, provisioning_uc, gamepad, feedback,
             start_session_then_offer_background_hint, autostart)
 
-    def check_hud() -> None:
-        hud_setup = _hud_gate(gamepad_access_view)
-        if hud_setup is None:
-            start()
-        else:
-            hud_setup.ensure(start)
-
-    def check_gamepad_access() -> None:
-        gamepad_access.ensure(check_hud)
-
-    def check_layer_shell() -> None:
-        layer_shell = _layer_shell_gate(gamepad_access_view)
-        if layer_shell is None:
-            check_gamepad_access()
-        else:
-            layer_shell.ensure(check_gamepad_access)
-
-    extension = _extension_gate(app, gamepad, feedback)
-    if extension is None:
-        check_layer_shell()
-    else:
-        extension.ensure(check_layer_shell)
+    _pass_gates_then([
+        lambda: _extension_gate(app, gamepad, feedback),
+        lambda: _layer_shell_gate(gamepad_access_view),
+        lambda: gamepad_access,
+        lambda: _hud_gate(gamepad_access_view),
+    ], start)
 
     QTimer.singleShot(0, feedback.init)
 

@@ -3,14 +3,9 @@
 import ctypes
 import logging
 import os
-from collections.abc import Callable
-
-from PyQt6.QtCore import QObject, QTimer
 
 from domain.catalog.window import Window
-from domain.lifecycle.window_manager import WindowManager
-from domain.shared.event_emitter import EventEmitter, Unsubscribe
-from infrastructure.common.qt._meta import ProtocolQtMeta
+from infrastructure.common.qt.polling_window_manager import PollingWindowManager
 
 logger = logging.getLogger(__name__)
 
@@ -156,45 +151,9 @@ _SKIP_EXES = frozenset({
 })
 
 
-class WindowsWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self._windows_emitter = EventEmitter[list[Window]]()
-        self._cache: dict[str, Window] = {}
-        self._active_window_id: str | None = None
-        self._our_pid = os.getpid()
-        self._refresh_timer = QTimer(self)
-        self._refresh_timer.timeout.connect(self._do_refresh)
-        self._refresh_pending = False
-
-    def start_periodic_refresh(self, interval_ms: int = 3000) -> None:
-        self._request_list_refresh()
-        self._refresh_timer.start(interval_ms)
-
-    def stop_refresh(self) -> None:
-        self._refresh_timer.stop()
-
-    def refresh_now(self) -> None:
-        self._request_list_refresh()
-
-    def refresh_blocking(self) -> None:
-        self._do_refresh()
-
-    def _request_list_refresh(self) -> None:
-        if self._refresh_pending:
-            return
-        self._refresh_pending = True
-        QTimer.singleShot(0, self._do_refresh)
-
-    def _do_refresh(self) -> None:
-        self._refresh_pending = False
-        windows = self._enum_windows()
-        self._cache = {w.id: w for w in windows}
-        self._active_window_id = next(
-            (w.id for w in windows if w.active), None
-        )
-        self._windows_emitter.emit(windows)
-        logger.debug("Windows list: %d, active: %s", len(self._cache), self._active_window_id)
+class WindowsWindowManager(PollingWindowManager):
+    def _owned_pids(self, pids: set[int]) -> set[int]:
+        return pids
 
     def _enum_windows(self) -> list[Window]:
         windows = []
@@ -282,13 +241,6 @@ class WindowsWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
 
         return windows
 
-    def get_active_window_id(self) -> str | None:
-        return self._active_window_id
-
-    def get_cached_title(self, window_id: str) -> str | None:
-        w = self._cache.get(window_id)
-        return w.title if w else None
-
     def activate_window(self, window_id: str) -> None:
         try:
             user32 = ctypes.windll.user32
@@ -312,10 +264,8 @@ class WindowsWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
     def minimize_windows_for_pids(self, pids: set[int]) -> None:
         try:
             user32 = ctypes.windll.user32
-            for window_id, window in self._cache.items():
-                if window.pid in pids:
-                    hwnd = int(window_id)
-                    user32.ShowWindow(hwnd, 6)
+            for window in self._windows_for_pids(pids):
+                user32.ShowWindow(int(window.id), 6)
             logger.info("Minimized windows for pids: %s", pids)
         except Exception as e:
             logger.warning("Failed to minimize windows: %s", e)
@@ -347,17 +297,3 @@ class WindowsWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
                     break
         except Exception as e:
             logger.warning("Failed to raise windows for pid %d: %s", pid, e)
-
-    def window_exists(self, window_id: str) -> bool:
-        return window_id in self._cache
-
-    def cached_windows(self) -> list[Window]:
-        return list(self._cache.values())
-
-    def on_windows_updated(
-        self, handler: Callable[[list[Window]], None]
-    ) -> Unsubscribe:
-        return self._windows_emitter.subscribe(handler)
-
-    def close(self) -> None:
-        self.stop_refresh()

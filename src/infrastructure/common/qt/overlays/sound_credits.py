@@ -26,8 +26,6 @@ class SoundCredits(BaseOverlay):
         self._show()
 
     def _build(self, sound: LibrarySound) -> None:
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card = self.build_card(_CARD_WIDTH)
         layout = QVBoxLayout(card)
         layout.setContentsMargins(48, 40, 48, 40)
@@ -47,7 +45,6 @@ class SoundCredits(BaseOverlay):
             styles.label(16, styles.colors().text_caption)))
         layout.addSpacing(2 * _GAP_BETWEEN_CREDITS)
         layout.addWidget(self._close_button(), alignment=Qt.AlignmentFlag.AlignCenter)
-        outer.addWidget(card)
 
     @staticmethod
     def _text(text: str, style: str) -> QLabel:

@@ -28,20 +28,7 @@ class InfoDialog(BaseOverlay):
         super().__init__(gamepad, self._handle_pad, feedback, parent)
         self._on_confirmed = on_confirmed
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        card = self.build_card(680)
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(48, 48, 48, 48)
-        layout.setSpacing(36)
-
-        lbl = QLabel(message)
-        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl.setWordWrap(True)
-        lbl.setStyleSheet(styles.label(26))
-        layout.addWidget(lbl)
+        layout = self.build_message_card(message)
 
         self._btn_ok = QPushButton("✔  " + self.tr("OK"))
         self._btn_ok.setMinimumSize(200, 80)
@@ -50,7 +37,6 @@ class InfoDialog(BaseOverlay):
         self._btn_ok.clicked.connect(self._confirm)
         layout.addWidget(self._btn_ok, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        outer.addWidget(card)
 
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()

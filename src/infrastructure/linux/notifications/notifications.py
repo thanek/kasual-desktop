@@ -25,17 +25,14 @@ import logging
 import shutil
 import subprocess
 import threading
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import pairwise
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject
 
 from domain.notifications.notification import Notification
-from domain.notifications.source import NotificationSource
-from domain.shared.event_emitter import EventEmitter, Unsubscribe
-from infrastructure.common.qt._meta import ProtocolQtMeta
+from infrastructure.common.qt.notification_source import WorkerThreadNotificationSource
 
 logger = logging.getLogger(__name__)
 
@@ -158,39 +155,13 @@ def parse_notify_blocks(text: str) -> tuple[list[_NotifyArgs], str]:
     return [args for args in parsed if args is not None], leftover
 
 
-class FreedesktopNotificationMonitor(QObject, NotificationSource, metaclass=ProtocolQtMeta):
-    """Observes freedesktop notifications via ``dbus-monitor`` and republishes
-    them as domain :class:`Notification`s through the `NotificationSource` port.
-
-    A background thread reads the subprocess; each parsed notification is handed
-    to the GUI thread through ``_notify_hop`` (a queued cross-thread signal), so
-    the `EventEmitter` (and the NotificationCenter behind it) is only ever
-    touched on the GUI thread — exactly the GamepadWatcher contract."""
-
-    # Carries a Notification from the reader thread onto the GUI thread (queued).
-    _notify_hop = pyqtSignal(object)
-
+class FreedesktopNotificationMonitor(WorkerThreadNotificationSource):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self._emitter: EventEmitter[Notification] = EventEmitter()
-        # Connect to a bound method of *this* QObject (PyQt can't weak-ref the
-        # slotted EventEmitter directly); the hop then forwards to the emitter.
-        self._notify_hop.connect(self._deliver)
         self._thread: threading.Thread | None = None
         self._proc: subprocess.Popen | None = None
         self._running = False
         self._seen_any = False
-
-    # ── NotificationSource port ──────────────────────────────────────────────
-
-    def on_notification(
-        self, handler: Callable[[Notification], None]
-    ) -> Unsubscribe:
-        return self._emitter.subscribe(handler)
-
-    def _deliver(self, notification: Notification) -> None:
-        """GUI-thread slot for the hop signal: fan out to subscribers."""
-        self._emitter.emit(notification)
 
     # ── Lifecycle (driven by the composition root) ───────────────────────────
 
@@ -245,7 +216,7 @@ class FreedesktopNotificationMonitor(QObject, NotificationSource, metaclass=Prot
                 if not self._seen_any:
                     self._seen_any = True
                     logger.info("Receiving notifications (first from: %s)", args.app_name)
-                self._notify_hop.emit(
+                self._publish(
                     Notification(
                         app_name=args.app_name or "?",
                         summary=args.summary,

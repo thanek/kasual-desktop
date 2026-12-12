@@ -368,7 +368,7 @@ class TestBaseMachinery:
     def test_refresh_dedup(self, qapp):
         wm = SwayWindowManager()
         wm._refresh_pending = True
-        with patch("infrastructure.linux.wm.base.QTimer") as qtimer:
+        with patch("infrastructure.common.qt.polling_window_manager.QTimer") as qtimer:
             wm._request_list_refresh()
         qtimer.singleShot.assert_not_called()
 

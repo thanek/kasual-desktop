@@ -8,7 +8,6 @@ already-pinned ones; the picker filters by name. Pure scanning — the file I/O 
 here, the ``[Desktop Entry]`` → :class:`App` rules stay in the domain.
 """
 
-import configparser
 import logging
 import os
 from pathlib import Path
@@ -17,6 +16,7 @@ from domain.catalog.app import App, ORDER_DEFAULT
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import InstalledApps
 
+from infrastructure.common.catalog.app_config import read_desktop_entry
 from infrastructure.linux.catalog.app_pinning import _xdg_app_dirs
 
 logger = logging.getLogger(__name__)
@@ -62,9 +62,7 @@ class XdgInstalledApps(InstalledApps):
         return candidates
 
     def _candidate(self, path: Path, key: str) -> CandidateApp | None:
-        """Parse one ``.desktop`` into an add-app candidate, or None for a
-        non-tile (``NoDisplay``/``Hidden``/non-Application) or malformed entry."""
-        entry = self._read_entry(path)
+        entry = read_desktop_entry(path)
         if entry is None or _hidden_in_this_desktop(entry):
             return None
         try:
@@ -75,16 +73,3 @@ class XdgInstalledApps(InstalledApps):
             return None
         _, app = parsed
         return CandidateApp(key=key, app=app, order=ORDER_DEFAULT, default_selected=False)
-
-    @staticmethod
-    def _read_entry(path: Path) -> dict[str, str] | None:
-        """The ``[Desktop Entry]`` mapping of *path* (mirrors app_config parsing)."""
-        parser = configparser.ConfigParser(interpolation=None, strict=False)
-        parser.optionxform = str   # .desktop keys are case-sensitive
-        try:
-            parser.read(path, encoding="utf-8")
-        except (OSError, configparser.Error):
-            return None
-        if not parser.has_section("Desktop Entry"):
-            return None
-        return dict(parser["Desktop Entry"])

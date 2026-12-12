@@ -3,7 +3,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import partial
-from pathlib import Path
 
 import qtawesome as qta
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
@@ -12,16 +11,8 @@ from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QScrollArea, QSlider, QStackedWidget, QVBoxLayout, QWidget,
 )
 
-from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
-from domain.appearance.interface_effect import InterfaceEffectSelection
-from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.settings import AppearanceSettings
-from domain.appearance.worn_after_restart import WornAfterRestart
-from domain.appearance.wallpaper import Animation, WallpaperChoice, WallpaperSelection, WallpaperSource
-from domain.audio.background_sound import (
-    FULL_VOLUME, SILENT, VOLUME_STEP, BackgroundSoundChoice, BackgroundSoundSelection, LibrarySound,
-    SoundSource, volume_label,
-)
+from domain.audio.background_sound import BackgroundSoundSelection
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
@@ -31,11 +22,9 @@ from domain.provisioning.library_arrangement import LibraryArrangement
 from kasual_kit.hints import Hints
 from kasual_kit.navigation import Event
 from domain.menu.cursor import MenuCursor
-from domain.shared.choice import Choice
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
-from domain.shared.text import truncate
-from domain.system.autostart import Autostart, autostart_label
+from domain.system.autostart import Autostart
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import ParkedCursorGate, bind_hover
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
@@ -43,15 +32,12 @@ from infrastructure.common.qt.ui.stick_scroll import SCROLL_EVENTS, scroll_with_
 from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, lay_out_as_choice_row, style_choice_row,
 )
-from infrastructure.common.qt.ui.color_field import ColorField
-from infrastructure.common.qt.ui.picture_preview import PicturePreview
-from infrastructure.common.qt.ui.sound_preview import SoundPreview
-from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from .base_overlay import BaseOverlay
-from .color_picker import ColorExtra, ColorPicker
-from .animation_colors import AnimationColors
-from .file_picker import PICTURES, SOUNDS, FilePicker, folder_or_home
-from .sound_credits import SoundCredits
+from .settings_groups import (
+    ChoicesGroup, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup,
+    personalization_groups,
+)
+from .settings_rows import Row, Side
 
 _CARD_WIDTH = 1100
 _CARD_HEIGHT = 620
@@ -59,48 +45,14 @@ _TABS_WIDTH = 320
 _TAB_ICON_PX = 22
 _ROW_SPACING = 8
 _GAP_BEFORE_SCROLLBAR = 8
-_MAX_LABEL_CHARS = 44
-_MARK_GLYPH = "fa5s.check"
-_OPTIONS_GLYPH = "fa5s.cog"
-_CREDITS_GLYPH = "fa5s.copyright"
 _SIDE_BUTTON_WIDTH = 56
 _SLIDER_VALUE_WIDTH = 150
-_VOLUME_GLYPH = "fa5s.volume-down"
-_MOVE_UP_GLYPH = "fa5s.arrow-up"
-_MOVE_DOWN_GLYPH = "fa5s.arrow-down"
 
 _SCREEN_ICON = "fa5s.desktop"
 _AUDIO_ICON = "fa5s.volume-up"
 _PERSONALIZATION_ICON = "fa5s.palette"
 _STARTUP_ICON = "fa5s.power-off"
 _LIBRARIES_ICON = "mdi6.bookshelf"
-
-
-@dataclass(frozen=True)
-class _Side:
-    glyph: str
-    press: Callable[[], None]
-    enabled: bool = True
-
-
-@dataclass(frozen=True)
-class _Row:
-    frame: QFrame
-    activate: Callable[[], None]
-    pickable: bool = True
-    chosen: bool = False
-    adjust: Callable[[int], None] | None = None
-    options: Callable[[], None] | None = None
-    sides: tuple[_Side, ...] = ()
-    side_buttons: tuple[QFrame, ...] = ()
-    group: int = 0
-
-
-@dataclass(frozen=True)
-class _ChoiceWidgets:
-    frame: QFrame
-    mark: QLabel
-    label: QLabel
 
 
 @dataclass
@@ -115,13 +67,10 @@ class _Section:
     tab: _Tab
     page: QScrollArea
     rows: QVBoxLayout
-    content: list[_Row] = field(default_factory=list)
+    content: list[Row] = field(default_factory=list)
     row_to_return_to: int = 0
     group_rows_to_return_to: list[int] = field(default_factory=list)
     group_headings: list[QWidget] = field(default_factory=list)
-
-
-_Fill = Callable[["_Section"], None]
 
 
 class ConfigurationOverlay(BaseOverlay):
@@ -167,9 +116,6 @@ class ConfigurationOverlay(BaseOverlay):
             is_selectable=lambda index: self._section.content[index].pickable,
         )
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
         card = self.build_card(_CARD_WIDTH)
         card.setFixedHeight(_CARD_HEIGHT)
         layout = QHBoxLayout(card)
@@ -184,56 +130,25 @@ class ConfigurationOverlay(BaseOverlay):
         layout.addWidget(self._pages, 1)
 
         self._add_section(translate("Kasual Desktop", "Screen"), _SCREEN_ICON, [
-            (None, partial(self._add_choices, screen_choices(displays), displays.choose))])
+            (None, ChoicesGroup(screen_choices(displays), displays.choose))])
         if audio_output.options():
             self._add_section(translate("Kasual Desktop", "Audio output"), _AUDIO_ICON, [
-                (None, partial(self._add_choices, output_choices(audio_output),
-                               audio_output.choose))])
-        if personalization := self._personalization_groups(appearance, background_sound):
+                (None, ChoicesGroup(output_choices(audio_output), audio_output.choose))])
+        if personalization := personalization_groups(appearance, background_sound):
             self._add_section(translate("Kasual Desktop", "Personalization"), _PERSONALIZATION_ICON,
                               personalization)
         if libraries is not None:
             self._add_section(translate("Kasual Desktop", "Libraries"), _LIBRARIES_ICON, [
-                (None, partial(self._add_libraries, libraries)),
-                (None, partial(self._add_library_titles, libraries))])
+                (None, LibrariesGroup(libraries)), (None, LibraryTitlesGroup(libraries))])
         if autostart is not None:
             self._add_section(translate("Kasual Desktop", "Startup"), _STARTUP_ICON, [
-                (None, partial(self._add_startup, autostart))])
+                (None, StartupGroup(autostart))])
         self._tabs.addStretch()
 
-        outer.addWidget(card)
 
         self._tab_cursor.reset(0)
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()
-
-    def _personalization_groups(self, appearance: AppearanceSettings | None,
-                                background_sound: BackgroundSoundSelection | None,
-                                ) -> list[tuple[str, _Fill]]:
-        look = appearance or AppearanceSettings(None, None)
-        groups = []
-        if look.wallpaper is not None:
-            groups.append((translate("Kasual Desktop", "Wallpaper"),
-                           partial(self._add_wallpaper, look.wallpaper)))
-        if background_sound is not None:
-            groups.append((translate("Kasual Desktop", "Background sound"),
-                           partial(self._add_background_sound, background_sound)))
-        if look.theme is not None:
-            groups.append((translate("Kasual Desktop", "Theme"),
-                           partial(self._add_look_choices, look.theme)))
-        if look.font is not None:
-            groups.append((translate("Kasual Desktop", "Fonts"),
-                           partial(self._add_look_choices, look.font)))
-        if look.accent is not None:
-            groups.append((translate("Kasual Desktop", "Accent colour"),
-                           partial(self._add_accent, look.accent)))
-        if look.roundness is not None:
-            groups.append((translate("Kasual Desktop", "Rounded corners"),
-                           partial(self._add_roundness, look.roundness)))
-        if look.interface_effect is not None:
-            groups.append((translate("Kasual Desktop", "Interface effect"),
-                           partial(self._add_interface_effect, look.interface_effect)))
-        return groups
 
     def _tab_column(self) -> QWidget:
         column = QWidget()
@@ -255,18 +170,19 @@ class ConfigurationOverlay(BaseOverlay):
         return self._sections[self._tab_cursor.index]
 
     @property
-    def _row(self) -> _Row:
+    def _row(self) -> Row:
         return self._section.content[self._row_cursor.index]
 
     @property
     def hints(self) -> Hints:
         return self._hints
 
-    def _add_section(self, title: str, glyph: str, groups: list[tuple[str | None, _Fill]]) -> None:
+    def _add_section(self, title: str, glyph: str,
+                     groups: list[tuple[str | None, SettingsGroup]]) -> None:
         section = self._open_section(title, glyph)
-        for group_title, fill in groups:
+        for group_title, group in groups:
             self._open_group(section, group_title)
-            fill(section)
+            group.fill(self, section)
             self._close_group(section)
         section.rows.addStretch()
         section.row_to_return_to = section.group_rows_to_return_to[0]
@@ -343,7 +259,7 @@ class ConfigurationOverlay(BaseOverlay):
         soften_edges(scroll)
         return scroll
 
-    def _add_row(self, section: _Section, row: _Row) -> None:
+    def add_row(self, section: _Section, row: Row) -> None:
         index = len(section.content)
         section_index = self._sections.index(section)
         if row.pickable:
@@ -362,7 +278,7 @@ class ConfigurationOverlay(BaseOverlay):
         section.content.append(replace(row, group=len(section.group_rows_to_return_to) - 1))
 
     @staticmethod
-    def _side_button(side: _Side, press: Callable[[], None], hover: Callable[[], None]) -> QFrame:
+    def _side_button(side: Side, press: Callable[[], None], hover: Callable[[], None]) -> QFrame:
         button, layout = choice_row()
         button.setFixedWidth(_SIDE_BUTTON_WIDTH)
         icon = QLabel()
@@ -387,236 +303,9 @@ class ConfigurationOverlay(BaseOverlay):
             row.addWidget(button)
         return side_by_side
 
-    def _add_choices(self, choices: list[Choice], pick: Callable, section: _Section) -> None:
-        for choice in choices:
-            self._add_row(section, _Row(
-                self._choice_frame(choice).frame,
-                activate=partial(self._close_and, partial(pick, choice.value)),
-                pickable=choice.pickable,
-                chosen=choice.chosen,
-            ))
-
-    def _add_look_choices(self, selection: WornAfterRestart, section: _Section) -> None:
-        choices = selection.choices()
-        marks = []
-        for choice in choices:
-            widgets = self._choice_frame(choice)
-            marks.append(widgets.mark)
-            self._add_row(section, _Row(
-                widgets.frame, activate=partial(self._wear_after_restart, selection, choice.value, marks),
-                pickable=choice.pickable, chosen=choice.chosen))
-
-    def _wear_after_restart(self, selection: WornAfterRestart, look: str,
-                            marks: list[QLabel]) -> None:
-        selection.choose(look)
-        for mark, choice in zip(marks, selection.choices()):
-            self._show_mark(mark, choice.chosen)
-        self._feedback.play(Cue.SELECT)
-        self._look_changed = True
-
-    def _add_interface_effect(self, selection: InterfaceEffectSelection, section: _Section) -> None:
-        rows: list[_ChoiceWidgets] = []
-        for choice in selection.choices():
-            widgets = self._choice_frame(choice)
-            rows.append(widgets)
-            self._add_row(section, _Row(
-                widgets.frame, activate=partial(self._wear_interface_effect, selection, choice.value, rows),
-                pickable=choice.pickable, chosen=choice.chosen))
-
-    def _wear_interface_effect(self, selection: InterfaceEffectSelection, effect: str,
-                            rows: list[_ChoiceWidgets]) -> None:
-        selection.choose(effect)
-        self._trail.press()
-        self._show_choices(selection.choices(), rows)
-        self._feedback.play(Cue.SELECT)
-
-    def _add_wallpaper(self, selection: WallpaperSelection, section: _Section) -> None:
-        rows: list[_ChoiceWidgets] = []
-        wear: dict[WallpaperChoice, Callable[[], None]] = {
-            WallpaperSource.SYSTEM: partial(self._wear_wallpaper, selection.wear_system, selection, rows),
-            WallpaperSource.OWN: partial(self._pick_own_wallpaper, selection, rows)}
-        wear |= {animation: partial(self._wear_wallpaper, partial(selection.wear_animated, animation),
-                                    selection, rows)
-                 for animation in Animation}
-        for choice in selection.choices():
-            widgets = self._choice_frame(choice)
-            rows.append(widgets)
-            options = (partial(self._open_animation_colors, selection, choice.value, choice.label)
-                       if isinstance(choice.value, Animation) else None)
-            sides = (_Side(_OPTIONS_GLYPH, options),) if options is not None else ()
-            self._add_row(section, _Row(widgets.frame, activate=wear[choice.value],
-                                        pickable=choice.pickable, chosen=choice.chosen,
-                                        options=options, sides=sides))
-
-    def _open_animation_colors(self, selection: WallpaperSelection, animation: Animation,
-                               title: str) -> None:
-        colors = AnimationColors(title, selection, animation, self._gamepad, self._feedback, dim=False)
-        colors.hints_changed.connect(self._show_hints)
-        colors.closed.connect(lambda: self._show_hints(self._current_hints()))
-        self.open_above(colors)
-        self._show_hints(home_hints.ANIMATION_COLORS)
-
-    def _wear_wallpaper(self, wear: Callable[[], None], selection: WallpaperSelection,
-                        rows: list[_ChoiceWidgets]) -> None:
-        wear()
-        self._show_choices(selection.choices(), rows)
-        self._feedback.play(Cue.SELECT)
-
-    def _pick_own_wallpaper(self, selection: WallpaperSelection,
-                            rows: list[_ChoiceWidgets]) -> None:
-        picker = FilePicker(
-            translate("Kasual Desktop", "Own picture"),
-            folder_or_home(selection.folder_to_pick_from()), PICTURES,
-            partial(self._wear_own_wallpaper, selection, rows),
-            self._gamepad, self._feedback, dim=False, preview=PicturePreview)
-        picker.closed.connect(lambda: self._show_hints(self._current_hints()))
-        self.open_above(picker)
-        self._show_hints(home_hints.FILE_PICKER)
-
-    def _wear_own_wallpaper(self, selection: WallpaperSelection, rows: list[_ChoiceWidgets],
-                            picture: Path) -> None:
-        selection.wear_own(str(picture))
-        self._show_choices(selection.choices(), rows)
-
-    def _show_choices(self, choices: list[Choice], rows: list[_ChoiceWidgets]) -> None:
-        for widgets, choice in zip(rows, choices):
-            self._show_mark(widgets.mark, choice.chosen)
-            widgets.label.setText(truncate(choice.label, _MAX_LABEL_CHARS))
-
-    def _add_background_sound(self, selection: BackgroundSoundSelection, section: _Section) -> None:
-        rows: list[_ChoiceWidgets] = []
-        for choice in selection.choices():
-            widgets = self._choice_frame(choice)
-            rows.append(widgets)
-            sides = ((_Side(_CREDITS_GLYPH, partial(self._open_sound_credits, choice.value)),)
-                     if isinstance(choice.value, LibrarySound) else ())
-            self._add_row(section, _Row(
-                widgets.frame, activate=self._background_sound_action(selection, choice.value, rows),
-                pickable=choice.pickable, chosen=choice.chosen, sides=sides))
-        self._add_slider(section, range(SILENT, FULL_VOLUME + 1, VOLUME_STEP), selection.volume,
-                         volume_label, selection.set_volume, glyph=_VOLUME_GLYPH)
-
-    def _open_sound_credits(self, sound: LibrarySound) -> None:
-        sound_credits = SoundCredits(sound, self._gamepad, self._feedback, dim=False)
-        sound_credits.closed.connect(lambda: self._show_hints(self._current_hints()))
-        self.open_above(sound_credits)
-        self._show_hints(home_hints.SOUND_CREDITS)
-
-    def _background_sound_action(self, selection: BackgroundSoundSelection,
-                                 choice: BackgroundSoundChoice,
-                                 rows: list[_ChoiceWidgets]) -> Callable[[], None]:
-        if choice is SoundSource.OWN:
-            return partial(self._pick_own_sound, selection, rows)
-        play = (partial(selection.play_from_library, choice) if isinstance(choice, LibrarySound)
-                else selection.play_nothing)
-        return partial(self._play_background_sound, play, selection, rows)
-
-    def _play_background_sound(self, play: Callable[[], None], selection: BackgroundSoundSelection,
-                               rows: list[_ChoiceWidgets]) -> None:
-        play()
-        self._show_choices(selection.choices(), rows)
-        self._feedback.play(Cue.SELECT)
-
-    def _pick_own_sound(self, selection: BackgroundSoundSelection,
-                        rows: list[_ChoiceWidgets]) -> None:
-        picker = FilePicker(
-            translate("Kasual Desktop", "Own sound"),
-            folder_or_home(selection.folder_to_pick_from()), SOUNDS,
-            partial(self._play_own_sound, selection, rows),
-            self._gamepad, self._feedback, dim=False,
-            preview=partial(SoundPreview, listen=partial(_audition, selection)))
-        picker.gone.connect(selection.end_audition)
-        picker.closed.connect(lambda: self._show_hints(self._current_hints()))
-        self.open_above(picker)
-        self._show_hints(home_hints.FILE_PICKER)
-
-    def _play_own_sound(self, selection: BackgroundSoundSelection, rows: list[_ChoiceWidgets],
-                        sound: Path) -> None:
-        selection.play_own(str(sound))
-        self._show_choices(selection.choices(), rows)
-
-    def _add_startup(self, autostart: Autostart, section: _Section) -> None:
-        frame, _label, switch = self._labelled_switch(autostart_label(), autostart.is_enabled())
-        self._add_row(section, _Row(frame, activate=partial(self._flip, autostart, switch)))
-
-    def _add_libraries(self, arrangement: LibraryArrangement, section: _Section) -> None:
-        rows: list[tuple[QLabel, ToggleSwitch]] = []
-        last = len(arrangement.libraries()) - 1
-        for place, library in enumerate(arrangement.libraries()):
-            frame, label, switch = self._labelled_switch(library.launcher, library.visible)
-            rows.append((label, switch))
-            self._add_row(section, _Row(
-                frame, activate=partial(self._flip_library, arrangement, place, rows),
-                sides=(_Side(_MOVE_UP_GLYPH, partial(self._move_library, arrangement, place, -1, rows),
-                             enabled=place > 0),
-                       _Side(_MOVE_DOWN_GLYPH, partial(self._move_library, arrangement, place, +1, rows),
-                             enabled=place < last))))
-
-    def _add_library_titles(self, arrangement: LibraryArrangement, section: _Section) -> None:
-        frame, _label, switch = self._labelled_switch(
-            translate("Kasual Desktop", "Show library labels"), arrangement.titles_shown())
-        self._add_row(section, _Row(frame, activate=partial(self._flip_library_titles, arrangement, switch)))
-
-    def _flip_library_titles(self, arrangement: LibraryArrangement, switch: ToggleSwitch) -> None:
-        arrangement.flip_titles()
-        switch.set_on(arrangement.titles_shown())
-        self._feedback.play(Cue.SELECT)
-        self.libraries_changed.emit()
-
-    def _flip_library(self, arrangement: LibraryArrangement, place: int,
-                      rows: list[tuple[QLabel, ToggleSwitch]]) -> None:
-        arrangement.flip(arrangement.libraries()[place].launcher)
-        self._show_libraries(arrangement, rows)
-        self._feedback.play(Cue.SELECT)
-        self.libraries_changed.emit()
-
-    def _move_library(self, arrangement: LibraryArrangement, place: int, step: int,
-                      rows: list[tuple[QLabel, ToggleSwitch]]) -> None:
-        if not arrangement.move(arrangement.libraries()[place].launcher, step):
-            return
-        self._show_libraries(arrangement, rows, animate=False)
-        self._feedback.play(Cue.SELECT)
-        self._row_cursor.reset(self._row_cursor.index + step)
-        self.libraries_changed.emit()
-
-    @staticmethod
-    def _show_libraries(arrangement: LibraryArrangement, rows: list[tuple[QLabel, ToggleSwitch]],
-                        animate: bool = True) -> None:
-        for (label, switch), library in zip(rows, arrangement.libraries()):
-            label.setText(library.launcher)
-            switch.set_on(library.visible, animate=animate)
-
-    def _add_accent(self, selection: AccentSelection, section: _Section) -> None:
-        frame = ColorField(accent_label(selection.chosen()), accent_color(selection.chosen(), None))
-        self._add_row(section, _Row(frame, activate=partial(self._pick_accent, selection, frame)))
-
-    def _pick_accent(self, selection: AccentSelection, color_field: ColorField) -> None:
-        self.open_above(ColorPicker(
-            translate("Kasual Desktop", "Accent colour"), selection.palette, selection.chosen(),
-            partial(self._wear_accent, selection, color_field),
-            self._gamepad, self._feedback,
-            extras=[ColorExtra(accent, accent_label(accent), accent_color(accent, None))
-                    for accent in NAMED_ACCENTS],
-            dim=False))
-
-    def _wear_accent(self, selection: AccentSelection, color_field: ColorField, accent: str) -> None:
-        selection.choose(accent)
-        color_field.show_color(accent_label(accent), accent_color(accent, None))
-        self._look_changed = True
-
-    def _add_roundness(self, selection: RoundnessSelection, section: _Section) -> None:
-        self._add_slider(section, range(Roundness.OFF, Roundness.MAXIMAL + 1), selection.chosen,
-                         lambda raw: Roundness(raw).label,
-                         partial(self._choose_roundness, selection))
-
-    def _choose_roundness(self, selection: RoundnessSelection, raw: int) -> bool:
-        chosen = selection.choose(Roundness(raw))
-        self._look_changed = self._look_changed or chosen
-        return chosen
-
-    def _add_slider(self, section: _Section, steps: range, chosen: Callable[[], int],
-                    label_of: Callable[[int], str], choose: Callable[[int], bool],
-                    glyph: str | None = None) -> None:
+    def add_slider(self, section: _Section, steps: range, chosen: Callable[[], int],
+                   label_of: Callable[[int], str], choose: Callable[[int], bool],
+                   glyph: str | None = None) -> None:
         lowest, highest = steps[0], steps[-1]
         frame, layout = choice_row()
         if glyph is not None:
@@ -657,40 +346,32 @@ class ConfigurationOverlay(BaseOverlay):
             take(max(lowest, min(highest, chosen() + step * steps.step)))
 
         slider.valueChanged.connect(drag)
-        self._add_row(section, _Row(frame, activate=lambda: None, adjust=adjust))
+        self.add_row(section, Row(frame, activate=lambda: None, adjust=adjust))
 
-    @staticmethod
-    def _labelled_switch(text: str, on: bool) -> tuple[QFrame, QLabel, ToggleSwitch]:
-        frame, layout = choice_row()
-        label = QLabel(text)
-        label.setStyleSheet(choice_row_label())
-        switch = ToggleSwitch()
-        switch.setFixedSize(switch.size())
-        switch.set_on(on, animate=False)
-        layout.addWidget(label, 1)
-        layout.addWidget(switch)
-        return frame, label, switch
+    @property
+    def gamepad(self) -> PadControl:
+        return self._gamepad
 
-    @classmethod
-    def _choice_frame(cls, choice: Choice) -> _ChoiceWidgets:
-        frame, layout = choice_row()
-        mark = QLabel()
-        mark.setFixedSize(MARK_SIZE, MARK_SIZE)
-        mark.setStyleSheet("background: transparent;")
-        cls._show_mark(mark, choice.chosen)
-        layout.addWidget(mark)
-        label = QLabel(truncate(choice.label, _MAX_LABEL_CHARS))
-        label.setStyleSheet(choice_row_label(pickable=choice.pickable))
-        layout.addWidget(label, 1)
-        return _ChoiceWidgets(frame, mark, label)
+    @property
+    def feedback(self) -> Feedback:
+        return self._feedback
 
-    @staticmethod
-    def _show_mark(mark: QLabel, chosen: bool) -> None:
-        if chosen:
-            mark.setPixmap(
-                qta.icon(_MARK_GLYPH, color=styles.colors().accent).pixmap(MARK_SIZE, MARK_SIZE))
-        else:
-            mark.clear()
+    def open_above_with_hints(self, overlay: BaseOverlay, hints: Hints) -> None:
+        overlay.closed.connect(lambda: self.show_hints(self._current_hints()))
+        self.open_above(overlay)
+        self.show_hints(hints)
+
+    def look_changed(self) -> None:
+        self._look_changed = True
+
+    def press_trail(self) -> None:
+        self._trail.press()
+
+    def move_row_cursor(self, step: int) -> None:
+        self._row_cursor.reset(self._row_cursor.index + step)
+
+    def announce_libraries_changed(self) -> None:
+        self.libraries_changed.emit()
 
     def _show_section(self, index: int) -> None:
         self._settle_the_look()
@@ -712,7 +393,7 @@ class ConfigurationOverlay(BaseOverlay):
         if self._sections:
             self._pages.setCurrentWidget(self._section.page)
             self._scroll_to(self._section, self._row)
-            self._show_hints(self._current_hints())
+            self.show_hints(self._current_hints())
 
     def _paint_selection(self) -> None:
         for index, section in enumerate(self._sections):
@@ -749,13 +430,13 @@ class ConfigurationOverlay(BaseOverlay):
             return home_hints.CONFIGURATION_WITH_BUTTONS
         return home_hints.CONFIGURATION
 
-    def _show_hints(self, hints: Hints) -> None:
+    def show_hints(self, hints: Hints) -> None:
         if hints is not self._hints:
             self._hints = hints
             self.hints_changed.emit(hints)
 
     @staticmethod
-    def _scroll_to(section: _Section, row: _Row) -> None:
+    def _scroll_to(section: _Section, row: Row) -> None:
         with_its_neighbours = row.frame.height() + _ROW_SPACING
         section.page.ensureWidgetVisible(row.frame, 0, with_its_neighbours)
         first_of_its_group = next(each for each in section.content if each.group == row.group)
@@ -871,7 +552,7 @@ class ConfigurationOverlay(BaseOverlay):
         self._side = side
         self._return_later_to(index)
         self._paint_selection()
-        self._show_hints(self._current_hints())
+        self.show_hints(self._current_hints())
         self._feedback.play(Cue.CURSOR)
 
     def _point_at(self, section_index: int, row_index: int) -> None:
@@ -899,16 +580,11 @@ class ConfigurationOverlay(BaseOverlay):
         self._trail.press()
         self._row.sides[self._side - 1].press()
 
-    def _close_and(self, pick: Callable[[], None]) -> None:
+    def close_and(self, pick: Callable[[], None]) -> None:
         if self._dismiss(sound=Cue.SELECT):
             self.closed.emit()
             pick()
             self._settle_the_look()
-
-    def _flip(self, autostart: Autostart, switch: ToggleSwitch) -> None:
-        autostart.set_enabled(not autostart.is_enabled())
-        switch.set_on(autostart.is_enabled())
-        self._feedback.play(Cue.SELECT)
 
     def _close(self) -> None:
         if self._dismiss(sound=Cue.POPUP_CLOSE):
@@ -920,6 +596,3 @@ class ConfigurationOverlay(BaseOverlay):
             self._look_changed = False
             self._appearance.offer_restart()
 
-
-def _audition(selection: BackgroundSoundSelection, sound: Path | None) -> None:
-    selection.audition(str(sound) if sound is not None else None)

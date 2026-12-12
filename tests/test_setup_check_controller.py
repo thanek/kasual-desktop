@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 from domain.shell.open_overlays import OpenOverlays
 from infrastructure.common.qt.desktop.setup_check_controller import (
-    SetupCheckController,
+    GamepadAccessCheck, SetupCheckController,
 )
 
 
@@ -36,8 +36,9 @@ class _Gate:
 
 def _controller(gate=None, view=None, overlays=None):
     restored = []
+    access = GamepadAccessCheck(gate, view) if gate is not None and view is not None else None
     controller = SetupCheckController(
-        gate, view, overlays or OpenOverlays(), MagicMock(),
+        access, overlays or OpenOverlays(), MagicMock(),
         restore_hints=lambda: restored.append(True),
     )
     return controller, restored

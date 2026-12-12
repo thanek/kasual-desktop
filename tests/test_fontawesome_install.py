@@ -2,13 +2,14 @@ import qtawesome
 import pytest
 
 from infrastructure.common.qt import icons
+from kasual_kit import fontawesome
 
 
 @pytest.fixture
 def qtawesome_with_dead_font_links(tmp_path, monkeypatch):
     for _prefix, ttf, _charmap in qtawesome._BUNDLED_FONTS:
         (tmp_path / ttf).symlink_to(tmp_path / "missing" / ttf)
-    monkeypatch.setattr(icons, "_QTAWESOME_FONTS_DIR", tmp_path)
+    monkeypatch.setattr(fontawesome, "_QTAWESOME_FONTS_DIR", tmp_path)
     monkeypatch.setitem(qtawesome._resource, "iconic", None)
 
 

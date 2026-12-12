@@ -51,9 +51,6 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
             wrap=False,
         )
 
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
         card = self.build_card(_CARD_WIDTH)
         card.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Maximum)
         layout = QVBoxLayout(card)
@@ -83,7 +80,6 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         self._confirm.clicked.connect(self._confirm_clicked)
         layout.addWidget(self._confirm)
 
-        outer.addWidget(card)
 
     # ── ProvisioningView ─────────────────────────────────────────────────────
 

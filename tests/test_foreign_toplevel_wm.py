@@ -133,7 +133,7 @@ class TestOperations:
         handle = open_window(compositor)
         assert pump(lambda: any(w.pid == 555 for w in wm.cached_windows()))
 
-        with patch("infrastructure.wlroots.wm.foreign_toplevel.expand_pid_tree",
+        with patch("infrastructure.linux.wm.base.expand_pid_tree",
                    return_value={555}):
             wm.minimize_windows_for_pids({555})
         assert pump(lambda: compositor.requests_to(handle))
@@ -143,7 +143,7 @@ class TestOperations:
         handle = open_window(compositor, app_id="org.kde.kitty")
         assert pump(lambda: wm.cached_windows())
 
-        with patch("infrastructure.wlroots.wm.foreign_toplevel.expand_pid_tree",
+        with patch("infrastructure.linux.wm.base.expand_pid_tree",
                    return_value={321}), \
              patch("infrastructure.wlroots.wm.foreign_toplevel.process_name",
                    return_value="kitty"):
@@ -155,7 +155,7 @@ class TestOperations:
         handle = open_window(compositor, app_id="firefox")
         assert pump(lambda: wm.cached_windows())
 
-        with patch("infrastructure.wlroots.wm.foreign_toplevel.expand_pid_tree",
+        with patch("infrastructure.linux.wm.base.expand_pid_tree",
                    return_value={321}), \
              patch("infrastructure.wlroots.wm.foreign_toplevel.process_name",
                    return_value="kitty"):

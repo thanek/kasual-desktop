@@ -4,12 +4,12 @@ import logging
 from pathlib import Path
 
 import qtawesome
-from qtawesome.iconic_font import IconicFont
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon, QPixmap
 
 from infrastructure.common.bundled import asset_dir
 from infrastructure.common.qt.ui import styles
+from kasual_kit import fontawesome
 
 logger = logging.getLogger(__name__)
 
@@ -94,38 +94,6 @@ def shell_icon(path: str) -> QIcon | None:
     icon = _icon_provider.icon(info)
     return icon if not icon.isNull() else None
 
-_FONTS_DIR = asset_dir("fonts")
-
-_FA5_FONTS = {
-    "fa5": ("fontawesome5-regular-webfont-5.15.4.ttf", "fontawesome5-regular-webfont-charmap-5.15.4.json"),
-    "fa5s": ("fontawesome5-solid-webfont-5.15.4.ttf", "fontawesome5-solid-webfont-charmap-5.15.4.json"),
-    "fa5b": ("fontawesome5-brands-webfont-5.15.4.ttf", "fontawesome5-brands-webfont-charmap-5.15.4.json"),
-    "fa5r": ("fontawesome5-regular-webfont-5.15.4.ttf", "fontawesome5-regular-webfont-charmap-5.15.4.json"),
-}
-
-_QTAWESOME_FONTS_DIR = Path(qtawesome.__file__).resolve().parent / "fonts"
-
 
 def install_bundled_fontawesome5() -> None:
-    qtawesome._resource["iconic"] = IconicFont(*_bundled_fa5_fonts(), *_readable_qtawesome_fonts())
-    logger.info("Loaded bundled Font Awesome 5 fonts from %s", _FONTS_DIR)
-
-
-def _bundled_fa5_fonts() -> list[tuple[str, str, str, str]]:
-    return [
-        (prefix, ttf, charmap, str(_FONTS_DIR))
-        for prefix, (ttf, charmap) in _FA5_FONTS.items()
-        if (_FONTS_DIR / ttf).is_file()
-    ]
-
-
-def _readable_qtawesome_fonts() -> list[tuple[str, str, str, str]]:
-    fonts = []
-    for prefix, ttf, charmap in qtawesome._BUNDLED_FONTS:
-        if prefix in _FA5_FONTS:
-            continue
-        if not (_QTAWESOME_FONTS_DIR / ttf).is_file():
-            logger.warning("qtawesome font unreadable, prefix %s disabled: %s", prefix, ttf)
-            continue
-        fonts.append((prefix, ttf, charmap, str(_QTAWESOME_FONTS_DIR)))
-    return fonts
+    fontawesome.install_bundled_fontawesome5(asset_dir("fonts"))

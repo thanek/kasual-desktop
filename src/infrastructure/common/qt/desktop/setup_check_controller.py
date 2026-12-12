@@ -7,6 +7,7 @@ overlay group, and only the view holds it.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from domain.navigation import hints as home_hints
@@ -18,17 +19,21 @@ if TYPE_CHECKING:
     from .hint_bar import HintBar
 
 
+@dataclass(frozen=True)
+class GamepadAccessCheck:
+    gate: SetupGate
+    view: QtSetupView
+
+
 class SetupCheckController:
     def __init__(
         self,
-        gate: SetupGate | None,
-        view: QtSetupView | None,
+        access: GamepadAccessCheck | None,
         overlays: OpenOverlays,
         hint_bar: HintBar,
         restore_hints: Callable[[], None],
     ) -> None:
-        self._gate = gate
-        self._view = view
+        self._access = access
         self._overlays = overlays
         self._hint_bar = hint_bar
         self._restore_hints = restore_hints
@@ -37,10 +42,10 @@ class SetupCheckController:
     def show(self) -> None:
         """Forced: the startup gate has already had its say, so a user who opens
         this deliberately is owed the answer even when everything is in order."""
-        if self._gate is None or self._view is None or self._card is not None:
+        if self._access is None or self._card is not None:
             return
-        self._gate.ensure(self._forget, force=True)
-        self._card = self._view.current
+        self._access.gate.ensure(self._forget, force=True)
+        self._card = self._access.view.current
         if self._card is None:
             return
         self._overlays.register(self._card)

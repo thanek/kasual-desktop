@@ -26,7 +26,7 @@ from PyQt6.QtCore import (
     Qt, QEvent, QRect, QTimer, QPropertyAnimation, QParallelAnimationGroup,
     QVariantAnimation, pyqtSignal,
 )
-from PyQt6.QtGui import QPainter, QRegion
+from PyQt6.QtGui import QRegion
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QGraphicsOpacityEffect
 
 from domain.audio.output import AudioOutputs
@@ -43,6 +43,7 @@ from infrastructure.common.qt.ui import effects, glass, styles
 from infrastructure.common.qt.ui.effects.effect import PLAIN_MS
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
+from infrastructure.common.qt.ui.translucent_surface import wipe_before_repaint
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
 from infrastructure.common.qt.ui.top_surface import (
     GNOME_PANEL_CLEARANCE, home_chrome_edge_margin,
@@ -195,11 +196,7 @@ class HomeSurface(QWidget):
     # ── Pointer input region ─────────────────────────────────────────────────
 
     def paintEvent(self, event) -> None:
-        # The semi-transparent header darkens on repaint unless the buffer is
-        # wiped first (mirrors HintBar.paintEvent).
-        painter = QPainter(self)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-        painter.fillRect(event.rect(), Qt.GlobalColor.transparent)
+        wipe_before_repaint(self, event.rect())
 
     def showEvent(self, event) -> None:
         super().showEvent(event)

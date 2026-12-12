@@ -30,16 +30,15 @@ from infrastructure.cosmic.wm.fullscreen import ForegroundFullscreen
 from infrastructure.cosmic.wm.pids import WindowPidResolver, representative_pid
 from infrastructure.cosmic.wm.toplevels import CosmicToplevels
 from infrastructure.cosmic.wm.xwayland import XWaylandWindows
-from infrastructure.linux.proc import expand_pid_tree
 from infrastructure.linux.wayland.client import WaylandClient
-from infrastructure.linux.wm.base import PollingWindowManager
+from infrastructure.linux.wm.base import LinuxPollingWindowManager
 
 logger = logging.getLogger(__name__)
 
 _FOCUS_RECHECK_MS = 400
 
 
-class CosmicWindowManager(PollingWindowManager):
+class CosmicWindowManager(LinuxPollingWindowManager):
     """Raises :class:`WaylandError` when the session offers no toplevel management."""
 
     def __init__(
@@ -108,13 +107,8 @@ class CosmicWindowManager(PollingWindowManager):
         return windows
 
     def _windows_for_pids(self, pids: set[int]) -> list[Window]:
-        """Windows any of whose candidate processes belong to *pids*' subtree.
-
-        The base class compares one PID per window, which COSMIC often cannot pin
-        down; membership of the tree needs no such choice. Two instances of one
-        program share candidates and are reached together.
-        """
-        owned = expand_pid_tree(pids)
+        # COSMIC often cannot pin a window to one PID, so any candidate in the subtree counts.
+        owned = self._owned_pids(pids)
         return [w for w in self._cache.values()
                 if self._candidate_pids.get(w.id, frozenset()) & owned]
 

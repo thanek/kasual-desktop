@@ -1,14 +1,4 @@
-"""Standalone entry point for the Kasual log viewer — run in its OWN process.
-
-The main app runs under ``QT_WAYLAND_SHELL_INTEGRATION=layer-shell`` (set in
-kasual.sh), which turns every top-level window in that process into a layer-shell
-surface — including the log viewer, which then has no xdg decorations and cannot
-be moved, resized or closed. Running the viewer as a separate process *without*
-that env var gives it the ordinary xdg-shell integration, i.e. a normal toplevel
-window. ``LogViewerLauncher`` spawns this module with the variable stripped.
-
-Usage: ``python3 src/log_viewer_main.py <log-file>``.
-"""
+"""The log viewer's own process: under the main app's layer-shell integration every window becomes an immovable layer surface."""
 
 import os
 import sys
@@ -16,8 +6,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
-# Native Wayland, but deliberately NOT QT_WAYLAND_SHELL_INTEGRATION=layer-shell:
-# leaving it unset gives a normal xdg-toplevel (movable / resizable / closable).
 os.environ.setdefault("QT_QPA_PLATFORM", "wayland")
 
 from PyQt6.QtWidgets import QApplication

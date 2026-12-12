@@ -37,7 +37,6 @@ from domain.network.control import NetworkControl
 from domain.notifications.center import NotificationCenter
 from domain.notifications.popups import NotificationPopups
 from domain.provisioning.add_apps import AppAdder
-from domain.setup.gate import SetupGate
 from domain.shared.feedback import Feedback
 from domain.shared.scheduler import Scheduler
 from domain.shell.desktop import Desktop as DesktopCoordinator
@@ -58,14 +57,41 @@ from domain.system.volume import VolumeControl
 from domain.system.brightness import BrightnessControl
 
 from collections.abc import Callable, Mapping
-
-from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
+from dataclasses import dataclass
 
 from .desktop import Desktop
 from .dialog_host_controller import DialogHostController
 from .home_surface import HomeSurface
 from .power_popover_controller import PowerPopoverController
+from .setup_check_controller import GamepadAccessCheck
 from .surface import DesktopSurface
+
+
+@dataclass(frozen=True)
+class ProcessFacts:
+    parent_of: Callable[[int], int | None] = lambda _pid: None
+    group_of: Callable[[int], int | None] = lambda _pid: None
+    is_game_pid: Callable[[int], bool] = lambda _pid: False
+
+
+@dataclass(frozen=True)
+class TransitionFactories:
+    hide: HideFactory | None = None
+    show: ShowFactory | None = None
+    cede_depth: CedeDepthFactory | None = None
+
+
+@dataclass(frozen=True)
+class TileStores:
+    order: TileOrderStore
+    settings: TileSettingsStore
+    pinning: AppPinning
+
+
+@dataclass(frozen=True)
+class LaunchPolicy:
+    env: Callable[[App], Mapping[str, str]] = lambda _app: {}
+    refusal: Callable[[App], str | None] = lambda _app: None
 
 
 def build_desktop(
@@ -86,43 +112,19 @@ def build_desktop(
     displays: DisplaySelection,
     audio_outputs: AudioOutputs,
     audio_output: OutputPicker,
-    order_store: TileOrderStore,
-    settings_store: TileSettingsStore,
-    app_pinning: AppPinning,
+    tile_stores: TileStores,
     autostart: Autostart | None = None,
     appearance_settings: AppearanceSettings | None = None,
     background_sound: BackgroundSoundSelection | None = None,
     surface: DesktopSurface | None = None,
-    deferred_hide_factory: HideFactory | None = None,
-    deferred_show_factory: ShowFactory | None = None,
-    cede_depth_factory: CedeDepthFactory | None = None,
-    parent_of: Callable[[int], int | None] | None = None,
-    group_of: Callable[[int], int | None] | None = None,
-    is_game_pid: Callable[[int], bool] = lambda _: False,
+    transition_factories: TransitionFactories = TransitionFactories(),
+    process_facts: ProcessFacts = ProcessFacts(),
     app_adder: AppAdder | None = None,
-    setup_gate: SetupGate | None = None,
-    setup_view: QtSetupView | None = None,
+    gamepad_access: GamepadAccessCheck | None = None,
     power_preference: PowerPreference | None = None,
-    launch_env: 'Callable[[App], Mapping[str, str]] | None' = None,
-    launch_refusal: 'Callable[[App], str | None] | None' = None,
+    launch_policy: LaunchPolicy = LaunchPolicy(),
 ) -> Desktop:
-    """Build a fully wired Desktop: the view widget plus its domain coordinators.
-
-    ``parent_of`` is the /proc parent-PID reader injected for recall-trigger
-    inheritance (a game window inherits its launcher tile's BTN_MODE trigger).
-
-    ``is_game_pid`` is the platform predicate that decides whether a foreground
-    pid is a game (gates the in-game HUD toggle). KDE wires ``kde.proc.is_game_pid``
-    (graphics-API maps check + launcher ancestry); Windows wires the RTSS signal.
-
-    ``launch_env`` contributes extra environment per launched app (the in-game HUD
-    arms a game at spawn time); the app's own ``X-Kasual-Env`` still wins over it.
-
-    ``power_preference`` also gates the power-driven chrome: without it (bare
-    test builds) no PowerMenu, Home surface or Power popover is built, and the
-    BTN_MODE in-place toggle reports unhandled.
-    """
-    processes = ProcessTree(parent_of or (lambda _pid: None), group_of or (lambda _pid: None))
+    processes = ProcessTree(process_facts.parent_of, process_facts.group_of)
     # Shared: the widget registers/forgets overlays; the coordinator pauses/
     # resumes the group as the surface hides and returns.
     overlays = OpenOverlays()
@@ -147,8 +149,7 @@ def build_desktop(
         surface=surface,
         processes=processes,
         app_adder=app_adder,
-        setup_gate=setup_gate,
-        setup_view=setup_view,
+        gamepad_access=gamepad_access,
     )
 
     nav = FocusNavigator(
@@ -166,7 +167,7 @@ def build_desktop(
     nav.render()
 
     tile_mover = TileMover(
-        view=widget._tilebar, store=order_store, gamepad=gamepad, feedback=feedback,
+        view=widget._tilebar, store=tile_stores.order, gamepad=gamepad, feedback=feedback,
         hint_bar=widget._hintbar, restore_hints=nav.render,
     )
 
@@ -177,9 +178,9 @@ def build_desktop(
         on_hide=widget.withdraw_view,    # truly unmap
         on_show=lambda: lifecycle.on_app_windows_gone(),
         on_sink=widget.sink_view,
-        hide_factory=deferred_hide_factory,
-        show_factory=deferred_show_factory,
-        cede_depth_factory=cede_depth_factory,
+        hide_factory=transition_factories.hide,
+        show_factory=transition_factories.show,
+        cede_depth_factory=transition_factories.cede_depth,
     )
     # Read-only foreground/game introspection, split off the coordinator.
     inspector = ForegroundInspector(
@@ -187,7 +188,7 @@ def build_desktop(
         window_manager=window_manager,
         apps=live_apps,
         app_manager=process_manager,
-        is_game_pid=is_game_pid,
+        is_game_pid=process_facts.is_game_pid,
     )
     # Launch/restore/close/exit orchestration lives off the widget in a
     # testable coordinator; the Desktop is just its DesktopView.
@@ -206,8 +207,8 @@ def build_desktop(
         prompts=LocalizedPrompts(),
         inspector=inspector,
         is_paused=lambda: widget._state.paused,
-        launch_env=launch_env or (lambda _app: {}),
-        launch_refusal=launch_refusal or (lambda _app: None),
+        launch_env=launch_policy.env,
+        launch_refusal=launch_policy.refusal,
         processes=processes,
     )
     # Coordinates show/pause/resume of the Desktop surface (the widget = view).
@@ -224,7 +225,7 @@ def build_desktop(
     dialogs = DialogHostController(
         gamepad, feedback, overlays, widget._hintbar, nav,
         widget._surface, widget._tilebar,
-        TileSettingsEditor(live_apps, settings_store), widget,
+        TileSettingsEditor(live_apps, tile_stores.settings), widget,
         on_tile_select=lambda item: tile_menu.dispatch(item),
         sync_hint_visibility=lambda: chrome.sync(),
     )
@@ -248,7 +249,7 @@ def build_desktop(
             begin_hints=lambda: chrome.begin_overlay_hints(),
             set_hints=lambda h: chrome.set_overlay_hints(h),
             end_hints=lambda: chrome.end_overlay_hints(),
-            gamepad_access_needed=_gamepad_access_needed(setup_gate, setup_view),
+            gamepad_access_needed=_gamepad_access_needed(gamepad_access),
         )
         home_surface.install_surface()
         power_popover = PowerPopoverController(
@@ -278,7 +279,7 @@ def build_desktop(
     tile_menu = TileMenuDispatcher(
         dispatch_lifecycle=lifecycle.dispatch_tile_action,
         mover=tile_mover,
-        pinner=AppPinner(widget._tilebar, app_pinning, feedback),
+        pinner=AppPinner(widget._tilebar, tile_stores.pinning, feedback),
         show_settings=dialogs.show_tile_settings,
         confirm=widget.show_confirm,
         prompts=LocalizedPrompts(),
@@ -301,9 +302,7 @@ def build_desktop(
     return widget
 
 
-def _gamepad_access_needed(
-    setup_gate: SetupGate | None, setup_view: QtSetupView | None,
-) -> Callable[[], bool]:
-    if setup_gate is None or setup_view is None:
+def _gamepad_access_needed(gamepad_access: GamepadAccessCheck | None) -> Callable[[], bool]:
+    if gamepad_access is None:
         return lambda: False
-    return lambda: not setup_gate.is_ready()
+    return lambda: not gamepad_access.gate.is_ready()

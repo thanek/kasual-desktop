@@ -105,8 +105,6 @@ class ColorPicker(BaseOverlay):
         return self._palette[self._cursor.index]
 
     def _build(self, title: str) -> None:
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card = self.build_card(_CARD_SIDE_ROOM_PX + grid_width(len(self._palette)))
         layout = QVBoxLayout(card)
         layout.setContentsMargins(48, 40, 48, 40)
@@ -118,7 +116,6 @@ class ColorPicker(BaseOverlay):
             layout.addWidget(styles.separator())
         self._swatches = SwatchGrid(self._palette, self._pick_from_palette, self._hover_swatch)
         layout.addWidget(self._swatches)
-        outer.addWidget(card)
 
     @staticmethod
     def _title(text: str) -> QLabel:

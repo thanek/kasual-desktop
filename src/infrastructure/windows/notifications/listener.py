@@ -28,15 +28,13 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from datetime import datetime
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject
 
 from domain.notifications.notification import Notification
-from domain.notifications.source import NotificationSource
-from domain.shared.event_emitter import EventEmitter, Unsubscribe
-from infrastructure.common.qt._meta import ProtocolQtMeta
+from infrastructure.common.qt.notification_source import WorkerThreadNotificationSource
 
 logger = logging.getLogger(__name__)
 
@@ -128,40 +126,15 @@ def partition_new(
 
 # ── The source adapter ──────────────────────────────────────────────────────────
 
-class WindowsNotificationSource(QObject, NotificationSource, metaclass=ProtocolQtMeta):
-    """Polls the Windows Action Center and republishes new toasts as domain
-    :class:`Notification`s through the `NotificationSource` port.
-
-    A daemon thread runs an asyncio loop over the async WinRT calls; each new
-    notification is delivered to the GUI thread through ``_notify_hop`` (a queued
-    cross-thread signal) before reaching the `EventEmitter`."""
-
-    # Carries a Notification from the poll thread onto the GUI thread (queued).
-    _notify_hop = pyqtSignal(object)
-
+class WindowsNotificationSource(WorkerThreadNotificationSource):
     def __init__(self, poll_seconds: float = _POLL_SECONDS,
                  parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self._emitter: EventEmitter[Notification] = EventEmitter()
-        # Connect to a bound method of *this* QObject (PyQt can't weak-ref the
-        # slotted EventEmitter directly); the hop then forwards to the emitter.
-        self._notify_hop.connect(self._deliver)
         self._thread: threading.Thread | None = None
         self._running = False
         self._poll_seconds = poll_seconds
         self._seen: set[int] = set()
         self._primed = False
-
-    # ── NotificationSource port ──────────────────────────────────────────────
-
-    def on_notification(
-        self, handler: Callable[[Notification], None]
-    ) -> Unsubscribe:
-        return self._emitter.subscribe(handler)
-
-    def _deliver(self, notification: Notification) -> None:
-        """GUI-thread slot for the hop signal: fan out to subscribers."""
-        self._emitter.emit(notification)
 
     # ── Lifecycle (driven by the composition root) ───────────────────────────
 
@@ -227,4 +200,4 @@ class WindowsNotificationSource(QObject, NotificationSource, metaclass=ProtocolQ
         for un in fresh:
             notification = _to_notification(un)
             if notification is not None:
-                self._notify_hop.emit(notification)
+                self._publish(notification)

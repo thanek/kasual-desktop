@@ -71,16 +71,7 @@ class ImageMode(QWidget):
             pix = QPixmap.fromImage(reader.read())
             if not pix.isNull():
                 self._pixmap = pix
-                screen = QApplication.primaryScreen().size()
-                w, h = pix.width(), pix.height()
-                if w > screen.width() or h > screen.height():
-                    self._zoom = min(screen.width() / w, screen.height() / h)
-                else:
-                    self._zoom = 1.0
-                self._initial_zoom = self._zoom
-                self._offset_x = 0.0
-                self._offset_y = 0.0
-                self._rebuild_scaled()
+                self._fit_to_screen()
         self.update()
 
     def show_title(self, name: str) -> None:
@@ -120,6 +111,9 @@ class ImageMode(QWidget):
         reader = QImageReader(str(path))
         reader.setAutoTransform(True)
         self._pixmap = QPixmap.fromImage(reader.read())
+        self._fit_to_screen()
+
+    def _fit_to_screen(self) -> None:
         screen = QApplication.primaryScreen().size()
         w, h = self._pixmap.width(), self._pixmap.height()
         if w > screen.width() or h > screen.height():
@@ -133,16 +127,7 @@ class ImageMode(QWidget):
 
     def _rotate_cw(self) -> None:
         self._pixmap = self._pixmap.transformed(QTransform().rotate(90))
-        screen = QApplication.primaryScreen().size()
-        w, h = self._pixmap.width(), self._pixmap.height()
-        if w > screen.width() or h > screen.height():
-            self._zoom = min(screen.width() / w, screen.height() / h)
-        else:
-            self._zoom = 1.0
-        self._initial_zoom = self._zoom
-        self._offset_x = 0.0
-        self._offset_y = 0.0
-        self._rebuild_scaled()
+        self._fit_to_screen()
         self.update()
 
     # ------------------------------------------------------------------ zoom / pan

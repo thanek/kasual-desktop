@@ -15,7 +15,6 @@ from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from infrastructure.common.qt.overlays.info_dialog import InfoDialog
 from infrastructure.common.qt.ui import glass_pane, styles
-from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 from infrastructure.common.qt.overlays.notifications_overlay import NotificationsOverlay
 from infrastructure.common.qt.overlays.network_overlay import NetworkOverlay
 from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
@@ -35,17 +34,12 @@ from domain.menu.dispatcher import TileMenuDispatcher
 from domain.navigation.focus_navigator import FocusNavigator
 from domain.navigation.tile_mover import TileMover
 from domain.provisioning.add_apps import AppAdder
-from domain.setup.gate import SetupGate
 from domain.shared.feedback import Feedback
 from domain.shell.desktop_view import DesktopView
 from domain.shell.desktop_control import DesktopControl
 from domain.shell.home_actions import HomeActions
 from domain.shell.home_chrome import HomeChrome
-from domain.shell.introspection import (
-    HEADER, LIBRARY, TILES, ConfirmSnapshot, FocusSnapshot, HomeMenuSnapshot, MenuItemSnapshot,
-    MenuSectionSnapshot, NotificationsSnapshot, ShellSnapshot, TileMenuSnapshot,
-    TileSettingsSnapshot, TileSnapshot,
-)
+from domain.shell.introspection import ShellSnapshot
 from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.settings import AppearanceSettings
 from domain.system.autostart import Autostart
@@ -61,7 +55,8 @@ from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.target_screen import place_on_target_screen
 from .app_add_controller import AppAddController
 from .dialog_host_controller import DialogHostController
-from .setup_check_controller import SetupCheckController
+from .setup_check_controller import GamepadAccessCheck, SetupCheckController
+from .shell_snapshots import ShellSnapshots
 from .heartbeat import Heartbeat
 from .hint_bar import HintBar
 from .home_surface import HomeSurface
@@ -94,8 +89,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         surface: DesktopSurface | None = None,
         processes: ProcessTree = ProcessTree(),
         app_adder: AppAdder | None = None,
-        setup_gate: SetupGate | None = None,
-        setup_view: QtSetupView | None = None,
+        gamepad_access: GamepadAccessCheck | None = None,
     ):
         super().__init__()
         self._apps        = apps
@@ -182,7 +176,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._hintbar.install_surface()
 
         self._gamepad_access = SetupCheckController(
-            setup_gate, setup_view, self._overlays, self._hintbar,
+            gamepad_access, self._overlays, self._hintbar,
             restore_hints=lambda: self._nav.render() if self._nav else None,
         )
 
@@ -252,6 +246,11 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._library_games = library_games
         self._home_surface  = home_surface
         self._power_popover = power_popover
+        self._snapshots = ShellSnapshots(
+            apps=self._apps, surface=self._surface, home_surface=home_surface,
+            topbar=self._topbar, tilebar=self._tilebar, shelves=self._shelves,
+            hintbar=self._hintbar, dialogs=dialogs, nav=nav, lifecycle=lifecycle,
+        )
 
         # Platform reactivation seam: where the surface itself detects the Desktop
         # should return (Windows polls the foreground window), route it through the
@@ -293,127 +292,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._shelf_page.sync_shelves(self._app_adder is None or self._app_adder.library_titles_shown())
         self._nav.forget_missing_shelves()
 
-    # ── ShellIntrospection port ────────────────────────────────────────────
-
-    def _home_menu_snapshot(self) -> HomeMenuSnapshot:
-        if self._home_surface is None or not self._home_surface.is_open():
-            return HomeMenuSnapshot(open=False)
-        content = self._home_surface.menu_content
-        return HomeMenuSnapshot(
-            open=True,
-            sections=tuple(
-                MenuSectionSnapshot(
-                    kind=str(zone.kind),
-                    columns=zone.columns,
-                    items=tuple(
-                        MenuItemSnapshot(
-                            label=item.label,
-                            action=item.action,
-                            focused=(zone_index == content.active
-                                     and item_index == zone.index),
-                        )
-                        for item_index, item in enumerate(zone.items)
-                    ),
-                )
-                for zone_index, zone in enumerate(content.zones)
-            ),
-        )
-
-    def _tile_menu_snapshot(self) -> TileMenuSnapshot:
-        popover = self._dialogs.active_tile_popover if self._dialogs is not None else None
-        if popover is None:
-            return TileMenuSnapshot(open=False)
-        return TileMenuSnapshot(
-            open=True,
-            items=tuple(
-                MenuItemSnapshot(label=item.label, action=item.action,
-                                 focused=(index == popover.focused_index))
-                for index, item in enumerate(popover.items)
-            ),
-        )
-
-    def _tile_settings_snapshot(self) -> TileSettingsSnapshot:
-        settings = self._dialogs.active_tile_settings if self._dialogs is not None else None
-        if settings is None:
-            return TileSettingsSnapshot(open=False)
-        picker = settings.picker
-        if picker is None:
-            return TileSettingsSnapshot(
-                open=True, section=settings.focused_section, color=settings.color or '')
-        return TileSettingsSnapshot(
-            open=True,
-            section=picker.focused_section,
-            color=settings.color or '',
-            picker_open=True,
-            colors=picker.palette,
-            columns=picker.columns,
-            focused_color=picker.color_under_cursor,
-        )
-
-    def _confirm_snapshot(self) -> ConfirmSnapshot:
-        dialog = self._dialogs.active_confirm if self._dialogs is not None else None
-        if dialog is None:
-            return ConfirmSnapshot(open=False)
-        return ConfirmSnapshot(
-            open=True,
-            question=dialog.question,
-            confirm_focused=dialog.confirm_focused,
-        )
-
-    def _notifications_snapshot(self) -> NotificationsSnapshot:
-        overlay = self._dialogs.active_topbar_overlay if self._dialogs is not None else None
-        if not isinstance(overlay, NotificationsOverlay):
-            return NotificationsSnapshot(open=False)
-        return NotificationsSnapshot(open=True, summaries=overlay.summaries)
-
-    def _focus_snapshot(self, tiles: tuple[TileSnapshot, ...]) -> FocusSnapshot:
-        header_index = self._nav.topbar_index if self._nav is not None else None
-        if header_index is not None:
-            return FocusSnapshot(
-                zone=HEADER, header_action=self._topbar.action_key_at(header_index))
-        shelf = self._nav.shelf if self._nav is not None else None
-        if shelf is not None:
-            game = self._shelves.current_game(shelf)
-            return FocusSnapshot(zone=LIBRARY, cursor=self._shelves.cursor(shelf),
-                                 shelf=self._shelves.launcher(shelf),
-                                 game=game.app.name)
-        tile_index = (
-            self._tilebar.current_app_index() if self._tilebar.current_is_app() else None)
-        on_a_known_tile = tile_index is not None and tile_index < len(tiles)
-        return FocusSnapshot(
-            zone=TILES,
-            cursor=self._tilebar.cursor_index(),
-            kind=self._tilebar.current_kind(),
-            tile_index=tile_index,
-            app_id=tiles[tile_index].app_id if on_a_known_tile else None,
-        )
-
     def snapshot(self) -> ShellSnapshot:
-        windows = self._tilebar.last_windows
-        tiles = tuple(
-            TileSnapshot(index=i, app_id=app.id, name=app.name,
-                         running=self._tilebar.is_tile_running(i, windows),
-                         color=self._tilebar.painted_color(i))
-            for i, app in enumerate(self._apps)
-        )
-        return ShellSnapshot(
-            desktop_visible=self._surface.is_visible(),
-            desktop_mapped=self._surface.is_on_screen(),
-            desktop_sunk=self._surface.is_sunk(),
-            home_header_mapped=(
-                self._home_surface is not None and self._home_surface.is_on_screen()
-            ),
-            hint_bar_mapped=self._hintbar.is_on_screen(),
-            hint_bar_shows_app=self._hintbar.shows_app_hints(),
-            home_menu=self._home_menu_snapshot(),
-            tile_menu=self._tile_menu_snapshot(),
-            tile_settings=self._tile_settings_snapshot(),
-            confirm=self._confirm_snapshot(),
-            notifications=self._notifications_snapshot(),
-            focus=self._focus_snapshot(tiles),
-            tiles=tiles,
-            foreground=current.name if (current := self._lifecycle.current_app()) else None,
-        )
+        return self._snapshots.take()
 
     # ── Public API ─────────────────────────────────────────────────────────
 

@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from domain.input.pad_control import PadControl
 from domain.shared.feedback import Cue, Feedback
@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 _HOME_TINT_TOP_ALPHA = 110
 _HOME_TINT_BOTTOM_ALPHA = 85
+_MESSAGE_CARD_WIDTH = 680
 
 
 class BaseOverlay(QWidget):
@@ -62,7 +63,6 @@ class BaseOverlay(QWidget):
         self._closed  = False
         self._trail = FocusTrail()
         self._entered = False
-        # Set by build_card(); used to detect clicks outside the card.
         self._card: QWidget | None = None
         self._above: BaseOverlay | None = None
 
@@ -127,15 +127,27 @@ class BaseOverlay(QWidget):
     # ── Card / closing (shared by all centred dialogs) ───────────────────────
 
     def build_card(self, width: int) -> QWidget:
-        """Create the standard centred card and remember it for outside-click
-        detection. Subclasses add their own inner layout to the returned widget."""
         self._card = styles.make_card(width)
+        centred = QVBoxLayout(self)
+        centred.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        centred.addWidget(self._card)
         if not glass.refracting():
             glass_pane.line_with_home(self._card, styles.shapes().card_radius,
                                       (styles.colors().chrome, _HOME_TINT_TOP_ALPHA, _HOME_TINT_BOTTOM_ALPHA))
         glass.frost(self, lambda: [self._card_pane()],
                     watched=[self._card])
         return self._card
+
+    def build_message_card(self, message: str) -> QVBoxLayout:
+        layout = QVBoxLayout(self.build_card(_MESSAGE_CARD_WIDTH))
+        layout.setContentsMargins(48, 48, 48, 48)
+        layout.setSpacing(36)
+        label = QLabel(message)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        label.setWordWrap(True)
+        label.setStyleSheet(styles.label(26))
+        layout.addWidget(label)
+        return layout
 
     def _card_pane(self) -> glass.Pane | None:
         return pane_in_motion(glass.pane_over(self._card, self, styles.shapes().card_radius), self._card)

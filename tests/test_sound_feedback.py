@@ -8,7 +8,8 @@ from PyQt6.QtMultimedia import QAudio
 
 from domain.shared.feedback import Cue
 from infrastructure.common.audio import feedback
-from infrastructure.common.audio.feedback import _convert_24_to_16
+from kasual_kit import sound_clips
+from kasual_kit.sound_clips import convert_24_to_16 as _convert_24_to_16
 
 
 def _encode_24(val: int) -> bytes:
@@ -95,7 +96,7 @@ class TestPlay:
     @pytest.fixture
     def sound(self, monkeypatch):
         FakeSink.instances = []
-        monkeypatch.setattr(feedback, 'QAudioSink', FakeSink)
+        monkeypatch.setattr(sound_clips, 'QAudioSink', FakeSink)
         played = feedback.SoundFeedback()
         played.init()
         return played
@@ -132,7 +133,7 @@ class TestSilence:
     @pytest.fixture
     def sound(self, monkeypatch, qapp):
         FakeSink.instances = []
-        monkeypatch.setattr(feedback, 'QAudioSink', FakeSink)
+        monkeypatch.setattr(sound_clips, 'QAudioSink', FakeSink)
         played = feedback.SoundFeedback()
         played.init()
         return played
