@@ -14,6 +14,7 @@ class FakeWallpaperPreference:
         self._own_picture = own_picture
         self._animation = animation
         self._palettes = {}
+        self._palette_folders = {}
 
     def source(self):
         return self._source
@@ -38,6 +39,12 @@ class FakeWallpaperPreference:
 
     def set_animation_palette(self, animation, palette):
         self._palettes[animation] = palette
+
+    def palette_folder(self, animation):
+        return self._palette_folders.get(animation)
+
+    def set_palette_folder(self, animation, folder):
+        self._palette_folders[animation] = folder
 
 
 class FakeSystemWallpaper:
@@ -210,6 +217,15 @@ class TestAnimationColours:
         selection.wear_animated(Animation.DRIFTING_LIGHTS)
         selection.take_colors_from_picture(Animation.DRIFTING_LIGHTS, SEA_PICTURE)
         assert changes[-1].palette == palette_of(SEA)
+
+    def test_each_animation_picks_from_where_its_own_picture_was_found(self):
+        selection, _changes = _selection()
+        selection.wear_own("/mnt/photos/lake.png")
+        assert selection.folder_to_pick_colors_from(Animation.LIGHT_WAVES) is None
+        selection.take_colors_from_picture(Animation.LIGHT_WAVES, SEA_PICTURE)
+        assert selection.folder_to_pick_colors_from(Animation.LIGHT_WAVES) == "/home/user/Pictures"
+        assert selection.folder_to_pick_colors_from(Animation.NEBULA) is None
+        assert selection.folder_to_pick_from() == "/mnt/photos"
 
     def test_go_back_to_the_system_wallpaper(self):
         selection, changes = _selection()

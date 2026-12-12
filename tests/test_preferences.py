@@ -274,6 +274,19 @@ class TestWallpaperPreference:
         DesktopWallpaperPreference().set_animation_palette(Animation.LIGHT_WAVES, None)
         assert DesktopWallpaperPreference().animation_palette(Animation.LIGHT_WAVES) is None
 
+    def test_remembers_each_animations_picture_folder_apart(self, cfg):
+        assert DesktopWallpaperPreference().palette_folder(Animation.LIGHT_WAVES) is None
+        DesktopWallpaperPreference().set_palette_folder(Animation.LIGHT_WAVES, "/home/user/Pictures")
+        DesktopWallpaperPreference().set_palette_folder(Animation.NEBULA, "/mnt/photos")
+        assert DesktopWallpaperPreference().palette_folder(Animation.LIGHT_WAVES) == "/home/user/Pictures"
+        assert DesktopWallpaperPreference().palette_folder(Animation.NEBULA) == "/mnt/photos"
+        assert DesktopWallpaperPreference().palette_folder(Animation.DRIFTING_LIGHTS) is None
+
+    @pytest.mark.parametrize("stored", ["/home/user", ["/home/user"], {"light_waves": 7}])
+    def test_an_unusable_picture_folder_is_forgotten(self, cfg, stored):
+        (cfg / "preferences.json").write_text(json.dumps({"wallpaper_palette_folders": stored}))
+        assert DesktopWallpaperPreference().palette_folder(Animation.LIGHT_WAVES) is None
+
     @pytest.mark.parametrize("stored", [
         "#ffffff", ["#ffffff"] * 5, ["#ffffff"] * 5 + ["blue"], ["#ffffff"] * 5 + [7], {"a": 1}])
     def test_unusable_colours_follow_the_system(self, cfg, stored):

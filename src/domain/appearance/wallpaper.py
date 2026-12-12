@@ -49,6 +49,8 @@ class WallpaperPreference(Protocol):
     def set_animation(self, animation: Animation) -> None: ...
     def animation_palette(self, animation: Animation) -> Palette | None: ...
     def set_animation_palette(self, animation: Animation, palette: Palette | None) -> None: ...
+    def palette_folder(self, animation: Animation) -> str | None: ...
+    def set_palette_folder(self, animation: Animation, folder: str) -> None: ...
 
 
 class WallpaperSelection:
@@ -84,6 +86,9 @@ class WallpaperSelection:
         own = self._preference.own_picture()
         return str(PurePath(own).parent) if own is not None else None
 
+    def folder_to_pick_colors_from(self, animation: Animation) -> str | None:
+        return self._preference.palette_folder(animation)
+
     def wear_system(self) -> None:
         self._wear(WallpaperSource.SYSTEM)
 
@@ -111,6 +116,7 @@ class WallpaperSelection:
         self._paint(animation, None)
 
     def take_colors_from_picture(self, animation: Animation, path: str) -> None:
+        self._preference.set_palette_folder(animation, str(PurePath(path).parent))
         self._paint(animation, palette_of(self._pixels_of(path)))
 
     def on_change(self, listener: Callable[[], None]) -> None:

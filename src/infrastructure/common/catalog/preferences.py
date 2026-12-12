@@ -51,6 +51,7 @@ _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
 _WALLPAPER_PALETTES_KEY = "wallpaper_palettes"
+_WALLPAPER_PALETTE_FOLDERS_KEY = "wallpaper_palette_folders"
 _BACKGROUND_SOUND_SOURCE_KEY = "background_sound"
 _LIBRARY_BACKGROUND_SOUND_KEY = "library_background_sound"
 _OWN_BACKGROUND_SOUND_KEY = "own_background_sound"
@@ -287,6 +288,19 @@ class DesktopWallpaperPreference(WallpaperPreference):
         else:
             palettes[str(animation)] = [to_hex(color) for color in palette.colors]
         data[_WALLPAPER_PALETTES_KEY] = palettes
+        _write(data)
+
+    def palette_folder(self, animation: Animation) -> str | None:
+        stored = _read().get(_WALLPAPER_PALETTE_FOLDERS_KEY)
+        folder = stored.get(str(animation)) if isinstance(stored, dict) else None
+        return folder if isinstance(folder, str) and folder else None
+
+    def set_palette_folder(self, animation: Animation, folder: str) -> None:
+        data = _read()
+        folders = data.get(_WALLPAPER_PALETTE_FOLDERS_KEY)
+        folders = folders if isinstance(folders, dict) else {}
+        folders[str(animation)] = folder
+        data[_WALLPAPER_PALETTE_FOLDERS_KEY] = folders
         _write(data)
 
 

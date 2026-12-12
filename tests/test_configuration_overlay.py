@@ -1060,6 +1060,7 @@ class FakeWallpaperPreference:
         self._own_picture = own_picture
         self._animation = Animation.DRIFTING_LIGHTS
         self._palettes = {}
+        self._palette_folders = {}
 
     def source(self):
         return self._source
@@ -1084,6 +1085,12 @@ class FakeWallpaperPreference:
 
     def set_animation_palette(self, animation, palette):
         self._palettes[animation] = palette
+
+    def palette_folder(self, animation):
+        return self._palette_folders.get(animation)
+
+    def set_palette_folder(self, animation, folder):
+        self._palette_folders[animation] = folder
 
 
 class FakeSystemWallpaper:

@@ -120,7 +120,7 @@ class AnimationColors(BaseOverlay):
     def _pick_picture(self) -> None:
         picker = FilePicker(
             translate("Kasual Desktop", "Take colours from a picture"),
-            folder_or_home(self._selection.folder_to_pick_from()), PICTURES,
+            folder_or_home(self._selection.folder_to_pick_colors_from(self._animation)), PICTURES,
             self._take_from_picture, self._gamepad, self._feedback, dim=False,
             preview=PicturePreview)
         picker.closed.connect(lambda: self.hints_changed.emit(hints.ANIMATION_COLORS))
