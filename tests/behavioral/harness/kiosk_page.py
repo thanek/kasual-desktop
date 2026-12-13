@@ -41,6 +41,21 @@ TYPING_THE_PHRASE = (
     (('up', 'right', 'right', 'right', 'confirm'), PHRASE),
 )
 SPACE_THEN_DELETE = ((('north',), f'{PHRASE} '), (('west',), PHRASE))
+LB_SHIFTS_THE_LETTERS = (
+    (('left_bumper', 'confirm'), f'{PHRASE}T'),
+    (('left_bumper', 'confirm'), f'{PHRASE}Tt'),
+)
+SHIFT_TYPES_SYMBOLS = (
+    (('left_bumper', 'up', 'confirm'), f'{PHRASE}Tt%'),
+    (('right',) * 6 + ('confirm',), f'{PHRASE}Tt%_'),
+    (('left_bumper', 'right', 'confirm'), f'{PHRASE}Tt%_='),
+)
+RIGHT_STICK_MOVES_THE_CARET = (
+    (('right_stick_left',) * 3 + ('confirm',), f'{PHRASE}Tt=%_='),
+    (('right_stick_right', 'west'), f'{PHRASE}Tt=_='),
+)
+NOTES = 'notes'
+TO_THE_NOTES = (('down', TEXT_FIELD), ('down', NOTES))
 
 
 def _handler_reporting_to(events: list[dict]) -> type[BaseHTTPRequestHandler]:
@@ -230,7 +245,8 @@ def _next_input(page: KioskPage, expected: str) -> dict:
     return page.wait_for(_is('input'), timeouts.TILE_FOCUS, f'the text field to read {expected!r}')
 
 
-def _type(page: KioskPage, pad: VirtualPad, typing: tuple, step: str, values: list[str]) -> None:
+def _type(page: KioskPage, pad: VirtualPad, typing: tuple, step: str, values: list[str],
+          field: str = TEXT_FIELD) -> None:
     for presses, expected in typing:
         _press(pad, presses)
         try:
@@ -239,7 +255,7 @@ def _type(page: KioskPage, pad: VirtualPad, typing: tuple, step: str, values: li
             report(step, 'FAIL', f'{" ".join(presses)} left the field at {values[-1]!r}')
             raise ScenarioAborted('the on-screen keyboard stopped typing') from exc
         values.append(typed['value'])
-        if typed['id'] != TEXT_FIELD or typed['value'] != expected:
+        if typed['id'] != field or typed['value'] != expected:
             report(step, 'FAIL', f'{" ".join(presses)} made {typed["id"]!r} read '
                                  f'{typed["value"]!r}, not {expected!r}')
             raise ScenarioAborted('the on-screen keyboard typed off its course')
@@ -268,6 +284,11 @@ def type_into_the_text_field(page: KioskPage, pad: VirtualPad) -> None:
     first = _open_the_keyboard(page, pad)
     _type(page, pad, TYPING_THE_PHRASE[1:], f'typed {PHRASE!r} on the on-screen keyboard', [first])
     _type(page, pad, SPACE_THEN_DELETE, 'Y typed a space and X deleted it', [PHRASE])
+    _type(page, pad, LB_SHIFTS_THE_LETTERS, 'LB switched to capitals and back', [PHRASE])
+    _type(page, pad, SHIFT_TYPES_SYMBOLS, 'Shift turned digits and punctuation into symbols',
+          [LB_SHIFTS_THE_LETTERS[-1][1]])
+    _type(page, pad, RIGHT_STICK_MOVES_THE_CARET, 'the right stick moved the caret',
+          [SHIFT_TYPES_SYMBOLS[-1][1]])
 
 
 def close_the_keyboard(page: KioskPage, pad: VirtualPad) -> None:
@@ -285,6 +306,45 @@ def close_the_keyboard(page: KioskPage, pad: VirtualPad) -> None:
                'the focus moved without a pad frame from Kasual Desktop')
         return
     report('B closed the on-screen keyboard', 'PASS', f'up moved the focus to {focus["id"]!r}')
+
+
+def _notes_as_loaded(page: KioskPage) -> str:
+    return next(event['notes'] for event in page.events if event['event'] == 'loaded')
+
+
+def _typing_across_the_lines(notes: str) -> tuple:
+    first, _long, last = notes.split('\n')
+    on_the_long_line = len(first) + 1 + len(last)
+    spaced = f'{notes[:on_the_long_line]} {notes[on_the_long_line:]}'
+    return (
+        (('right_stick_up', 'north'), spaced),
+        (('right_stick_down', 'north'), f'{spaced} '),
+        (('west',), spaced),
+    )
+
+
+def type_across_the_lines_of_a_long_text(page: KioskPage, pad: VirtualPad) -> None:
+    notes = _notes_as_loaded(page)
+    _walk(page, pad, page.latest(), TO_THE_NOTES, 'walked to the text area')
+    pad.confirm()
+    _type(page, pad, _typing_across_the_lines(notes),
+          'the right stick moved the caret between the lines of a long text', [notes], field=NOTES)
+
+
+def finish_typing_with_rt(page: KioskPage, pad: VirtualPad) -> None:
+    notes = page.latest()
+    pad.right_trigger()
+    pad.up()
+    try:
+        focus = _next_focus(page, timeouts.TILE_FOCUS, 'up to move the focus off the text area')
+    except TimeoutError:
+        report('RT finished typing', 'FAIL', 'up after RT moved no focus — the keyboard is still open')
+        return
+    if focus['padFrames'] <= notes['padFrames']:
+        report('RT finished typing', 'FAIL', 'the focus moved without a pad frame from Kasual Desktop')
+        return
+    status = 'PASS' if focus['id'] == TEXT_FIELD else 'FAIL'
+    report('RT finished typing', status, f'up moved the focus to {focus["id"]!r}')
 
 
 def _kiosk_pids() -> list[int]:

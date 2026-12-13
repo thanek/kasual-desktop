@@ -1,5 +1,6 @@
 """Tile → Firefox in kiosk mode on a test page → the pad from Kasual Desktop walks it and types
-into its text field on the on-screen keyboard → Close."""
+into its text field on the on-screen keyboard, capitals, symbols and a caret moved by the right
+stick included, then across the lines of a long text in a text area, done with RT → Close."""
 
 from infrastructure.linux.firefox import firefox_is_a_snap
 from tests.behavioral.harness import extensions, kiosk_page, shell
@@ -45,6 +46,8 @@ def _body(session: Session) -> None:
     kiosk_page.press_the_focused_tile(page, session.pad)
     kiosk_page.type_into_the_text_field(page, session.pad)
     kiosk_page.close_the_keyboard(page, session.pad)
+    kiosk_page.type_across_the_lines_of_a_long_text(page, session.pad)
+    kiosk_page.finish_typing_with_rt(page, session.pad)
 
     _close_the_kiosk_from_the_home_menu(session, name)
     shell.expect_home_view_restored(session.kd)
@@ -60,7 +63,8 @@ def _firefox_is_a_snap() -> str:
 SCENARIO = Scenario(
     name='web_kiosk',
     title='open the web kiosk on a test page, walk it with the pad, type into its text field on '
-          'the on-screen keyboard, and close it',
+          'the on-screen keyboard (capitals, symbols, the caret), across the lines of a long text, '
+          'and close it',
     body=_body,
     unsupported_when=_firefox_is_a_snap,
     requires=(

@@ -29,6 +29,13 @@ class Directions:
 
 
 @dataclass(frozen=True)
+class Pull:
+    axis: int
+    rest: int
+    full: int
+
+
+@dataclass(frozen=True)
 class PadProfile:
     name: str
     vendor: int
@@ -40,6 +47,8 @@ class PadProfile:
     west: int
     dpad: Directions
     stick: Directions | None
+    right_stick: Directions | None = None
+    right_trigger: Pull | None = None
 
 
 def _span(low: int, high: int, rest: int) -> AbsInfo:
@@ -72,6 +81,8 @@ XBOX_360 = PadProfile(
     south=e.BTN_A, east=e.BTN_B, north=e.BTN_Y, west=e.BTN_X,
     dpad=_HAT_DPAD,
     stick=Directions(e.ABS_X, e.ABS_Y, -32768, 0, 32767),
+    right_stick=Directions(e.ABS_RX, e.ABS_RY, -32768, 0, 32767),
+    right_trigger=Pull(e.ABS_RZ, 0, 255),
 )
 
 DUALSHOCK_4 = PadProfile(
@@ -155,6 +166,7 @@ NAMES = frozenset(p.name for p in (
 ))
 
 _UDEV_SETTLE_S = 0.5
+_RIGHT_STICK_HOLD_S = 0.2
 
 
 class VirtualPad:
@@ -227,11 +239,11 @@ class VirtualPad:
 
     # ── d-pad and left stick ─────────────────────────────────────────────────
 
-    def _nudge(self, axis: int, value: int, rest: int) -> None:
+    def _nudge(self, axis: int, value: int, rest: int, hold_s: float = 0.08) -> None:
         self._record(f'{self._name(axis, e.ABS)} {value}')
         self._ui.write(e.EV_ABS, axis, value)
         self._ui.syn()
-        time.sleep(0.08)
+        time.sleep(hold_s)
         self._ui.write(e.EV_ABS, axis, rest)
         self._ui.syn()
         time.sleep(0.15)
@@ -259,3 +271,29 @@ class VirtualPad:
     def stick_right(self) -> None:
         stick = self.profile.stick
         self._nudge(stick.x, stick.high, stick.rest)
+
+    def left_bumper(self) -> None:
+        self.press(e.BTN_TL)
+
+    def right_trigger(self) -> None:
+        pull = self.profile.right_trigger
+        self._nudge(pull.axis, pull.full, pull.rest)
+
+    def _tilt_right_stick(self, axis: int, value: int, rest: int) -> None:
+        self._nudge(axis, value, rest, hold_s=_RIGHT_STICK_HOLD_S)
+
+    def right_stick_left(self) -> None:
+        stick = self.profile.right_stick
+        self._tilt_right_stick(stick.x, stick.low, stick.rest)
+
+    def right_stick_right(self) -> None:
+        stick = self.profile.right_stick
+        self._tilt_right_stick(stick.x, stick.high, stick.rest)
+
+    def right_stick_up(self) -> None:
+        stick = self.profile.right_stick
+        self._tilt_right_stick(stick.y, stick.low, stick.rest)
+
+    def right_stick_down(self) -> None:
+        stick = self.profile.right_stick
+        self._tilt_right_stick(stick.y, stick.high, stick.rest)

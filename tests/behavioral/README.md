@@ -396,8 +396,14 @@ first draft of this suite "passed" through.
   (not by the Gamepad API, which Firefox also offers), and A on the focused tile. Then down to
   the text field under the grid: A opens the extension's on-screen keyboard, which only types,
   so every letter of `test` read back from the field proves it open and following the pad; Y
-  types a space and X deletes it. B closes the keyboard, proved by up moving the page's focus
-  again instead of the keyboard's cursor. Close from the Home menu ends the run. The extension serves the page only when the bridge says Kasual Desktop runs
+  types a space and X deletes it. LB switches to capitals and back (`T`, `t`), Shift turns
+  digits and punctuation into symbols (`%`, `_`, then `=` with Shift off), and the right stick
+  moves the caret: a key typed three steps back lands in the middle, X deletes behind it. B
+  closes the keyboard, proved by up moving the page's focus again instead of the keyboard's
+  cursor. Then down to the text area, which holds a long line between two short ones: the right
+  stick moves the caret up onto the long line and back down, Y types a space at each spot and
+  X takes the last one back, every value read back whole. RT (Done) closes the keyboard, proved
+  by up reaching the text field. Close from the Home menu ends the run. The extension serves the page only when the bridge says Kasual Desktop runs
   with `KD_TEST_API=1`; the kiosk runs on a profile inside the throwaway config.
 
 A scenario that fails for a reason outside Kasual Desktop sets `ignored_because` on its

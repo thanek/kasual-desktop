@@ -25,11 +25,11 @@
     border: 6px solid transparent;
     border-radius: 16px;
   }
-  button:focus, input:focus {
+  button:focus, input:focus, textarea:focus {
     border-color: #88c0d0;
     outline: none;
   }
-  input {
+  input, textarea {
     grid-column: 1 / -1;
     box-sizing: border-box;
     height: 96px;
@@ -39,6 +39,12 @@
     background: #3b4252;
     border: 6px solid transparent;
     border-radius: 16px;
+  }
+  textarea {
+    height: 160px;
+    padding: 12px 24px;
+    font-size: 24px;
+    resize: none;
   }
 </style>
 </head>
@@ -54,12 +60,16 @@
   <button id="tile-7">7</button>
   <button id="tile-8">8</button>
   <input id="field" type="text" autocomplete="off">
+  <textarea id="notes" rows="3"></textarea>
 </main>
 <script>
   const probe = document.documentElement.dataset;
   const KIOSK = "(display-mode: fullscreen)";
   const FEEDS_THE_PAD = "data-kasual-desktop-feeds-the-pad";
   let sequence = 0;
+
+  const LONG_LINE = "a line long enough to run far past the edge of the keyboard preview, ".repeat(4).trim();
+  document.getElementById("notes").value = ["Kasual Desktop", LONG_LINE, "the end"].join("\n");
 
   const report = (event) => {
     sequence += 1;
@@ -74,7 +84,7 @@
     });
   };
 
-  report({ event: "loaded" });
+  report({ event: "loaded", notes: document.getElementById("notes").value });
   addEventListener("focusin", ({ target }) => report({ event: "focus", id: target.id }));
   addEventListener("click", ({ target }) => report({ event: "click", id: target.id }));
   addEventListener("input", ({ target }) => report({ event: "input", id: target.id, value: target.value }));
