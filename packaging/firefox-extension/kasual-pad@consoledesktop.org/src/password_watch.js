@@ -5,8 +5,10 @@
 
   const isGoneFromSight = (field) => !field.isConnected || field.getClientRects().length === 0;
 
+  const isFilledByFirefox = (field) => field.matches(":autofill");
+
   KasualPad.PasswordWatch = class {
-    #typedInto = new Set();
+    #typedInto = new Map();
     #looking = null;
 
     constructor() {
@@ -17,25 +19,31 @@
 
     #noteTyping(target) {
       if (!isPasswordField(target)) return;
-      this.#typedInto.add(target);
+      this.#typedInto.set(target, false);
+      setTimeout(() => this.#seeWhoFilled(target));
       this.#looking ??= setInterval(() => this.#lookForGoneFields(), LOOK_EVERY_MS);
     }
 
+    #seeWhoFilled(field) {
+      if (this.#typedInto.has(field)) this.#typedInto.set(field, isFilledByFirefox(field));
+    }
+
     #lookForGoneFields() {
-      for (const field of this.#typedInto) {
+      for (const field of this.#typedInto.keys()) {
         if (isGoneFromSight(field)) this.#report(field);
       }
     }
 
     #seeSubmitted(form) {
-      for (const field of this.#typedInto) {
+      for (const field of this.#typedInto.keys()) {
         if (form === null || field.form === form) this.#report(field);
       }
     }
 
     #report(field) {
+      const filledByFirefox = field.isConnected ? isFilledByFirefox(field) : this.#typedInto.get(field);
       this.#typedInto.delete(field);
-      if (field.value !== "") {
+      if (field.value !== "" && !filledByFirefox) {
         this.#typedInto.clear();
         browser.runtime.sendMessage({ passwordSubmitted: true }).catch(() => {});
       }

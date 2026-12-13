@@ -93,13 +93,13 @@
     "message": "Shift"
   },
   "passwordQuestion": {
-    "message": "Firefox offers to remember this password"
+    "message": "Save the password for this site?"
   },
-  "rememberPassword": {
-    "message": "Save"
+  "yes": {
+    "message": "Yes"
   },
-  "notNow": {
-    "message": "Not now"
+  "no": {
+    "message": "No"
   },
   "firefoxRememberPasswordAccessKeys": {
     "message": "su"
@@ -138,5 +138,38 @@
         "content": "$1"
       }
     }
+  },
+  "pageNotOpened": {
+    "message": "This page didn't open"
+  },
+  "notFoundExplained": {
+    "message": "There is no server at $HOST$. Check the address for a typo.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "insecureExplained": {
+    "message": "$HOST$ can't make a secure connection.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "unreachableExplained": {
+    "message": "$HOST$ isn't answering.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWithoutEncryption": {
+    "message": "Open without encryption"
+  },
+  "tryAgain": {
+    "message": "Try again"
   }
 }

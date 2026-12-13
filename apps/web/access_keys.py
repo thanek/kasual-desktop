@@ -8,6 +8,7 @@ DEVICE_NAME = "Kasual Desktop access keys"
 NEUTRAL_VENDOR = 0x0001
 NEUTRAL_PRODUCT = 0x0002
 SETTLE_MS = 400
+UNPLUG_AFTER_MS = 1000
 PRESSED = 1
 RELEASED = 0
 
@@ -48,7 +49,7 @@ class AccessKeys:
             for code in codes:
                 self._press_with_alt(keyboard, code)
         finally:
-            keyboard.close()
+            self._later(UNPLUG_AFTER_MS, keyboard.close)
 
     def _press_with_alt(self, keyboard: Keyboard, code: int) -> None:
         for key, value in ((ecodes.KEY_LEFTALT, PRESSED), (code, PRESSED), (code, RELEASED), (ecodes.KEY_LEFTALT, RELEASED)):

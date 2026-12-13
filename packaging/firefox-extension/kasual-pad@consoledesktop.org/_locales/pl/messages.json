@@ -93,13 +93,13 @@
     "message": "Shift"
   },
   "passwordQuestion": {
-    "message": "Firefox proponuje zapamiętanie hasła"
+    "message": "Zapamiętać hasło do tej strony?"
   },
-  "rememberPassword": {
-    "message": "Zachowaj"
+  "yes": {
+    "message": "Tak"
   },
-  "notNow": {
-    "message": "Nie teraz"
+  "no": {
+    "message": "Nie"
   },
   "firefoxRememberPasswordAccessKeys": {
     "message": "za"
@@ -138,5 +138,38 @@
         "content": "$1"
       }
     }
+  },
+  "pageNotOpened": {
+    "message": "Nie udało się otworzyć strony"
+  },
+  "notFoundExplained": {
+    "message": "Nie ma serwera pod adresem $HOST$. Sprawdź, czy w adresie nie ma literówki.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "insecureExplained": {
+    "message": "$HOST$ nie zestawia bezpiecznego połączenia.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "unreachableExplained": {
+    "message": "$HOST$ nie odpowiada.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWithoutEncryption": {
+    "message": "Otwórz bez szyfrowania"
+  },
+  "tryAgain": {
+    "message": "Spróbuj ponownie"
   }
 }

@@ -23,5 +23,12 @@ done
 echo "Host native messaging wskazuje na $PWD/apps/web/kasual_desktop_bridge.py."
 
 if pgrep -f -- "--name kasual-web" >/dev/null; then
-    echo "Kiosk WWW działa i ma starą wersję: zamknij go i uruchom kafel ponownie." >&2
+    echo "Kiosk WWW działa i ma starą wersję: zamknij go, uruchom ten skrypt ponownie i otwórz kafel." >&2
+    exit 0
 fi
+
+for cache in "${XDG_DATA_HOME:-$HOME/.local/share}"/kasual-desktop/web-profiles/*/startupCache; do
+    [ -d "$cache" ] || continue
+    rm -rf "$cache"
+    echo "Wyczyszczony cache rozszerzeń: $cache."
+done

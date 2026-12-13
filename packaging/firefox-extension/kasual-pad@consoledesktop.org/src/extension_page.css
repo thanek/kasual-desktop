@@ -1,0 +1,22 @@
+:root {
+  color-scheme: dark;
+  font: 36px system-ui, sans-serif;
+  background: #2e3440;
+  color: #d8dee9;
+}
+
+main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 72px 36px;
+}
+
+h1 {
+  margin: 0 0 48px;
+  color: #eceff4;
+  font-size: 60px;
+}
+
+:focus {
+  outline: none;
+}

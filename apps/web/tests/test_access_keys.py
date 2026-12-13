@@ -5,7 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from evdev import ecodes
 
-from access_keys import SETTLE_MS, AccessKeys
+from access_keys import SETTLE_MS, UNPLUG_AFTER_MS, AccessKeys
 
 ALT = ecodes.KEY_LEFTALT
 
@@ -59,7 +59,7 @@ def test_each_letter_is_pressed_with_alt_once_the_keyboard_has_settled():
 
     assert [ms for ms, _ in later.waiting] == [SETTLE_MS]
     assert plugged.keyboards[0].events == []
-    later.run_all()
+    later.waiting.pop()[1]()
     assert plugged.keyboards[0].events == [
         (ALT, 1), (ecodes.KEY_Z, 1), (ecodes.KEY_Z, 0), (ALT, 0),
         (ALT, 1), (ecodes.KEY_A, 1), (ecodes.KEY_A, 0), (ALT, 0),
@@ -70,6 +70,15 @@ def test_the_keyboard_has_only_alt_and_the_letters_asked_for():
     plugged, _ = pressing(["n"])
 
     assert plugged.keyboards[0].codes == sorted([ALT, ecodes.KEY_N])
+
+
+def test_the_keyboard_stays_plugged_until_the_compositor_has_read_the_keys():
+    plugged, later = pressing(["n"])
+
+    later.waiting.pop()[1]()
+
+    assert not plugged.keyboards[0].closed
+    assert [ms for ms, _ in later.waiting] == [UNPLUG_AFTER_MS]
 
 
 def test_the_keyboard_is_unplugged_after_typing():

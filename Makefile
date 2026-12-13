@@ -36,6 +36,7 @@ FIREFOX_EXT_CUES := cursor select popup_open popup_close
 FIREFOX_APP_ID := {ec8030f7-c20a-464f-9b0e-13a3a9e97384}
 FIREFOX_EXT_DIR := /usr/share/mozilla/extensions/$(FIREFOX_APP_ID)/kasual-pad@consoledesktop.org
 FIREFOX_KIT_JS := packaging/firefox-extension/kasual_kit_js.py
+FIREFOX_EXT_VERSION := packaging/firefox-extension/extension_version.py
 FIREFOX_NATIVE_HOST := packaging/firefox-extension/org.consoledesktop.kasual_desktop.json
 FIREFOX_NATIVE_HOST_DIR := /usr/lib/mozilla/native-messaging-hosts
 FIREFOX_NATIVE_HOST_DIR_LIB64 := /usr/lib64/mozilla/native-messaging-hosts
@@ -103,6 +104,7 @@ firefox-extension-tree:
 	rsync -a --exclude='sounds' --exclude='README.md' $(FIREFOX_EXT)/ $(DESTDIR)$(FIREFOX_EXT_DIR)/
 	install -m644 $(FIREFOX_EXT_CUES:%=assets/sounds/%.wav) $(DESTDIR)$(FIREFOX_EXT_DIR)/sounds/
 	python3 $(FIREFOX_KIT_JS) $(DESTDIR)$(FIREFOX_EXT_DIR)/src/kasual_kit.js
+	python3 $(FIREFOX_EXT_VERSION) $(DESTDIR)$(FIREFOX_EXT_DIR)/manifest.json "$(VERSION)"
 	for dir in $(FIREFOX_NATIVE_HOST_DIRS); do install -Dm644 $(FIREFOX_NATIVE_HOST) $(DESTDIR)$$dir/$(notdir $(FIREFOX_NATIVE_HOST)); done
 
 firefox-extension:

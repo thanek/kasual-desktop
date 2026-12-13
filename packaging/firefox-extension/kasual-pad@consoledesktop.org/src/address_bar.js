@@ -24,10 +24,17 @@
     return LOOKS_LIKE_A_HOST.test(typed) ? `https://${typed}` : null;
   };
 
-  const go = (typed) => {
+  const tellTheGuess = (address) =>
+    browser.runtime.sendMessage({ guessedTheScheme: address }).catch((error) => console.warn(`Guess not told: ${error.message}`));
+
+  const go = async (typed) => {
     const address = addressOf(typed);
-    if (address) location.assign(address);
-    else browser.runtime.sendMessage({ searchTheWeb: typed }).catch((error) => console.warn(`Search failed: ${error.message}`));
+    if (!address) {
+      browser.runtime.sendMessage({ searchTheWeb: typed }).catch((error) => console.warn(`Search failed: ${error.message}`));
+      return;
+    }
+    if (!WITH_SCHEME.test(typed)) await tellTheGuess(address);
+    location.assign(address);
   };
 
   KasualPad.AddressBar = class {

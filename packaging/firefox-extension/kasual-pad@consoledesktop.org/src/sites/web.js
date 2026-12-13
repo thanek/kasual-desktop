@@ -57,7 +57,7 @@
   };
 
   const isTheTopFrame = window === top;
-  const isTheBookmarksPage = location.href.startsWith(browser.runtime.getURL("src/bookmarks/"));
+  const isAnExtensionPage = location.href.startsWith(browser.runtime.getURL(""));
 
   const ask = (question) => browser.runtime.sendMessage({ [question]: true });
 
@@ -210,7 +210,7 @@
       const homePage = this.#homePage;
       this.#menu.open([
         { label: "enterAddress", run: () => controller.openSearch() },
-        ...(isTheBookmarksPage ? [] : await this.#bookmarkItems()),
+        ...(isAnExtensionPage ? [] : await this.#bookmarkItems()),
         { label: "reload", run: () => location.reload() },
         { label: "goBack", run: () => history.back() },
         { label: "goForward", run: () => history.forward() },

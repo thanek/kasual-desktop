@@ -1,0 +1,27 @@
+#explanation {
+  margin: 0 0 18px;
+  color: #eceff4;
+}
+
+#address {
+  margin: 0 0 60px;
+  color: #81a1c1;
+  font-size: 30px;
+  overflow-wrap: anywhere;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+button {
+  min-width: 300px;
+  padding: 24px 36px;
+  border: none;
+  border-radius: 24px;
+  background: #3b4252;
+  color: #eceff4;
+  font: inherit;
+}

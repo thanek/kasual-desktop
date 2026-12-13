@@ -52,6 +52,7 @@ user_pref("media.gmp-widevinecdm.visible", true);
 user_pref("media.autoplay.default", 0);
 user_pref("full-screen-api.warning.timeout", 0);
 user_pref("browser.zoom.siteSpecific", false);
+user_pref("signon.autofillForms.http", true);
 user_pref("extensions.autoDisableScopes", 0);
 user_pref("extensions.startupScanScopes", 15);
 user_pref("browser.sessionstore.resume_from_crash", false);
