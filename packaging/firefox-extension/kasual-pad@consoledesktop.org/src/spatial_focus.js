@@ -4,6 +4,7 @@
   const CROSS_AXIS_PENALTY = 3;
   const MIN_STEP_PX = 1;
   const COMFORT_MARGIN_RATIO = 0.2;
+  const READING_STEP_RATIO = 0.6;
   const SCROLL = true;
   const STAY_PUT = false;
   const DISMISSED_OVERLAY_CLOSES_WITHIN_MS = 1000;
@@ -19,6 +20,17 @@
     [Intent.RIGHT]: (from, to) => ({ along: to.x - from.x, across: Math.abs(from.y - to.y) }),
   };
 
+  const gapBetween = (point, low, high) => Math.max(0, low - point, point - high);
+
+  const EDGE_OFFSETS_TOWARDS = {
+    [Intent.UP]: (from, to) => ({ along: from.y - to.bottom, across: gapBetween(from.x, to.left, to.right) }),
+    [Intent.DOWN]: (from, to) => ({ along: to.top - from.y, across: gapBetween(from.x, to.left, to.right) }),
+    [Intent.LEFT]: (from, to) => ({ along: from.x - to.right, across: gapBetween(from.y, to.top, to.bottom) }),
+    [Intent.RIGHT]: (from, to) => ({ along: to.left - from.x, across: gapBetween(from.y, to.top, to.bottom) }),
+  };
+
+  const scoreOfStep = ({ along, across }) => (along >= MIN_STEP_PX ? along + across * CROSS_AXIS_PENALTY : Infinity);
+
   const lowestScoring = (candidates, scoreOf) => {
     let best = null;
     let bestScore = Infinity;
@@ -32,11 +44,13 @@
     return best;
   };
 
-  const nearestTowards = (origin, candidates, direction) =>
-    lowestScoring(candidates, (candidate) => {
-      const { along, across } = OFFSETS_TOWARDS[direction](origin, centerOfElement(candidate));
-      return along >= MIN_STEP_PX ? along + across * CROSS_AXIS_PENALTY : Infinity;
-    });
+  const nearestCenterTowards = (origin, candidates, direction) =>
+    lowestScoring(candidates, (candidate) =>
+      scoreOfStep(OFFSETS_TOWARDS[direction](origin, centerOfElement(candidate))));
+
+  const nearestEdgeTowards = (origin, candidates, direction) =>
+    lowestScoring(candidates, (candidate) =>
+      scoreOfStep(EDGE_OFFSETS_TOWARDS[direction](origin, candidate.getBoundingClientRect())));
 
   const nearestTo = (point, candidates) =>
     lowestScoring(candidates, (candidate) => {
@@ -68,6 +82,28 @@
     return rect.bottom <= 0 || rect.top >= innerHeight;
   };
 
+  const readingStep = () => innerHeight * READING_STEP_RATIO;
+
+  const READING_STEP_TOWARDS = {
+    [Intent.UP]: -1,
+    [Intent.DOWN]: +1,
+  };
+
+  const SCREEN_EDGE_BEHIND = {
+    [Intent.UP]: () => innerHeight,
+    [Intent.DOWN]: () => 0,
+  };
+
+  const distanceBeyondTheScreen = (element, direction) => {
+    const rect = element.getBoundingClientRect();
+    return direction === Intent.DOWN ? rect.bottom - innerHeight : -rect.top;
+  };
+
+  const canScrollFurther = (scroller, direction) => {
+    if (direction === Intent.UP) return scroller.scrollTop > 0;
+    return scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - MIN_STEP_PX;
+  };
+
   const startOfMiddleRow = () => ({ x: 0, y: innerHeight / 2 });
 
   const keepComfortablyVisible = (element) => {
@@ -85,6 +121,7 @@
     #scope = document;
     #current = null;
     #lastKnownCenter = null;
+    #column = null;
     #pageFocusBeforeLeaving = { element: null, center: null };
     #dismissedScope = null;
     #dismissedAt = 0;
@@ -129,16 +166,17 @@
       const keepsToSection = origin && KasualPad.isHorizontal(direction);
       const candidates = this.#candidates().filter((element) =>
         element !== this.#current && (!keepsToSection || this.#site.sameSection(origin, element)));
-      const target = this.#lastKnownCenter
-        ? nearestTowards(this.#lastKnownCenter, candidates, direction)
-        : firstInViewport(candidates);
-      if (target) this.jumpTo(this.current ? this.#site.landingFor(this.current, target) : target);
+      const from = this.#movesFrom(direction);
+      const nearestTowards = this.#site.hasFreeFormLayout() ? nearestEdgeTowards : nearestCenterTowards;
+      const target = from ? nearestTowards(from, candidates, direction) : firstInViewport(candidates);
+      if (this.#readsOnBefore(target, direction)) this.scrollBy(READING_STEP_TOWARDS[direction] * readingStep());
+      else if (target) this.#stepTo(target, from, direction);
     }
 
     scrollBy(pixels) {
       if (!this.#scope) return;
       verticalScrollerOf(this.current ?? document.body).scrollBy({ top: pixels, behavior: "instant" });
-      if (!this.current || isOffScreen(this.current)) this.#reanchorNear(startOfMiddleRow());
+      if (!this.current || isOffScreen(this.current)) this.#reanchorOnScreenNear(startOfMiddleRow());
     }
 
     jumpTo(element) {
@@ -155,6 +193,7 @@
       element.setAttribute(FOCUS_MARK, "");
       this.#current = element;
       this.#lastKnownCenter = centerOfElement(element);
+      this.#column = null;
     }
 
     activate() {
@@ -162,6 +201,37 @@
       if (!current) return;
       this.#feedback.play(KasualPad.Cue.SELECT);
       this.#site.activate(current);
+    }
+
+    #movesFrom(direction) {
+      if (!this.#lastKnownCenter || !this.#keepsToColumn(direction)) return this.#lastKnownCenter;
+      const readerLeftTheFocusBehind = this.current && isOffScreen(this.current);
+      return {
+        x: this.#columnWithin(this.current),
+        y: readerLeftTheFocusBehind ? SCREEN_EDGE_BEHIND[direction]() : this.#lastKnownCenter.y,
+      };
+    }
+
+    #keepsToColumn(direction) {
+      return this.#site.hasFreeFormLayout() && direction in SCREEN_EDGE_BEHIND;
+    }
+
+    #columnWithin(element) {
+      const column = this.#column ?? this.#lastKnownCenter.x;
+      if (!element) return column;
+      const rect = element.getBoundingClientRect();
+      return Math.min(Math.max(column, rect.left), rect.right);
+    }
+
+    #stepTo(target, from, direction) {
+      this.jumpTo(this.current ? this.#site.landingFor(this.current, target) : target);
+      if (from && this.#keepsToColumn(direction)) this.#column = from.x;
+    }
+
+    #readsOnBefore(target, direction) {
+      if (!this.#site.hasFreeFormLayout() || !(direction in READING_STEP_TOWARDS)) return false;
+      const tooFar = !target || distanceBeyondTheScreen(target, direction) > readingStep();
+      return tooFar && canScrollFurther(verticalScrollerOf(this.current ?? document.body), direction);
     }
 
     #scopeStillOnScreen() {
@@ -234,6 +304,11 @@
       return active !== this.#current
         && this.#scope.contains(active)
         && this.#candidates().includes(active);
+    }
+
+    #reanchorOnScreenNear(point) {
+      const nearest = nearestTo(point, this.#candidates().filter((element) => !isOffScreen(element)));
+      if (nearest) this.#focus(nearest, STAY_PUT);
     }
 
     #reanchorNear(point) {

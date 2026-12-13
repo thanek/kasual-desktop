@@ -87,6 +87,10 @@ def kasual_desktop_is_under_test() -> bool:
     return os.environ.get("KD_TEST_API") == "1"
 
 
+def firefox_is_the_kasual_desktop_kiosk() -> bool:
+    return os.environ.get("KASUAL_DESKTOP_KIOSK") == "1"
+
+
 def listen_to_the_extension(app: QCoreApplication, messages: ExtensionMessages) -> QSocketNotifier:
     notifier = QSocketNotifier(STDIN, QSocketNotifier.Type.Read, app)
 
@@ -115,6 +119,8 @@ def main() -> int:
     tell_the_extension({"hintBarMargin": kasual_desktop_bottom_margin()})
     if kasual_desktop_is_under_test():
         tell_the_extension({"testApi": True})
+    if firefox_is_the_kasual_desktop_kiosk():
+        tell_the_extension({"browseTheWeb": True})
     pad_source.start()
     hint_bar = KasualDesktopHintBar(translate=as_written, parent=app)
     listen_to_the_extension(app, ExtensionMessages(show_the_hints_the_extension_sends(hint_bar)))

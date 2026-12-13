@@ -52,4 +52,5 @@ user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
 user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
 PREFS
 
+export KASUAL_DESKTOP_KIOSK=1
 exec setpriv --pdeathsig TERM firefox --no-remote --profile "$PROFILE_DIR" --name "$WINDOW_NAME" --kiosk "$SERVICE_URL"

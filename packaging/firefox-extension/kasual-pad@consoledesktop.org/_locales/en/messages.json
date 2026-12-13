@@ -61,5 +61,14 @@
   },
   "section": {
     "message": "Section"
+  },
+  "history": {
+    "message": "Back/Forward"
+  },
+  "address": {
+    "message": "Address"
+  },
+  "addressPrompt": {
+    "message": "Type an address or what to search for"
   }
 }

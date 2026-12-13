@@ -29,7 +29,7 @@
     }
 
     tick(now) {
-      this.#site.tick(now);
+      this.#site.tick(now, this.#focus);
       this.#focus.followScope();
     }
 

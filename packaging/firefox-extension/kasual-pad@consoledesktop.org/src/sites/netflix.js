@@ -311,6 +311,18 @@
       return this.#isPlayerOpen();
     }
 
+    commitText() {}
+
+    ownsThePad() {
+      return true;
+    }
+
+    yieldThePad() {}
+
+    hasFreeFormLayout() {
+      return false;
+    }
+
     scrollsFreely() {
       return !this.#isPlayerOpen();
     }

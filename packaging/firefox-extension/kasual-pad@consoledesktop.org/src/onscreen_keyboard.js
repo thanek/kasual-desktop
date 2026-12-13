@@ -4,6 +4,7 @@
   const KEY_UNIT_PX = 64;
   const KEY_GAP_PX = 8;
   const PASSWORD_MASK = "•";
+  const DESIGNED_FOR_LAYOUT_WIDTH_PX = 1440;
 
   const STYLE = `
     :host {
@@ -89,10 +90,12 @@
 
   KasualPad.OnScreenKeyboard = class {
     #feedback;
+    #onCommit;
     #cursor = new KasualPad.KeyboardCursor();
     #input = null;
     #diacritics = false;
     #host = element("div", "");
+    #panel = element("div", "panel");
     #preview = element("div", "preview");
     #rows = buildRows();
 
@@ -113,15 +116,15 @@
       [KeyKind.DIACRITICS]: () => this.#toggleDiacritics(),
       [KeyKind.SPACE]: () => this.#type(" "),
       [KeyKind.BACKSPACE]: () => this.#deleteLastCharacter(),
-      [KeyKind.DONE]: () => this.close(),
+      [KeyKind.DONE]: () => this.#commit(),
     };
 
-    constructor(feedback) {
+    constructor(feedback, onCommit) {
       this.#feedback = feedback;
-      const panel = element("div", "panel");
-      panel.append(this.#preview, ...this.#rows.map(({ rowNode }) => rowNode));
+      this.#onCommit = onCommit;
+      this.#panel.append(this.#preview, ...this.#rows.map(({ rowNode }) => rowNode));
       const style = element("style", "", STYLE);
-      this.#host.attachShadow({ mode: "closed" }).append(style, panel);
+      this.#host.attachShadow({ mode: "closed" }).append(style, this.#panel);
     }
 
     get isOpen() {
@@ -137,6 +140,7 @@
       this.#diacritics = false;
       input.focus({ preventScroll: true });
       this.#host.style.bottom = `${BottomChrome.aboveTheHintBar() / KasualPad.pageZoom()}px`;
+      this.#panel.style.zoom = Math.min(1, innerWidth / DESIGNED_FOR_LAYOUT_WIDTH_PX);
       this.#render();
       KasualPad.keepInOverlayRoot(this.#host);
       this.#feedback.play(Cue.POPUP_OPEN);
@@ -192,6 +196,13 @@
     #deleteLastCharacter() {
       KasualPad.replaceText(this.#input, this.#input.value.slice(0, -1));
       this.#render();
+    }
+
+    #commit() {
+      const input = this.#input;
+      this.close();
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      this.#onCommit(input);
     }
 
     #toggleDiacritics() {

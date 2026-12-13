@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Kasual Desktop Pad",
   "version": "0.1.0",
-  "description": "Gamepad navigation for streaming services in Kasual Desktop.",
+  "description": "Gamepad navigation for streaming services and web pages in Kasual Desktop.",
   "default_locale": "en",
   "browser_specific_settings": {
     "gecko": {
@@ -12,7 +12,8 @@
   },
   "permissions": [
     "nativeMessaging",
-    "http://127.0.0.1/*"
+    "search",
+    "<all_urls>"
   ],
   "background": {
     "scripts": [
@@ -20,7 +21,8 @@
       "src/cue.js",
       "src/background/sound_player.js",
       "src/background/viewport_fitter.js",
-      "src/background/test_page.js",
+      "src/background/site_registration.js",
+      "src/background/web_search.js",
       "src/background/kasual_desktop_link.js"
     ]
   },
@@ -32,13 +34,14 @@
       "run_at": "document_start",
       "css": [
         "src/tv_mode.css",
-        "src/viewport_fit.css",
+        "src/sites/tv_layout.css",
         "src/sites/netflix.css"
       ],
       "js": [
         "src/namespace.js",
         "src/tv_mode.js",
-        "src/viewport_fit.js"
+        "src/viewport_fit.js",
+        "src/sites/tv_layout.js"
       ]
     },
     {

@@ -1,6 +1,6 @@
 # Kasual Desktop Pad (Firefox extension, proof of concept)
 
-Gamepad navigation for streaming services opened by Kasual Desktop in a Firefox kiosk window. Only Netflix is supported so far.
+Gamepad navigation for streaming services and web pages opened by Kasual Desktop in a Firefox kiosk window. Netflix has its own adapter; any other page gets the generic one described under [Web pages](#web-pages).
 
 In the Netflix tile, the pad comes from Kasual Desktop over the bridge described below: buttons already named by position, whatever pad is in hand and however it is remapped in Kasual Desktop. `src/kasual_desktop_pad.js` hands it on in the shape of a standard-mapped Gamepad, so intents, auto-repeat, stick scrolling and the diagnostics panel read it as they read any pad.
 
@@ -41,9 +41,31 @@ Through the Gamepad API, for the 8BitDo Ultimate, Firefox on Linux reports the t
 
 While browsing, Netflix's own focus styling marks the focused element. In the player the extension marks it itself (`data-kasual-pad-focus`, styled in `src/sites/netflix.css`): controls grow the way Netflix enlarges them under the mouse, everything else gets a ring.
 
-Under test (the bridge started with `KD_TEST_API=1`, which Kasual Desktop hands down to the apps it launches), the extension also takes pages on `http://127.0.0.1`: `src/background/test_page.js` registers the manifest's content scripts there with the site adapter swapped for `src/sites/test_page.js`, a plain page of focusable elements, and reloads the open ones. The behavioral scenario `vod_kiosk` drives the kiosk through it. Without the flag nothing is registered, so a local page in an ordinary Firefox stays untouched.
+Under test (the bridge started with `KD_TEST_API=1`, which Kasual Desktop hands down to the apps it launches), the extension also takes pages on `http://127.0.0.1`: `src/background/site_registration.js` registers the manifest's content scripts there with the site adapter swapped for `src/sites/test_page.js`, a plain page of focusable elements, and reloads the open ones. The behavioral scenario `vod_kiosk` drives the kiosk through it. Without the flag nothing is registered, so a local page in an ordinary Firefox stays untouched.
 
 F9 on a keyboard toggles a diagnostics panel with the pad id, mapping, pressed button indices, axes and the resulting intents.
+
+## Web pages
+
+The kiosk launcher (`apps/vod/vod.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bridge Firefox starts inherits it and asks the extension to browse the web. Only then does `src/background/site_registration.js` register the generic adapter (`src/sites/web.js`) on every page except the hosts with an adapter of their own (Netflix, the test page), in every frame, and inject it into the pages already open. An ordinary Firefox window never gets it.
+
+| Pad | Web page |
+|---|---|
+| D-pad / left stick | move focus; when the next target is more than a reading step off screen, scroll by that step instead, so text between links can be read |
+| A | activate; a link opening a new tab opens in this one |
+| B | close the address bar, a dialog or an open popup menu, otherwise go back |
+| X | address bar (the on-screen keyboard opens on it): an address goes there, anything else is searched with the profile's default engine |
+| LB / RB | back / forward |
+| LT / RT | previous / next section: headings and landmarks |
+| Right stick ↑/↓ | scroll freely |
+
+Focus candidates are links, buttons, form fields, `summary` and the ARIA widget roles, also inside open shadow roots; a dialog (`role="dialog"`, `aria-modal`) keeps the focus to itself. Moving up and down keeps to the column travelled, measured to the edges of the targets, so a full-width element does not pull the focus to the middle of the page. The extension draws its own ring around the focused element (`src/focus_ring.js`), since many pages hide the outline. Done on the on-screen keyboard (or Enter) submits the field's form.
+
+A frame that takes the focus, a cookie consent dialog served from another domain for instance, gets the pad: the parent frame tells it through `postMessage` (`src/frame_handover.js`) and stays quiet until the focus comes back. A dialog with nothing focusable but a frame hands the focus to that frame.
+
+The page is zoomed to a 960 px CSS layout (`src/sites/web_layout.js`), below the common 992–1024 px breakpoints, so most sites show their tablet layout in large print. A page that is wider than that (a minimum width) gets zoomed out to its own width, up to 1440 px.
+
+Not handled yet: pages where content scripts do not run (Firefox's own pages, network error pages, addons.mozilla.org), native `select` popups, cross-origin frames that do not take the focus themselves, tabs.
 
 ## Loading during development
 

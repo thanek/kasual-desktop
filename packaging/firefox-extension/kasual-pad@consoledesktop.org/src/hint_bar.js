@@ -24,6 +24,11 @@
       this.#lastActivityAt = now;
     }
 
+    letGo() {
+      this.#shown = null;
+      this.#sent = undefined;
+    }
+
     show(hints, now) {
       if (hints !== this.#shown) {
         this.#shown = hints;

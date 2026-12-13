@@ -58,6 +58,18 @@
       return false;
     }
 
+    commitText() {}
+
+    ownsThePad() {
+      return true;
+    }
+
+    yieldThePad() {}
+
+    hasFreeFormLayout() {
+      return false;
+    }
+
     scrollsFreely() {
       return true;
     }

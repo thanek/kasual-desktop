@@ -61,5 +61,14 @@
   },
   "section": {
     "message": "Sekcja"
+  },
+  "history": {
+    "message": "Wstecz/Dalej"
+  },
+  "address": {
+    "message": "Adres"
+  },
+  "addressPrompt": {
+    "message": "Wpisz adres albo czego szukasz"
   }
 }

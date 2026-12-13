@@ -42,6 +42,15 @@ def test_kasual_desktop_is_under_test_only_with_its_test_api_switched_on(monkeyp
     assert not kasual_desktop_is_under_test()
 
 
+def test_firefox_is_the_kiosk_only_when_the_kiosk_launcher_says_so(monkeypatch):
+    from kasual_desktop_bridge import firefox_is_the_kasual_desktop_kiosk
+
+    monkeypatch.setenv("KASUAL_DESKTOP_KIOSK", "1")
+    assert firefox_is_the_kasual_desktop_kiosk()
+    monkeypatch.delenv("KASUAL_DESKTOP_KIOSK")
+    assert not firefox_is_the_kasual_desktop_kiosk()
+
+
 def test_messages_from_the_extension_are_read_even_when_split_or_joined():
     from kasual_desktop_bridge import ExtensionMessages
 
