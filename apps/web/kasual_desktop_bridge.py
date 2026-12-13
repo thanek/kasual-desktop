@@ -21,7 +21,7 @@ from kasual_kit.pad_frame import PadFrame
 
 from access_keys import AccessKeys, evdev_keyboard
 
-APP_ID = "kasual-vod"
+APP_ID = "kasual-web"
 STDIN = 0
 READ_CHUNK = 65536
 LENGTH = struct.Struct("=I")

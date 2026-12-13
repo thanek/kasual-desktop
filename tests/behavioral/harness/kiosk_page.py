@@ -1,4 +1,4 @@
-"""A page of our own in the VOD kiosk, which tells the run what the pad did to it."""
+"""A page of our own in the web kiosk, which tells the run what the pad did to it."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
+from domain.catalog.web_kiosk import kiosk_window_class
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.virtual_pad import VirtualPad
@@ -22,7 +23,7 @@ from tests.behavioral.harness.window_source import WindowSource, find
 PORT = 47613
 URL = f'http://127.0.0.1:{PORT}/'
 TILE_ID = 'kiosk_page'
-APP_ID = 'kasual-vod'
+APP_ID = kiosk_window_class((URL,))
 KIOSK_COMMAND_LINE = f'--name {APP_ID}'
 
 _PAGE = Path(__file__).with_name('kiosk_page.html')

@@ -77,10 +77,10 @@
     </message>
     <message>
         <location filename="../src/domain/lifecycle/prompts.py" line="38" />
-        <source>VOD is not supported with Firefox installed as a snap.
-Install Firefox from a system package to use it.</source>
-        <translation>VOD is not supported with Firefox installed as a snap.
-Install Firefox from a system package to use it.</translation>
+        <source>Web apps are not supported with Firefox installed as a snap.
+Install Firefox from a system package to use them.</source>
+        <translation>Web apps are not supported with Firefox installed as a snap.
+Install Firefox from a system package to use them.</translation>
     </message>
     <message>
         <location filename="../src/domain/menu/tile.py" line="20" />

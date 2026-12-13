@@ -76,10 +76,10 @@
     </message>
     <message>
         <location filename="../src/domain/lifecycle/prompts.py" line="38" />
-        <source>VOD is not supported with Firefox installed as a snap.
-Install Firefox from a system package to use it.</source>
-        <translation>Funkcja VOD nie jest obsługiwana, gdy Firefox jest zainstalowany ze snapa.
-Zainstaluj Firefoksa z pakietu systemowego, aby z niej korzystać.</translation>
+        <source>Web apps are not supported with Firefox installed as a snap.
+Install Firefox from a system package to use them.</source>
+        <translation>Aplikacje WWW nie są obsługiwane, gdy Firefox jest zainstalowany ze snapa.
+Zainstaluj Firefoksa z pakietu systemowego, aby z nich korzystać.</translation>
     </message>
     <message>
         <location filename="../src/domain/menu/tile.py" line="20" />

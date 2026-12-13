@@ -7,6 +7,7 @@ import shlex
 from dataclasses import dataclass, field
 from collections.abc import Mapping
 
+from domain.catalog.web_kiosk import kiosk_window_class
 from domain.input.vocabulary import Trigger
 
 # freedesktop Exec field codes — we pass no files/URLs, so they are stripped.
@@ -46,8 +47,12 @@ class App:
         return os.path.basename(self.command).lower()
 
     @property
-    def is_vod_kiosk(self) -> bool:
-        return self.command_basename == "vod.sh"
+    def is_web_kiosk(self) -> bool:
+        return self.command_basename == "web.sh"
+
+    @property
+    def kiosk_window_class(self) -> str | None:
+        return kiosk_window_class(self.args) if self.is_web_kiosk else None
 
     @property
     def launches_through_steam(self) -> bool:
@@ -84,6 +89,8 @@ class App:
             return (f"steam_app_{appid}",)
         if self.opens_a_game_without_a_known_window:
             return ()
+        if self.kiosk_window_class is not None:
+            return (self.kiosk_window_class,)
         keys = [self.command_basename]
         if self.wm_class:
             keys.append(self.wm_class.lower())

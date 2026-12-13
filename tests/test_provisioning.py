@@ -100,9 +100,9 @@ class TestStarterCandidates:
         netflix = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
                        if c.key == "netflix")
         assert netflix.app.name == "Netflix"
-        assert netflix.app.command == "/opt/kd/apps/vod/vod.sh"
+        assert netflix.app.command == "/opt/kd/apps/web/web.sh"
         assert netflix.app.args == ("https://www.netflix.com",)
-        assert netflix.app.wm_class == "kasual-vod"
+        assert netflix.app.wm_class == "kasual-web-netflix-com"
 
     def test_netflix_needs_a_subscription_so_it_is_opt_in(self):
         netflix = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/x")
@@ -207,7 +207,7 @@ class TestPinnedIndex:
     def test_netflix_matches_only_with_its_own_address(self):
         netflix = starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
         netflix = next(c for c in netflix if c.key == "netflix")
-        elsewhere = "/usr/share/kasual-desktop/apps/vod/vod.sh"
+        elsewhere = "/usr/share/kasual-desktop/apps/web/web.sh"
         assert is_pinned(netflix, [App(name="Netflix", command=elsewhere,
                                        args=("https://www.netflix.com",))])
         assert not is_pinned(netflix, [App(name="Disney+", command=elsewhere,

@@ -94,7 +94,7 @@ reinstall_modified_packages() {
 restore_firefox() {
     remove_unpackaged_files
     reinstall_modified_packages
-    echo "Firefox: zostały tylko pliki z pakietu. Zamknij Firefoksa (także kiosk VOD), żeby je wczytał."
+    echo "Firefox: zostały tylko pliki z pakietu. Zamknij Firefoksa (także kiosk WWW), żeby je wczytał."
 }
 
 restore_gnome() {

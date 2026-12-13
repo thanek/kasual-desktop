@@ -40,7 +40,7 @@ in-game HUD, …) live behind platform adapters.
 - `lib/kasual_kit/`: code shared by Kasual Desktop and its bundled apps (pad
   interpretation, hint bar, glyphs, palette). See
   [its README](../lib/kasual_kit/README.md).
-- `apps/`: the bundled apps (File Browser, YouTube, VOD).
+- `apps/`: the bundled apps (File Browser, YouTube, web kiosk).
 - `packaging/gnome-extension/`: the Kasual Helper GNOME Shell extension.
 - `packaging/firefox-extension/`: the `kasual-pad` Firefox extension behind the
   Netflix tile.

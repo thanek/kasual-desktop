@@ -52,14 +52,14 @@ def _body(session: Session) -> None:
 
 def _firefox_is_a_snap() -> str:
     if firefox_is_a_snap():
-        return ('Firefox is a snap — Kasual Desktop does not support VOD with it, '
+        return ('Firefox is a snap — Kasual Desktop does not support its web kiosk with it, '
                 'and says so instead of launching the tile')
     return ''
 
 
 SCENARIO = Scenario(
-    name='vod_kiosk',
-    title='open the VOD kiosk on a test page, walk it with the pad, type into its text field on '
+    name='web_kiosk',
+    title='open the web kiosk on a test page, walk it with the pad, type into its text field on '
           'the on-screen keyboard, and close it',
     body=_body,
     unsupported_when=_firefox_is_a_snap,
@@ -68,7 +68,7 @@ SCENARIO = Scenario(
         require.window_source(),
         require.command('firefox'),
         require.kasual_desktop_pad_installed(),
-        require.vod_kiosk_closed(),
+        require.web_kiosk_closed(),
         require.tile(kiosk_page.TILE_ID),
     ),
 )

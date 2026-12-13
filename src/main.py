@@ -94,8 +94,9 @@ from infrastructure.linux.display.screensaver import (
 from infrastructure.common.qt.scheduler import QtScheduler
 from infrastructure.linux.hud.mangohud import MangoHudControl
 from domain.system.hud import hud_launch_env
+from domain.catalog.web_kiosk import kiosk_launch_env
 from domain.input.steam_input import steam_input_launch_env
-from domain.lifecycle.launch_refusal import vod_needs_packaged_firefox
+from domain.lifecycle.launch_refusal import web_kiosk_needs_packaged_firefox
 from domain.lifecycle.prompts import LocalizedPrompts
 from infrastructure.linux.firefox import firefox_is_a_snap
 from infrastructure.linux.notifications.notifications import FreedesktopNotificationMonitor
@@ -346,8 +347,12 @@ def _transition_factories() -> TransitionFactories:
 
 def _launch_policy(hud: MangoHudControl) -> LaunchPolicy:
     return LaunchPolicy(
-        env=lambda app: {**hud_launch_env(hud, app), **steam_input_launch_env(app)},
-        refusal=vod_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
+        env=lambda app: {
+            **hud_launch_env(hud, app),
+            **steam_input_launch_env(app),
+            **kiosk_launch_env(app.kiosk_window_class),
+        },
+        refusal=web_kiosk_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
     )
 
 

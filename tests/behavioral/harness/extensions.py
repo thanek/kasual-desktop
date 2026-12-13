@@ -18,7 +18,7 @@ _FIREFOX_BUILT_AT_INSTALL = ('README.md', 'sounds/', 'src/kasual_kit.js')
 _BRIDGE_MANIFESTS = tuple(
     Path(lib) / 'mozilla' / 'native-messaging-hosts' / 'org.consoledesktop.kasual_desktop.json'
     for lib in ('/usr/lib', '/usr/lib64'))
-_REPO_BRIDGE = REPO_ROOT / 'apps' / 'vod' / 'kasual_desktop_bridge.py'
+_REPO_BRIDGE = REPO_ROOT / 'apps' / 'web' / 'kasual_desktop_bridge.py'
 
 
 def firefox_extension_is_installed() -> bool:

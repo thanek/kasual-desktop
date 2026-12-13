@@ -4,8 +4,10 @@ discovery finds their command."""
 
 from collections.abc import Sequence
 from dataclasses import replace
+from pathlib import PurePosixPath
 
 from domain.catalog.app import App
+from domain.catalog.web_kiosk import kiosk_window_class
 from domain.input.vocabulary import Trigger
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import AppDiscovery
@@ -18,16 +20,30 @@ from domain.provisioning.steam_games import STEAM
 BUNDLED_WM_CLASS = {
     "file_browser.sh": "kasual-file-browser",
     "yt.sh":           "kasual-youtube",
-    "vod.sh":          "kasual-vod",
 }
+BUNDLED_LAUNCHERS = frozenset({*BUNDLED_WM_CLASS, "web.sh"})
 
 NETFLIX_URL = "https://www.netflix.com"
+
+
+_EARLIER_WEB_KIOSK = PurePosixPath("vod", "vod.sh")
+_WEB_KIOSK = PurePosixPath("web", "web.sh")
+
+
+def with_the_current_web_kiosk(app: App) -> App:
+    launcher = PurePosixPath(app.command)
+    if launcher.parts[-2:] != _EARLIER_WEB_KIOSK.parts:
+        return app
+    return replace(app, command=str(launcher.parent.parent / _WEB_KIOSK))
 
 
 def with_bundled_identity(app: App) -> App:
     """Tiles provisioned before Kasual Desktop's own apps announced an app_id carry no
     StartupWMClass, so those apps' windows look foreign to Kasual — it would offer to
     close "the window" rather than the app. Their identity is known; fill it in."""
+    app = with_the_current_web_kiosk(app)
+    if app.is_web_kiosk:
+        return replace(app, wm_class=app.kiosk_window_class)
     if app.wm_class or app.command_basename not in BUNDLED_WM_CLASS:
         return app
     return replace(app, wm_class=BUNDLED_WM_CLASS[app.command_basename])
@@ -71,9 +87,9 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
             key="netflix",
             app=with_real_icon(App(
                 name="Netflix",
-                command=f"{bundled_base}/apps/vod/vod.sh",
+                command=f"{bundled_base}/apps/web/web.sh",
                 args=(NETFLIX_URL,),
-                wm_class=BUNDLED_WM_CLASS["vod.sh"],
+                wm_class=kiosk_window_class((NETFLIX_URL,)),
                 icon="fa5s.film",
                 color="#e50914",
             ), "netflix"),
@@ -128,7 +144,7 @@ def is_pinned(candidate: CandidateApp, existing: Sequence[App]) -> bool:
 
 
 def _launch_identity(app: App) -> tuple[str, tuple[str, ...]]:
-    command = app.command_basename if app.command_basename in BUNDLED_WM_CLASS else app.command
+    command = app.command_basename if app.command_basename in BUNDLED_LAUNCHERS else app.command
     return (command, tuple(app.args))
 
 

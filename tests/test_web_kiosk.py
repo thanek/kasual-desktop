@@ -1,0 +1,65 @@
+from domain.catalog.app import App
+from domain.catalog.web_kiosk import WINDOW_CLASS_VARIABLE, kiosk_launch_env, kiosk_window_class
+from domain.catalog.window import Window
+from domain.provisioning.catalog import with_bundled_identity
+
+KIOSK = "/usr/share/kasual-desktop/apps/web/web.sh"
+
+
+def kiosk(*args: str) -> App:
+    return App(name="tile", command=KIOSK, args=args, wm_class="kasual-vod")
+
+
+def window_of_class(resource_class: str) -> Window:
+    return Window(id="w", title="", resource_class=resource_class, pid=42)
+
+
+class TestWindowClass:
+    def test_a_kiosk_without_an_address_is_the_web_browser(self):
+        assert kiosk_window_class(()) == "kasual-web"
+
+    def test_a_kiosk_with_an_address_is_named_after_its_site(self):
+        assert kiosk_window_class(("https://www.netflix.com",)) == "kasual-web-netflix-com"
+
+    def test_the_port_and_path_do_not_count(self):
+        assert kiosk_window_class(("http://127.0.0.1:47613/page",)) == "kasual-web-127-0-0-1"
+
+    def test_an_address_without_a_scheme_still_names_the_site(self):
+        assert kiosk_window_class(("disneyplus.com",)) == "kasual-web-disneyplus-com"
+
+
+class TestTilesOfTheSameKiosk:
+    def test_each_tile_lights_up_only_for_its_own_window(self):
+        browser, netflix = kiosk(), kiosk("https://www.netflix.com")
+        browser_window = window_of_class("kasual-web")
+
+        assert browser_window.matches_app(browser)
+        assert not browser_window.matches_app(netflix)
+
+    def test_a_window_of_the_old_shared_class_belongs_to_no_tile(self):
+        assert not window_of_class("kasual-vod").matches_app(kiosk())
+
+    def test_a_tile_written_with_the_shared_class_gets_its_own(self):
+        assert with_bundled_identity(kiosk("https://www.netflix.com")).wm_class == "kasual-web-netflix-com"
+
+    def test_the_kiosk_learns_its_window_class_at_launch(self):
+        assert kiosk_launch_env(kiosk().kiosk_window_class) == {WINDOW_CLASS_VARIABLE: "kasual-web"}
+
+    def test_other_apps_get_no_window_class_to_launch_with(self):
+        assert kiosk_launch_env(App(name="x", command="konsole").kiosk_window_class) == {}
+
+
+class TestTilesOfEarlierVersions:
+    def test_a_tile_of_the_vod_kiosk_runs_the_web_kiosk(self):
+        earlier = App(name="Netflix", command="/usr/share/kasual-desktop/apps/vod/vod.sh",
+                      args=("https://www.netflix.com",), wm_class="kasual-vod")
+
+        app = with_bundled_identity(earlier)
+
+        assert app.command == KIOSK
+        assert app.wm_class == "kasual-web-netflix-com"
+
+    def test_a_script_of_the_same_name_elsewhere_stays_put(self):
+        elsewhere = App(name="mine", command="/home/me/bin/vod.sh")
+
+        assert with_bundled_identity(elsewhere).command == "/home/me/bin/vod.sh"

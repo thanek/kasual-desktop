@@ -289,13 +289,13 @@ def kasual_desktop_pad_installed() -> Requirement:
     )
 
 
-def vod_kiosk_closed() -> Requirement:
+def web_kiosk_closed() -> Requirement:
     def no_kiosk_running(_kd: KDClient | None) -> bool:
         from tests.behavioral.harness.kiosk_page import kiosk_running
         return not kiosk_running()
 
     return Requirement(
-        'no VOD kiosk is open — the run closes whatever it finds of it on the way out',
+        'no web kiosk is open — the run closes whatever it finds of it on the way out',
         no_kiosk_running,
         remedy='close the Netflix tile and run again',
     )

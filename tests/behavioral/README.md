@@ -386,12 +386,12 @@ first draft of this suite "passed" through.
   again, and Close must end Steam, whose process group KD started and owns, and bring
   the Home view back. Needs only a logged-in Steam, not running, and a Steam tile.
 
-- **`vod_kiosk`**  -  the VOD kiosk (`apps/vod/vod.sh`, Firefox in kiosk mode with the Kasual
+- **`web_kiosk`**  -  the web kiosk (`apps/web/web.sh`, Firefox in kiosk mode with the Kasual
   Desktop Pad extension) opened from a tile of the seed on a page the harness serves itself,
   `tests/behavioral/harness/kiosk_page.html`, so no streaming service is involved. The page
   reports back what happened to it: whether it is shown in kiosk mode, every focus and click,
   and how many pad frames Kasual Desktop has sent the extension over the native messaging
-  bridge. The run asserts a fullscreen `kasual-vod` window, that Kasual Desktop feeds the pad
+  bridge. The run asserts a fullscreen `kasual-web-127-0-0-1` window, that Kasual Desktop feeds the pad
   to it, a walk around the page's grid with every press read back and carried by a pad frame
   (not by the Gamepad API, which Firefox also offers), and A on the focused tile. Then down to
   the text field under the grid: A opens the extension's on-screen keyboard, which only types,
@@ -408,8 +408,8 @@ them in `not_implemented_on` (compositor names, as `detect_compositor()` reports
 run on one of them reports it as `SKIPPED`, which fails nothing, even when it is named  - 
 work on the feature starts by taking the desktop off that list. `notification_popups` and
 `pointer_hiding` skip COSMIC. A scenario can also name a machine it does not support at all in
-`unsupported_when`, a check that returns why: `vod_kiosk` skips where Firefox is a snap
-(Ubuntu's default), which Kasual Desktop refuses to run VOD with  -  it shows the user why
+`unsupported_when`, a check that returns why: `web_kiosk` skips where Firefox is a snap
+(Ubuntu's default), which Kasual Desktop refuses to run its web kiosk with  -  it shows the user why
 instead of launching the tile.
 
 ## Preconditions
@@ -524,7 +524,7 @@ tools leave behind). Every run states which Kasual Desktop it tested, its versio
 where it runs from, on screen and in the event log. Which of the two that is, is read
 from the running KD's own command line, so `run` takes no flag; testing the repo
 also requires the GNOME Shell extension to be the repo's. The Firefox extension may be
-the repo's or, failing that, the system's: `vod_kiosk` reports which one it drove.
+the repo's or, failing that, the system's: `web_kiosk` reports which one it drove.
 
 The seed holds just the tiles the scenarios touch (plus YouTube), so they are
 present whatever the machine's own catalog looks like, and KD's writes land in the

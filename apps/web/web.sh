@@ -3,8 +3,11 @@ set -euo pipefail
 
 readonly SERVICE_URL="${1:-}"
 readonly BLANK_PAGE="about:blank"
-readonly PROFILE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kasual-desktop/vod-profile"
-readonly WINDOW_NAME="kasual-vod"
+readonly BROWSER_WINDOW_NAME="kasual-web"
+readonly WINDOW_NAME="${KASUAL_DESKTOP_WINDOW_CLASS:-$BROWSER_WINDOW_NAME}"
+readonly DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kasual-desktop"
+readonly PROFILE_DIR="$DATA_DIR/web-profiles/$WINDOW_NAME"
+readonly PROFILE_SHARED_BY_EARLIER_VERSIONS="$DATA_DIR/vod-profile"
 readonly LANGPACK_DIRS=(/usr/lib64/firefox/langpacks /usr/lib/firefox/langpacks)
 
 system_locale() {
@@ -30,6 +33,14 @@ link_langpack() {
     done
 }
 
+browser_takes_over_the_shared_profile() {
+    if [[ "$WINDOW_NAME" == "$BROWSER_WINDOW_NAME" && -d "$PROFILE_SHARED_BY_EARLIER_VERSIONS" && ! -e "$PROFILE_DIR" ]]; then
+        mkdir -p "$(dirname "$PROFILE_DIR")"
+        mv "$PROFILE_SHARED_BY_EARLIER_VERSIONS" "$PROFILE_DIR"
+    fi
+}
+
+browser_takes_over_the_shared_profile
 mkdir -p "$PROFILE_DIR"
 link_langpack
 
