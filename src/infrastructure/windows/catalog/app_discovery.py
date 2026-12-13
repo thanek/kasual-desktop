@@ -226,6 +226,9 @@ class WindowsAppDiscovery(AppDiscovery):
     entries use ``.sh`` scripts that don't resolve here.
     """
 
+    def runs_the_web_kiosk(self) -> bool:
+        return False
+
     def is_available(self, command: str) -> bool:
         # PATH-resolvable binaries (msedge via App Paths registry key resolves
         # through `shutil.which` on Windows since 3.11). Protocol schemes are

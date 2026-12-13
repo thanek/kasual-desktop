@@ -16,12 +16,16 @@ from domain.provisioning.provisioning import Provisioning, needs_provisioning
 class FakeDiscovery:
     """An AppDiscovery whose available commands and themed icons are fixed up front."""
 
-    def __init__(self, available: set[str], icons: set[str] | None = None):
+    def __init__(self, available: set[str], icons: set[str] | None = None, snap_firefox: bool = False):
         self._available = available
         self._icons = icons or set()
+        self._snap_firefox = snap_firefox
 
     def is_available(self, command: str) -> bool:
         return command in self._available
+
+    def runs_the_web_kiosk(self) -> bool:
+        return "firefox" in self._available and not self._snap_firefox
 
     def system_icon(self, names: tuple[str, ...]) -> str | None:
         return next((n for n in names if n in self._icons), None)
@@ -104,10 +108,20 @@ class TestStarterCandidates:
         assert netflix.app.args == ("https://www.netflix.com",)
         assert netflix.app.wm_class == "kasual-web-netflix-com"
 
-    def test_netflix_needs_a_subscription_so_it_is_opt_in(self):
-        netflix = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/x")
-                       if c.key == "netflix")
-        assert not netflix.default_selected
+    def test_netflix_and_the_web_browser_are_recommended_like_the_rest(self):
+        offered = starter_candidates(FakeDiscovery({"firefox"}), "/x")
+        assert all(c.default_selected for c in offered if c.key in {"netflix", "web_browser"})
+
+    def test_the_web_browser_is_offered_as_an_app_of_its_own(self):
+        browser = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
+                       if c.key == "web_browser")
+        assert browser.app.command == "/opt/kd/apps/web/web.sh"
+        assert browser.app.args == ()
+        assert browser.app.wm_class == "kasual-web"
+
+    def test_no_web_kiosk_apps_with_a_snap_firefox(self):
+        offered = {c.key for c in starter_candidates(FakeDiscovery({"firefox"}, snap_firefox=True), "/x")}
+        assert not offered & {"netflix", "web_browser"}
 
     def test_heroic_uses_reverse_dns_icon_when_present(self):
         heroic = next(

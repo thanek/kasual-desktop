@@ -82,19 +82,32 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
         ),
     ]
 
-    if discovery.is_available("firefox"):
+    if discovery.runs_the_web_kiosk():
+        web_kiosk = f"{bundled_base}/apps/web/web.sh"
         candidates.append(CandidateApp(
             key="netflix",
             app=with_real_icon(App(
                 name="Netflix",
-                command=f"{bundled_base}/apps/web/web.sh",
+                command=web_kiosk,
                 args=(NETFLIX_URL,),
                 wm_class=kiosk_window_class((NETFLIX_URL,)),
                 icon="fa5s.film",
                 color="#e50914",
             ), "netflix"),
             order=35,
-            default_selected=False,
+            default_selected=True,
+        ))
+        candidates.append(CandidateApp(
+            key="web_browser",
+            app=with_real_icon(App(
+                name="Web Browser",
+                command=web_kiosk,
+                wm_class=kiosk_window_class(()),
+                icon="fa5s.globe",
+                color="#16a34a",
+            ), "internet-web-browser", "internet"),
+            order=37,
+            default_selected=True,
         ))
 
     if discovery.is_available("steam"):

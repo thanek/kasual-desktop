@@ -53,6 +53,9 @@ class _SeedDiscovery(AppDiscovery):
     def is_available(self, command: str) -> bool:
         return command == 'steam'
 
+    def runs_the_web_kiosk(self) -> bool:
+        return False
+
     def system_icon(self, names: tuple[str, ...]) -> str | None:
         return None
 
