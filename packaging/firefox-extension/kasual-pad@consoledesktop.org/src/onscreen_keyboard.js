@@ -58,7 +58,8 @@
 
   const KEYBOARD_HINTS = Hints.screen({
     directions: Hints.ALL_WAYS,
-    triggers: Hints.pair(["LT"], "diacritics"),
+    bumpers: Hints.pair(["LB"], "shift"),
+    triggers: [Hints.action("LT", "diacritics"), Hints.action("RT", "done")],
     actions: [
       Hints.action("A", "type"),
       Hints.action("X", "delete"),
@@ -68,6 +69,7 @@
   });
 
   const SPECIAL_LABELS = {
+    [KeyKind.SHIFT]: () => "⇧",
     [KeyKind.DIACRITICS]: () => "ĄĘ",
     [KeyKind.SPACE]: () => browser.i18n.getMessage("space"),
     [KeyKind.BACKSPACE]: () => "⌫",
@@ -94,6 +96,7 @@
     #cursor = new KasualPad.KeyboardCursor();
     #input = null;
     #diacritics = false;
+    #shifted = false;
     #host = element("div", "");
     #panel = element("div", "panel");
     #preview = element("div", "preview");
@@ -107,12 +110,15 @@
       [Intent.SELECT]: () => this.#pressSelectedKey(),
       [Intent.CLOSE]: () => this.#deleteLastCharacter(),
       [Intent.ACTIONS]: () => this.#type(" "),
+      [Intent.SECTION_PREV]: () => this.#toggleShift(),
       [Intent.VOLUME_DOWN]: () => this.#toggleDiacritics(),
+      [Intent.VOLUME_UP]: () => this.#commit(),
       [Intent.CANCEL]: () => this.close(),
     };
 
     #keyActions = {
       [KeyKind.CHARACTER]: (key) => this.#type(this.#labelOf(key)),
+      [KeyKind.SHIFT]: () => this.#toggleShift(),
       [KeyKind.DIACRITICS]: () => this.#toggleDiacritics(),
       [KeyKind.SPACE]: () => this.#type(" "),
       [KeyKind.BACKSPACE]: () => this.#deleteLastCharacter(),
@@ -138,6 +144,7 @@
     open(input) {
       this.#input = input;
       this.#diacritics = false;
+      this.#shifted = false;
       input.focus({ preventScroll: true });
       this.#host.style.bottom = `${BottomChrome.aboveTheHintBar() / KasualPad.pageZoom()}px`;
       this.#panel.style.zoom = Math.min(1, innerWidth / DESIGNED_FOR_LAYOUT_WIDTH_PX);
@@ -205,6 +212,11 @@
       this.#onCommit(input);
     }
 
+    #toggleShift() {
+      this.#shifted = !this.#shifted;
+      this.#render();
+    }
+
     #toggleDiacritics() {
       this.#diacritics = !this.#diacritics;
       this.#render();
@@ -212,7 +224,15 @@
 
     #labelOf(key) {
       if (key.kind !== KeyKind.CHARACTER) return SPECIAL_LABELS[key.kind]();
-      return this.#diacritics ? KasualPad.withDiacritic(key.value) : key.value;
+      if (this.#diacritics && KasualPad.hasDiacritic(key.value)) {
+        const letter = KasualPad.withDiacritic(key.value);
+        return this.#shifted ? letter.toUpperCase() : letter;
+      }
+      return this.#shifted ? key.shifted : key.value;
+    }
+
+    #isLatched(key) {
+      return (key.kind === KeyKind.DIACRITICS && this.#diacritics) || (key.kind === KeyKind.SHIFT && this.#shifted);
     }
 
     #render() {
@@ -223,7 +243,7 @@
           const keyNode = this.#rows[rowIndex].keyNodes[column];
           keyNode.textContent = this.#labelOf(key);
           keyNode.classList.toggle("selected", this.#cursor.isAt(rowIndex, column));
-          keyNode.classList.toggle("active", key.kind === KeyKind.DIACRITICS && this.#diacritics);
+          keyNode.classList.toggle("active", this.#isLatched(key));
         });
       });
     }

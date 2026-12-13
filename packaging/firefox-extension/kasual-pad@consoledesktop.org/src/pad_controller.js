@@ -16,7 +16,7 @@
 
     handle(intent) {
       if (this.#keyboard.isOpen) this.#keyboard.handle(intent);
-      else if (intent === Intent.CLOSE) this.#openSearch();
+      else if (intent === Intent.CLOSE) this.openSearch();
       else this.#handleOnPage(intent);
     }
 
@@ -33,9 +33,16 @@
       this.#focus.followScope();
     }
 
+    async openSearch() {
+      const input = await this.#site.revealSearchInput();
+      if (!input || this.#keyboard.isOpen) return;
+      this.#focus.focusOn(input);
+      this.#keyboard.open(input);
+    }
+
     #handleOnPage(intent) {
       const closesOverlay = intent === Intent.CANCEL && this.#focus.isInOverlay;
-      const handledBySite = this.#site.handle(intent, this.#focus);
+      const handledBySite = this.#site.handle(intent, this.#focus, this);
       if (closesOverlay) this.#leaveOverlay();
       if (handledBySite) return;
       if (intent === Intent.SELECT) this.#select();
@@ -50,15 +57,8 @@
     #select() {
       const { current } = this.#focus;
       if (KasualPad.isTextInput(current)) this.#keyboard.open(current);
-      else if (this.#site.isSearchLauncher(current)) this.#openSearch();
+      else if (this.#site.isSearchLauncher(current)) this.openSearch();
       else this.#focus.activate();
-    }
-
-    async #openSearch() {
-      const input = await this.#site.revealSearchInput();
-      if (!input || this.#keyboard.isOpen) return;
-      this.#focus.focusOn(input);
-      this.#keyboard.open(input);
     }
   };
 }

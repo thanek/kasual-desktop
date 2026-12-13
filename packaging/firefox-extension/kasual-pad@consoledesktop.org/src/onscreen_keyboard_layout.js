@@ -3,6 +3,7 @@
 
   const KeyKind = Object.freeze({
     CHARACTER: "character",
+    SHIFT: "shift",
     DIACRITICS: "diacritics",
     SPACE: "space",
     BACKSPACE: "backspace",
@@ -14,16 +15,20 @@
 
   const SPECIAL_KEY_TYPED_AS = { " ": KeyKind.SPACE, Backspace: KeyKind.BACKSPACE, Enter: KeyKind.DONE };
 
-  const character = (value) => Object.freeze({ kind: KeyKind.CHARACTER, value, units: 1 });
+  const character = (value, shifted = value.toUpperCase()) =>
+    Object.freeze({ kind: KeyKind.CHARACTER, value, shifted, units: 1 });
+  const characters = (values, shiftedValues = values.toUpperCase()) =>
+    [...values].map((value, index) => character(value, shiftedValues[index]));
   const special = (kind, units) => Object.freeze({ kind, units });
   const row = (keys, offset = 0) => Object.freeze({ keys, offset });
 
   const ROWS = Object.freeze([
-    row([..."1234567890"].map(character)),
-    row([..."qwertyuiop"].map(character)),
-    row([..."asdfghjkl"].map(character), 0.5),
-    row([..."zxcvbnm.@-"].map(character)),
+    row(characters("1234567890-=", "!@#$%^&*()_+")),
+    row(characters("qwertyuiop[]", "QWERTYUIOP{}")),
+    row(characters("asdfghjkl;'\\", 'ASDFGHJKL:"|'), 0.5),
+    row(characters("zxcvbnm,./@", "ZXCVBNM<>?@"), 1),
     row([
+      special(KeyKind.SHIFT, 2),
       special(KeyKind.DIACRITICS, 2),
       special(KeyKind.SPACE, 4),
       special(KeyKind.BACKSPACE, 2),
@@ -52,12 +57,13 @@
   const isKeyFor = (typed) => (key) => {
     const specialKind = SPECIAL_KEY_TYPED_AS[typed];
     if (specialKind) return key.kind === specialKind;
-    return key.kind === KeyKind.CHARACTER && key.value === baseOf(typed.toLowerCase());
+    return key.kind === KeyKind.CHARACTER && (key.value === baseOf(typed.toLowerCase()) || key.shifted === typed);
   };
 
   KasualPad.KeyKind = KeyKind;
   KasualPad.KEYBOARD_ROWS = ROWS;
   KasualPad.withDiacritic = (value) => DIACRITIC_OF[value] ?? value;
+  KasualPad.hasDiacritic = (value) => value in DIACRITIC_OF;
   KasualPad.isDiacritic = (typed) => typed.toLowerCase() in BASE_OF;
   KasualPad.typesSpecialKey = (typed) => typed in SPECIAL_KEY_TYPED_AS;
 

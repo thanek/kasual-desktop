@@ -91,6 +91,10 @@ def firefox_is_the_kasual_desktop_kiosk() -> bool:
     return os.environ.get("KASUAL_DESKTOP_KIOSK") == "1"
 
 
+def kiosk_home_page() -> str | None:
+    return os.environ.get("KASUAL_DESKTOP_HOME_PAGE") or None
+
+
 def listen_to_the_extension(app: QCoreApplication, messages: ExtensionMessages) -> QSocketNotifier:
     notifier = QSocketNotifier(STDIN, QSocketNotifier.Type.Read, app)
 
@@ -121,6 +125,8 @@ def main() -> int:
         tell_the_extension({"testApi": True})
     if firefox_is_the_kasual_desktop_kiosk():
         tell_the_extension({"browseTheWeb": True})
+    if home_page := kiosk_home_page():
+        tell_the_extension({"homePage": home_page})
     pad_source.start()
     hint_bar = KasualDesktopHintBar(translate=as_written, parent=app)
     listen_to_the_extension(app, ExtensionMessages(show_the_hints_the_extension_sends(hint_bar)))

@@ -8,6 +8,7 @@
     ArrowRight: Intent.RIGHT,
     Enter: Intent.SELECT,
     Escape: Intent.CANCEL,
+    ContextMenu: Intent.MENU,
   };
 
   const SHORTCUT_KEYS = {

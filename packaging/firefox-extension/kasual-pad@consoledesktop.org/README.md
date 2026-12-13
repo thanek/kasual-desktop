@@ -27,7 +27,7 @@ In the player, moving over the controls opens nothing. A on the audio and subtit
 
 On a title's details, A on the rate button puts the focus into the rating popup; B closes the popup, back onto the button. The message Netflix shows after a first rating takes the focus as well; A or B closes it.
 
-The on-screen keyboard also opens when A is pressed on a text field. On it: A types the selected key, X deletes, Y adds a space, LT switches to Polish letters (a→ą, z→ż, x→ź…), B closes it.
+The on-screen keyboard also opens when A is pressed on a text field. On it: A types the selected key, X deletes, Y adds a space, LB is Shift (latched until pressed again, also with the ⇧ key): capitals and the symbols of a US layout, `!@#$%^&*()_+`, `{}`, `:"|`, `<>?`, LT switches to Polish letters (a→ą, z→ż, x→ź…), RT is Done and B closes it.
 
 Typing on a keyboard while it is open goes through it: the typed key lights up, the text shows in its preview, Backspace deletes, Enter and Escape close it.
 
@@ -58,6 +58,9 @@ The kiosk launcher (`apps/vod/vod.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bri
 | LB / RB | back / forward |
 | LT / RT | previous / next section: headings and landmarks |
 | Right stick ↑/↓ | scroll freely |
+| Start | browser menu |
+
+Start opens the browser menu at the top (`src/browser_menu.js`): the page's title and full address, then enter an address, reload, back, forward and the home page, the address the tile opened (`vod.sh` hands it to the bridge in `KASUAL_DESKTOP_HOME_PAGE`). The D-pad picks, A runs, B or Start closes it. On a keyboard the Menu key stands for Start. Whenever the tab reaches another host, its name shows at the top for a few seconds (`src/address_toast.js`).
 
 Focus candidates are links, buttons, form fields, `summary` and the ARIA widget roles, also inside open shadow roots; a dialog (`role="dialog"`, `aria-modal`) keeps the focus to itself. Moving up and down keeps to the column travelled, measured to the edges of the targets, so a full-width element does not pull the focus to the middle of the page. The extension draws its own ring around the focused element (`src/focus_ring.js`), since many pages hide the outline. Done on the on-screen keyboard (or Enter) submits the field's form.
 

@@ -106,7 +106,17 @@
 
   const startOfMiddleRow = () => ({ x: 0, y: innerHeight / 2 });
 
+  const parentAcrossShadows = (node) => node.parentElement ?? node.getRootNode().host ?? null;
+
+  const staysPutWhenScrolled = (element) => {
+    for (let node = element; node; node = parentAcrossShadows(node)) {
+      if (getComputedStyle(node).position === "fixed") return true;
+    }
+    return false;
+  };
+
   const keepComfortablyVisible = (element) => {
+    if (staysPutWhenScrolled(element)) return;
     const rect = element.getBoundingClientRect();
     const margin = innerHeight * COMFORT_MARGIN_RATIO;
     const tooCloseToEdge = rect.top < margin || rect.bottom > innerHeight - margin;

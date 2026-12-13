@@ -70,5 +70,26 @@
   },
   "addressPrompt": {
     "message": "Type an address or what to search for"
+  },
+  "menu": {
+    "message": "Menu"
+  },
+  "enterAddress": {
+    "message": "Enter an address"
+  },
+  "reload": {
+    "message": "Reload"
+  },
+  "goBack": {
+    "message": "Back"
+  },
+  "goForward": {
+    "message": "Forward"
+  },
+  "homePage": {
+    "message": "Home page"
+  },
+  "shift": {
+    "message": "Shift"
   }
 }

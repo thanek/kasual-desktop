@@ -51,6 +51,17 @@ def test_firefox_is_the_kiosk_only_when_the_kiosk_launcher_says_so(monkeypatch):
     assert not firefox_is_the_kasual_desktop_kiosk()
 
 
+def test_the_home_page_is_the_one_the_kiosk_launcher_opened(monkeypatch):
+    from kasual_desktop_bridge import kiosk_home_page
+
+    monkeypatch.setenv("KASUAL_DESKTOP_HOME_PAGE", "https://example.org")
+    assert kiosk_home_page() == "https://example.org"
+    monkeypatch.setenv("KASUAL_DESKTOP_HOME_PAGE", "")
+    assert kiosk_home_page() is None
+    monkeypatch.delenv("KASUAL_DESKTOP_HOME_PAGE")
+    assert kiosk_home_page() is None
+
+
 def test_messages_from_the_extension_are_read_even_when_split_or_joined():
     from kasual_desktop_bridge import ExtensionMessages
 

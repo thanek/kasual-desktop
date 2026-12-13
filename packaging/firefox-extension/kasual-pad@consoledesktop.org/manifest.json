@@ -23,6 +23,7 @@
       "src/background/viewport_fitter.js",
       "src/background/site_registration.js",
       "src/background/web_search.js",
+      "src/background/arrivals.js",
       "src/background/kasual_desktop_link.js"
     ]
   },

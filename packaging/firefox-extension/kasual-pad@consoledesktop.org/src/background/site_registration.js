@@ -20,7 +20,19 @@
     excludeMatches: HOSTS_WITH_THEIR_OWN_ADAPTER.map(everyPageOn),
     allFrames: true,
     start: { css: [], js: ["src/sites/web_layout.js"] },
-    idle: { css: [], js: ["src/address_bar.js", "src/focus_ring.js", "src/frame_handover.js", "src/page_sections.js", "src/sites/web.js"] },
+    idle: {
+      css: [],
+      js: [
+        "src/chrome_panel.js",
+        "src/address_bar.js",
+        "src/browser_menu.js",
+        "src/address_toast.js",
+        "src/focus_ring.js",
+        "src/frame_handover.js",
+        "src/page_sections.js",
+        "src/sites/web.js",
+      ],
+    },
   };
 
   const relativeToTheExtension = (file) => new URL(file, EXTENSION_ROOT).href.slice(EXTENSION_ROOT.length);

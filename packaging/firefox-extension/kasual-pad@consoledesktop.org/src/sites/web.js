@@ -9,7 +9,12 @@
     bumpers: Hints.pair(["LB", "RB"], "history"),
     triggers: Hints.pair(["LT", "RT"], "section"),
     overlay: Hints.HOME_MENU,
-    actions: [Hints.action("A", "select"), Hints.action("X", "address"), Hints.action("B", "back")],
+    actions: [
+      Hints.action("A", "select"),
+      Hints.action("X", "address"),
+      Hints.action("B", "back"),
+      Hints.action("START", "menu"),
+    ],
   });
 
   const DIALOG_HINTS = Hints.screen({
@@ -48,10 +53,16 @@
     if (entry && !isBelowTheScreen(entry)) focus.jumpTo(entry);
   };
 
+  const isTheTopFrame = window === top;
+
   KasualPad.WebSite = class {
+    #feedback = new KasualPad.SoundFeedback();
     #addressBar = new KasualPad.AddressBar();
+    #menu = new KasualPad.BrowserMenu(this.#feedback);
+    #addressToast = new KasualPad.AddressToast();
     #focusRing = new KasualPad.FocusRing();
     #frameHandover = new KasualPad.FrameHandover();
+    #homePage = null;
 
     #actions = {
       [Intent.CANCEL]: (focus) => this.#stepBack(focus),
@@ -61,7 +72,24 @@
       [Intent.VOLUME_UP]: (focus) => jumpToSection(focus, +1),
     };
 
-    handle(intent, focus) {
+    constructor() {
+      new KasualPad.KasualDesktopLink({
+        onChange: ({ homePage }) => {
+          this.#homePage = homePage ?? null;
+        },
+        onPadFrame: () => {},
+      }).start();
+    }
+
+    handle(intent, focus, controller) {
+      if (this.#menu.isOpen) {
+        this.#menu.handle(intent);
+        return HANDLED;
+      }
+      if (intent === Intent.MENU) {
+        this.#openMenu(controller);
+        return HANDLED;
+      }
       const action = this.#actions[intent];
       action?.(focus);
       return action ? HANDLED : NOT_HANDLED;
@@ -70,6 +98,7 @@
     tick(_now, focus) {
       handTheFocusToADialogFrame();
       this.#focusRing.follow(focus.current);
+      if (isTheTopFrame) this.#addressToast.follow(this.#menu.isOpen || this.#addressBar.isShown);
     }
 
     ownsThePad() {
@@ -114,10 +143,12 @@
     }
 
     async revealSearchInput() {
+      if (this.#menu.isOpen) this.#menu.close();
       return this.#addressBar.reveal();
     }
 
     hints() {
+      if (this.#menu.isOpen) return this.#menu.hints();
       return KasualPad.topmostModal() ? DIALOG_HINTS : BROWSING_HINTS;
     }
 
@@ -141,6 +172,17 @@
     activate(element) {
       if (element.matches(OPENS_ELSEWHERE)) location.assign(element.href);
       else element.click();
+    }
+
+    #openMenu(controller) {
+      const homePage = this.#homePage;
+      this.#menu.open([
+        { label: "enterAddress", run: () => controller.openSearch() },
+        { label: "reload", run: () => location.reload() },
+        { label: "goBack", run: () => history.back() },
+        { label: "goForward", run: () => history.forward() },
+        ...(homePage ? [{ label: "homePage", run: () => location.assign(homePage) }] : []),
+      ]);
     }
 
     #stepBack(focus) {

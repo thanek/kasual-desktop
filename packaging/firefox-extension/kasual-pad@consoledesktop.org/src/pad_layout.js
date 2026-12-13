@@ -36,6 +36,7 @@
       [Button.TR, Intent.SECTION_NEXT],
       [Button.TL2, Intent.VOLUME_DOWN],
       [Button.TR2, Intent.VOLUME_UP],
+      [Button.START, Intent.MENU],
       [Button.DPAD_UP, Intent.UP],
       [Button.DPAD_DOWN, Intent.DOWN],
       [Button.DPAD_LEFT, Intent.LEFT],
@@ -54,6 +55,7 @@
       [3, Intent.CLOSE],
       [4, Intent.SECTION_PREV],
       [5, Intent.SECTION_NEXT],
+      [7, Intent.MENU],
     ],
     triggerAxes: [
       [2, Intent.VOLUME_DOWN],

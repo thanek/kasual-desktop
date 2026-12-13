@@ -8,6 +8,7 @@
     CANCEL: "cancel",
     CLOSE: "close",
     ACTIONS: "actions",
+    MENU: "menu",
     SECTION_PREV: "section_prev",
     SECTION_NEXT: "section_next",
     VOLUME_DOWN: "volume_down",
