@@ -15,6 +15,7 @@
   };
 
   const port = browser.runtime.connectNative(HOST);
+  KasualPad.tellTheBridge = (message) => port.postMessage(message);
   port.onMessage.addListener(({ padFrame, testApi, browseTheWeb, ...change }) => {
     if (testApi) KasualPad.serveTheTestPage();
     else if (browseTheWeb) KasualPad.browseTheWeb();

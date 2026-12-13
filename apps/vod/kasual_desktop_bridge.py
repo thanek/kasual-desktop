@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from PyQt6.QtCore import QCoreApplication, QSocketNotifier
+from PyQt6.QtCore import QCoreApplication, QSocketNotifier, QTimer
 
 from kasual_kit.app_hint_bar import AppHintBar
 from kasual_kit.hint_bar_geometry import kasual_desktop_bottom_margin
@@ -18,6 +18,8 @@ from kasual_kit.kd_hint_bar import KasualDesktopHintBar
 from kasual_kit.kd_pad_source import KasualDesktopPadSource
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
+
+from access_keys import AccessKeys, evdev_keyboard
 
 APP_ID = "kasual-vod"
 STDIN = 0
@@ -48,9 +50,11 @@ class ExtensionMessages:
             self._on_message(json.loads(body))
 
 
-def show_the_hints_the_extension_sends(hint_bar: AppHintBar) -> Callable[[dict], None]:
+def follow_the_extension(hint_bar: AppHintBar, access_keys: AccessKeys) -> Callable[[dict], None]:
     def follow(message: dict) -> None:
-        if "showHints" in message:
+        if "pressAccessKeys" in message:
+            press_access_keys(access_keys, message["pressAccessKeys"])
+        elif "showHints" in message:
             try:
                 hint_bar.show_hints(Hints.from_fields(message["showHints"]))
             except (ValueError, KeyError, TypeError, AttributeError):
@@ -60,6 +64,16 @@ def show_the_hints_the_extension_sends(hint_bar: AppHintBar) -> Callable[[dict],
         elif message.get("hideHints"):
             hint_bar.setVisible(False)
     return follow
+
+
+def press_access_keys(access_keys: AccessKeys, requested: object) -> None:
+    if not isinstance(requested, list):
+        logger.warning("Access keys from the extension are not a list: %s", requested)
+        return
+    try:
+        access_keys.press(requested)
+    except OSError as error:
+        logger.warning("No virtual keyboard for Firefox's access keys: %s", error)
 
 
 def tell_the_extension(payload: dict) -> None:
@@ -129,7 +143,8 @@ def main() -> int:
         tell_the_extension({"homePage": home_page})
     pad_source.start()
     hint_bar = KasualDesktopHintBar(translate=as_written, parent=app)
-    listen_to_the_extension(app, ExtensionMessages(show_the_hints_the_extension_sends(hint_bar)))
+    access_keys = AccessKeys(evdev_keyboard, QTimer.singleShot)
+    listen_to_the_extension(app, ExtensionMessages(follow_the_extension(hint_bar, access_keys)))
     return app.exec()
 
 

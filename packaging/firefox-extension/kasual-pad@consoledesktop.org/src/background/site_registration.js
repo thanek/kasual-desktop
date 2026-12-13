@@ -30,6 +30,8 @@
         "src/focus_ring.js",
         "src/frame_handover.js",
         "src/page_sections.js",
+        "src/password_watch.js",
+        "src/password_question.js",
         "src/sites/web.js",
       ],
     },

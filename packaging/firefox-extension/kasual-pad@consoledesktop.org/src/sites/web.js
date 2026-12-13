@@ -65,6 +65,7 @@
     #addressToast = new KasualPad.AddressToast();
     #focusRing = new KasualPad.FocusRing();
     #frameHandover = new KasualPad.FrameHandover();
+    #passwordQuestion = isTheTopFrame ? new KasualPad.PasswordQuestion(this.#feedback) : null;
     #homePage = null;
     #modal = null;
     #modalCheckedAt = -Infinity;
@@ -78,6 +79,7 @@
     };
 
     constructor() {
+      new KasualPad.PasswordWatch();
       new KasualPad.KasualDesktopLink({
         onChange: ({ homePage }) => {
           this.#homePage = homePage ?? null;
@@ -87,6 +89,10 @@
     }
 
     handle(intent, focus, controller) {
+      if (this.#passwordQuestion?.isOpen) {
+        this.#passwordQuestion.handle(intent);
+        return HANDLED;
+      }
       if (this.#menu.isOpen) {
         this.#menu.handle(intent);
         return HANDLED;
@@ -102,8 +108,8 @@
 
     tick(now, focus) {
       this.#followTheModal(now);
-      this.#focusRing.follow(focus.current);
-      if (isTheTopFrame) this.#addressToast.follow(this.#menu.isOpen || this.#addressBar.isShown);
+      this.#focusRing.follow(this.#passwordQuestion?.isOpen ? null : focus.current);
+      if (isTheTopFrame) this.#addressToast.follow(this.#coversThePage());
     }
 
     ownsThePad() {
@@ -153,6 +159,7 @@
     }
 
     hints() {
+      if (this.#passwordQuestion?.isOpen) return this.#passwordQuestion.hints();
       if (this.#menu.isOpen) return this.#menu.hints();
       if (this.#modal) return DIALOG_HINTS;
       return document.querySelector(OPEN_POPUP_TRIGGER) ? POPUP_HINTS : BROWSING_HINTS;
@@ -188,6 +195,10 @@
       if (modal !== this.#modal && modal) this.#focusRing.raise();
       this.#modal = modal;
       handTheFocusToADialogFrame(modal);
+    }
+
+    #coversThePage() {
+      return this.#menu.isOpen || this.#addressBar.isShown || this.#passwordQuestion.isOpen;
     }
 
     #openMenu(controller) {

@@ -93,10 +93,10 @@ class FakeHintBar:
 def test_hints_the_extension_sends_go_to_kasual_desktop():
     from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 
-    from kasual_desktop_bridge import show_the_hints_the_extension_sends
+    from kasual_desktop_bridge import follow_the_extension
 
     bar = FakeHintBar()
-    follow = show_the_hints_the_extension_sends(bar)
+    follow = follow_the_extension(bar, FakeAccessKeys())
     follow({"showHints": {"directions": ["left", "right"], "nav_label": "Przewiń", "overlay": None,
                           "actions": [{"button": "a", "label": "Odtwórz"}]}})
     follow({"hideHints": True})
@@ -110,9 +110,44 @@ def test_hints_the_extension_sends_go_to_kasual_desktop():
 
 
 def test_unreadable_hints_from_the_extension_change_nothing():
-    from kasual_desktop_bridge import show_the_hints_the_extension_sends
+    from kasual_desktop_bridge import follow_the_extension
 
     bar = FakeHintBar()
-    show_the_hints_the_extension_sends(bar)({"showHints": "garbage"})
+    follow_the_extension(bar, FakeAccessKeys())({"showHints": "garbage"})
 
     assert bar.calls == []
+
+
+class FakeAccessKeys:
+    def __init__(self, fails: bool = False) -> None:
+        self.pressed = []
+        self._fails = fails
+
+    def press(self, requested):
+        if self._fails:
+            raise OSError("no /dev/uinput")
+        self.pressed.append(requested)
+
+
+def test_access_keys_from_the_extension_are_pressed():
+    from kasual_desktop_bridge import follow_the_extension
+
+    keys = FakeAccessKeys()
+    follow_the_extension(FakeHintBar(), keys)({"pressAccessKeys": ["z", "a"]})
+
+    assert keys.pressed == [["z", "a"]]
+
+
+def test_access_keys_that_are_not_a_list_are_not_pressed():
+    from kasual_desktop_bridge import follow_the_extension
+
+    keys = FakeAccessKeys()
+    follow_the_extension(FakeHintBar(), keys)({"pressAccessKeys": "za"})
+
+    assert keys.pressed == []
+
+
+def test_a_missing_virtual_keyboard_does_not_stop_the_bridge():
+    from kasual_desktop_bridge import follow_the_extension
+
+    follow_the_extension(FakeHintBar(), FakeAccessKeys(fails=True))({"pressAccessKeys": ["z"]})

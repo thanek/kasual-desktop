@@ -91,5 +91,20 @@
   },
   "shift": {
     "message": "Shift"
+  },
+  "passwordQuestion": {
+    "message": "Firefox proponuje zapamiętanie hasła"
+  },
+  "rememberPassword": {
+    "message": "Zachowaj"
+  },
+  "notNow": {
+    "message": "Nie teraz"
+  },
+  "firefoxRememberPasswordAccessKeys": {
+    "message": "za"
+  },
+  "firefoxNotNowAccessKeys": {
+    "message": "n"
   }
 }
