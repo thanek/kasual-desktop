@@ -1,0 +1,106 @@
+:root {
+  color-scheme: dark;
+  font: 24px system-ui, sans-serif;
+  background: #2e3440;
+  color: #d8dee9;
+}
+
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+h1 {
+  margin: 0 0 32px;
+  color: #eceff4;
+  font-size: 40px;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+li {
+  display: flex;
+  gap: 16px;
+}
+
+.bookmark {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #3b4252;
+  color: inherit;
+  text-decoration: none;
+}
+
+.initial {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #5e81ac;
+  color: white;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title,
+.address {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  color: #eceff4;
+  font-weight: bold;
+}
+
+.address {
+  color: #81a1c1;
+  font-size: 20px;
+}
+
+.delete {
+  flex: none;
+  min-width: 140px;
+  border: none;
+  border-radius: 16px;
+  background: #434c5e;
+  color: #d8dee9;
+  font: inherit;
+}
+
+.delete.armed {
+  background: #bf616a;
+  color: white;
+  font-weight: bold;
+}
+
+#empty {
+  color: #81a1c1;
+}
+
+:focus {
+  outline: none;
+}

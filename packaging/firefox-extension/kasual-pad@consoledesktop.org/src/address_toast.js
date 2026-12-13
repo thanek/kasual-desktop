@@ -33,9 +33,13 @@
         .catch(() => {});
     }
 
-    #show(host) {
+    say(text) {
+      this.#show(text);
+    }
+
+    #show(text) {
       clearTimeout(this.#hideTimer);
-      this.#chrome.panel.textContent = host;
+      this.#chrome.panel.textContent = text;
       this.#chrome.panel.classList.remove("fading");
       this.#chrome.show();
       this.#hideTimer = setTimeout(() => {

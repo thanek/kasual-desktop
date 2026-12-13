@@ -336,7 +336,7 @@ class TestAppFrames:
         assert frames[0].analogs[PadAnalog.RIGHT_X] == pytest.approx(1.0)
 
     def test_empty_frame_is_not_sent(self, ds4):
-        assert _frames_for_the_app(ds4, key(ecodes.BTN_THUMBL)) == []
+        assert _frames_for_the_app(ds4, key(ecodes.BTN_C)) == []
 
 
 # ── Wybór urządzenia do przejęcia ─────────────────────────────────────────────

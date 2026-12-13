@@ -14,6 +14,8 @@ class PadButton(Enum):
     TR2    = auto()
     START  = auto()
     SELECT = auto()
+    THUMBL = auto()
+    THUMBR = auto()
 
 
 class PadAxis(Enum):

@@ -21,6 +21,8 @@ _POSITIONAL_BUTTONS: Mapping[int, PadButton] = {
     ecodes.BTN_TR:     PadButton.TR,
     ecodes.BTN_START:  PadButton.START,
     ecodes.BTN_SELECT: PadButton.SELECT,
+    ecodes.BTN_THUMBL: PadButton.THUMBL,
+    ecodes.BTN_THUMBR: PadButton.THUMBR,
 }
 
 _DIGITAL_TRIGGERS: Mapping[int, PadButton] = {
@@ -54,12 +56,14 @@ _PS_STYLE_GENERIC_BUTTONS: Mapping[int, PadButton] = {
     ecodes.BTN_PINKIE:   PadButton.TR2,
     ecodes.BTN_BASE3:    PadButton.SELECT,
     ecodes.BTN_BASE4:    PadButton.START,
+    ecodes.BTN_BASE5:    PadButton.THUMBL,
+    ecodes.BTN_BASE6:    PadButton.THUMBR,
 }
 
 _DIRECTINPUT_BUTTON_ORDER = (
     PadButton.WEST, PadButton.SOUTH, PadButton.EAST, PadButton.NORTH,
     PadButton.TL, PadButton.TR, PadButton.TL2, PadButton.TR2,
-    PadButton.SELECT, PadButton.START,
+    PadButton.SELECT, PadButton.START, PadButton.THUMBL, PadButton.THUMBR,
 )
 
 _LOGITECH_VENDOR_ID = 0x046D

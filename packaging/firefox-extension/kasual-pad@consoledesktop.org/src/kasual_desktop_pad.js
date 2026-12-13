@@ -12,6 +12,8 @@
     TR2: Button.TR2,
     SELECT: Button.SELECT,
     START: Button.START,
+    THUMBL: Button.THUMBL,
+    THUMBR: Button.THUMBR,
   };
   const TRIGGER_BUTTON_OF = { left_trigger: Button.TL2, right_trigger: Button.TR2 };
   const AXIS_OF_PAD_FRAME = { left_x: Axis.LEFT_X, left_y: Axis.LEFT_Y, right_x: Axis.RIGHT_X, right_y: Axis.RIGHT_Y };

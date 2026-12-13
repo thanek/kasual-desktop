@@ -85,6 +85,11 @@ class TestButtons:
         assert layout.buttons[e.BTN_BASE3] is PadButton.SELECT
         assert layout.buttons[e.BTN_BASE4] is PadButton.START
 
+    def test_stick_clicks_are_buttons_of_their_own(self):
+        layout = pad_layout({e.EV_KEY: [e.BTN_SOUTH, e.BTN_THUMBL, e.BTN_THUMBR]}, "xpad")
+        assert layout.buttons[e.BTN_THUMBL] is PadButton.THUMBL
+        assert layout.buttons[e.BTN_THUMBR] is PadButton.THUMBR
+
     def test_real_gamepad_is_not_generic(self):
         assert not pad_layout(DUALSHOCK_4, "playstation").generic
 
@@ -206,6 +211,7 @@ class TestDirectInputOrder:
             e.BTN_TOP2: PadButton.TL, e.BTN_PINKIE: PadButton.TR,
             e.BTN_BASE: PadButton.TL2, e.BTN_BASE2: PadButton.TR2,
             e.BTN_BASE3: PadButton.SELECT, e.BTN_BASE4: PadButton.START,
+            e.BTN_BASE5: PadButton.THUMBL, e.BTN_BASE6: PadButton.THUMBR,
         }
         assert layout.family is PadFamily.XBOX
 

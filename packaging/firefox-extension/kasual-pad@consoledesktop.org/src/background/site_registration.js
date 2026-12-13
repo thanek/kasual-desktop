@@ -108,6 +108,11 @@
     return testPage;
   };
 
+  browser.runtime.onMessage.addListener(({ scriptsOfTheWeb }) => {
+    if (!scriptsOfTheWeb) return undefined;
+    return Promise.resolve(scriptsOf(THE_WEB));
+  });
+
   KasualPad.browseTheWeb = () => {
     theWeb ??= register(THE_WEB).then(() => takeEveryLoadedPage(THE_WEB));
     return theWeb;

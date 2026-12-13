@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-readonly SERVICE_URL="${1:?usage: vod.sh <service url>}"
+readonly SERVICE_URL="${1:-}"
+readonly BLANK_PAGE="about:blank"
 readonly PROFILE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kasual-desktop/vod-profile"
 readonly WINDOW_NAME="kasual-vod"
 readonly LANGPACK_DIRS=(/usr/lib64/firefox/langpacks /usr/lib/firefox/langpacks)
@@ -53,5 +54,7 @@ user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
 PREFS
 
 export KASUAL_DESKTOP_KIOSK=1
-export KASUAL_DESKTOP_HOME_PAGE="$SERVICE_URL"
-exec setpriv --pdeathsig TERM firefox --no-remote --profile "$PROFILE_DIR" --name "$WINDOW_NAME" --kiosk "$SERVICE_URL"
+if [[ -n "$SERVICE_URL" ]]; then
+    export KASUAL_DESKTOP_HOME_PAGE="$SERVICE_URL"
+fi
+exec setpriv --pdeathsig TERM firefox --no-remote --profile "$PROFILE_DIR" --name "$WINDOW_NAME" --kiosk "${SERVICE_URL:-$BLANK_PAGE}"

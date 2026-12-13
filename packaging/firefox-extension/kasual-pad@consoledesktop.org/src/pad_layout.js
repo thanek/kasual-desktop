@@ -17,6 +17,8 @@
     TR2: 7,
     SELECT: 8,
     START: 9,
+    THUMBL: 10,
+    THUMBR: 11,
     DPAD_UP: 12,
     DPAD_DOWN: 13,
     DPAD_LEFT: 14,
@@ -46,6 +48,7 @@
     directionAxes: [{ x: STANDARD_AXIS.LEFT_X, y: STANDARD_AXIS.LEFT_Y }],
     caretAxes: { x: STANDARD_AXIS.RIGHT_X, y: STANDARD_AXIS.RIGHT_Y },
     scrollAxis: STANDARD_AXIS.RIGHT_Y,
+    zoomModifier: Button.THUMBL,
   };
 
   const UNMAPPED_EVDEV_LAYOUT = {
@@ -65,6 +68,7 @@
     directionAxes: [{ x: 0, y: 1 }, { x: 6, y: 7 }],
     caretAxes: { x: 3, y: 4 },
     scrollAxis: 4,
+    zoomModifier: 9,
   };
 
   const isPressed = (pad, index) => {
@@ -76,6 +80,7 @@
 
   const DIRECTIONS = { left: Intent.LEFT, right: Intent.RIGHT, up: Intent.UP, down: Intent.DOWN };
   const CARET_STEPS = { left: Intent.CARET_LEFT, right: Intent.CARET_RIGHT, up: Intent.CARET_UP, down: Intent.CARET_DOWN };
+  const ZOOM_STEPS = { left: Intent.ZOOM_OUT, right: Intent.ZOOM_IN, up: Intent.ZOOM_IN, down: Intent.ZOOM_OUT };
 
   const addAxisIntents = (active, pad, axes, intents) => {
     const x = pad.axes[axes.x] ?? 0;
@@ -89,7 +94,10 @@
   const layoutOf = (pad) =>
     (pad.mapping === "standard" ? STANDARD_LAYOUT_AS_FIREFOX_REPORTS_IT_ON_LINUX : UNMAPPED_EVDEV_LAYOUT);
 
+  const zoomsWithTheRightStick = (pad) => isPressed(pad, layoutOf(pad).zoomModifier);
+
   const scrollTiltOf = (pad) => {
+    if (zoomsWithTheRightStick(pad)) return 0;
     const tilt = pad.axes[layoutOf(pad).scrollAxis] ?? 0;
     return Math.abs(tilt) > STICK_DEAD_ZONE ? tilt : 0;
   };
@@ -110,7 +118,7 @@
       if (isTriggerPulled(pad, index)) active.add(intent);
     }
     for (const axes of layout.directionAxes) addAxisIntents(active, pad, axes, DIRECTIONS);
-    addAxisIntents(active, pad, layout.caretAxes, CARET_STEPS);
+    addAxisIntents(active, pad, layout.caretAxes, zoomsWithTheRightStick(pad) ? ZOOM_STEPS : CARET_STEPS);
     return active;
   };
 }

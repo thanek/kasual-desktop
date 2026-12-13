@@ -13,6 +13,7 @@
   "permissions": [
     "nativeMessaging",
     "search",
+    "storage",
     "<all_urls>"
   ],
   "background": {
@@ -25,6 +26,7 @@
       "src/background/web_search.js",
       "src/background/arrivals.js",
       "src/background/password_prompt.js",
+      "src/background/bookmarks.js",
       "src/background/kasual_desktop_link.js"
     ]
   },

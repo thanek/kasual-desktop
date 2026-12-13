@@ -1,5 +1,5 @@
 {
-  const { Intent, Hints, PageSections } = KasualPad;
+  const { Intent, Cue, Hints, PageSections } = KasualPad;
 
   const OPEN_POPUP_TRIGGER = '[aria-haspopup][aria-expanded="true"]';
   const OPENS_ELSEWHERE = 'a[href][target]:not([target="_self"])';
@@ -57,6 +57,9 @@
   };
 
   const isTheTopFrame = window === top;
+  const isTheBookmarksPage = location.href.startsWith(browser.runtime.getURL("src/bookmarks/"));
+
+  const ask = (question) => browser.runtime.sendMessage({ [question]: true });
 
   KasualPad.WebSite = class {
     #feedback = new KasualPad.SoundFeedback();
@@ -76,6 +79,8 @@
       [Intent.SECTION_NEXT]: () => history.forward(),
       [Intent.VOLUME_DOWN]: (focus) => jumpToSection(focus, -1),
       [Intent.VOLUME_UP]: (focus) => jumpToSection(focus, +1),
+      [Intent.ZOOM_IN]: () => this.#zoom(+1),
+      [Intent.ZOOM_OUT]: () => this.#zoom(-1),
     };
 
     constructor() {
@@ -201,15 +206,40 @@
       return this.#menu.isOpen || this.#addressBar.isShown || this.#passwordQuestion.isOpen;
     }
 
-    #openMenu(controller) {
+    async #openMenu(controller) {
       const homePage = this.#homePage;
       this.#menu.open([
         { label: "enterAddress", run: () => controller.openSearch() },
+        ...(isTheBookmarksPage ? [] : await this.#bookmarkItems()),
         { label: "reload", run: () => location.reload() },
         { label: "goBack", run: () => history.back() },
         { label: "goForward", run: () => history.forward() },
         ...(homePage ? [{ label: "homePage", run: () => location.assign(homePage) }] : []),
       ]);
+    }
+
+    #zoom(step) {
+      if (!isTheTopFrame) return;
+      const percent = KasualPad.zoomThePage(step);
+      if (percent === null) return;
+      this.#feedback.play(Cue.CURSOR);
+      this.#addressToast.say(browser.i18n.getMessage("zoomLevel", [String(percent)]));
+    }
+
+    async #bookmarkItems() {
+      const bookmarked = await ask("isThisTabBookmarked").catch(() => false);
+      return [
+        { label: "bookmarks", run: () => ask("openBookmarks") },
+        bookmarked
+          ? { label: "removeBookmarkHere", run: () => this.#changeBookmark("unbookmarkThisTab", "bookmarkRemoved") }
+          : { label: "addBookmark", run: () => this.#changeBookmark("bookmarkThisTab", "bookmarkAdded") },
+      ];
+    }
+
+    #changeBookmark(question, confirmation) {
+      ask(question)
+        .then(() => this.#addressToast.say(browser.i18n.getMessage(confirmation)))
+        .catch((error) => console.warn(`Bookmark not changed: ${error.message}`));
     }
 
     #cancel(focus) {

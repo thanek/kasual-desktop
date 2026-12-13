@@ -106,5 +106,37 @@
   },
   "firefoxNotNowAccessKeys": {
     "message": "n"
+  },
+  "bookmarks": {
+    "message": "Bookmarks"
+  },
+  "addBookmark": {
+    "message": "Add to bookmarks"
+  },
+  "removeBookmarkHere": {
+    "message": "Remove from bookmarks"
+  },
+  "bookmarkAdded": {
+    "message": "Added to bookmarks"
+  },
+  "bookmarkRemoved": {
+    "message": "Removed from bookmarks"
+  },
+  "noBookmarks": {
+    "message": "No bookmarks yet. Add a page from the Start menu while you are on it."
+  },
+  "deleteBookmark": {
+    "message": "Remove"
+  },
+  "confirmDeleteBookmark": {
+    "message": "Remove?"
+  },
+  "zoomLevel": {
+    "message": "Zoom $PERCENT$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -3,6 +3,7 @@
   const kasualDesktop = { holdsThePad: false, feedsThePad: false, padFamily: null, hintBarMargin: null };
 
   const tellEveryTab = async (message) => {
+    browser.runtime.sendMessage(message).catch(() => {});
     const tabs = await browser.tabs.query({});
     for (const { id } of tabs) {
       browser.tabs.sendMessage(id, message).catch(() => {});
@@ -16,9 +17,10 @@
 
   const port = browser.runtime.connectNative(HOST);
   KasualPad.tellTheBridge = (message) => port.postMessage(message);
-  port.onMessage.addListener(({ padFrame, testApi, browseTheWeb, ...change }) => {
+  port.onMessage.addListener(({ padFrame, testApi, browseTheWeb, showBookmarks, ...change }) => {
     if (testApi) KasualPad.serveTheTestPage();
     else if (browseTheWeb) KasualPad.browseTheWeb();
+    else if (showBookmarks) KasualPad.showBookmarks();
     else if (padFrame) tellEveryTab({ padFrame });
     else follow(change);
   });

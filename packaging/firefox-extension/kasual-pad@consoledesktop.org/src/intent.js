@@ -13,6 +13,8 @@
     CARET_RIGHT: "caret_right",
     CARET_UP: "caret_up",
     CARET_DOWN: "caret_down",
+    ZOOM_IN: "zoom_in",
+    ZOOM_OUT: "zoom_out",
     SECTION_PREV: "section_prev",
     SECTION_NEXT: "section_next",
     VOLUME_DOWN: "volume_down",
@@ -30,6 +32,8 @@
     Intent.CARET_RIGHT,
     Intent.CARET_UP,
     Intent.CARET_DOWN,
+    Intent.ZOOM_IN,
+    Intent.ZOOM_OUT,
   ]);
 
   KasualPad.Intent = Intent;

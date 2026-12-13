@@ -106,5 +106,37 @@
   },
   "firefoxNotNowAccessKeys": {
     "message": "n"
+  },
+  "bookmarks": {
+    "message": "Zakładki"
+  },
+  "addBookmark": {
+    "message": "Dodaj do zakładek"
+  },
+  "removeBookmarkHere": {
+    "message": "Usuń z zakładek"
+  },
+  "bookmarkAdded": {
+    "message": "Dodano do zakładek"
+  },
+  "bookmarkRemoved": {
+    "message": "Usunięto z zakładek"
+  },
+  "noBookmarks": {
+    "message": "Nie ma jeszcze zakładek. Dodasz stronę z menu Start, kiedy na niej jesteś."
+  },
+  "deleteBookmark": {
+    "message": "Usuń"
+  },
+  "confirmDeleteBookmark": {
+    "message": "Usunąć?"
+  },
+  "zoomLevel": {
+    "message": "Powiększenie $PERCENT$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1"
+      }
+    }
   }
 }

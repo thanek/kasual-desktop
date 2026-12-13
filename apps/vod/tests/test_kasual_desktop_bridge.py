@@ -151,3 +151,30 @@ def test_a_missing_virtual_keyboard_does_not_stop_the_bridge():
     from kasual_desktop_bridge import follow_the_extension
 
     follow_the_extension(FakeHintBar(), FakeAccessKeys(fails=True))({"pressAccessKeys": ["z"]})
+
+
+def test_a_kiosk_with_an_address_starts_there(monkeypatch):
+    from kasual_desktop_bridge import where_the_kiosk_starts
+
+    monkeypatch.setenv("KASUAL_DESKTOP_KIOSK", "1")
+    monkeypatch.setenv("KASUAL_DESKTOP_HOME_PAGE", "https://example.org")
+
+    assert where_the_kiosk_starts() == {"homePage": "https://example.org"}
+
+
+def test_a_kiosk_without_an_address_starts_on_the_bookmarks(monkeypatch):
+    from kasual_desktop_bridge import where_the_kiosk_starts
+
+    monkeypatch.setenv("KASUAL_DESKTOP_KIOSK", "1")
+    monkeypatch.delenv("KASUAL_DESKTOP_HOME_PAGE", raising=False)
+
+    assert where_the_kiosk_starts() == {"showBookmarks": True}
+
+
+def test_firefox_outside_the_kiosk_is_not_sent_anywhere(monkeypatch):
+    from kasual_desktop_bridge import where_the_kiosk_starts
+
+    monkeypatch.delenv("KASUAL_DESKTOP_KIOSK", raising=False)
+    monkeypatch.delenv("KASUAL_DESKTOP_HOME_PAGE", raising=False)
+
+    assert where_the_kiosk_starts() is None
