@@ -1,10 +1,10 @@
 {
-  const WEB_LAYOUT_WIDTH_PX = 960;
-  const WIDEST_LAYOUT_WIDTH_PX = 1440;
+  const WEB_LAYOUT_WIDTH_PX = 1440;
+  const WIDEST_LAYOUT_WIDTH_PX = 2160;
   const OVERFLOW_TOLERANCE_PX = 1;
   const ZOOM_LEVELS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
   const UNZOOMED = ZOOM_LEVELS.indexOf(1);
-  const STORED_UNDER = "zoomBySite";
+  const STORED_UNDER = "zoomOfTheSite";
 
   let fittedWidth = WEB_LAYOUT_WIDTH_PX;
   let zoomLevel = UNZOOMED;
