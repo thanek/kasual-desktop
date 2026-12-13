@@ -55,12 +55,20 @@
       js: asFiles(js),
     })));
 
+  const PAGE_NAVIGATES_WITH_THE_PAD = "globalThis.KasualPad?.navigatesWithThePad === true";
+
   const reloadTheOpenPages = async (site) => {
     for (const { id } of await browser.tabs.query({ url: site.matches })) browser.tabs.reload(id);
   };
 
+  const RAN_BUT_ITS_LAST_VALUE_DOES_NOT_TRAVEL = /non-structured-clonable/;
+
   const injectSequentially = async (tabId, inject, files) => {
-    for (const file of files) await inject(tabId, { file });
+    for (const file of files) {
+      await inject(tabId, { file }).catch((error) => {
+        if (!RAN_BUT_ITS_LAST_VALUE_DOES_NOT_TRAVEL.test(error.message)) throw error;
+      });
+    }
   };
 
   const injectInto = async (tabId, site) => {
@@ -72,10 +80,21 @@
 
   const hasItsOwnAdapter = (url) => HOSTS_WITH_THEIR_OWN_ADAPTER.includes(new URL(url).hostname);
 
-  const takeTheOpenPages = async (site) => {
-    const tabs = await browser.tabs.query({ url: site.matches });
-    for (const { id } of tabs.filter(({ url }) => !hasItsOwnAdapter(url))) {
-      injectInto(id, site).catch((error) => console.warn(`Pad navigation not injected: ${error.message}`));
+  const isLoaded = (tab) => tab.status === "complete";
+
+  const takeTheLoadedPage = async (tab, site) => {
+    if (hasItsOwnAdapter(tab.url)) return;
+    const [navigates] = await browser.tabs.executeScript(tab.id, { code: PAGE_NAVIGATES_WITH_THE_PAD });
+    if (!navigates) await injectInto(tab.id, site);
+  };
+
+  const takeEveryLoadedPage = async (site) => {
+    const take = (tab) => takeTheLoadedPage(tab, site).catch(() => {});
+    browser.tabs.onUpdated.addListener((_tabId, _change, tab) => {
+      if (isLoaded(tab)) take(tab);
+    }, { properties: ["status"] });
+    for (const tab of await browser.tabs.query({})) {
+      if (isLoaded(tab)) take(tab);
     }
   };
 
@@ -88,7 +107,7 @@
   };
 
   KasualPad.browseTheWeb = () => {
-    theWeb ??= register(THE_WEB).then(() => takeTheOpenPages(THE_WEB));
+    theWeb ??= register(THE_WEB).then(() => takeEveryLoadedPage(THE_WEB));
     return theWeb;
   };
 }

@@ -7,6 +7,8 @@
       position: "fixed",
       top: "16px",
       right: "16px",
+      bottom: "auto",
+      left: "auto",
       margin: "0",
       padding: "12px 16px",
       zIndex: KasualPad.ABOVE_EVERYTHING,

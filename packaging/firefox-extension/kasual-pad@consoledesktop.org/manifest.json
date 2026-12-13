@@ -71,6 +71,7 @@
         "src/hint_bar.js",
         "src/kasual_desktop_link.js",
         "src/text_entry.js",
+        "src/text_caret.js",
         "src/onscreen_keyboard_layout.js",
         "src/onscreen_keyboard.js",
         "src/pad_diagnostics.js",

@@ -1,1 +1,1 @@
-globalThis.KasualPad = {};
+globalThis.KasualPad ??= {};

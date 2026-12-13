@@ -49,14 +49,61 @@
   KasualPad.interactiveElementsIn = (scope) =>
     innermostOnly(Array.from(scope.querySelectorAll(INTERACTIVE_SELECTOR)).filter(isReachable));
 
-  const openShadowRootsIn = (scope) =>
-    Array.from(scope.querySelectorAll("*")).flatMap((element) =>
-      (element.shadowRoot ? [element.shadowRoot, ...openShadowRootsIn(element.shadowRoot)] : []));
+  const renderedChildrenOf = (element) => {
+    if (element.shadowRoot) return element.shadowRoot.children;
+    if (!(element instanceof HTMLSlotElement)) return element.children;
+    const assigned = element.assignedElements({ flatten: true });
+    return assigned.length > 0 ? assigned : element.children;
+  };
 
-  KasualPad.widgetsIn = (scope) =>
-    innermostOnly([scope, ...openShadowRootsIn(scope)]
-      .flatMap((root) => Array.from(root.querySelectorAll(WIDGET_SELECTOR)))
-      .filter(isReachable));
+  const rootOf = (scope) => (scope === document ? document.documentElement : scope);
+
+  const renderedElementsIn = (scope) => {
+    const found = [];
+    const pending = [rootOf(scope)];
+    while (pending.length > 0) {
+      const element = pending.pop();
+      found.push(element);
+      pending.push(...Array.from(renderedChildrenOf(element)).reverse());
+    }
+    return found;
+  };
+
+  const LARGEST_CLICKABLE_SHARE_OF_THE_SCREEN = 0.5;
+
+  const pointsAsClickable = (element) => getComputedStyle(element).cursor === "pointer";
+
+  const isSmallEnoughToBeAControl = (element) => {
+    const { width, height } = element.getBoundingClientRect();
+    return width * height <= innerWidth * innerHeight * LARGEST_CLICKABLE_SHARE_OF_THE_SCREEN;
+  };
+
+  const clickableRootsIn = (scope) => {
+    const found = [];
+    const pending = [{ element: rootOf(scope), parentPoints: false }];
+    while (pending.length > 0) {
+      const { element, parentPoints } = pending.pop();
+      const points = pointsAsClickable(element);
+      if (points && !parentPoints && isSmallEnoughToBeAControl(element)) found.push(element);
+      for (const child of renderedChildrenOf(element)) pending.push({ element: child, parentPoints: points });
+    }
+    return found;
+  };
+
+  const MODAL_DIALOG = "dialog:modal";
+
+  KasualPad.widgetsIn = (scope) => {
+    const widgets = new Set(renderedElementsIn(scope).filter((element) => element.matches(WIDGET_SELECTOR)));
+    const clickables = clickableRootsIn(scope).filter((element) => !widgets.has(element));
+    return innermostOnly([...widgets, ...clickables].filter(isReachable));
+  };
+
+  KasualPad.topmostModalAcrossShadows = () => {
+    const rendered = renderedElementsIn(document);
+    const modalDialog = rendered.findLast((element) => element.matches(MODAL_DIALOG));
+    if (modalDialog) return modalDialog;
+    return rendered.findLast((element) => element.matches(MODAL_SELECTOR) && hasArea(element.getBoundingClientRect())) ?? null;
+  };
 
   KasualPad.topmostModal = () =>
     Array.from(document.querySelectorAll(MODAL_SELECTOR))

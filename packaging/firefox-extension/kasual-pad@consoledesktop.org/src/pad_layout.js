@@ -44,6 +44,7 @@
     ],
     triggerAxes: [],
     directionAxes: [{ x: STANDARD_AXIS.LEFT_X, y: STANDARD_AXIS.LEFT_Y }],
+    caretAxes: { x: STANDARD_AXIS.RIGHT_X, y: STANDARD_AXIS.RIGHT_Y },
     scrollAxis: STANDARD_AXIS.RIGHT_Y,
   };
 
@@ -62,6 +63,7 @@
       [5, Intent.VOLUME_UP],
     ],
     directionAxes: [{ x: 0, y: 1 }, { x: 6, y: 7 }],
+    caretAxes: { x: 3, y: 4 },
     scrollAxis: 4,
   };
 
@@ -72,13 +74,16 @@
 
   const isTriggerPulled = (pad, index) => (pad.axes[index] ?? TRIGGER_AXIS_AT_REST) > TRIGGER_AXIS_PRESSED_ABOVE;
 
-  const addAxisDirections = (active, pad, axes) => {
+  const DIRECTIONS = { left: Intent.LEFT, right: Intent.RIGHT, up: Intent.UP, down: Intent.DOWN };
+  const CARET_STEPS = { left: Intent.CARET_LEFT, right: Intent.CARET_RIGHT, up: Intent.CARET_UP, down: Intent.CARET_DOWN };
+
+  const addAxisIntents = (active, pad, axes, intents) => {
     const x = pad.axes[axes.x] ?? 0;
     const y = pad.axes[axes.y] ?? 0;
-    if (x <= -PRESS_THRESHOLD) active.add(Intent.LEFT);
-    if (x >= PRESS_THRESHOLD) active.add(Intent.RIGHT);
-    if (y <= -PRESS_THRESHOLD) active.add(Intent.UP);
-    if (y >= PRESS_THRESHOLD) active.add(Intent.DOWN);
+    if (x <= -PRESS_THRESHOLD) active.add(intents.left);
+    if (x >= PRESS_THRESHOLD) active.add(intents.right);
+    if (y <= -PRESS_THRESHOLD) active.add(intents.up);
+    if (y >= PRESS_THRESHOLD) active.add(intents.down);
   };
 
   const layoutOf = (pad) =>
@@ -104,7 +109,8 @@
     for (const [index, intent] of layout.triggerAxes) {
       if (isTriggerPulled(pad, index)) active.add(intent);
     }
-    for (const axes of layout.directionAxes) addAxisDirections(active, pad, axes);
+    for (const axes of layout.directionAxes) addAxisIntents(active, pad, axes, DIRECTIONS);
+    addAxisIntents(active, pad, layout.caretAxes, CARET_STEPS);
     return active;
   };
 }

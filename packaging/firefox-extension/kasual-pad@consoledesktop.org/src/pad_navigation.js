@@ -1,4 +1,7 @@
-KasualPad.navigateWithThePad = (site) => {
+KasualPad.navigateWithThePad = (createSite) => {
+  if (KasualPad.navigatesWithThePad) return;
+  KasualPad.navigatesWithThePad = true;
+  const site = createSite();
   KasualPad.ignoreStrayPointerHover();
 
   const feedback = new KasualPad.SoundFeedback();

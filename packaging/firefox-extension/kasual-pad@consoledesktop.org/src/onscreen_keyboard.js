@@ -5,6 +5,7 @@
   const KEY_GAP_PX = 8;
   const PASSWORD_MASK = "•";
   const DESIGNED_FOR_LAYOUT_WIDTH_PX = 1440;
+  const CARET_MARGIN_PX = 24;
 
   const STYLE = `
     :host {
@@ -29,18 +30,33 @@
     }
     .preview {
       box-sizing: border-box;
+      contain: inline-size;
+      position: relative;
       height: 56px;
       padding: 0 16px;
       margin-bottom: 8px;
       border-radius: 12px;
       background: #2e3440;
       color: white;
-      display: flex;
-      align-items: center;
+      line-height: 56px;
       white-space: pre;
       overflow: hidden;
     }
-    .preview::after { content: "▏"; color: #88c0d0; }
+    .preview.multiline {
+      height: calc(3 * 1.4em + 24px);
+      padding: 12px 16px;
+      line-height: 1.4em;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .caret {
+      display: inline-block;
+      width: 2px;
+      height: 1.2em;
+      margin-right: -2px;
+      vertical-align: text-bottom;
+      background: #88c0d0;
+    }
     .row { display: flex; gap: ${KEY_GAP_PX}px; }
     .key {
       box-sizing: border-box;
@@ -95,6 +111,8 @@
     #onCommit;
     #cursor = new KasualPad.KeyboardCursor();
     #input = null;
+    #text = null;
+    #caret = element("span", "caret");
     #diacritics = false;
     #shifted = false;
     #host = element("div", "");
@@ -108,7 +126,7 @@
       [Intent.LEFT]: () => this.#move(Intent.LEFT),
       [Intent.RIGHT]: () => this.#move(Intent.RIGHT),
       [Intent.SELECT]: () => this.#pressSelectedKey(),
-      [Intent.CLOSE]: () => this.#deleteLastCharacter(),
+      [Intent.CLOSE]: () => this.#deleteBeforeTheCaret(),
       [Intent.ACTIONS]: () => this.#type(" "),
       [Intent.SECTION_PREV]: () => this.#toggleShift(),
       [Intent.VOLUME_DOWN]: () => this.#toggleDiacritics(),
@@ -121,7 +139,7 @@
       [KeyKind.SHIFT]: () => this.#toggleShift(),
       [KeyKind.DIACRITICS]: () => this.#toggleDiacritics(),
       [KeyKind.SPACE]: () => this.#type(" "),
-      [KeyKind.BACKSPACE]: () => this.#deleteLastCharacter(),
+      [KeyKind.BACKSPACE]: () => this.#deleteBeforeTheCaret(),
       [KeyKind.DONE]: () => this.#commit(),
     };
 
@@ -143,13 +161,15 @@
 
     open(input) {
       this.#input = input;
+      this.#text = new KasualPad.TextCaret(input.value);
+      this.#preview.classList.toggle("multiline", input instanceof HTMLTextAreaElement);
       this.#diacritics = false;
       this.#shifted = false;
       input.focus({ preventScroll: true });
       this.#host.style.bottom = `${BottomChrome.aboveTheHintBar() / KasualPad.pageZoom()}px`;
       this.#panel.style.zoom = Math.min(1, innerWidth / DESIGNED_FOR_LAYOUT_WIDTH_PX);
-      this.#render();
       KasualPad.keepInOverlayRoot(this.#host);
+      this.#render();
       this.#feedback.play(Cue.POPUP_OPEN);
     }
 
@@ -175,7 +195,8 @@
         this.close();
         return;
       }
-      this.#intentActions[intent]?.();
+      if (KasualPad.isCaretStep(intent)) this.#stepTheCaret(intent);
+      else this.#intentActions[intent]?.();
     }
 
     #move(direction) {
@@ -195,14 +216,32 @@
       this.#type(character);
     }
 
-    #type(text) {
-      KasualPad.replaceText(this.#input, this.#input.value + text);
+    #type(typed) {
+      this.#text.insert(typed);
+      this.#putTheTextIn();
+    }
+
+    #deleteBeforeTheCaret() {
+      if (this.#text.deleteBefore()) this.#putTheTextIn();
+    }
+
+    #stepTheCaret(intent) {
+      if (!this.#text.step(intent)) return;
+      this.#feedback.play(Cue.CURSOR);
+      this.#placeTheCaretInTheInput();
       this.#render();
     }
 
-    #deleteLastCharacter() {
-      KasualPad.replaceText(this.#input, this.#input.value.slice(0, -1));
+    #putTheTextIn() {
+      KasualPad.replaceText(this.#input, this.#text.text);
+      this.#placeTheCaretInTheInput();
       this.#render();
+    }
+
+    #placeTheCaretInTheInput() {
+      const { caret } = this.#text;
+      const keepsASelection = this.#input.selectionStart !== null;
+      if (keepsASelection) this.#input.setSelectionRange(caret, caret);
     }
 
     #commit() {
@@ -235,9 +274,30 @@
       return (key.kind === KeyKind.DIACRITICS && this.#diacritics) || (key.kind === KeyKind.SHIFT && this.#shifted);
     }
 
+    #showTheText() {
+      const { text, caret } = this.#text;
+      const shown = this.#input.type === "password" ? PASSWORD_MASK.repeat(text.length) : text;
+      this.#preview.replaceChildren(shown.slice(0, caret), this.#caret, shown.slice(caret));
+      this.#keepTheCaretInView();
+    }
+
+    #keepTheCaretInView() {
+      const preview = this.#preview;
+      const { offsetLeft, offsetTop, offsetHeight } = this.#caret;
+      if (offsetLeft - preview.scrollLeft > preview.clientWidth - CARET_MARGIN_PX) {
+        preview.scrollLeft = offsetLeft - preview.clientWidth + CARET_MARGIN_PX;
+      } else if (offsetLeft - preview.scrollLeft < CARET_MARGIN_PX) {
+        preview.scrollLeft = Math.max(0, offsetLeft - CARET_MARGIN_PX);
+      }
+      if (offsetTop + offsetHeight - preview.scrollTop > preview.clientHeight) {
+        preview.scrollTop = offsetTop + offsetHeight - preview.clientHeight;
+      } else if (offsetTop < preview.scrollTop) {
+        preview.scrollTop = offsetTop;
+      }
+    }
+
     #render() {
-      const { value, type } = this.#input;
-      this.#preview.textContent = type === "password" ? PASSWORD_MASK.repeat(value.length) : value;
+      this.#showTheText();
       KasualPad.KEYBOARD_ROWS.forEach(({ keys }, rowIndex) => {
         keys.forEach((key, column) => {
           const keyNode = this.#rows[rowIndex].keyNodes[column];

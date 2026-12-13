@@ -27,7 +27,7 @@ In the player, moving over the controls opens nothing. A on the audio and subtit
 
 On a title's details, A on the rate button puts the focus into the rating popup; B closes the popup, back onto the button. The message Netflix shows after a first rating takes the focus as well; A or B closes it.
 
-The on-screen keyboard also opens when A is pressed on a text field. On it: A types the selected key, X deletes, Y adds a space, LB is Shift (latched until pressed again, also with the ⇧ key): capitals and the symbols of a US layout, `!@#$%^&*()_+`, `{}`, `:"|`, `<>?`, LT switches to Polish letters (a→ą, z→ż, x→ź…), RT is Done and B closes it.
+The on-screen keyboard also opens when A is pressed on a text field. On it: A types the selected key, X deletes, Y adds a space, LB is Shift (latched until pressed again, also with the ⇧ key): capitals and the symbols of a US layout, `!@#$%^&*()_+`, `{}`, `:"|`, `<>?`, LT switches to Polish letters (a→ą, z→ż, x→ź…), RT is Done and B closes it. The right stick moves the text cursor: ←/→ by a character, ↑/↓ by a line in a multi-line field; typing and deleting happen at the cursor, and the preview keeps it in view.
 
 Typing on a keyboard while it is open goes through it: the typed key lights up, the text shows in its preview, Backspace deletes, Enter and Escape close it.
 
@@ -47,13 +47,13 @@ F9 on a keyboard toggles a diagnostics panel with the pad id, mapping, pressed b
 
 ## Web pages
 
-The kiosk launcher (`apps/vod/vod.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bridge Firefox starts inherits it and asks the extension to browse the web. Only then does `src/background/site_registration.js` register the generic adapter (`src/sites/web.js`) on every page except the hosts with an adapter of their own (Netflix, the test page), in every frame, and inject it into the pages already open. An ordinary Firefox window never gets it.
+The kiosk launcher (`apps/vod/vod.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bridge Firefox starts inherits it and asks the extension to browse the web. Only then does `src/background/site_registration.js` register the generic adapter (`src/sites/web.js`) on every page except the hosts with an adapter of their own (Netflix, the test page), in every frame. The bridge often answers after the kiosk's first page has started loading, so every page that finishes loading is also checked and given the adapter if it has none. An ordinary Firefox window never gets it.
 
 | Pad | Web page |
 |---|---|
 | D-pad / left stick | move focus; when the next target is more than a reading step off screen, scroll by that step instead, so text between links can be read |
 | A | activate; a link opening a new tab opens in this one |
-| B | close the address bar, a dialog or an open popup menu, otherwise go back |
+| B | close the address bar, a dialog or an open popup menu; never leaves the page, so one press too many costs nothing |
 | X | address bar (the on-screen keyboard opens on it): an address goes there, anything else is searched with the profile's default engine |
 | LB / RB | back / forward |
 | LT / RT | previous / next section: headings and landmarks |
@@ -62,7 +62,7 @@ The kiosk launcher (`apps/vod/vod.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bri
 
 Start opens the browser menu at the top (`src/browser_menu.js`): the page's title and full address, then enter an address, reload, back, forward and the home page, the address the tile opened (`vod.sh` hands it to the bridge in `KASUAL_DESKTOP_HOME_PAGE`). The D-pad picks, A runs, B or Start closes it. On a keyboard the Menu key stands for Start. Whenever the tab reaches another host, its name shows at the top for a few seconds (`src/address_toast.js`).
 
-Focus candidates are links, buttons, form fields, `summary` and the ARIA widget roles, also inside open shadow roots; a dialog (`role="dialog"`, `aria-modal`) keeps the focus to itself. Moving up and down keeps to the column travelled, measured to the edges of the targets, so a full-width element does not pull the focus to the middle of the page. The extension draws its own ring around the focused element (`src/focus_ring.js`), since many pages hide the outline. Done on the on-screen keyboard (or Enter) submits the field's form.
+Focus candidates are links, buttons, form fields, `summary`, the ARIA widget roles and, for controls built from bare elements with a click handler, the outermost element under a pointing-hand cursor (`cursor: pointer`), all looked up in the rendered tree: open shadow roots and what their slots show. A dialog keeps the focus to itself: a modal `<dialog>` (`:modal`, also inside shadow roots, as in Home Assistant), else `role="dialog"` or `aria-modal`; B asks a `<dialog>` to close (`requestClose`), so the page's own handlers run. The ring, the menu, the address bar and the on-screen keyboard are popovers on the top layer, above modal dialogs. Moving up and down keeps to the column travelled, measured to the edges of the targets, so a full-width element does not pull the focus to the middle of the page. The extension draws its own ring around the focused element (`src/focus_ring.js`), since many pages hide the outline. Done on the on-screen keyboard (or Enter) submits the field's form.
 
 A frame that takes the focus, a cookie consent dialog served from another domain for instance, gets the pad: the parent frame tells it through `postMessage` (`src/frame_handover.js`) and stays quiet until the focus comes back. A dialog with nothing focusable but a frame hands the focus to that frame.
 

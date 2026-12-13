@@ -94,5 +94,5 @@
   };
 
   showThePageWhatKasualDesktopSends();
-  KasualPad.navigateWithThePad(new KasualPad.TestPageSite());
+  KasualPad.navigateWithThePad(() => new KasualPad.TestPageSite());
 }

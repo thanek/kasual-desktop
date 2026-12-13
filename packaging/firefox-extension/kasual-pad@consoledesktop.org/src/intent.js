@@ -9,6 +9,10 @@
     CLOSE: "close",
     ACTIONS: "actions",
     MENU: "menu",
+    CARET_LEFT: "caret_left",
+    CARET_RIGHT: "caret_right",
+    CARET_UP: "caret_up",
+    CARET_DOWN: "caret_down",
     SECTION_PREV: "section_prev",
     SECTION_NEXT: "section_next",
     VOLUME_DOWN: "volume_down",
@@ -22,6 +26,10 @@
     Intent.SECTION_NEXT,
     Intent.VOLUME_DOWN,
     Intent.VOLUME_UP,
+    Intent.CARET_LEFT,
+    Intent.CARET_RIGHT,
+    Intent.CARET_UP,
+    Intent.CARET_DOWN,
   ]);
 
   KasualPad.Intent = Intent;

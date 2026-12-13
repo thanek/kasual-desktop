@@ -407,4 +407,4 @@
   };
 }
 
-KasualPad.navigateWithThePad(new KasualPad.NetflixSite());
+KasualPad.navigateWithThePad(() => new KasualPad.NetflixSite());

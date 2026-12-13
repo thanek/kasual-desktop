@@ -4,7 +4,7 @@
   const OPEN_POPUP_TRIGGER = '[aria-haspopup][aria-expanded="true"]';
   const OPENS_ELSEWHERE = 'a[href][target]:not([target="_self"])';
 
-  const BROWSING_HINTS = Hints.screen({
+  const browsingHints = (extraActions) => Hints.screen({
     directions: Hints.ALL_WAYS,
     bumpers: Hints.pair(["LB", "RB"], "history"),
     triggers: Hints.pair(["LT", "RT"], "section"),
@@ -12,10 +12,13 @@
     actions: [
       Hints.action("A", "select"),
       Hints.action("X", "address"),
-      Hints.action("B", "back"),
+      ...extraActions,
       Hints.action("START", "menu"),
     ],
   });
+
+  const BROWSING_HINTS = browsingHints([]);
+  const POPUP_HINTS = browsingHints([Hints.action("B", "close")]);
 
   const DIALOG_HINTS = Hints.screen({
     directions: Hints.ALL_WAYS,
@@ -23,6 +26,7 @@
     actions: [Hints.action("A", "select"), Hints.action("B", "close")],
   });
 
+  const MODAL_CHECK_INTERVAL_MS = 200;
   const NOT_HANDLED = false;
   const HANDLED = true;
 
@@ -33,12 +37,11 @@
   };
 
   const closeDialog = (dialog) => {
-    if (dialog instanceof HTMLDialogElement) dialog.close();
+    if (dialog instanceof HTMLDialogElement) dialog.requestClose();
     else KasualPad.pressKey("Escape", dialog);
   };
 
-  const handTheFocusToADialogFrame = () => {
-    const modal = KasualPad.topmostModal();
+  const handTheFocusToADialogFrame = (modal) => {
     if (!modal || KasualPad.widgetsIn(modal).length > 0) return;
     modal.querySelector("iframe")?.focus();
   };
@@ -63,9 +66,11 @@
     #focusRing = new KasualPad.FocusRing();
     #frameHandover = new KasualPad.FrameHandover();
     #homePage = null;
+    #modal = null;
+    #modalCheckedAt = -Infinity;
 
     #actions = {
-      [Intent.CANCEL]: (focus) => this.#stepBack(focus),
+      [Intent.CANCEL]: (focus) => this.#cancel(focus),
       [Intent.SECTION_PREV]: () => history.back(),
       [Intent.SECTION_NEXT]: () => history.forward(),
       [Intent.VOLUME_DOWN]: (focus) => jumpToSection(focus, -1),
@@ -95,8 +100,8 @@
       return action ? HANDLED : NOT_HANDLED;
     }
 
-    tick(_now, focus) {
-      handTheFocusToADialogFrame();
+    tick(now, focus) {
+      this.#followTheModal(now);
       this.#focusRing.follow(focus.current);
       if (isTheTopFrame) this.#addressToast.follow(this.#menu.isOpen || this.#addressBar.isShown);
     }
@@ -110,12 +115,12 @@
     }
 
     focusScope() {
-      return KasualPad.topmostModal() ?? document;
+      return this.#modal ?? document;
     }
 
     diagnostics(focused) {
       return [
-        `modal: ${KasualPad.describeElement(KasualPad.topmostModal())}`,
+        `modal: ${KasualPad.describeElement(this.#modal)}`,
         `section: ${PageSections.describeSectionOf(focused)}`,
       ];
     }
@@ -149,7 +154,8 @@
 
     hints() {
       if (this.#menu.isOpen) return this.#menu.hints();
-      return KasualPad.topmostModal() ? DIALOG_HINTS : BROWSING_HINTS;
+      if (this.#modal) return DIALOG_HINTS;
+      return document.querySelector(OPEN_POPUP_TRIGGER) ? POPUP_HINTS : BROWSING_HINTS;
     }
 
     mustNoticeBlurBeforeFocus() {
@@ -174,6 +180,16 @@
       else element.click();
     }
 
+    #followTheModal(now) {
+      const modalStillThere = this.#modal === null || this.#modal.isConnected;
+      if (modalStillThere && now - this.#modalCheckedAt < MODAL_CHECK_INTERVAL_MS) return;
+      this.#modalCheckedAt = now;
+      const modal = KasualPad.topmostModalAcrossShadows();
+      if (modal !== this.#modal && modal) this.#focusRing.raise();
+      this.#modal = modal;
+      handTheFocusToADialogFrame(modal);
+    }
+
     #openMenu(controller) {
       const homePage = this.#homePage;
       this.#menu.open([
@@ -185,14 +201,13 @@
       ]);
     }
 
-    #stepBack(focus) {
+    #cancel(focus) {
       const openPopupTrigger = document.querySelector(OPEN_POPUP_TRIGGER);
       if (this.#addressBar.isShown) this.#addressBar.hide();
-      else if (KasualPad.topmostModal()) closeDialog(KasualPad.topmostModal());
+      else if (this.#modal) closeDialog(this.#modal);
       else if (openPopupTrigger) closePopupOpenedBy(openPopupTrigger, focus);
-      else history.back();
     }
   };
 
-  KasualPad.navigateWithThePad(new KasualPad.WebSite());
+  KasualPad.navigateWithThePad(() => new KasualPad.WebSite());
 }

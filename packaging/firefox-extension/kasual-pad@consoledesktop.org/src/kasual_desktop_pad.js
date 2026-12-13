@@ -29,6 +29,10 @@
     #analogs = new Map();
     #dpadSinceLastLook = new Set();
 
+    constructor() {
+      addEventListener("pagehide", () => this.#forget());
+    }
+
     followKasualDesktop({ feedsThePad, holdsThePad }) {
       this.#fed = feedsThePad;
       if (holdsThePad) this.#forget();

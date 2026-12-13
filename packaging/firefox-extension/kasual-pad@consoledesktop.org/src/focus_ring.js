@@ -5,6 +5,8 @@
 
   const RING_STYLE = {
     position: "fixed",
+    right: "auto",
+    bottom: "auto",
     zIndex: ABOVE_EVERYTHING,
     pointerEvents: "none",
     boxSizing: "border-box",
@@ -34,6 +36,10 @@
         height: `${rect.height + 2 * GAP_PX}px`,
       });
       KasualPad.keepInOverlayRoot(this.#ring);
+    }
+
+    raise() {
+      KasualPad.raiseInOverlay(this.#ring);
     }
   };
 }
