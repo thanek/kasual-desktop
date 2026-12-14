@@ -162,3 +162,25 @@ def test_an_apps_hints_keep_the_pad_glyphs_since_its_keys_are_its_own(bar):
     bar.show_hints(HINTS, keys_are_ours=False)
     assert {"A", "X", "Y", "LB"} <= set(texts(bar))
     assert "Enter" not in texts(bar)
+
+
+APP_HINTS_WITH_KEYS = Hints(
+    directions=(Direction.UP, Direction.DOWN),
+    overlay=ButtonHint(Button.HOME, "Menu"),
+    actions=(ButtonHint(Button.A, "Select", "Enter"), ButtonHint(Button.X, "Address", "Q"),
+             ButtonHint(Button.START, "Menu", "Menu")),
+    bumpers=(ButtonHint(Button.LB, "History", "["), ButtonHint(Button.RB, "History", "]")),
+)
+
+
+def test_an_app_that_names_its_keys_gets_them_drawn_on_the_keyboard(bar):
+    bar.use_family(KEYBOARD)
+    bar.show_hints(APP_HINTS_WITH_KEYS, keys_are_ours=False)
+    assert {"Enter", "Q", "Menu", "[", "]"} <= set(texts(bar))
+    assert {"A", "X", "LB"}.isdisjoint(texts(bar))
+
+
+def test_an_app_that_names_its_keys_keeps_the_pad_glyphs_on_the_pad(bar):
+    bar.show_hints(APP_HINTS_WITH_KEYS, keys_are_ours=False)
+    assert {"A", "X", "LB"} <= set(texts(bar))
+    assert "Q" not in texts(bar)

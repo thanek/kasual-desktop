@@ -9,7 +9,7 @@ import pytest
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="session bus is Linux-only")
 
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
-from kasual_kit.kasual_bus import APPS_INTERFACE, HIDE_HINTS_METHOD, SHOW_HINTS_METHOD
+from kasual_kit.kasual_bus import APPS_INTERFACE, HIDE_HINTS_METHOD, KEYS_USED_METHOD, SHOW_HINTS_METHOD
 
 BROWSING = Hints(directions=(Direction.UP,), overlay=ButtonHint(Button.HOME, "Menu"),
                  actions=(ButtonHint(Button.A, "Open"),))
@@ -60,3 +60,10 @@ def test_a_returning_kasual_desktop_gets_the_hints_again(sent):
     bar.show_hints(BROWSING)
     bar._resend("org.consoledesktop.KasualDesktop")
     assert [member for member, _ in calls()] == [SHOW_HINTS_METHOD, SHOW_HINTS_METHOD]
+
+
+def test_keys_used_in_the_app_are_told_every_time(sent):
+    bar, calls = sent
+    bar.keys_used()
+    bar.keys_used()
+    assert calls() == [(KEYS_USED_METHOD, []), (KEYS_USED_METHOD, [])]

@@ -32,6 +32,7 @@ class Button(StrEnum):
 class ButtonHint:
     button: Button
     label:  str
+    key:    str | None = None
 
 
 @dataclass(frozen=True)
@@ -74,5 +75,9 @@ def _directions(names: Iterable[str]) -> tuple[Direction, ...]:
 
 def _button_hints(entries: Iterable[dict]) -> tuple[ButtonHint, ...]:
     known = set(Button)
-    return tuple(ButtonHint(Button(entry["button"]), str(entry["label"]))
+    return tuple(ButtonHint(Button(entry["button"]), str(entry["label"]), _key(entry.get("key")))
                  for entry in entries if entry.get("button") in known)
+
+
+def _key(written: object) -> str | None:
+    return written if isinstance(written, str) and written else None

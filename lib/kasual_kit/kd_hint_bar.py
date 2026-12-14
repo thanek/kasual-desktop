@@ -9,7 +9,9 @@ from PyQt6.QtCore import QObject
 from PyQt6.QtDBus import QDBusConnection, QDBusMessage, QDBusServiceWatcher
 
 from kasual_kit.hints import ButtonHint, Hints
-from kasual_kit.kasual_bus import APPS_INTERFACE, APPS_PATH, HIDE_HINTS_METHOD, SERVICE, SHOW_HINTS_METHOD
+from kasual_kit.kasual_bus import (
+    APPS_INTERFACE, APPS_PATH, HIDE_HINTS_METHOD, KEYS_USED_METHOD, SERVICE, SHOW_HINTS_METHOD,
+)
 from kasual_kit.pad_controls import PadFamily
 
 
@@ -32,6 +34,9 @@ class KasualDesktopHintBar(QObject):
 
     def use_family(self, family: PadFamily) -> None:
         pass
+
+    def keys_used(self) -> None:
+        self._bus.send(QDBusMessage.createMethodCall(SERVICE, APPS_PATH, APPS_INTERFACE, KEYS_USED_METHOD))
 
     def setVisible(self, visible: bool) -> None:
         self._visible = visible

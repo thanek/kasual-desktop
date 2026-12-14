@@ -24,15 +24,30 @@ KasualPad.navigateWithThePad = (createSite) => {
 
   const stickScroll = new KasualPad.StickScroll((pixels) => controller.scrollBy(pixels));
 
+  let keysInHand = false;
   const handle = (intent) => {
     if (!site.ownsThePad()) return;
     hintBar.wake();
     controller.handle(intent);
   };
+  const handlePad = (intent) => {
+    keysInHand = false;
+    handle(intent);
+  };
+  const noticeTheKeys = () => {
+    if (keysInHand || !site.ownsThePad()) return;
+    keysInHand = true;
+    browser.runtime.sendMessage({ keysUsed: true }).catch(() => {});
+  };
 
-  new KasualPad.KeySource(handle, keyboard).start();
+  new KasualPad.KeySource({
+    onIntent: handle,
+    onScreenKeyboard: keyboard,
+    offers: (button) => KasualPad.Hints.offers(controller.hints(), button),
+    onKeysUsed: noticeTheKeys,
+  }).start();
   new KasualPad.GamepadSource(
-    handle,
+    handlePad,
     (pads, now) => {
       diagnostics.show(pads);
       if (!site.ownsThePad()) {

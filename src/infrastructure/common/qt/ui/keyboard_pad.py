@@ -24,6 +24,9 @@ class KeyboardPad(QObject):
     def on_keys_used(self, handler: Callable[[], None]) -> Unsubscribe:
         return self._keys_used.subscribe(lambda _nothing: handler())
 
+    def used_in_the_app_in_front(self) -> None:
+        self._keys_used.emit(None)
+
     def let_escape_mean(self, meaning: Callable[[], Event]) -> None:
         self._escape_means = meaning
 

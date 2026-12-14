@@ -11,7 +11,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from PyQt6.QtCore import QCoreApplication, QSocketNotifier, QTimer
 
-from kasual_kit.app_hint_bar import AppHintBar
 from kasual_kit.hint_bar_geometry import kasual_desktop_bottom_margin
 from kasual_kit.hints import Hints
 from kasual_kit.kd_hint_bar import KasualDesktopHintBar
@@ -50,9 +49,11 @@ class ExtensionMessages:
             self._on_message(json.loads(body))
 
 
-def follow_the_extension(hint_bar: AppHintBar, access_keys: AccessKeys) -> Callable[[dict], None]:
+def follow_the_extension(hint_bar: KasualDesktopHintBar, access_keys: AccessKeys) -> Callable[[dict], None]:
     def follow(message: dict) -> None:
-        if "pressAccessKeys" in message:
+        if message.get("keysUsed"):
+            hint_bar.keys_used()
+        elif "pressAccessKeys" in message:
             press_access_keys(access_keys, message["pressAccessKeys"])
         elif "showHints" in message:
             try:

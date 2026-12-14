@@ -89,6 +89,9 @@ class FakeHintBar:
     def setVisible(self, visible):
         self.calls.append(("visible", visible))
 
+    def keys_used(self):
+        self.calls.append(("keys used",))
+
 
 def test_hints_the_extension_sends_go_to_kasual_desktop():
     from kasual_kit.hints import Button, ButtonHint, Direction, Hints
@@ -107,6 +110,29 @@ def test_hints_the_extension_sends_go_to_kasual_desktop():
         ("visible", True),
         ("visible", False),
     ]
+
+
+def test_the_keys_the_extension_names_reach_kasual_desktop_with_its_hints():
+    from kasual_kit.hints import Button, ButtonHint
+
+    from kasual_desktop_bridge import follow_the_extension
+
+    bar = FakeHintBar()
+    follow_the_extension(bar, FakeAccessKeys())({"showHints": {
+        "directions": [], "overlay": None,
+        "actions": [{"button": "x", "label": "Adres", "key": "Q"}, {"button": "a", "label": "Wybierz"}],
+    }})
+
+    assert bar.calls[0][1].actions == (ButtonHint(Button.X, "Adres", "Q"), ButtonHint(Button.A, "Wybierz"))
+
+
+def test_keys_used_in_firefox_are_reported_to_kasual_desktop():
+    from kasual_desktop_bridge import follow_the_extension
+
+    bar = FakeHintBar()
+    follow_the_extension(bar, FakeAccessKeys())({"keysUsed": True})
+
+    assert bar.calls == [("keys used",)]
 
 
 def test_unreadable_hints_from_the_extension_change_nothing():

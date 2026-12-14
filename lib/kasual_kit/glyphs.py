@@ -56,6 +56,10 @@ def keyboard_key(button: Button) -> str | None:
     return None if key is None else QKeySequence(key).toString(QKeySequence.SequenceFormat.NativeText)
 
 
+def key_as_written(portable_name: str) -> str:
+    return QKeySequence(portable_name).toString(QKeySequence.SequenceFormat.NativeText) or portable_name
+
+
 def glyph_text(button: Button, family: GlyphSet) -> str:
     if family is KEYBOARD:
         return keyboard_key(button) or ""

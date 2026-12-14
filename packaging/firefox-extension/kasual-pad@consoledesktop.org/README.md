@@ -21,7 +21,7 @@ Intents carry the same names as the navigation events in `lib/kasual_kit/navigat
 | LT / RT | previous / next section (navigation bar, billboard, each carousel) | volume | volume |
 | Right stick ↑/↓ | scroll freely, faster the further it is tilted; focus moves to the row in the middle once it leaves the screen | – | – |
 
-A keyboard drives the same actions with the Kasual Desktop keys: arrows for the D-pad, Enter for A, Escape for B, Q for X, `[` / `]` for LB / RB and `-` / `=` for LT / RT. Q, brackets, minus and equals stay ordinary characters while a text field has focus. Y has no key, as in Kasual Desktop.
+A keyboard drives the same actions with the Kasual Desktop keys: arrows for the D-pad, Enter for A, Escape for B, Space for Y, `[` / `]` for LB / RB and `-` / `=` for LT / RT, and two of the extension's own: Q for X and the Menu key for Start (`src/key_source.js`). Space, Q, brackets, minus and equals act only while the hint bar offers their button, so elsewhere they keep their usual meaning (Space scrolls a page), and stay ordinary characters while a text field has focus. The first key pressed after the pad tells Kasual Desktop (through the bridge, `KeysUsed`), which then draws the hint bar with the keys, Q and Menu included, as on its own screens; the pad switches it back.
 
 In the player, moving over the controls opens nothing. A on the audio and subtitles, speed or episodes button opens its panel with the focus on the option in use; the D-pad then stays inside the panel, A picks and B closes it, back onto the button. A on the volume button only mutes and unmutes, through Netflix's own M shortcut, so the volume slider never shows. The fullscreen button is hidden while the window is fullscreen.
 

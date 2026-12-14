@@ -10,7 +10,7 @@ from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from kasual_kit.glyph_set import KEYBOARD, GlyphSet
-from kasual_kit.glyphs import FACE_BUTTONS, SHOULDER_BUTTONS, glyph_text, keyboard_key
+from kasual_kit.glyphs import FACE_BUTTONS, SHOULDER_BUTTONS, glyph_text, key_as_written, keyboard_key
 from kasual_kit.hint_bar_geometry import BAR_HEIGHT, CARD_WIDTH, GLYPH_SIZE, kasual_desktop_bottom_margin
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 from kasual_kit.pad_controls import PadFamily
@@ -144,21 +144,26 @@ class HintBarWidget(QWidget):
                 widget.deleteLater()
 
     def _hint(self, hint: ButtonHint) -> QWidget:
-        return _holder([self._button_glyph(hint.button), self._label(hint.label)], spacing=8)
+        return _holder([self._button_glyph(hint), self._label(hint.label)], spacing=8)
 
     def _directions(self, directions: tuple[Direction, ...], label: str) -> QWidget:
         return _holder([*(_arrow(direction) for direction in directions), self._label(label)],
                        spacing=4, gap_before_last=4)
 
     def _pair(self, pair: tuple[ButtonHint, ...]) -> QWidget:
-        return _holder([*(self._button_glyph(hint.button) for hint in pair), self._label(pair[0].label)],
+        return _holder([*(self._button_glyph(hint) for hint in pair), self._label(pair[0].label)],
                        spacing=4, gap_before_last=4)
 
-    def _button_glyph(self, button: Button) -> QLabel:
-        key = keyboard_key(button) if self._glyphs_now() is KEYBOARD else None
+    def _button_glyph(self, hint: ButtonHint) -> QLabel:
+        key = self._key_for(hint) if self._family is KEYBOARD else None
         if key is not None:
             return _keycap(key, self._look.glyph)
-        return self._pad_glyph(button)
+        return self._pad_glyph(hint.button)
+
+    def _key_for(self, hint: ButtonHint) -> str | None:
+        if hint.key is not None:
+            return key_as_written(hint.key)
+        return keyboard_key(hint.button) if self._keys_are_ours else None
 
     def _pad_glyph(self, button: Button) -> QLabel:
         face = FACE_BUTTONS[self._pad_family].get(button)

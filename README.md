@@ -274,6 +274,8 @@ of pad buttons.
 | `-` / `=` | Volume down / up |
 | Page Up / Page Down | Scroll |
 
+In Firefox, Q stands for X and the Menu key for Start as well.
+
 ## Audio output (Linux)
 
 The **Audio output** setting in the Configuration menu picks the device Kasual

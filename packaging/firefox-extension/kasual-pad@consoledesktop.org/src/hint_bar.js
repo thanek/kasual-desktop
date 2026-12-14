@@ -2,7 +2,11 @@
   const AUTO_HIDE_AFTER_MS = 4000;
 
   const translated = (key) => browser.i18n.getMessage(key) || key;
-  const forKasualDesktop = ({ button, label }) => ({ button: button.toLowerCase(), label: translated(label) });
+  const forKasualDesktop = ({ button, label }) => ({
+    button: button.toLowerCase(),
+    label: translated(label),
+    key: KasualPad.keyCapOf(button),
+  });
 
   const asKitHints = (hints) => ({
     directions: hints.directions,

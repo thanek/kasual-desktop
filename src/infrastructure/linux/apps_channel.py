@@ -55,9 +55,11 @@ class AppsChannel(QObject):
         parent: QObject | None = None,
         now: Callable[[], float] = time.monotonic,
         on_hints_changed: Callable[[], None] = lambda: None,
+        on_keys_used: Callable[[], None] = lambda: None,
     ) -> None:
         super().__init__(parent)
         self._on_hints_changed = on_hints_changed
+        self._on_keys_used = on_keys_used
         self._foreground_pid = foreground_pid
         self._tile_pids = tile_pids
         self._parent_of = parent_of
@@ -109,15 +111,17 @@ class AppsChannel(QObject):
         except (ValueError, KeyError, TypeError, AttributeError):
             logger.warning("Hints from %s are not readable: %s", sender, hints_json)
             return
-        tile_pid = self._attached.get(sender)
-        if tile_pid is None:
-            tile_pid = self._tile_of(self._bus.interface().servicePid(sender).value())
-        self._hints[sender] = (tile_pid, hints)
+        self._hints[sender] = (self._tile_of_sender(sender), hints)
         self._on_hints_changed()
 
     @pyqtSlot(QDBusMessage)
     def HideHints(self, message: QDBusMessage) -> None:
         self._forget_hints_of(message.service())
+
+    @pyqtSlot(QDBusMessage)
+    def KeysUsed(self, message: QDBusMessage) -> None:
+        if self._tile_of_sender(message.service()) == self._foreground_pid():
+            self._on_keys_used()
 
     def hints_in_front(self) -> Hints | None:
         in_front = self._foreground_pid()
@@ -128,6 +132,12 @@ class AppsChannel(QObject):
     def _forget_hints_of(self, sender: str) -> None:
         if self._hints.pop(sender, None) is not None:
             self._on_hints_changed()
+
+    def _tile_of_sender(self, sender: str) -> int | None:
+        tile_pid = self._attached.get(sender)
+        if tile_pid is None:
+            tile_pid = self._tile_of(self._bus.interface().servicePid(sender).value())
+        return tile_pid
 
     def _tile_of(self, pid: int) -> int | None:
         tiles = set(self._tile_pids())

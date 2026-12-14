@@ -48,7 +48,7 @@ def clock():
 def channel_for(qapp, bus, clock):
     from infrastructure.linux.apps_channel import AppsChannel
 
-    def build(foreground_pid=APP_PID, on_hints_changed=lambda: None):
+    def build(foreground_pid=APP_PID, on_hints_changed=lambda: None, on_keys_used=lambda: None):
         subscribers = []
         pad_listeners = []
         holder_listeners = []
@@ -62,6 +62,7 @@ def channel_for(qapp, bus, clock):
                 parent_of=PARENTS.get,
                 now=clock,
                 on_hints_changed=on_hints_changed,
+                on_keys_used=on_keys_used,
             )
         channel._attached[APP_NAME] = APP_PID
         channel.pad_connected = pad_listeners[0]
@@ -216,3 +217,17 @@ def test_unreadable_hints_change_nothing(channel_for):
     channel.ShowHints("not json", from_sender())
     assert channel.hints_in_front() is None
     assert changes == []
+
+
+def test_keys_used_in_the_app_in_front_turn_the_hints_to_keys(channel_for):
+    uses = []
+    channel, _ = channel_for(on_keys_used=lambda: uses.append(True))
+    channel.KeysUsed(from_sender())
+    assert uses == [True]
+
+
+def test_keys_used_in_an_app_behind_another_change_nothing(channel_for):
+    uses = []
+    channel, _ = channel_for(foreground_pid=1, on_keys_used=lambda: uses.append(True))
+    channel.KeysUsed(from_sender())
+    assert uses == []

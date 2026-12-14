@@ -7,7 +7,7 @@ from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 FULL = Hints(
     directions=(Direction.LEFT, Direction.RIGHT),
     overlay=ButtonHint(Button.HOME, "Menu"),
-    actions=(ButtonHint(Button.A, "Open"), ButtonHint(Button.B, "Back")),
+    actions=(ButtonHint(Button.A, "Open"), ButtonHint(Button.B, "Back"), ButtonHint(Button.X, "Search", "Q")),
     nav_label="Seek",
     bumpers=(ButtonHint(Button.LB, "File"), ButtonHint(Button.RB, "File")),
     triggers=(ButtonHint(Button.LT, "Zoom"), ButtonHint(Button.RT, "Zoom")),

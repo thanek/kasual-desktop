@@ -493,6 +493,7 @@ def main() -> None:
             gamepad.on_app_frame, gamepad.on_connected, gamepad.on_pad_holder_changed,
             desktop.app_control.foreground_pid, process_manager.all_running_pids, parent_pid,
             parent=app, on_hints_changed=desktop.refresh_app_hints,
+            on_keys_used=keyboard.used_in_the_app_in_front,
         )
         desktop.follow_app_hints(apps_channel.hints_in_front)
 

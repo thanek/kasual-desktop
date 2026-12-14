@@ -29,8 +29,9 @@
     follow({ holdsThePad: false, feedsThePad: false });
   });
 
-  browser.runtime.onMessage.addListener(({ askKasualDesktop, hints }) => {
+  browser.runtime.onMessage.addListener(({ askKasualDesktop, hints, keysUsed }) => {
     if (hints !== undefined) port.postMessage(hints ? { showHints: hints } : { hideHints: true });
+    if (keysUsed) port.postMessage({ keysUsed });
     if (!askKasualDesktop) return undefined;
     return Promise.resolve({ kasualDesktop });
   });
