@@ -43,7 +43,7 @@
 
   const handTheFocusToADialogFrame = (modal) => {
     if (!modal || KasualPad.widgetsIn(modal).length > 0) return;
-    modal.querySelector("iframe")?.focus();
+    KasualPad.framesIn(modal).at(0)?.focus();
   };
 
   const isBelowTheScreen = (element) => element.getBoundingClientRect().top >= innerHeight;
@@ -67,7 +67,8 @@
     #menu = new KasualPad.BrowserMenu(this.#feedback);
     #addressToast = new KasualPad.AddressToast();
     #focusRing = new KasualPad.FocusRing();
-    #frameHandover = new KasualPad.FrameHandover();
+    #frameHandover = new KasualPad.FrameHandover({ onGranted: () => this.#takeTheKeyboardIntoThisFrame() });
+    #focused = null;
     #passwordQuestion = isTheTopFrame ? new KasualPad.PasswordQuestion(this.#feedback) : null;
     #homePage = null;
     #modal = null;
@@ -85,6 +86,7 @@
 
     constructor() {
       new KasualPad.PasswordWatch();
+      if (isTheTopFrame) this.#closeTheDialogWhenAFrameAsks();
       new KasualPad.KasualDesktopLink({
         onChange: ({ homePage }) => {
           this.#homePage = homePage ?? null;
@@ -112,13 +114,21 @@
     }
 
     tick(now, focus) {
+      this.#focused = focus.current;
       this.#followTheModal(now);
       this.#focusRing.follow(this.#passwordQuestion?.isOpen ? null : focus.current);
       if (isTheTopFrame) this.#addressToast.follow(this.#coversThePage());
     }
 
     ownsThePad() {
-      return this.#frameHandover.ownsThePad();
+      return this.#frameHandover.ownsThePad({
+        evenOverAFrame: this.#passwordQuestion?.isOpen === true,
+        focused: this.#focused,
+      });
+    }
+
+    frameHoldingThePad() {
+      return this.#frameHandover.frameHoldingThePad;
     }
 
     yieldThePad() {
@@ -137,7 +147,8 @@
     }
 
     navigableIn(scope) {
-      return KasualPad.widgetsIn(scope);
+      const widgets = KasualPad.widgetsIn(scope);
+      return scope === this.#modal ? [...widgets, ...KasualPad.framesIn(scope)] : widgets;
     }
 
     sameSection() {
@@ -199,7 +210,7 @@
       const modal = KasualPad.topmostModalAcrossShadows();
       if (modal !== this.#modal && modal) this.#focusRing.raise();
       this.#modal = modal;
-      handTheFocusToADialogFrame(modal);
+      if (!this.#passwordQuestion?.isOpen) handTheFocusToADialogFrame(modal);
     }
 
     #coversThePage() {
@@ -247,6 +258,20 @@
       if (this.#addressBar.isShown) this.#addressBar.hide();
       else if (this.#modal) closeDialog(this.#modal);
       else if (openPopupTrigger) closePopupOpenedBy(openPopupTrigger, focus);
+      else if (!isTheTopFrame) ask("cancelFromAFrame").catch(() => {});
+    }
+
+    #closeTheDialogWhenAFrameAsks() {
+      browser.runtime.onMessage.addListener(({ cancelFromAFrame }, sender) => {
+        const relayedByTheExtension = sender.tab === undefined;
+        if (cancelFromAFrame && relayedByTheExtension && this.#modal) closeDialog(this.#modal);
+      });
+    }
+
+    #takeTheKeyboardIntoThisFrame() {
+      const target = this.#focused ?? document.activeElement;
+      window.focus();
+      if (target && target !== document.body) target.focus({ preventScroll: true });
     }
   };
 

@@ -71,9 +71,9 @@
 
     #open() {
       if (this.isOpen) return;
-      if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
       this.#show(YES);
       this.#chrome.show();
+      this.#chrome.takeTheKeyboard();
       this.#feedback.play(Cue.POPUP_OPEN);
     }
 

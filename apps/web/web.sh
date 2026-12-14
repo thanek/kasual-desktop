@@ -2,7 +2,7 @@
 set -euo pipefail
 
 readonly SERVICE_URL="${1:-}"
-readonly BLANK_PAGE="about:blank"
+readonly START_PAGE="data:text/html,<body bgcolor=black>"
 readonly BROWSER_WINDOW_NAME="kasual-web"
 readonly WINDOW_NAME="${KASUAL_DESKTOP_WINDOW_CLASS:-$BROWSER_WINDOW_NAME}"
 readonly DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kasual-desktop"
@@ -69,4 +69,4 @@ export KASUAL_DESKTOP_KIOSK=1
 if [[ -n "$SERVICE_URL" ]]; then
     export KASUAL_DESKTOP_HOME_PAGE="$SERVICE_URL"
 fi
-exec setpriv --pdeathsig TERM firefox --no-remote --profile "$PROFILE_DIR" --name "$WINDOW_NAME" --kiosk "${SERVICE_URL:-$BLANK_PAGE}"
+exec setpriv --pdeathsig TERM firefox --no-remote --profile "$PROFILE_DIR" --name "$WINDOW_NAME" --kiosk "${SERVICE_URL:-$START_PAGE}"

@@ -7,6 +7,13 @@
 
   const isFilledByFirefox = (field) => field.matches(":autofill");
 
+  const letFirefoxSeeItLeave = (field) => {
+    if (!field.isConnected) return;
+    const { parentNode, nextSibling } = field;
+    field.remove();
+    parentNode.insertBefore(field, nextSibling);
+  };
+
   KasualPad.PasswordWatch = class {
     #typedInto = new Map();
     #looking = null;
@@ -30,7 +37,7 @@
 
     #lookForGoneFields() {
       for (const field of this.#typedInto.keys()) {
-        if (isGoneFromSight(field)) this.#report(field);
+        if (isGoneFromSight(field) && this.#report(field)) letFirefoxSeeItLeave(field);
       }
     }
 
@@ -43,11 +50,13 @@
     #report(field) {
       const filledByFirefox = field.isConnected ? isFilledByFirefox(field) : this.#typedInto.get(field);
       this.#typedInto.delete(field);
-      if (field.value !== "" && !filledByFirefox) {
+      const worthAsking = field.value !== "" && !filledByFirefox;
+      if (worthAsking) {
         this.#typedInto.clear();
         browser.runtime.sendMessage({ passwordSubmitted: true }).catch(() => {});
       }
       if (this.#typedInto.size === 0) this.#stopLooking();
+      return worthAsking;
     }
 
     #stopLooking() {

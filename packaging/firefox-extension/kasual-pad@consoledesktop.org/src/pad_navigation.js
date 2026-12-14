@@ -34,14 +34,31 @@ KasualPad.navigateWithThePad = (createSite) => {
     keysInHand = false;
     handle(intent);
   };
+  const passDown = (intent) => {
+    const frame = site.frameHoldingThePad?.();
+    if (!frame) return;
+    const frameId = browser.runtime.getFrameId(frame);
+    browser.runtime.sendMessage({ keyIntentForAFrame: intent, frameId }).catch(() => {});
+  };
+  const handleKey = (intent, { fromAbove = false } = {}) => {
+    if (site.ownsThePad()) handle(intent);
+    else if (fromAbove || window === top) passDown(intent);
+    else browser.runtime.sendMessage({ keyIntentFromAFrame: intent }).catch(() => {});
+  };
+  const isIntent = (value) => Object.values(KasualPad.Intent).includes(value);
+  browser.runtime.onMessage.addListener(({ keyIntentFromAFrame, keyIntentFromAbove }, sender) => {
+    if (sender.tab !== undefined) return;
+    if (window === top && isIntent(keyIntentFromAFrame)) handleKey(keyIntentFromAFrame);
+    else if (isIntent(keyIntentFromAbove)) handleKey(keyIntentFromAbove, { fromAbove: true });
+  });
   const noticeTheKeys = () => {
-    if (keysInHand || !site.ownsThePad()) return;
+    if (keysInHand) return;
     keysInHand = true;
     browser.runtime.sendMessage({ keysUsed: true }).catch(() => {});
   };
 
   new KasualPad.KeySource({
-    onIntent: handle,
+    onIntent: handleKey,
     onScreenKeyboard: keyboard,
     offers: (button) => KasualPad.Hints.offers(controller.hints(), button),
     onKeysUsed: noticeTheKeys,

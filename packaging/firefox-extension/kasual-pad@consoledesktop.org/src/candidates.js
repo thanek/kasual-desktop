@@ -98,6 +98,9 @@
     return innermostOnly([...widgets, ...clickables].filter(isReachable));
   };
 
+  KasualPad.framesIn = (scope) =>
+    renderedElementsIn(scope).filter((element) => element instanceof HTMLIFrameElement && isReachable(element));
+
   KasualPad.topmostModalAcrossShadows = () => {
     const rendered = renderedElementsIn(document);
     const modalDialog = rendered.findLast((element) => element.matches(MODAL_DIALOG));

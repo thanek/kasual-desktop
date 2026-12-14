@@ -26,12 +26,14 @@
       flex-direction: column;
       gap: 12px;
       color: #d8dee9;
+      outline: none;
     }
   `;
 
   KasualPad.ChromePanel = class {
     #host = element("div", "");
     #panel = element("div", "panel");
+    #keyboardTakenFrom = null;
 
     constructor(top, style) {
       this.#host.style.top = top;
@@ -51,8 +53,17 @@
       KasualPad.keepInOverlayRoot(this.#host);
     }
 
+    takeTheKeyboard() {
+      this.#keyboardTakenFrom = document.activeElement;
+      window.focus();
+      this.#panel.tabIndex = -1;
+      this.#panel.focus({ preventScroll: true });
+    }
+
     hide() {
       this.#host.remove();
+      if (this.#keyboardTakenFrom?.isConnected) this.#keyboardTakenFrom.focus({ preventScroll: true });
+      this.#keyboardTakenFrom = null;
     }
   };
 }

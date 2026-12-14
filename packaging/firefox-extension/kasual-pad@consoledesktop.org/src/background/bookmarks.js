@@ -15,7 +15,7 @@
 
   const remove = async (url) => write((await read()).filter((bookmark) => bookmark.url !== url));
 
-  const isBlank = (tab) => tab.url === undefined || tab.url.startsWith("about:");
+  const isBlank = (tab) => tab.url === undefined || /^(about|data):/.test(tab.url);
 
   KasualPad.showBookmarks = async () => {
     for (const tab of await browser.tabs.query({})) {

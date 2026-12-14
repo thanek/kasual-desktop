@@ -130,6 +130,7 @@
     #feedback;
     #scope = document;
     #current = null;
+    #pageFocusSeen = null;
     #lastKnownCenter = null;
     #column = null;
     #pageFocusBeforeLeaving = { element: null, center: null };
@@ -290,12 +291,14 @@
     }
 
     #keepAnchored() {
+      if (this.#pageMovedFocusToCandidate()) {
+        this.#focus(document.activeElement, STAY_PUT);
+        return;
+      }
       if (!this.#current) return;
       if (this.#current.isConnected && KasualPad.isReachable(this.#current)) {
         this.#lastKnownCenter = centerOfElement(this.#current);
         if (this.#overlayTookFocusFromItsItem()) this.#takePageFocus(this.#current);
-      } else if (this.#pageMovedFocusToCandidate()) {
-        this.#focus(document.activeElement, STAY_PUT);
       } else {
         this.#reanchorNear(this.#lastKnownCenter);
       }
@@ -311,7 +314,10 @@
 
     #pageMovedFocusToCandidate() {
       const active = document.activeElement;
+      if (active === this.#pageFocusSeen) return false;
+      this.#pageFocusSeen = active;
       return active !== this.#current
+        && active !== document.body
         && this.#scope.contains(active)
         && this.#candidates().includes(active);
     }
