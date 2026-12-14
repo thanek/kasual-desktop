@@ -45,7 +45,7 @@ class AppAdder:
             shelves = self._arrangement.ordered(shelves)
         offered_above = [*recommended, *(game for shelf in shelves for game in shelf.games)]
         others = [c for c in self._installed.scan()
-                  if not any(_same_app(c.app, offered.app) for offered in offered_above)]
+                  if not any(_offered_already(c.app, offered) for offered in offered_above)]
         return AppOffer(recommended, order_for_adding(others), shelves)
 
     def shelves(self) -> list[GameShelf]:
@@ -72,5 +72,6 @@ class AppAdder:
         return index
 
 
-def _same_app(installed: App, starter: App) -> bool:
-    return bool(set(installed.window_match_keys) & set(starter.window_match_keys))
+def _offered_already(installed: App, offered: CandidateApp) -> bool:
+    return (installed.command_basename in offered.stands_in_for
+            or bool(set(installed.window_match_keys) & set(offered.app.window_match_keys)))

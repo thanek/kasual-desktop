@@ -115,6 +115,7 @@ class TestStarterCandidates:
     def test_the_web_browser_is_offered_as_an_app_of_its_own(self):
         browser = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
                        if c.key == "web_browser")
+        assert browser.app.name == "Firefox"
         assert browser.app.command == "/opt/kd/apps/web/web.sh"
         assert browser.app.args == ()
         assert browser.app.wm_class == "kasual-web"
@@ -336,6 +337,17 @@ class TestAppAdder:
                              _installed("com.heroicgameslauncher.hgl", "Heroic",
                                         "/usr/bin/flatpak", wm_class="heroic")]).offer()
         assert offer.others == []
+
+    def test_the_web_browser_stands_in_for_the_plain_firefox(self):
+        adder = AppAdder(FakeInstalledApps([_installed("firefox", "Firefox", "/usr/bin/firefox"),
+                                            _installed("zed", "Zed", "zed")]),
+                         FakeStarters(starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")),
+                         FakePinnedApps())
+        assert [c.key for c in adder.offer().others] == ["zed"]
+
+    def test_the_plain_firefox_stays_on_offer_without_the_web_browser(self):
+        firefox = _installed("firefox", "Firefox", "/usr/bin/firefox")
+        assert self._adder([firefox]).offer().others == [firefox]
 
     def test_a_steam_game_is_not_mistaken_for_steam(self):
         game = _installed("game", "Game", "steam", args=("steam://rungameid/42",))

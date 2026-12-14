@@ -1,6 +1,6 @@
 """One selectable starter app offered during provisioning."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from domain.catalog.app import App
 
@@ -18,3 +18,4 @@ class CandidateApp:
     app:              App
     order:            int
     default_selected: bool
+    stands_in_for:    tuple[str, ...] = field(default=())

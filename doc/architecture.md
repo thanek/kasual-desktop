@@ -43,7 +43,7 @@ in-game HUD, …) live behind platform adapters.
 - `apps/`: the bundled apps (File Browser, YouTube, web kiosk).
 - `packaging/gnome-extension/`: the Kasual Helper GNOME Shell extension.
 - `packaging/firefox-extension/`: the `kasual-pad` Firefox extension behind the
-  Netflix and Web Browser tiles.
+  Netflix and Firefox tiles.
 
 ## Rules between the layers
 

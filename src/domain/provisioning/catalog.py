@@ -100,14 +100,15 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
         candidates.append(CandidateApp(
             key="web_browser",
             app=with_real_icon(App(
-                name="Web Browser",
+                name="Firefox",
                 command=web_kiosk,
                 wm_class=kiosk_window_class(()),
-                icon="fa5s.globe",
-                color="#16a34a",
-            ), "internet-web-browser", "internet"),
+                icon="fa5b.firefox",
+                color="#e66000",
+            ), "firefox", "internet-web-browser", "internet"),
             order=37,
             default_selected=True,
+            stands_in_for=("firefox",),
         ))
 
     if discovery.is_available("steam"):
