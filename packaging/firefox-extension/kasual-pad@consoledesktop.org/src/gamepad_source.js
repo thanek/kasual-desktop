@@ -27,10 +27,17 @@
 
     #tick = (now) => {
       const pads = this.#readPads();
+      if (pads.some((pad) => pad.isOutOfTouch)) this.#postponeRepeats(now);
       this.#dispatchChanges(activeIntentsOfAll(pads), now);
       this.#onFrame(pads, now);
       requestAnimationFrame(this.#tick);
     };
+
+    #postponeRepeats(now) {
+      for (const [intent, dueAt] of this.#nextDispatchAt) {
+        this.#nextDispatchAt.set(intent, Math.max(dueAt, now + REPEAT_INTERVAL_MS));
+      }
+    }
 
     #dispatchChanges(active, now) {
       for (const intent of this.#nextDispatchAt.keys()) {

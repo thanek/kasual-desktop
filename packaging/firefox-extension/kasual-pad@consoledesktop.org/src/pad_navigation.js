@@ -20,6 +20,7 @@ KasualPad.navigateWithThePad = (createPage) => {
       shell.followKasualDesktop(kasualDesktop);
     },
     onPadFrame: (frame) => kasualDesktopPad.follow(frame),
+    onHoldConfirmed: () => kasualDesktopPad.confirmTheHold(),
   }).start();
   const diagnostics = new KasualPad.PadDiagnostics(() => [
     ...focus.diagnostics(),

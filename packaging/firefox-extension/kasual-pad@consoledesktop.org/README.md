@@ -4,6 +4,8 @@ Gamepad navigation for streaming services and web pages opened by Kasual Desktop
 
 In the Netflix tile, the pad comes from Kasual Desktop over the bridge described below: buttons already named by position, whatever pad is in hand and however it is remapped in Kasual Desktop. `src/kasual_desktop_pad.js` hands it on in the shape of a standard-mapped Gamepad, so intents, auto-repeat, stick scrolling and the diagnostics panel read it as they read any pad.
 
+Firefox's main process, which both the bridge's messages and the page's requests go through, can stall for over half a second (it does a few seconds after the first start of a new profile) while the page itself runs on. Two things keep the pad honest then. Frames that arrive in a burst are replayed in order, at most one change of intent per animation frame, so no press is lost; frames older than a second only bring the state up to date. And while anything on the pad is held, the bridge says so every 100 ms (`stillHeld`, `apps/web/hold_confirmation.py`); without that word the page puts auto-repeat off, as the release may be stuck on the way.
+
 Anywhere else (an ordinary Firefox window, or without the bridge) the extension reads the pad through the Gamepad API inside the page, so a page sees the pad only after the first button press. Netflix is a single-page app, so this matters only after a full page load.
 
 ## Controls

@@ -20,6 +20,7 @@ from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
 
 from access_keys import AccessKeys, evdev_keyboard
+from hold_confirmation import HoldConfirmation
 
 APP_ID = "kasual-web"
 STDIN = 0
@@ -99,6 +100,10 @@ def pass_the_frame_on(frame: PadFrame) -> None:
     tell_the_extension({"padFrame": json.loads(frame.to_json())})
 
 
+def announce_a_hold() -> None:
+    tell_the_extension({"stillHeld": True})
+
+
 def kasual_desktop_is_under_test() -> bool:
     return os.environ.get("KD_TEST_API") == "1"
 
@@ -156,6 +161,9 @@ def main() -> int:
     pad_source.on_family(announce_the_pad_family)
     pad_source.on_fed(announce_whether_the_pad_comes)
     pad_source.on_frame(pass_the_frame_on)
+    hold_confirmation = HoldConfirmation(announce_a_hold, app)
+    pad_source.on_frame(hold_confirmation.follow)
+    pad_source.on_kasual_desktop_in_front(hold_confirmation.follow_the_pad_holder)
     tell_the_extension({"hintBarMargin": kasual_desktop_bottom_margin()})
     if kasual_desktop_is_under_test():
         tell_the_extension({"testApi": True})
