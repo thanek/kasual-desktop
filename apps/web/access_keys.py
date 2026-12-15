@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterable
+from functools import partial
 from string import ascii_lowercase
 from typing import Protocol
 
@@ -37,19 +38,15 @@ class AccessKeys:
         self._keyboard_for = keyboard_for
         self._later = later
 
-    def press(self, requested: Iterable[str]) -> None:
+    def press(self, requested: Iterable[str], apart_ms: int = 0) -> None:
         codes = key_codes_of(requested)
         if not codes:
             return
         keyboard = self._keyboard_for(sorted({ecodes.KEY_LEFTALT, *codes}))
-        self._later(SETTLE_MS, lambda: self._type_then_unplug(keyboard, codes))
-
-    def _type_then_unplug(self, keyboard: Keyboard, codes: list[int]) -> None:
-        try:
-            for code in codes:
-                self._press_with_alt(keyboard, code)
-        finally:
-            self._later(UNPLUG_AFTER_MS, keyboard.close)
+        for place, code in enumerate(codes):
+            self._later(SETTLE_MS + place * apart_ms, partial(self._press_with_alt, keyboard, code))
+        last_pressed_at = SETTLE_MS + (len(codes) - 1) * apart_ms
+        self._later(last_pressed_at + UNPLUG_AFTER_MS, keyboard.close)
 
     def _press_with_alt(self, keyboard: Keyboard, code: int) -> None:
         for key, value in ((ecodes.KEY_LEFTALT, PRESSED), (code, PRESSED), (code, RELEASED), (ecodes.KEY_LEFTALT, RELEASED)):

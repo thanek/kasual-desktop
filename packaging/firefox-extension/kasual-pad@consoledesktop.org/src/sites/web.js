@@ -69,6 +69,7 @@
     #frameHandover = new KasualPad.FrameHandover({ onGranted: () => this.#takeTheKeyboardIntoThisFrame() });
     #focused = null;
     #passwordQuestion = isTheTopFrame ? new KasualPad.PasswordQuestion(this.#feedback) : null;
+    #permissionQuestion = isTheTopFrame ? new KasualPad.PermissionQuestion(this.#feedback) : null;
     #homePage = null;
     #modal = null;
     #modalCheckedAt = -Infinity;
@@ -95,8 +96,9 @@
     }
 
     handle(intent, focus, controller) {
-      if (this.#passwordQuestion?.isOpen) {
-        this.#passwordQuestion.handle(intent);
+      const question = this.#openQuestion;
+      if (question) {
+        question.handle(intent);
         return HANDLED;
       }
       if (this.#menu.isOpen) {
@@ -115,13 +117,14 @@
     tick(now, focus) {
       this.#focused = focus.current;
       this.#followTheModal(now);
-      this.#focusRing.follow(this.#passwordQuestion?.isOpen ? null : focus.current);
+      this.#permissionQuestion?.keepUp({ isCovered: this.#isBusyWithSomethingElse() });
+      this.#focusRing.follow(this.#openQuestion ? null : focus.current);
       if (isTheTopFrame) this.#addressToast.follow(this.#coversThePage());
     }
 
     ownsThePad() {
       return this.#frameHandover.ownsThePad({
-        evenOverAFrame: this.#passwordQuestion?.isOpen === true,
+        evenOverAFrame: this.#openQuestion !== undefined,
         focused: this.#focused,
       });
     }
@@ -174,7 +177,7 @@
     }
 
     hints() {
-      if (this.#passwordQuestion?.isOpen) return this.#passwordQuestion.hints();
+      if (this.#openQuestion) return this.#openQuestion.hints();
       if (this.#menu.isOpen) return this.#menu.hints();
       if (this.#modal) return DIALOG_HINTS;
       return document.querySelector(OPEN_POPUP_TRIGGER) ? POPUP_HINTS : BROWSING_HINTS;
@@ -209,11 +212,21 @@
       const modal = KasualPad.topmostModalAcrossShadows();
       if (modal !== this.#modal && modal) this.#focusRing.raise();
       this.#modal = modal;
-      if (!this.#passwordQuestion?.isOpen) handTheFocusToADialogFrame(modal);
+      if (!this.#openQuestion) handTheFocusToADialogFrame(modal);
+    }
+
+    get #openQuestion() {
+      return [this.#passwordQuestion, this.#permissionQuestion]
+        .map((question) => question?.dialog)
+        .find((dialog) => dialog?.isOpen);
+    }
+
+    #isBusyWithSomethingElse() {
+      return this.#menu.isOpen || this.#addressBar.isShown || this.#passwordQuestion.dialog.isOpen;
     }
 
     #coversThePage() {
-      return this.#menu.isOpen || this.#addressBar.isShown || this.#passwordQuestion.isOpen;
+      return this.#menu.isOpen || this.#addressBar.isShown || this.#openQuestion !== undefined;
     }
 
     async #openMenu(controller) {

@@ -110,6 +110,59 @@
   "firefoxNotNowAccessKeys": {
     "message": "n"
   },
+  "permissionQuestion": {
+    "message": "Zezwolić stronie $HOST$ na:",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "permissionGeolocation": {
+    "message": "dostęp do lokalizacji"
+  },
+  "permissionNotifications": {
+    "message": "wysyłanie powiadomień"
+  },
+  "permissionCamera": {
+    "message": "użycie kamery"
+  },
+  "permissionMicrophone": {
+    "message": "użycie mikrofonu"
+  },
+  "permissionPersistentStorage": {
+    "message": "trwałe przechowywanie danych"
+  },
+  "permissionLocalNetwork": {
+    "message": "dostęp do urządzeń w sieci lokalnej"
+  },
+  "permissionLoopbackNetwork": {
+    "message": "dostęp do aplikacji na tym komputerze"
+  },
+  "firefoxAllowLocationAccessKey": {
+    "message": "u"
+  },
+  "firefoxBlockLocationAccessKey": {
+    "message": "n"
+  },
+  "firefoxAllowNotificationsAccessKey": {
+    "message": "o"
+  },
+  "firefoxBlockNotificationsAccessKey": {
+    "message": "w"
+  },
+  "firefoxAllowMediaAccessKey": {
+    "message": "u"
+  },
+  "firefoxBlockMediaAccessKey": {
+    "message": "b"
+  },
+  "firefoxAllowOtherAccessKey": {
+    "message": "z"
+  },
+  "firefoxBlockOtherAccessKey": {
+    "message": "b"
+  },
   "bookmarks": {
     "message": "Zakładki"
   },

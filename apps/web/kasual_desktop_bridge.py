@@ -55,7 +55,7 @@ def follow_the_extension(hint_bar: KasualDesktopHintBar, access_keys: AccessKeys
         if message.get("keysUsed"):
             hint_bar.keys_used()
         elif "pressAccessKeys" in message:
-            press_access_keys(access_keys, message["pressAccessKeys"])
+            press_access_keys(access_keys, message["pressAccessKeys"], message.get("apartMs", 0))
         elif "showHints" in message:
             try:
                 hint_bar.show_hints(Hints.from_fields(message["showHints"]))
@@ -68,12 +68,12 @@ def follow_the_extension(hint_bar: KasualDesktopHintBar, access_keys: AccessKeys
     return follow
 
 
-def press_access_keys(access_keys: AccessKeys, requested: object) -> None:
-    if not isinstance(requested, list):
-        logger.warning("Access keys from the extension are not a list: %s", requested)
+def press_access_keys(access_keys: AccessKeys, requested: object, apart_ms: object = 0) -> None:
+    if not isinstance(requested, list) or not isinstance(apart_ms, int):
+        logger.warning("Access keys from the extension are not readable: %s, %s ms apart", requested, apart_ms)
         return
     try:
-        access_keys.press(requested)
+        access_keys.press(requested, apart_ms)
     except OSError as error:
         logger.warning("No virtual keyboard for Firefox's access keys: %s", error)
 

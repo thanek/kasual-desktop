@@ -149,10 +149,11 @@ class FakeAccessKeys:
         self.pressed = []
         self._fails = fails
 
-    def press(self, requested):
+    def press(self, requested, apart_ms=0):
         if self._fails:
             raise OSError("no /dev/uinput")
         self.pressed.append(requested)
+        self.apart_ms = apart_ms
 
 
 def test_access_keys_from_the_extension_are_pressed():
@@ -162,6 +163,15 @@ def test_access_keys_from_the_extension_are_pressed():
     follow_the_extension(FakeHintBar(), keys)({"pressAccessKeys": ["z", "a"]})
 
     assert keys.pressed == [["z", "a"]]
+
+
+def test_access_keys_for_several_prompts_are_pressed_apart():
+    from kasual_desktop_bridge import follow_the_extension
+
+    keys = FakeAccessKeys()
+    follow_the_extension(FakeHintBar(), keys)({"pressAccessKeys": ["a", "a"], "apartMs": 800})
+
+    assert (keys.pressed, keys.apart_ms) == ([["a", "a"]], 800)
 
 
 def test_access_keys_that_are_not_a_list_are_not_pressed():

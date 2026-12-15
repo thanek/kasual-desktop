@@ -48,18 +48,18 @@ class Later:
             run()
 
 
-def pressing(requested):
+def pressing(requested, apart_ms=0):
     plugged, later = Plugged(), Later()
-    AccessKeys(plugged, later).press(requested)
+    AccessKeys(plugged, later).press(requested, apart_ms)
     return plugged, later
 
 
 def test_each_letter_is_pressed_with_alt_once_the_keyboard_has_settled():
     plugged, later = pressing(["z", "A"])
 
-    assert [ms for ms, _ in later.waiting] == [SETTLE_MS]
+    assert [ms for ms, _ in later.waiting[:-1]] == [SETTLE_MS, SETTLE_MS]
     assert plugged.keyboards[0].events == []
-    later.waiting.pop()[1]()
+    later.run_all()
     assert plugged.keyboards[0].events == [
         (ALT, 1), (ecodes.KEY_Z, 1), (ecodes.KEY_Z, 0), (ALT, 0),
         (ALT, 1), (ecodes.KEY_A, 1), (ecodes.KEY_A, 0), (ALT, 0),
@@ -75,10 +75,17 @@ def test_the_keyboard_has_only_alt_and_the_letters_asked_for():
 def test_the_keyboard_stays_plugged_until_the_compositor_has_read_the_keys():
     plugged, later = pressing(["n"])
 
-    later.waiting.pop()[1]()
+    press, unplug = later.waiting
+    press[1]()
 
     assert not plugged.keyboards[0].closed
-    assert [ms for ms, _ in later.waiting] == [UNPLUG_AFTER_MS]
+    assert unplug[0] == SETTLE_MS + UNPLUG_AFTER_MS
+
+
+def test_letters_for_successive_prompts_are_pressed_apart():
+    _, later = pressing(["a", "a", "a"], apart_ms=800)
+
+    assert [ms - SETTLE_MS for ms, _ in later.waiting] == [0, 800, 1600, 1600 + UNPLUG_AFTER_MS]
 
 
 def test_the_keyboard_is_unplugged_after_typing():

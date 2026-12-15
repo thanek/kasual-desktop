@@ -110,6 +110,59 @@
   "firefoxNotNowAccessKeys": {
     "message": "n"
   },
+  "permissionQuestion": {
+    "message": "Allow $HOST$ to:",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "permissionGeolocation": {
+    "message": "know your location"
+  },
+  "permissionNotifications": {
+    "message": "send notifications"
+  },
+  "permissionCamera": {
+    "message": "use the camera"
+  },
+  "permissionMicrophone": {
+    "message": "use the microphone"
+  },
+  "permissionPersistentStorage": {
+    "message": "store data permanently"
+  },
+  "permissionLocalNetwork": {
+    "message": "reach devices on the local network"
+  },
+  "permissionLoopbackNetwork": {
+    "message": "reach apps on this computer"
+  },
+  "firefoxAllowLocationAccessKey": {
+    "message": "a"
+  },
+  "firefoxBlockLocationAccessKey": {
+    "message": "b"
+  },
+  "firefoxAllowNotificationsAccessKey": {
+    "message": "a"
+  },
+  "firefoxBlockNotificationsAccessKey": {
+    "message": "b"
+  },
+  "firefoxAllowMediaAccessKey": {
+    "message": "a"
+  },
+  "firefoxBlockMediaAccessKey": {
+    "message": "b"
+  },
+  "firefoxAllowOtherAccessKey": {
+    "message": "a"
+  },
+  "firefoxBlockOtherAccessKey": {
+    "message": "b"
+  },
   "bookmarks": {
     "message": "Bookmarks"
   },

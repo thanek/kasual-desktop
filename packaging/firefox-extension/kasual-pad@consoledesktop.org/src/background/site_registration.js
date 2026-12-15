@@ -19,7 +19,7 @@
     matches: ["<all_urls>"],
     excludeMatches: HOSTS_WITH_THEIR_OWN_ADAPTER.map(everyPageOn),
     allFrames: true,
-    start: { css: [], js: ["src/sites/web_layout.js"] },
+    start: { css: [], js: ["src/sites/web_layout.js", "src/permission_watch.js"] },
     idle: {
       css: [],
       js: [
@@ -32,7 +32,9 @@
         "src/frame_handover.js",
         "src/page_sections.js",
         "src/password_watch.js",
+        "src/yes_no_question.js",
         "src/password_question.js",
+        "src/permission_question.js",
         "src/sites/web.js",
       ],
     },
@@ -115,6 +117,7 @@
   });
 
   KasualPad.browseTheWeb = () => {
+    if (theWeb === null) KasualPad.watchTheLocalNetwork();
     theWeb ??= register(THE_WEB).then(() => takeEveryLoadedPage(THE_WEB));
     return theWeb;
   };

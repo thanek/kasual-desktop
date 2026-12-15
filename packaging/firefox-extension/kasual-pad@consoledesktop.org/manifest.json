@@ -15,6 +15,7 @@
     "search",
     "storage",
     "webNavigation",
+    "webRequest",
     "<all_urls>"
   ],
   "background": {
@@ -27,6 +28,8 @@
       "src/background/web_search.js",
       "src/background/arrivals.js",
       "src/background/password_prompt.js",
+      "src/background/permission_prompt.js",
+      "src/background/local_network_watch.js",
       "src/background/frame_keys.js",
       "src/background/site_icon.js",
       "src/background/bookmarks.js",
