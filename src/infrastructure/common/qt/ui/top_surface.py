@@ -119,6 +119,27 @@ def promote_overlay_surface(
     place_on_target_screen(widget)
 
 
+def take_keyboard(widget: QWidget, compositor: "Compositor | None" = None) -> None:
+    if _on_gnome(compositor):
+        from infrastructure.gnome.helper import activate_surface
+        activate_surface(widget.windowTitle())
+    elif _on_layer_shell(compositor):
+        _ask_for_keyboard(widget, Keyboard.EXCLUSIVE)
+    else:
+        widget.activateWindow()
+
+
+def give_up_keyboard(widget: QWidget, compositor: "Compositor | None" = None) -> None:
+    if _on_layer_shell(compositor):
+        _ask_for_keyboard(widget, Keyboard.NONE)
+
+
+def _ask_for_keyboard(widget: QWidget, keyboard: Keyboard) -> None:
+    from infrastructure.linux.wayland.layer_shell import set_keyboard
+    set_keyboard(widget, keyboard)
+    widget.update()
+
+
 def _lift_above_everything(
     widget: QWidget,
     layer: Layer,

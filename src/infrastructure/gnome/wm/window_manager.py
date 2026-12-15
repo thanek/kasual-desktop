@@ -45,7 +45,7 @@ class GnomeWindowManager(LinuxPollingWindowManager):
         return windows
 
     def activate_window(self, window_id: str) -> None:
-        helper.call("ActivateWindow", window_id)
+        helper.activate_window(window_id)
 
     def close_window(self, window_id: str) -> None:
         helper.call("CloseWindow", window_id)
@@ -62,12 +62,17 @@ class GnomeWindowManager(LinuxPollingWindowManager):
         owned = self._owned_pids(pids)
         wanted = [w.id for w in windows if w.pid in owned]
         for window_id in wanted:
-            helper.call("ActivateWindow", window_id)
+            helper.activate_window(window_id)
         if wanted and retries > 0:
+            request = helper.focus_requests_so_far()
             QTimer.singleShot(
-                _FOCUS_READBACK_MS, lambda: self._reactivate_unfocused(pids, retries - 1))
+                _FOCUS_READBACK_MS,
+                lambda: self._reactivate_unfocused(pids, retries - 1, request))
 
-    def _reactivate_unfocused(self, pids: set[int], retries: int) -> None:
+    def _reactivate_unfocused(self, pids: set[int], retries: int, request: int) -> None:
+        something_else_asked_for_focus_since = helper.focus_requests_so_far() != request
+        if something_else_asked_for_focus_since:
+            return
         windows = self._enum_windows()
         owned = self._owned_pids(pids)
         if any(w.active for w in windows if w.pid in owned):
@@ -78,4 +83,4 @@ class GnomeWindowManager(LinuxPollingWindowManager):
     def raise_windows_for_pid_exact(self, pid: int) -> None:
         for w in self._cache.values():
             if w.pid == pid:
-                helper.call("ActivateWindow", w.id)
+                helper.activate_window(w.id)

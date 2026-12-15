@@ -1,4 +1,4 @@
-"""Lets `kasual-desktop show|hide` drive the Kasual Desktop that is already running."""
+"""Lets `kasual-desktop <command>` drive the Kasual Desktop that is already running."""
 
 from __future__ import annotations
 
@@ -15,7 +15,13 @@ logger = logging.getLogger(__name__)
 
 DESKTOP_PATH = "/Desktop"
 DESKTOP_INTERFACE = "org.consoledesktop.KasualDesktop.Desktop1"
-REMOTE_COMMANDS = {"show": "Show", "hide": "Hide"}
+REMOTE_COMMANDS = {
+    "show": "Show",
+    "hide": "Hide",
+    "show-menu": "ShowMenu",
+    "hide-menu": "HideMenu",
+    "toggle-menu": "ToggleMenu",
+}
 _ANSWER_WITHIN_MS = 5000
 
 
@@ -25,11 +31,17 @@ class DesktopRemote(QObject):
         self,
         show: Callable[[], None],
         hide: Callable[[], None],
+        show_menu: Callable[[], None],
+        hide_menu: Callable[[], None],
+        toggle_menu: Callable[[], None],
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
         self._show = show
         self._hide = hide
+        self._show_menu = show_menu
+        self._hide_menu = hide_menu
+        self._toggle_menu = toggle_menu
         self._publish(QDBusConnection.sessionBus())
 
     def _publish(self, bus: QDBusConnection) -> None:
@@ -51,6 +63,21 @@ class DesktopRemote(QObject):
     def Hide(self) -> None:
         logger.info("Asked over the session bus to hide the Desktop")
         self._hide()
+
+    @pyqtSlot()
+    def ShowMenu(self) -> None:
+        logger.info("Asked over the session bus to show the Home menu")
+        self._show_menu()
+
+    @pyqtSlot()
+    def HideMenu(self) -> None:
+        logger.info("Asked over the session bus to hide the Home menu")
+        self._hide_menu()
+
+    @pyqtSlot()
+    def ToggleMenu(self) -> None:
+        logger.info("Asked over the session bus to toggle the Home menu")
+        self._toggle_menu()
 
 
 def is_remote_command(arguments: list[str]) -> bool:

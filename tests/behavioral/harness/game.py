@@ -270,8 +270,8 @@ class SteamGame:
 
     # ── a launcher that waits to be used ─────────────────────────────────────
 
-    def activate_launcher(self, what: str, launcher: dict, max_presses: int = 6,
-                          settle_s: float = 8.0) -> None:
+    def activate_launcher(self, what: str, launcher: dict, game_executable: str,
+                          max_presses: int = 6, settle_s: float = 8.0) -> None:
         presses = 0
         next_press = 0.0
         gone = _GoneForGood()
@@ -286,7 +286,8 @@ class SteamGame:
                     report(f'"Play" activated on the {what}', 'PASS',
                            f'{presses} press(es) of A')
                     return
-                if launcher_up and presses < max_presses and time.monotonic() >= next_press:
+                press_is_due = presses < max_presses and time.monotonic() >= next_press
+                if launcher_up and press_is_due and not _windows_program_runs(game_executable):
                     self._pad.confirm()
                     presses += 1
                     next_press = time.monotonic() + settle_s
@@ -538,6 +539,10 @@ def shut_down_steam() -> None:
 def _pids_matching(command_line: str) -> list[int]:
     found = subprocess.run(['pgrep', '-f', command_line], capture_output=True, text=True)
     return [int(line) for line in found.stdout.split()]
+
+
+def _windows_program_runs(executable: str) -> bool:
+    return bool(_pids_matching(rf'\\{re.escape(executable)}( |$)'))
 
 
 def _pids_of(process: str) -> list[int]:

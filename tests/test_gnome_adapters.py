@@ -14,6 +14,7 @@ import pytest
 from domain.catalog.window import Window
 from domain.shell.wallpaper import Wallpaper
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
+from infrastructure.gnome import helper
 from infrastructure.gnome.display.wallpaper import GnomeSystemWallpaper
 from infrastructure.gnome.qt.surface import GnomeSurface
 from infrastructure.gnome.wm.window_manager import GnomeWindowManager
@@ -126,6 +127,22 @@ class TestOps:
             wm.activate_windows_for_pids({1000})
         assert [c.args for c in call.call_args_list] == [("ActivateWindow", "100")] * 2
         patch.stopall()
+
+    def test_an_activation_gives_way_to_a_later_focus_request(self, qapp):
+        wm = GnomeWindowManager()
+        self._seed(wm, [("100", 1000)])
+        still_unfocused = [Window(id="100", title="", pid=1000, resource_class="x")]
+        with patch("infrastructure.linux.wm.base.expand_pid_tree", return_value={1000}), \
+             patch.object(GnomeWindowManager, "_enum_windows",
+                          return_value=still_unfocused), \
+             patch(f"{_WM}.QTimer") as timer, \
+             patch(f"{_WM}.helper.call") as call:
+            wm.activate_windows_for_pids({1000})
+            helper.activate_surface("Kasual Home")
+            _delay, read_focus_back = timer.singleShot.call_args.args
+            read_focus_back()
+        assert [c.args for c in call.call_args_list] == [
+            ("ActivateWindow", "100"), ("ActivateSurface", "Kasual Home")]
 
     def test_an_activation_that_took_is_left_alone(self, qapp):
         wm = GnomeWindowManager()

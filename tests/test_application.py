@@ -58,6 +58,7 @@ class FakeOverlay:
         self.closed_handler = None
         self.disposed = False
         self.on_cancel = None
+        self.keyboard_taken = 0
 
     def show_for_context(self, foreground, foreground_is_game, hud,
                          on_action, on_cancel, set_hints, desktop_minimized=False,
@@ -88,6 +89,9 @@ class FakeOverlay:
 
     def is_showing(self):
         return self._showing
+
+    def take_keyboard(self):
+        self.keyboard_taken += 1
 
     def on_closed(self, handler):
         self.closed_handler = handler
@@ -125,6 +129,8 @@ class FakeDesktop:
         self.paused = 0
         self.dismiss_overlays_calls = 0
         self.overlay_hints: list = []   # True on begin, False on end
+        self.menu_open = False
+        self.keyboard_taken = 0
 
     # DesktopControl
     def current_app(self):
@@ -141,6 +147,12 @@ class FakeDesktop:
 
     def is_visible(self):
         return getattr(self, "_visible", True)
+
+    def take_keyboard(self):
+        self.keyboard_taken += 1
+
+    def is_menu_open(self):
+        return self.menu_open
 
     def try_toggle_home_surface(self):
         # No persistent Home surface in these controller tests: BTN_MODE always
@@ -187,6 +199,7 @@ class FakeWM:
     def __init__(self):
         self.minimized: list = []
         self.raised: list = []
+        self.keyboard_moves: list[str] = []
         self.refreshed_blocking = 0
 
     def minimize_windows_for_pids(self, pids):
@@ -194,6 +207,12 @@ class FakeWM:
 
     def raise_self(self):
         self.raised.append("self")
+
+    def keyboard_lent_to_menu(self):
+        self.keyboard_moves.append("lent")
+
+    def keyboard_back_from_menu(self):
+        self.keyboard_moves.append("back")
 
     def bring_cache_up_to_date(self):
         self.refreshed_blocking += 1
@@ -343,6 +362,79 @@ class TestBtnModeOverlay:
         gamepad.fire_btn_mode()   # open  → overlay hints
         gamepad.fire_btn_mode()   # close → screen hints
         assert desktop.overlay_hints[-1] is False
+
+
+class TestMenuOnRequest:
+    def test_show_opens_a_closed_menu(self):
+        controller, _, _, factory, _, _ = make_app()
+        controller.show_menu()
+        assert factory.created[0].is_showing()
+
+    def test_show_leaves_an_open_menu_alone(self):
+        controller, desktop, _, factory, _, _ = make_app()
+        controller.show_menu()
+        desktop.menu_open = True
+        controller.show_menu()
+        assert len(factory.created) == 1
+        assert factory.created[0].is_showing()
+
+    def test_hide_closes_an_open_menu_and_returns_to_the_app(self):
+        app = App(name="Steam", command="steam")
+        controller, desktop, _, factory, _, _ = make_app(desktop=FakeDesktop(current=app))
+        controller.show_menu()
+        desktop.menu_open = True
+        controller.hide_menu()
+        assert not factory.created[0].is_showing()
+        assert desktop.restored == [app]
+
+    def test_hide_does_not_open_a_closed_menu(self):
+        controller, _, _, factory, _, _ = make_app()
+        controller.hide_menu()
+        assert factory.created == []
+
+    def test_toggle_opens_then_closes(self):
+        controller, desktop, _, factory, _, _ = make_app()
+        controller.toggle_menu()
+        assert factory.created[0].is_showing()
+        desktop.menu_open = True
+        controller.toggle_menu()
+        assert not factory.created[0].is_showing()
+
+    def test_a_menu_opened_on_request_takes_the_keyboard(self):
+        for open_menu in ("show_menu", "toggle_menu"):
+            controller, desktop, _, factory, _, _ = make_app()
+            getattr(controller, open_menu)()
+            assert factory.created[0].keyboard_taken == 1
+            assert desktop.keyboard_taken == 0
+
+    def test_the_window_manager_knows_while_the_menu_has_the_keyboard(self):
+        controller, desktop, _, _, _, wm = make_app()
+        controller.show_menu()
+        assert wm.keyboard_moves == ["lent"]
+        desktop.menu_open = True
+        controller.hide_menu()
+        assert wm.keyboard_moves == ["lent", "back"]
+
+    def test_show_gives_the_keyboard_to_a_menu_the_pad_opened(self):
+        controller, desktop, gamepad, factory, _, _ = make_app()
+        gamepad.fire_btn_mode()
+        desktop.menu_open = True
+        controller.show_menu()
+        assert factory.created[0].keyboard_taken == 1
+
+    def test_the_pad_leaves_the_keyboard_with_the_app(self):
+        _, desktop, gamepad, factory, _, _ = make_app()
+        gamepad.fire_btn_mode()
+        assert factory.created[0].keyboard_taken == 0
+        assert desktop.keyboard_taken == 0
+
+    def test_in_the_home_view_the_desktop_takes_the_keyboard(self):
+        desktop = FakeDesktop()
+        desktop._home_surface_handled = True
+        controller, _, _, factory, _, _ = make_app(desktop=desktop)
+        controller.show_menu()
+        assert factory.created == []
+        assert desktop.keyboard_taken == 1
 
 
 # ── _dispatch_home routing ───────────────────────────────────────────────────

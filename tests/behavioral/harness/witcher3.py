@@ -14,6 +14,7 @@ NAME = 'The Witcher 3: Wild Hunt'
 APPID = '292030'
 TILE_ID = 'The Witcher 3'
 LAUNCHER = 'RED Launcher'
+EXECUTABLE = 'witcher3.exe'
 
 _LAUNCHER_TAKES_FOCUS_S = 2
 
@@ -26,4 +27,4 @@ def get_past_the_launcher(session: Session, game: SteamGame,
         raise ScenarioAborted(f'the {LAUNCHER} never mapped')
     judge_kd(session.kd, LAUNCHER)
     time.sleep(_LAUNCHER_TAKES_FOCUS_S)
-    game.activate_launcher(LAUNCHER, launcher)
+    game.activate_launcher(LAUNCHER, launcher, EXECUTABLE)

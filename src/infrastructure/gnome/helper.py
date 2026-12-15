@@ -25,6 +25,7 @@ EXTENSION_UUID = "kasual-helper@consoledesktop.org"
 _DEFAULT_APP_ID = "kasual-desktop"
 
 _iface: QDBusInterface | None = None
+_focus_requests = 0
 
 
 def _interface() -> QDBusInterface:
@@ -96,9 +97,22 @@ def set_surface_role(title: str, layer: int, anchors: int, keyboard: int) -> Non
         call("SetSurfaceRole", title, int(layer), int(anchors))
 
 
+def focus_requests_so_far() -> int:
+    return _focus_requests
+
+
+def activate_window(window_id: str) -> None:
+    _request_focus("ActivateWindow", window_id)
+
+
 def activate_surface(title: str) -> None:
-    """Focus and raise one of Kasual Desktop's own windows, by title."""
-    call("ActivateSurface", title)
+    _request_focus("ActivateSurface", title)
+
+
+def _request_focus(method: str, target: str) -> None:
+    global _focus_requests
+    _focus_requests += 1
+    call(method, target)
 
 
 def show_overlay() -> None:

@@ -272,6 +272,19 @@ class TestAppHints:
         assert bar.hints[-1] == ("app", "browsing")
 
 
+class TestIsMenuOpen:
+    def test_closed_without_surface(self):
+        chrome, _ = _chrome(surface=None)
+        assert chrome.is_menu_open() is False
+
+    def test_follows_the_surface_in_every_context(self):
+        for surface, is_open in [(FakeHomeSurface(), False),
+                                 (FakeHomeSurface(expanded=True), True),
+                                 (FakeHomeSurface(on_demand=True), True)]:
+            chrome, _ = _chrome(surface=surface)
+            assert chrome.is_menu_open() is is_open
+
+
 class TestTryToggle:
     def test_unhandled_without_surface(self):
         chrome, _ = _chrome(visible=True, surface=None)

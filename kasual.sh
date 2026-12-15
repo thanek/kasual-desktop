@@ -6,7 +6,7 @@
 cd "$(dirname "$0")"
 
 case "$1" in
-    --version|show|hide) exec python3 src/main.py "$1" ;;
+    --version|show|hide|show-menu|hide-menu|toggle-menu) exec python3 src/main.py "$1" ;;
 esac
 
 # --provisioning: re-trigger first-run onboarding by removing the marker, so the

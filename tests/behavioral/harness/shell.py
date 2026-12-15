@@ -7,10 +7,12 @@ appear in KWin's stacking order.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import time
 from typing import TYPE_CHECKING
 
-from tests.behavioral.harness import timeouts
+from tests.behavioral.harness import product, timeouts
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
 from tests.behavioral.harness.navigation import focus_header_action, focus_tile
 from tests.behavioral.harness.report import ScenarioAborted, report
@@ -212,6 +214,32 @@ def open_home_menu(kd: KDClient, pad: VirtualPad, *, hold: bool = False) -> None
     focused = _focused_item(kd.snapshot())
     report('Home menu open', 'PASS',
            f'focused on {focused["label"]!r}' if focused else 'nothing focused')
+
+
+def ask_for_the_menu(command: str) -> None:
+    """Run the command a desktop environment's global shortcut would be bound to."""
+    main = product.under_test().root / 'src' / 'main.py'
+    asked = subprocess.run([sys.executable, str(main), command], timeout=timeouts.CEDE,
+                           capture_output=True, text=True)
+    if asked.returncode != 0:
+        report(f'asked for {command}', 'FAIL', asked.stderr.strip())
+        raise ScenarioAborted(f'Kasual Desktop did not take {command}')
+    report(f'asked for {command}', 'PASS', 'answered over the session bus')
+
+
+def expect_menu_open(kd: KDClient, is_open: bool) -> None:
+    state = 'open' if is_open else 'closed'
+    try:
+        kd.wait_until(lambda s: s['home_menu']['open'] is is_open, timeouts.HOME_MENU,
+                      f'the Home menu {state}')
+    except TimeoutError as exc:
+        report(f'the Home menu is {state}', 'FAIL', f'it never got {state}')
+        raise ScenarioAborted(f'the Home menu never got {state}') from exc
+    report(f'the Home menu is {state}', 'PASS')
+
+
+def focused_menu_action(snapshot: dict) -> str | None:
+    return (_focused_item(snapshot) or {}).get('action')
 
 
 def expect_menu_offers(kd: KDClient, actions: tuple[str, ...], focused: str) -> None:

@@ -181,6 +181,9 @@ class HomeChrome:
 
     # ── In-place menu toggle (Home view) ─────────────────────────────────────
 
+    def is_menu_open(self) -> bool:
+        return self._surface is not None and self._surface.is_open()
+
     def try_toggle(self) -> bool:
         """Toggle the surface's menu in place when the surface exists and the
         Desktop is on screen; ``False`` leaves the caller to drive the

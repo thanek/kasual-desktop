@@ -487,12 +487,14 @@ def main() -> None:
             version=version, gamepad=gamepad, displays=display_selection,
             quit_fn=app.quit, icon_for=build_tray_icon_source(),
         )
-        DesktopRemote(show=greeted_show(feedback, desktop),
-                      hide=minimize_if_visible(desktop), parent=app)
         controller = build_controller(
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,
             power=power, hud=hud, sound=kasual_output,
         )
+        DesktopRemote(show=greeted_show(feedback, desktop),
+                      hide=minimize_if_visible(desktop),
+                      show_menu=controller.show_menu, hide_menu=controller.hide_menu,
+                      toggle_menu=controller.toggle_menu, parent=app)
 
         draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
         apps_channel = AppsChannel(

@@ -39,6 +39,12 @@ class Focus:
     def screen_taken_back(self):
         self.rule.screen_taken_back()
 
+    def keyboard_lent_to_menu(self):
+        self.rule.keyboard_lent_to_menu()
+
+    def keyboard_back_from_menu(self):
+        self.rule.keyboard_back_from_menu()
+
     def apply(self, toplevels):
         self.rule.apply(toplevels)
 
@@ -138,3 +144,36 @@ def test_every_ask_schedules_another_look(focus):
     focus.screen_given_to_app()
     focus.apply([_browser()])
     assert len(focus.rechecks) == 2
+
+
+def test_the_menu_keeps_the_keyboard_it_was_lent(focus):
+    focus.screen_given_to_app()
+    focus.apply([_browser(activated=True)])
+    focus.keyboard_lent_to_menu()
+    focus.apply([_browser()])
+    assert focus.activated == []
+
+
+def test_the_window_the_menu_covered_gets_the_keyboard_back(focus, clock):
+    focus.screen_given_to_app()
+    clock.now += foreground_focus._HANDOVER_S + 0.01
+    focus.apply([_browser(), _terminal(activated=True)])
+    focus.keyboard_lent_to_menu()
+    focus.apply([_browser(), _terminal()])
+    focus.keyboard_back_from_menu()
+    focus.apply([_browser(), _terminal()])
+    assert focus.activated == ["term"]
+
+
+def test_a_closing_menu_that_had_no_keyboard_changes_nothing(focus):
+    focus.keyboard_back_from_menu()
+    focus.apply([_browser()])
+    assert focus.activated == []
+
+
+def test_kasual_desktop_taking_the_screen_back_from_the_menu_ends_the_loan(focus):
+    focus.keyboard_lent_to_menu()
+    focus.screen_taken_back()
+    focus.keyboard_back_from_menu()
+    focus.apply([_browser()])
+    assert focus.activated == []
