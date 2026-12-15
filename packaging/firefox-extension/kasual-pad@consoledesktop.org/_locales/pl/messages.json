@@ -74,6 +74,9 @@
   "menu": {
     "message": "Menu"
   },
+  "editAddress": {
+    "message": "Popraw adres"
+  },
   "enterAddress": {
     "message": "Wpisz adres"
   },

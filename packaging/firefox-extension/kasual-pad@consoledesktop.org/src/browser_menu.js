@@ -1,66 +1,109 @@
 {
-  const { Intent, Cue, Hints, element } = KasualPad;
+  const { Intent, Cue, Hints, element, glyph } = KasualPad;
 
   const TOP = "4vh";
   const STYLE = `
-    .title {
-      font-weight: bold;
+    .panel { width: ${KasualPad.BROWSER_BAR_WIDTH_PX}px; }
+    .bar { display: flex; align-items: center; gap: 12px; }
+    .button {
+      flex: none;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #434c5e;
       color: white;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      transition: background 80ms;
+    }
+    .button svg { width: 32px; height: 32px; }
+    .button.lit { color: #ebcb8b; }
+    .button.lit path { fill: currentColor; }
+    .button.unavailable { opacity: 0.35; }
+    .field {
+      flex: 1;
+      min-width: 0;
+      height: 64px;
+      border-radius: 32px;
+      background: #2e3440;
+      display: flex;
+      align-items: center;
     }
     .address {
-      font-size: 20px;
+      flex: 1;
+      min-width: 0;
+      height: 64px;
+      padding: 0 28px;
+      box-sizing: border-box;
+      border-radius: 32px;
+      line-height: 64px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       color: #81a1c1;
-    }
-    .host { color: #eceff4; font-weight: bold; }
-    .items { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-    .item {
-      height: 60px;
-      padding: 0 20px;
-      border-radius: 12px;
-      background: #434c5e;
-      color: white;
-      display: flex;
-      align-items: center;
       transition: background 80ms;
     }
-    .item.selected { background: #88c0d0; color: #2e3440; font-weight: bold; }
+    .host { color: #eceff4; font-weight: bold; }
+    .field .button { background: transparent; }
+    .button.selected, .field .button.selected, .address.selected, .address.selected .host {
+      background: #88c0d0;
+      color: #2e3440;
+    }
+    .below { display: flex; justify-content: space-between; gap: 32px; padding: 0 28px; font-size: 22px; }
+    .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #81a1c1; }
+    .label { flex: none; color: white; font-weight: bold; }
   `;
 
   const MENU_HINTS = Hints.screen({
-    directions: [Intent.UP, Intent.DOWN],
-    actions: [Hints.action("A", "select"), Hints.action("B", "close")],
+    directions: [Intent.LEFT, Intent.RIGHT],
+    actions: [Hints.action("A", "select"), Hints.action("B", "close"), Hints.action("START", "menu")],
   });
 
-  const STEPS = { [Intent.UP]: -1, [Intent.DOWN]: +1 };
+  const ADDRESS = "address";
+  const IN_ORDER = ["back", "forward", "reload", "home", ADDRESS, "clear", "star", "bookmarks"];
 
-  const showAddress = (node, url) => {
+  const labelsFor = ({ address, isBookmarked }) => ({
+    back: "goBack",
+    forward: "goForward",
+    reload: "reload",
+    home: "homePage",
+    [ADDRESS]: address ? "editAddress" : "enterAddress",
+    clear: "enterAddress",
+    star: isBookmarked ? "removeBookmarkHere" : "addBookmark",
+    bookmarks: "bookmarks",
+  });
+
+  const addressParts = (url) => {
     const { protocol, host, href } = new URL(url);
     const origin = `${protocol}//${host}`;
-    node.replaceChildren(
+    return [
       element("span", "", protocol === "https:" ? "" : `${protocol}//`),
       element("span", "host", host),
       element("span", "", href.slice(origin.length)),
-    );
+    ];
   };
+
+  const buttonWith = (name) => {
+    const button = element("div", "button");
+    button.append(glyph(name));
+    return button;
+  };
+
+  const nodeFor = (name) => (name === ADDRESS ? element("div", "address") : buttonWith(name));
 
   KasualPad.BrowserMenu = class {
     #chrome = new KasualPad.ChromePanel(TOP, STYLE);
     #feedback;
+    #nodes = Object.fromEntries(IN_ORDER.map((name) => [name, nodeFor(name)]));
     #title = element("div", "title");
-    #address = element("div", "address");
-    #list = element("div", "items");
-    #items = [];
-    #selected = 0;
+    #label = element("div", "label");
+    #actions = {};
+    #labels = {};
+    #selected = ADDRESS;
 
     #intentActions = {
-      [Intent.UP]: () => this.#move(Intent.UP),
-      [Intent.DOWN]: () => this.#move(Intent.DOWN),
+      [Intent.LEFT]: () => this.#move(-1),
+      [Intent.RIGHT]: () => this.#move(+1),
       [Intent.SELECT]: () => this.#pick(),
       [Intent.CANCEL]: () => this.close(),
       [Intent.MENU]: () => this.close(),
@@ -68,7 +111,14 @@
 
     constructor(feedback) {
       this.#feedback = feedback;
-      this.#chrome.panel.append(this.#title, this.#address, this.#list);
+      const { back, forward, reload, home, address, clear, star, bookmarks } = this.#nodes;
+      const field = element("div", "field");
+      field.append(address, clear);
+      const bar = element("div", "bar");
+      bar.append(back, forward, reload, home, field, star, bookmarks);
+      const below = element("div", "below");
+      below.append(this.#title, this.#label);
+      this.#chrome.panel.append(bar, below);
     }
 
     get isOpen() {
@@ -79,11 +129,14 @@
       return MENU_HINTS;
     }
 
-    open(items) {
-      this.#items = items;
-      this.#selected = 0;
+    open({ address, isBookmarked, actions }) {
+      this.#actions = actions;
+      this.#labels = labelsFor({ address, isBookmarked });
+      this.#selected = ADDRESS;
       this.#title.textContent = document.title;
-      showAddress(this.#address, location.href);
+      this.#nodes[ADDRESS].replaceChildren(
+        ...(address ? addressParts(address) : [browser.i18n.getMessage("addressPrompt")]));
+      this.#nodes.star.classList.toggle("lit", isBookmarked);
       this.#render();
       this.#chrome.show();
       this.#feedback.play(Cue.POPUP_OPEN);
@@ -98,27 +151,27 @@
       this.#intentActions[intent]?.();
     }
 
-    #move(direction) {
-      const next = this.#selected + STEPS[direction];
-      if (next < 0 || next >= this.#items.length) return;
+    #move(step) {
+      const available = IN_ORDER.filter((name) => this.#actions[name]);
+      const next = available[available.indexOf(this.#selected) + step];
+      if (!next) return;
       this.#selected = next;
       this.#feedback.play(Cue.CURSOR);
       this.#render();
     }
 
     #pick() {
-      const { run } = this.#items[this.#selected];
       this.#feedback.play(Cue.SELECT);
       this.#chrome.hide();
-      run();
+      this.#actions[this.#selected]();
     }
 
     #render() {
-      this.#list.replaceChildren(...this.#items.map(({ label }, index) => {
-        const node = element("div", "item", browser.i18n.getMessage(label));
-        node.classList.toggle("selected", index === this.#selected);
-        return node;
-      }));
+      for (const [name, node] of Object.entries(this.#nodes)) {
+        node.classList.toggle("selected", name === this.#selected);
+        node.classList.toggle("unavailable", !this.#actions[name]);
+      }
+      this.#label.textContent = browser.i18n.getMessage(this.#labels[this.#selected]);
     }
   };
 }

@@ -33,8 +33,8 @@
       this.#focus.followScope();
     }
 
-    async openSearch() {
-      const input = await this.#site.revealSearchInput();
+    async openSearch(startingWith = "") {
+      const input = await this.#site.revealSearchInput(startingWith);
       if (!input || this.#keyboard.isOpen) return;
       this.#focus.focusOn(input);
       this.#keyboard.open(input);

@@ -11,6 +11,7 @@
   const BUTTON_KEYS = [
     { button: "A", key: "Enter", cap: "Enter", intent: Intent.SELECT },
     { button: "B", key: "Escape", cap: "Esc", intent: Intent.CANCEL },
+    { button: "START", code: "Tab", cap: "Tab", intent: Intent.MENU },
     { button: "START", key: "ContextMenu", cap: "Menu", intent: Intent.MENU },
     { button: "Y", code: "Space", cap: "Space", intent: Intent.ACTIONS },
     { button: "X", code: "KeyQ", cap: "Q", intent: Intent.CLOSE },

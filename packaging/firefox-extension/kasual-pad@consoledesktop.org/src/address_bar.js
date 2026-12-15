@@ -7,12 +7,14 @@
 
   const TOP = "4vh";
   const STYLE = `
+    .panel { width: ${KasualPad.BROWSER_BAR_WIDTH_PX}px; }
+    .prompt { padding: 0 28px; font-size: 22px; }
     input {
       all: unset;
       box-sizing: border-box;
       height: 64px;
-      padding: 0 20px;
-      border-radius: 12px;
+      padding: 0 28px;
+      border-radius: 8px;
       background: #2e3440;
       color: white;
     }
@@ -42,8 +44,8 @@
     #input = element("input", "");
 
     constructor() {
-      const prompt = element("div", "", browser.i18n.getMessage("addressPrompt"));
-      this.#chrome.panel.append(prompt, this.#input);
+      const prompt = element("div", "prompt", browser.i18n.getMessage("addressPrompt"));
+      this.#chrome.panel.append(this.#input, prompt);
       this.#input.addEventListener("blur", () => this.hide());
     }
 
@@ -51,8 +53,8 @@
       return this.#chrome.isShown;
     }
 
-    reveal() {
-      this.#input.value = "";
+    reveal(text) {
+      this.#input.value = text;
       this.#chrome.show();
       return this.#input;
     }

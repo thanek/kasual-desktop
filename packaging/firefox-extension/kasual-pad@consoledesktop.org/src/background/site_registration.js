@@ -24,6 +24,7 @@
       css: [],
       js: [
         "src/chrome_panel.js",
+        "src/glyphs.js",
         "src/address_bar.js",
         "src/browser_menu.js",
         "src/address_toast.js",

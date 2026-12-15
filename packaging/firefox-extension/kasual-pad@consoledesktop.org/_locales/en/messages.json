@@ -74,6 +74,9 @@
   "menu": {
     "message": "Menu"
   },
+  "editAddress": {
+    "message": "Edit the address"
+  },
   "enterAddress": {
     "message": "Enter an address"
   },

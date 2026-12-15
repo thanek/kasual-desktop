@@ -30,6 +30,8 @@
     }
   `;
 
+  KasualPad.BROWSER_BAR_WIDTH_PX = 1240;
+
   KasualPad.ChromePanel = class {
     #host = element("div", "");
     #panel = element("div", "panel");

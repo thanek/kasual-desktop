@@ -168,9 +168,9 @@
       return false;
     }
 
-    async revealSearchInput() {
+    async revealSearchInput(startingWith) {
       if (this.#menu.isOpen) this.#menu.close();
-      return this.#addressBar.reveal();
+      return this.#addressBar.reveal(startingWith);
     }
 
     hints() {
@@ -217,15 +217,25 @@
     }
 
     async #openMenu(controller) {
+      const openBookmarks = () => ask("openBookmarks");
       const homePage = this.#homePage;
-      this.#menu.open([
-        { label: "enterAddress", run: () => controller.openSearch() },
-        ...(KasualPad.isAnExtensionPage ? [] : await this.#bookmarkItems()),
-        { label: "reload", run: () => location.reload() },
-        { label: "goBack", run: () => history.back() },
-        { label: "goForward", run: () => history.forward() },
-        ...(homePage ? [{ label: "homePage", run: () => location.assign(homePage) }] : []),
-      ]);
+      const onOwnPage = KasualPad.isAnExtensionPage;
+      const address = onOwnPage ? "" : location.href;
+      const isBookmarked = !onOwnPage && await ask("isThisTabBookmarked").catch(() => false);
+      this.#menu.open({
+        address,
+        isBookmarked,
+        actions: {
+          back: () => history.back(),
+          forward: () => history.forward(),
+          reload: () => location.reload(),
+          home: homePage ? () => location.assign(homePage) : openBookmarks,
+          address: () => controller.openSearch(address),
+          clear: address && (() => controller.openSearch()),
+          star: !onOwnPage && (() => this.#flipBookmark(isBookmarked)),
+          bookmarks: openBookmarks,
+        },
+      });
     }
 
     #zoom(step) {
@@ -236,14 +246,9 @@
       this.#addressToast.say(browser.i18n.getMessage("zoomLevel", [String(percent)]));
     }
 
-    async #bookmarkItems() {
-      const bookmarked = await ask("isThisTabBookmarked").catch(() => false);
-      return [
-        { label: "bookmarks", run: () => ask("openBookmarks") },
-        bookmarked
-          ? { label: "removeBookmarkHere", run: () => this.#changeBookmark("unbookmarkThisTab", "bookmarkRemoved") }
-          : { label: "addBookmark", run: () => this.#changeBookmark("bookmarkThisTab", "bookmarkAdded") },
-      ];
+    #flipBookmark(isBookmarked) {
+      if (isBookmarked) this.#changeBookmark("unbookmarkThisTab", "bookmarkRemoved");
+      else this.#changeBookmark("bookmarkThisTab", "bookmarkAdded");
     }
 
     #changeBookmark(question, confirmation) {
