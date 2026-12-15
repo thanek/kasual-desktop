@@ -381,6 +381,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._surface.activate()
         self._chrome.on_desktop_activated()
 
+    def take_keyboard(self) -> None:
+        self._surface.activate()
+
     def hide_view(self) -> None:
         self._surface.drop_below()
         self._play_scenery_only_while_in_front()
@@ -578,6 +581,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             )
         from .home_surface import PersistentOverlayFactory
         return PersistentOverlayFactory(self._home_surface)
+
+    def is_menu_open(self) -> bool:
+        return self._chrome.is_menu_open()
 
     def try_toggle_home_surface(self) -> bool:
         return self._chrome.try_toggle()

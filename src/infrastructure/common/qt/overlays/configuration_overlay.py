@@ -14,7 +14,6 @@ from PyQt6.QtWidgets import (
 from domain.appearance.settings import AppearanceSettings
 from domain.audio.background_sound import BackgroundSoundSelection
 from domain.audio.kasual_output import OutputPicker
-from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
@@ -36,8 +35,8 @@ from infrastructure.common.qt.ui.choice_row import (
 from .base_overlay import BaseOverlay
 from .hud_setup_group import HudSetupGroup
 from .settings_groups import (
-    ChoicesGroup, Heading, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup,
-    audio_groups, personalization_groups,
+    Heading, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup,
+    audio_groups, personalization_groups, screen_groups,
 )
 from .settings_rows import Row, Side
 
@@ -133,8 +132,8 @@ class ConfigurationOverlay(BaseOverlay):
         layout.addWidget(self._column_divider())
         layout.addWidget(self._pages, 1)
 
-        self._add_section(translate("Kasual Desktop", "Screen"), _SCREEN_ICON, [
-            (None, ChoicesGroup(screen_choices(displays), displays.choose))])
+        self._add_section(translate("Kasual Desktop", "Screen"), _SCREEN_ICON,
+                          screen_groups(displays, appearance))
         if audio := audio_groups(audio_output, background_sound):
             self._add_section(translate("Kasual Desktop", "Sound"), _AUDIO_ICON, audio)
         if personalization := personalization_groups(appearance):

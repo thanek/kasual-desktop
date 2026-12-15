@@ -46,8 +46,8 @@ from infrastructure.common.qt.ui.target_screen import narrower_than_target_scree
 from infrastructure.common.qt.ui.translucent_surface import wipe_before_repaint
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
 from infrastructure.common.qt.ui.top_surface import (
-    GNOME_PANEL_CLEARANCE, home_chrome_edge_margin,
-    promote_overlay_surface, surface_sized_by_compositor,
+    GNOME_PANEL_CLEARANCE, give_up_keyboard, home_chrome_edge_margin,
+    promote_overlay_surface, surface_sized_by_compositor, take_keyboard,
 )
 from infrastructure.common.qt.overlays.home_header import HEADER_H, HomeHeader
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
@@ -112,6 +112,7 @@ class HomeSurface(QWidget):
         self._end_hints = end_hints
         self._expanded = False               # morphed open in the Home view (ctx 1)
         self._on_demand = False              # mapped open over an app / minimized (ctx 2/3)
+        self._holds_keyboard = False
 
         self.setWindowTitle("Kasual Home")
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
@@ -418,6 +419,10 @@ class HomeSurface(QWidget):
         self._feedback.play(Cue.POPUP_OPEN)
         self._refresh_input_region()   # mapped already open → full input region
 
+    def take_keyboard(self) -> None:
+        self._holds_keyboard = True
+        take_keyboard(self)
+
     def hide_overlay(self) -> None:
         """Unmap the on-demand overlay (contexts 2/3). Idempotent."""
         if not self._on_demand:
@@ -496,6 +501,9 @@ class HomeSurface(QWidget):
 
     def _teardown_menu(self) -> None:
         self._gamepad.pop_handler(self._content.handle_pad)
+        if self._holds_keyboard:
+            self._holds_keyboard = False
+            give_up_keyboard(self)
 
     def _morph(self, *, open_: bool) -> None:
         self._anim.stop()

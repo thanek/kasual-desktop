@@ -4,7 +4,7 @@ discovery finds their command."""
 
 from collections.abc import Sequence
 from dataclasses import replace
-from pathlib import PurePosixPath
+from pathlib import PurePath, PurePosixPath
 
 from domain.catalog.app import App
 from domain.catalog.web_kiosk import kiosk_window_class
@@ -35,6 +35,10 @@ def with_the_current_web_kiosk(app: App) -> App:
     if launcher.parts[-2:] != _EARLIER_WEB_KIOSK.parts:
         return app
     return replace(app, command=str(launcher.parent.parent / _WEB_KIOSK))
+
+
+def is_bundled(command: str) -> bool:
+    return PurePath(command).name in BUNDLED_LAUNCHERS
 
 
 def with_bundled_identity(app: App) -> App:

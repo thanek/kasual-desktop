@@ -12,6 +12,7 @@ from pathlib import Path
 from domain.appearance.palette import COLOR_COUNT, Palette, from_hex, palette_from, to_hex
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.interface_effect import DEFAULT_EFFECT, INTERFACE_EFFECTS, InterfaceEffectPreference
+from domain.appearance.interface_size import DEFAULT_INTERFACE_SIZE, INTERFACE_SIZES, InterfaceSizePreference
 from domain.appearance.font import DEFAULT_FONT, FONTS, FontPreference
 from domain.appearance.roundness import Roundness, RoundnessPreference
 from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
@@ -44,6 +45,7 @@ _ACCENT_KEY = "accent"
 _ROUNDNESS_KEY = "roundness"
 _FONT_KEY = "font"
 _INTERFACE_EFFECT_KEY = "interface_effect"
+_INTERFACE_SIZE_KEY = "interface_size"
 _LIBRARY_ORDER_KEY = "library_order"
 _HIDDEN_LIBRARIES_KEY = "hidden_libraries"
 _LIBRARY_TITLES_KEY = "library_titles"
@@ -211,6 +213,15 @@ class DesktopInterfaceEffectPreference(InterfaceEffectPreference):
         data = _read()
         data[_INTERFACE_EFFECT_KEY] = effect
         _write(data)
+
+
+class DesktopInterfaceSizePreference(InterfaceSizePreference):
+    def chosen(self) -> str:
+        stored = _read().get(_INTERFACE_SIZE_KEY)
+        return stored if stored in INTERFACE_SIZES else DEFAULT_INTERFACE_SIZE
+
+    def set_chosen(self, size: str) -> None:
+        _store(_INTERFACE_SIZE_KEY, size)
 
 
 class DesktopLibraryPreference(LibraryPreference):

@@ -36,6 +36,7 @@ from infrastructure.linux.wm.base import LinuxPollingWindowManager
 logger = logging.getLogger(__name__)
 
 _FOCUS_RECHECK_MS = 400
+_MENU_LETS_THE_KEYBOARD_GO_MS = 100
 
 
 class CosmicWindowManager(LinuxPollingWindowManager):
@@ -149,6 +150,13 @@ class CosmicWindowManager(LinuxPollingWindowManager):
         super().raise_self()
         self._fullscreen.screen_taken_back()
         self._focus.screen_taken_back()
+
+    def keyboard_lent_to_menu(self) -> None:
+        self._focus.keyboard_lent_to_menu()
+
+    def keyboard_back_from_menu(self) -> None:
+        self._focus.keyboard_back_from_menu()
+        QTimer.singleShot(_MENU_LETS_THE_KEYBOARD_GO_MS, self._request_list_refresh)
 
     def raise_windows_for_pid_exact(self, pid: int) -> None:
         for window in self._cache.values():

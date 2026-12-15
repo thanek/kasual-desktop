@@ -175,6 +175,20 @@ To see the list again, run `kasual-desktop --provisioning` (`.\kasual.ps1
 On Linux, `kasual-desktop show` and `kasual-desktop hide` bring up or minimize an
 already running Kasual Desktop, e.g. from a keyboard shortcut.
 
+`kasual-desktop show-menu`, `hide-menu` and `toggle-menu` do the same for the
+Home menu, also over a running application. Bind `kasual-desktop toggle-menu` to
+a global shortcut in your desktop environment to get a Home button on the
+keyboard. A menu opened this way takes the keyboard, so the arrow keys, Enter and
+Escape drive it at once, and closing it gives the keyboard back to the application.
+
+The same commands are available on the session bus as `Show`, `Hide`, `ShowMenu`,
+`HideMenu` and `ToggleMenu`:
+
+```sh
+busctl --user call org.consoledesktop.KasualDesktop /Desktop \
+    org.consoledesktop.KasualDesktop.Desktop1 ToggleMenu
+```
+
 ## Adding your own tiles
 
 ### From the pad
@@ -234,6 +248,23 @@ tile that comes from a library carries the library's badge.
 
 In **Configuration → Libraries** you choose which libraries appear on the main
 screen and whether the games' names are shown under their covers.
+
+## Screen and interface size (Linux)
+
+**Configuration → Screen** picks the screen Kasual Desktop runs on and the
+**Interface size**. Kasual Desktop scales itself to the screen's resolution, so
+a highlighted tile always takes the same part of its height:
+
+- **Large**: a third of the screen.
+- **Standard** (the default): a quarter.
+- **Compact**: a fifth.
+
+The bundled apps (File Browser, YouTube) follow the chosen size; other apps do
+not.
+
+A new size takes effect after a restart. If you set Qt's own scaling
+(`QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` or `QT_ENABLE_HIGHDPI_SCALING`),
+Kasual Desktop keeps to it and does not offer the sizes.
 
 ## Personalization (Linux)
 

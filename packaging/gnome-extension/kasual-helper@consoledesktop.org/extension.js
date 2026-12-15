@@ -522,6 +522,7 @@ class Helper {
             leaveOverview();
         }
         this._liftOverlayMappedWithoutFocus(win);
+        this._focusPending();
     }
 
     _liftOverlayMappedWithoutFocus(win) {
@@ -825,7 +826,8 @@ class Helper {
             const desktop = wanted.filter(w => !this._isOverlay(w));
             for (const w of desktop)
                 w.unmake_above();
-            this._sunk = this._focusIsOrdinaryWindow();
+            if (!this._focusIsOurs())
+                this._sunk = this._focusIsOrdinaryWindow();
             if (this._sunk)
                 this._sinkUnderWindows(desktop);
             else
@@ -857,6 +859,11 @@ class Helper {
     // What the app puts on screen right now shows in the focus, not in the window
     // list: a game that opens a launcher (Witcher 3) or a splash (Kingdom Come)
     // hands focus to an ordinary window while its own fullscreen window lives on.
+    _focusIsOurs() {
+        const focus = global.display.focus_window;
+        return !!focus && this._isOurs(focus);
+    }
+
     _focusIsOrdinaryWindow() {
         const focus = global.display.focus_window;
         return !!focus && !this._isOurs(focus) && !focus.is_fullscreen();

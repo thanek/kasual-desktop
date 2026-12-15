@@ -25,6 +25,12 @@ class WindowManager(Protocol):
         not arrange anything for the app in front do nothing here.
         """
 
+    def keyboard_lent_to_menu(self) -> None:
+        return None
+
+    def keyboard_back_from_menu(self) -> None:
+        return None
+
     def raise_windows_for_pid_exact(self, pid: int) -> None: ...
     def activate_windows_for_pids(self, pids: set[int]) -> None: ...
     def minimize_windows_for_pids(self, pids: set[int]) -> None: ...

@@ -107,6 +107,7 @@ from domain.notifications.popups import NotificationPopups
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
     DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopInterfaceEffectPreference,
+    DesktopInterfaceSizePreference,
     DesktopFontPreference,
     DesktopLibraryPreference, DesktopOutputPreference,
     DesktopPowerPreference,
@@ -122,6 +123,7 @@ from domain.display.relaunch import AnnouncedRelaunch
 from domain.display.rescale import RescaleWhenIdle
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
 from domain.appearance.interface_effect import InterfaceEffectSelection
+from domain.appearance.interface_size import InterfaceSizeSelection
 from domain.appearance.font import FontSelection
 from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
@@ -136,7 +138,9 @@ from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
 from infrastructure.common.qt.ui.typeface import write_with
-from infrastructure.common.qt.ui.tv_scaling import kasual_desktop_scale_is_stale, scale_like_a_full_hd_tv
+from infrastructure.common.qt.ui.tv_scaling import (
+    kasual_desktop_scale_is_stale, scale_to_the_screens, scaled_by_the_user,
+)
 from infrastructure.common.qt.ui.system_theme import system_theme
 from infrastructure.linux.appearance_portal import PortalAppearance
 
@@ -234,7 +238,8 @@ class _ChosenLook:
     interface_effect: InterfaceEffectSelection
 
 
-def _create_application(version: str, install_root: Path) -> QApplication:
+def _create_application(version: str, install_root: Path,
+                        interface_size: InterfaceSizeSelection) -> QApplication:
     apply_qt_multimedia_overrides()
     app = QApplication(sys.argv)
     app.setApplicationName("Kasual Desktop")
@@ -242,7 +247,7 @@ def _create_application(version: str, install_root: Path) -> QApplication:
     app.setDesktopFileName("kasual-desktop")
     app.setApplicationVersion(version)
     app.setQuitOnLastWindowClosed(False)
-    scale_like_a_full_hd_tv(app, replace_this_process)
+    scale_to_the_screens(app, interface_size.worn_tile_share, replace_this_process)
     CursorAutoHide(app)
     install_translations(app, str(install_root / "locale"))
     return app
@@ -288,9 +293,11 @@ def _keep_launched_apps_on_kasual_screen(app: QApplication, process_manager: App
     app.aboutToQuit.connect(launched_apps.release)
 
 
-def _rescale_when_idle(app: QApplication, process_manager: AppManager,
-                       relaunch: AnnouncedRelaunch) -> None:
-    rescale = RescaleWhenIdle(lambda: kasual_desktop_scale_is_stale(app), process_manager, relaunch)
+def _rescale_when_idle(app: QApplication, interface_size: InterfaceSizeSelection,
+                       process_manager: AppManager, relaunch: AnnouncedRelaunch) -> None:
+    rescale = RescaleWhenIdle(
+        lambda: kasual_desktop_scale_is_stale(app, interface_size.worn_tile_share),
+        process_manager, relaunch)
     ScreenWatcher(rescale.rescale_if_needed, parent=app)
 
 
@@ -315,7 +322,8 @@ def _notification_popups(app: QApplication, gamepad: GamepadWatcher) -> Notifica
     return popups
 
 
-def _appearance_settings(look: _ChosenLook, session_restart: ExecSessionRestart,
+def _appearance_settings(look: _ChosenLook, interface_size: InterfaceSizeSelection,
+                         session_restart: ExecSessionRestart,
                          ask_to_restart: Callable[[str, Callable[[], None]], None],
                          ) -> AppearanceSettings:
     accent = AccentSelection(look.accent, TILE_COLORS, session_restart, ask=ask_to_restart)
@@ -327,7 +335,8 @@ def _appearance_settings(look: _ChosenLook, session_restart: ExecSessionRestart,
         session_restart, ask_to_restart,
         theme=ThemeSelection(look.theme), font=FontSelection(look.font),
         accent=accent, roundness=RoundnessSelection(look.roundness), wallpaper=wallpaper,
-        interface_effect=look.interface_effect)
+        interface_effect=look.interface_effect,
+        interface_size=None if scaled_by_the_user() else interface_size)
 
 
 def _background_sound() -> BackgroundSoundSelection:
@@ -390,7 +399,8 @@ def main() -> None:
     logger.info("Detected compositor: %s", COMPOSITOR.value)
 
     install_root = Path(__file__).parent.parent
-    app = _create_application(version, install_root)
+    interface_size = InterfaceSizeSelection(DesktopInterfaceSizePreference())
+    app = _create_application(version, install_root, interface_size)
     single_instance_lock_held_while_running = _quit_if_already_running(app, log_file)  # noqa: F841
     look = _wear_the_chosen_look(app)
 
@@ -429,12 +439,13 @@ def main() -> None:
         hud = MangoHudControl()
         process_manager = AppManager()
         _keep_launched_apps_on_kasual_screen(app, process_manager)
-        _rescale_when_idle(app, process_manager, relaunch)
+        _rescale_when_idle(app, interface_size, process_manager, relaunch)
 
         def ask_to_restart(question: str, agreed: Callable[[], None]) -> None:
             desktop.show_confirm(question, agreed)
 
-        appearance_settings = _appearance_settings(look, session_restart, ask_to_restart)
+        appearance_settings = _appearance_settings(
+            look, interface_size, session_restart, ask_to_restart)
         wallpaper = appearance_settings.wallpaper
         background_sound = _background_sound()
         desktop = build_desktop(
@@ -481,12 +492,14 @@ def main() -> None:
             version=version, gamepad=gamepad, displays=display_selection,
             quit_fn=app.quit, icon_for=build_tray_icon_source(),
         )
-        DesktopRemote(show=greeted_show(feedback, desktop),
-                      hide=minimize_if_visible(desktop), parent=app)
         controller = build_controller(
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,
             power=power, hud=hud, sound=kasual_output,
         )
+        DesktopRemote(show=greeted_show(feedback, desktop),
+                      hide=minimize_if_visible(desktop),
+                      show_menu=controller.show_menu, hide_menu=controller.hide_menu,
+                      toggle_menu=controller.toggle_menu, parent=app)
 
         draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
         apps_channel = AppsChannel(

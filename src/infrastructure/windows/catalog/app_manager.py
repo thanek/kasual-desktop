@@ -71,7 +71,7 @@ class WindowsAppManager(BaseAppManager):
         arg_list = [str(a) for a in args]
         logger.info("Launching [%s] %s %s", app_id, command, arg_list)
 
-        proc_env = self._build_env(env)
+        proc_env = self._build_env(command, env)
 
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW

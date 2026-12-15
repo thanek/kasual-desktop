@@ -111,7 +111,7 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
         argv = [command, *(str(a) for a in args)]
         logger.info("Handing over to a running app: %s", " ".join(argv))
         try:
-            proc = subprocess.Popen(argv, start_new_session=True, env=self._build_env(env))
+            proc = subprocess.Popen(argv, start_new_session=True, env=self._build_env(command, env))
         except OSError as exc:
             logger.error("Cannot run %s: %s", argv, exc)
             return
@@ -123,9 +123,9 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
 
     # ── shared pre/post helpers for `launch` ──────────────────────────────────
 
-    def _build_env(self, env: Mapping[str, str] | None) -> dict[str, str]:
+    def _build_env(self, command: str, env: Mapping[str, str] | None) -> dict[str, str]:
         proc_env = os.environ.copy()
-        self._prepare_env(proc_env)
+        self._prepare_env(command, proc_env)
         # In dev the flag is implied by the source checkout, never exported — hand it down.
         if test_api_enabled():
             proc_env["KD_TEST_API"] = "1"
@@ -178,7 +178,7 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
 
     # ── platform hooks (override in subclasses) ───────────────────────────────
 
-    def _prepare_env(self, proc_env: dict[str, str]) -> None:
+    def _prepare_env(self, command: str, proc_env: dict[str, str]) -> None:
         """Mutate *proc_env* with platform-specific tweaks before user overrides."""
 
     def _ask_to_exit(self, proc: Proc) -> bool:

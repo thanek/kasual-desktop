@@ -342,6 +342,11 @@ first draft of this suite "passed" through.
   running → close it from the tile's own popover. The other way out of an app and the
   other way of ending one: `file_browser` never leaves the app, this one walks away and
   meets it again as a tile that knows it is running.
+- **`menu_commands`**  -  `show-menu`, `hide-menu` and `toggle-menu`, the commands a user binds
+  to a global shortcut, with a virtual keyboard. The menu they open must take the keyboard,
+  on the Home view and over the File Browser, and closing it, by command or with Escape,
+  must give the keyboard back to the app. Real keys are pressed and both cursors read back,
+  the menu's and the File Browser's, because only the compositor decides who hears them.
 - **`tile_color`**  -  tile → Settings → another color. The tile must be painted with it
   at once, with the settings still open, and keep it after B. The color is read from the
   tile's resolved Qt style, not from the catalog. It writes to the catalog, so it refuses

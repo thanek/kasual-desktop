@@ -23,27 +23,40 @@ class ForegroundFocus:
         self._activate = activate
         self._recheck_later = recheck_later
         self._in_handover = False
+        self._menu_has_keyboard = False
         self._handed_over_at = 0.0
         self._last_focused: str | None = None
         self._asks = 0
         self._last_ask_at = 0.0
 
     def screen_given_to_app(self) -> None:
-        self._in_handover = True
-        self._handed_over_at = time.monotonic()
         self._last_focused = None
-        self._asks = 0
-        self._recheck_later()
+        self._start_handover()
 
     def screen_taken_back(self) -> None:
         self._in_handover = False
+        self._menu_has_keyboard = False
+
+    def keyboard_lent_to_menu(self) -> None:
+        self._menu_has_keyboard = True
+
+    def keyboard_back_from_menu(self) -> None:
+        if self._menu_has_keyboard:
+            self._menu_has_keyboard = False
+            self._start_handover()
+
+    def _start_handover(self) -> None:
+        self._in_handover = True
+        self._handed_over_at = time.monotonic()
+        self._asks = 0
+        self._recheck_later()
 
     def apply(self, toplevels: Sequence[Toplevel]) -> None:
-        if not self._in_handover:
-            return
         focused = _focused_toplevel(toplevels)
         if focused is not None:
             self._last_focused = focused.identifier
+            return
+        if self._menu_has_keyboard or not self._in_handover:
             return
         window = self._window_owed_focus(toplevels)
         if window is None or not self._ask_is_due():

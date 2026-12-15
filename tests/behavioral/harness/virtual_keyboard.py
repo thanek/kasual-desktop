@@ -57,3 +57,6 @@ class VirtualKeyboard:
 
     def down(self) -> None:
         self.press(e.KEY_DOWN)
+
+    def escape(self) -> None:
+        self.press(e.KEY_ESC)

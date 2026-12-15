@@ -1,4 +1,4 @@
-"""kasual-desktop show|hide reaches the running Kasual Desktop over the session bus."""
+"""kasual-desktop <command> reaches the running Kasual Desktop over the session bus."""
 
 import os
 import subprocess
@@ -28,10 +28,12 @@ def bus():
 def remote_for(qapp, bus):
     from infrastructure.linux.desktop_remote import DesktopRemote
 
-    def build(show=lambda: None, hide=lambda: None):
+    def build(**handlers):
+        commands = ("show", "hide", "show_menu", "hide_menu", "toggle_menu")
         with patch("infrastructure.linux.desktop_remote.QDBusConnection.sessionBus",
                    return_value=bus):
-            return DesktopRemote(show=show, hide=hide)
+            return DesktopRemote(**{command: handlers.get(command, MagicMock())
+                                    for command in commands})
     return build
 
 
@@ -55,6 +57,35 @@ def test_show_and_hide_reach_their_handlers(remote_for):
     assert calls == ["show", "hide"]
 
 
+@pytest.mark.parametrize("method, handler", [
+    ("ShowMenu", "show_menu"), ("HideMenu", "hide_menu"), ("ToggleMenu", "toggle_menu"),
+])
+def test_each_menu_method_reaches_its_handler(remote_for, method, handler):
+    asked = MagicMock()
+
+    getattr(remote_for(**{handler: asked}), method)()
+
+    asked.assert_called_once_with()
+
+
+def test_every_command_names_an_exported_method(remote_for):
+    from infrastructure.linux.desktop_remote import REMOTE_COMMANDS
+
+    meta = remote_for().metaObject()
+    exported = {bytes(meta.method(i).name()).decode() for i in range(meta.methodCount())}
+
+    assert set(REMOTE_COMMANDS.values()) <= exported
+
+
+@pytest.mark.parametrize("launcher", ["kasual.sh", "packaging/kasual-desktop"])
+def test_launchers_pass_every_command_through(launcher):
+    from infrastructure.linux.desktop_remote import REMOTE_COMMANDS
+
+    passed_through = f"--version|{'|'.join(REMOTE_COMMANDS)})"
+
+    assert passed_through in (_ROOT / launcher).read_text()
+
+
 def test_show_greets_like_the_tray_does():
     feedback, desktop = MagicMock(), MagicMock()
 
@@ -75,10 +106,10 @@ def test_hide_minimizes_only_a_desktop_on_screen(visible, minimized):
 
 
 @pytest.mark.parametrize("arguments, recognized", [
-    (["show"], True), (["hide"], True), ([], False),
+    (["show"], True), (["hide"], True), (["toggle-menu"], True), ([], False),
     (["--version"], False), (["show", "extra"], False),
 ])
-def test_recognizes_only_a_lone_show_or_hide(arguments, recognized):
+def test_recognizes_only_a_lone_command(arguments, recognized):
     from infrastructure.linux.desktop_remote import is_remote_command
 
     assert is_remote_command(arguments) is recognized

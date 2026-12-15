@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QLabel, QScrollArea
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.font import PLUS_JAKARTA_SANS, FontSelection
 from domain.appearance.interface_effect import InterfaceEffectSelection
+from domain.appearance.interface_size import COMPACT, STANDARD, InterfaceSizeSelection
 from domain.appearance.roundness import Roundness
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
@@ -157,12 +158,12 @@ class FakeUser:
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
              wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
-             interface_effect_selection=None, hud_setup=None):
+             interface_effect_selection=None, hud_setup=None, interface_size_selection=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
         MagicMock(), (user or FakeUser()).ask, theme=theme_selection, font=font_selection,
         accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection,
-        interface_effect=interface_effect_selection)
+        interface_effect=interface_effect_selection, interface_size=interface_size_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
@@ -292,6 +293,33 @@ class TestConfigurationOverlay:
         overlay.hints_changed.connect(shown.append)
         _press(overlay, Event.SELECT, Event.CANCEL)
         assert shown == [hints.CONFIGURATION, hints.CONFIGURATION_SECTIONS]
+
+
+class TestInterfaceSize:
+    def _open_sizes(self, mock_gamepad, preference, user):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), user=user,
+                           interface_size_selection=InterfaceSizeSelection(preference))
+        _open(overlay, "Screen")
+        _press(overlay, Event.SECTION_NEXT)
+        return overlay
+
+    def test_stands_below_the_screens_on_the_size_in_use(self, qapp, mock_gamepad):
+        overlay = self._open_sizes(mock_gamepad, FakeFontPreference(STANDARD), FakeUser())
+        assert [text for text in _labels(overlay) if text in ("Large", "Standard", "Compact")] == [
+            "Large", "Standard", "Compact"]
+        assert overlay._row.chosen
+
+    def test_picking_another_size_keeps_it_and_offers_a_restart(self, qapp, mock_gamepad):
+        preference, user = FakeFontPreference(STANDARD), FakeUser()
+        overlay = self._open_sizes(mock_gamepad, preference, user)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        assert (preference.stored, user.questions) == (COMPACT, [])
+        _press(overlay, Event.CANCEL)
+        assert len(user.questions) == 1
+
+    def test_is_left_out_when_kasual_desktop_does_not_set_the_scale(self, qapp, mock_gamepad):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
+        assert "Interface size" not in _labels(overlay)
 
 
 class TestAudioSection:

@@ -57,6 +57,28 @@ class Application:
             self._overlay.dispose()
             self._overlay = None
 
+    def show_menu(self) -> None:
+        if not self._desktop.is_menu_open():
+            self._on_btn_mode()
+        self._give_the_keyboard_to_the_menu()
+
+    def hide_menu(self) -> None:
+        if self._desktop.is_menu_open():
+            self._on_btn_mode()
+
+    def toggle_menu(self) -> None:
+        if self._desktop.is_menu_open():
+            self.hide_menu()
+        else:
+            self.show_menu()
+
+    def _give_the_keyboard_to_the_menu(self) -> None:
+        if self._overlay is not None and self._overlay.is_showing():
+            self._wm.keyboard_lent_to_menu()
+            self._overlay.take_keyboard()
+        else:
+            self._desktop.take_keyboard()
+
     def _on_btn_mode(self) -> None:
         if self._desktop.try_toggle_home_surface():
             return
@@ -128,6 +150,7 @@ class Application:
 
     def _on_overlay_closed(self) -> None:
         self._close_overlay()
+        self._wm.keyboard_back_from_menu()
         self._desktop.end_overlay_hints()
 
     def shutdown(self) -> None:

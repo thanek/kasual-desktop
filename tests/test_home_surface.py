@@ -7,7 +7,7 @@ sectioned content's own navigation is covered by test_home_sections (the pure
 model); here we test the surface's lifecycle and side effects.
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
@@ -23,6 +23,9 @@ from domain.system.brightness import Brightness
 from domain.system.hud import HUD_OFF, HudLevel
 from domain.system.volume import Volume
 from infrastructure.common.qt.desktop.home_surface import CONTENT_H, HomeSurface
+
+
+_HOME_SURFACE = "infrastructure.common.qt.desktop.home_surface"
 
 
 @pytest.fixture(autouse=True)
@@ -529,6 +532,24 @@ class TestOnDemand:
         surface._content.handle_pad(Event.CANCEL)
         assert cancelled == [1]
         assert surface.is_showing() is False
+
+    @pytest.mark.parametrize("close", ["request_close", "hide_overlay", "collapse_immediately"])
+    def test_closing_gives_the_keyboard_up_once(self, qapp, close):
+        surface, _ = _surface(qapp)
+        self._show_over_app(surface)
+        with patch(f"{_HOME_SURFACE}.take_keyboard") as take, \
+             patch(f"{_HOME_SURFACE}.give_up_keyboard") as give_up:
+            surface.take_keyboard()
+            take.assert_called_once_with(surface)
+            getattr(surface, close)()
+            give_up.assert_called_once_with(surface)
+
+    def test_a_menu_without_the_keyboard_has_none_to_give_up(self, qapp):
+        surface, _ = _surface(qapp)
+        self._show_over_app(surface)
+        with patch(f"{_HOME_SURFACE}.give_up_keyboard") as give_up:
+            surface.request_close()
+        give_up.assert_not_called()
 
     def _focus_hud_slider(self, surface, hud):
         from domain.menu.home import SectionKind
