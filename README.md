@@ -234,6 +234,23 @@ tile that comes from a library carries the library's badge.
 In **Configuration → Libraries** you choose which libraries appear on the main
 screen and whether the games' names are shown under their covers.
 
+## Screen and interface size (Linux)
+
+**Configuration → Screen** picks the screen Kasual Desktop runs on and the
+**Interface size**. Kasual Desktop scales itself to the screen's resolution, so
+a highlighted tile always takes the same part of its height:
+
+- **Large**: a third of the screen.
+- **Standard** (the default): a quarter.
+- **Compact**: a fifth.
+
+The bundled apps (File Browser, YouTube) follow the chosen size; other apps do
+not.
+
+A new size takes effect after a restart. If you set Qt's own scaling
+(`QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` or `QT_ENABLE_HIGHDPI_SCALING`),
+Kasual Desktop keeps to it and does not offer the sizes.
+
 ## Personalization (Linux)
 
 **Configuration → Personalization** sets how Kasual Desktop looks and sounds:

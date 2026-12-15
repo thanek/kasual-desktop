@@ -19,6 +19,8 @@ from domain.audio.background_sound import (
     SoundSource, volume_label,
 )
 from domain.audio.kasual_output import OutputPicker, output_choices
+from domain.display.choices import screen_choices
+from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
@@ -75,11 +77,20 @@ class Heading:
     notice: str | None = None
 
 
-Offered = list[tuple[Heading, SettingsGroup]]
+Offered = list[tuple[Heading | None, SettingsGroup]]
 
 
-def _offered_only(offered: list[tuple[Heading, SettingsGroup | None]]) -> Offered:
+def _offered_only(
+        offered: list[tuple[Heading, SettingsGroup | None]]) -> list[tuple[Heading, SettingsGroup]]:
     return [(heading, group) for heading, group in offered if group is not None]
+
+
+def screen_groups(displays: DisplaySelection, appearance: AppearanceSettings | None) -> Offered:
+    offered: Offered = [(None, ChoicesGroup(screen_choices(displays), displays.choose))]
+    if appearance is not None and appearance.interface_size is not None:
+        offered += _worn_after_restart([
+            (Heading(translate("Kasual Desktop", "Interface size")), LookGroup(appearance.interface_size))])
+    return offered
 
 
 def audio_groups(audio_output: OutputPicker,
@@ -110,13 +121,14 @@ def personalization_groups(appearance: AppearanceSettings | None) -> Offered:
          AccentGroup(look.accent) if look.accent is not None else None),
         (Heading(translate("Kasual Desktop", "Fonts")), LookGroup(look.font) if look.font is not None else None),
     ])
-    return worn_at_once + _noticed_first(worn_after_restart, translate(
-        "Kasual Desktop", "Changes to the settings below take effect after Kasual Desktop restarts."))
+    return worn_at_once + _worn_after_restart(worn_after_restart)
 
 
-def _noticed_first(offered: Offered, notice: str) -> Offered:
+def _worn_after_restart(offered: list[tuple[Heading, SettingsGroup]]) -> Offered:
     if not offered:
-        return offered
+        return []
+    notice = translate(
+        "Kasual Desktop", "Changes to the settings below take effect after Kasual Desktop restarts.")
     (heading, group), *rest = offered
     return [(replace(heading, notice=notice), group), *rest]
 

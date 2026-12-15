@@ -4,6 +4,7 @@ discovery finds their command."""
 
 from collections.abc import Sequence
 from dataclasses import replace
+from pathlib import PurePath
 
 from domain.catalog.app import App
 from domain.input.vocabulary import Trigger
@@ -22,6 +23,10 @@ BUNDLED_WM_CLASS = {
 }
 
 NETFLIX_URL = "https://www.netflix.com"
+
+
+def is_bundled(command: str) -> bool:
+    return PurePath(command).name in BUNDLED_WM_CLASS
 
 
 def with_bundled_identity(app: App) -> App:

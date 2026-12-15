@@ -277,6 +277,19 @@ class TestLaunch:
 
 # ── _on_finished ───────────────────────────────────────────────────────────────
 
+class TestInterfaceSizeOfLaunchedApps:
+    @pytest.mark.parametrize("command, scale", [
+        ("/opt/kd/apps/file_browser/file_browser.sh", "0.8"), ("vlc", None)])
+    def test_only_kasual_desktops_own_apps_shrink_with_it(self, qapp, command, scale):
+        scaling = {"QT_SCALE_FACTOR": "0.8", "QT_SCREEN_SCALE_FACTORS": "DP-1=1",
+                   "KD_SCREEN_SCALE_FACTORS": "DP-1=0.8"}
+        with patch.dict(os.environ, scaling), \
+             patch("infrastructure.linux.catalog.app_manager.subprocess.Popen") as popen, \
+             patch("infrastructure.common.lifecycle.base_app_manager.threading.Thread"):
+            _make_manager().launch("a", command)
+        assert popen.call_args.kwargs["env"].get("QT_SCALE_FACTOR") == scale
+
+
 class TestOnFinished:
     def test_removes_process(self, qapp):
         am = _make_manager()
