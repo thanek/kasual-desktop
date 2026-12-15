@@ -19,24 +19,10 @@
     matches: ["<all_urls>"],
     excludeMatches: HOSTS_WITH_THEIR_OWN_ADAPTER.map(everyPageOn),
     allFrames: true,
-    start: { css: [], js: ["src/sites/web_layout.js", "src/permission_watch.js"] },
+    start: { css: [], js: ["src/sites/web_layout.js"] },
     idle: {
       css: [],
-      js: [
-        "src/chrome_panel.js",
-        "src/glyphs.js",
-        "src/address_bar.js",
-        "src/browser_menu.js",
-        "src/address_toast.js",
-        "src/focus_ring.js",
-        "src/frame_handover.js",
-        "src/page_sections.js",
-        "src/password_watch.js",
-        "src/yes_no_question.js",
-        "src/password_question.js",
-        "src/permission_question.js",
-        "src/sites/web.js",
-      ],
+      js: ["src/focus_ring.js", "src/frame_handover.js", "src/page_sections.js", "src/sites/web.js"],
     },
   };
 

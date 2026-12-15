@@ -10,6 +10,10 @@
   const NOT_HANDLED = false;
 
   KasualPad.TestPageSite = class {
+    isAnApp() {
+      return true;
+    }
+
     handle() {
       return NOT_HANDLED;
     }

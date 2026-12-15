@@ -1,32 +1,37 @@
-KasualPad.navigateWithThePad = (createSite) => {
+KasualPad.navigateWithThePad = (createPage) => {
   if (KasualPad.navigatesWithThePad) return;
   KasualPad.navigatesWithThePad = true;
-  const site = createSite();
   KasualPad.ignoreStrayPointerHover();
 
   const feedback = new KasualPad.SoundFeedback();
-  const focus = new KasualPad.SpatialFocus(site, feedback);
-  const keyboard = new KasualPad.OnScreenKeyboard(feedback, (input) => site.commitText(input));
-  const controller = new KasualPad.PadController(site, focus, keyboard, feedback);
+  const addressToast = new KasualPad.AddressToast();
+  const page = createPage(addressToast);
+  const shell = new KasualPad.KioskShell({ page, feedback, addressToast });
+  const focus = new KasualPad.SpatialFocus(page, feedback);
+  const keyboard = new KasualPad.OnScreenKeyboard(feedback, (input) => shell.commitText(input));
+  const controller = new KasualPad.PadController({ page, shell, focus, keyboard, feedback });
   const hintBar = new KasualPad.HintBar();
   const kasualDesktopPad = new KasualPad.KasualDesktopPad();
   new KasualPad.KasualDesktopLink({
     onChange: (kasualDesktop) => {
       KasualPad.BottomChrome.keepTheHintBarAboveTheBottomBy(kasualDesktop.hintBarMargin);
       kasualDesktopPad.followKasualDesktop(kasualDesktop);
+      shell.followKasualDesktop(kasualDesktop);
     },
     onPadFrame: (frame) => kasualDesktopPad.follow(frame),
   }).start();
   const diagnostics = new KasualPad.PadDiagnostics(() => [
     ...focus.diagnostics(),
-    ...site.diagnostics(focus.current),
+    ...page.diagnostics(focus.current),
   ]);
 
   const stickScroll = new KasualPad.StickScroll((pixels) => controller.scrollBy(pixels));
 
+  const ownsThePad = () => page.ownsThePad({ evenOverAFrame: shell.isAsking });
+
   let keysInHand = false;
   const handle = (intent) => {
-    if (!site.ownsThePad()) return;
+    if (!ownsThePad()) return;
     hintBar.wake();
     controller.handle(intent);
   };
@@ -35,13 +40,13 @@ KasualPad.navigateWithThePad = (createSite) => {
     handle(intent);
   };
   const passDown = (intent) => {
-    const frame = site.frameHoldingThePad?.();
+    const frame = page.frameHoldingThePad?.();
     if (!frame) return;
     const frameId = browser.runtime.getFrameId(frame);
     browser.runtime.sendMessage({ keyIntentForAFrame: intent, frameId }).catch(() => {});
   };
   const handleKey = (intent, { fromAbove = false } = {}) => {
-    if (site.ownsThePad()) handle(intent);
+    if (ownsThePad()) handle(intent);
     else if (fromAbove || window === top) passDown(intent);
     else browser.runtime.sendMessage({ keyIntentFromAFrame: intent }).catch(() => {});
   };
@@ -67,9 +72,10 @@ KasualPad.navigateWithThePad = (createSite) => {
     handlePad,
     (pads, now) => {
       diagnostics.show(pads);
-      if (!site.ownsThePad()) {
+      shell.tick();
+      if (!ownsThePad()) {
         hintBar.letGo();
-        site.yieldThePad();
+        page.yieldThePad();
         return;
       }
       controller.tick(now);

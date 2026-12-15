@@ -13,7 +13,6 @@
       Hints.action("A", "select"),
       Hints.action("X", "address"),
       ...extraActions,
-      Hints.action("START", "menu"),
     ],
   });
 
@@ -58,19 +57,12 @@
 
   const isTheTopFrame = window === top;
 
-  const ask = (question) => browser.runtime.sendMessage({ [question]: true });
-
   KasualPad.WebSite = class {
     #feedback = new KasualPad.SoundFeedback();
-    #addressBar = new KasualPad.AddressBar();
-    #menu = new KasualPad.BrowserMenu(this.#feedback);
-    #addressToast = new KasualPad.AddressToast();
+    #addressToast;
     #focusRing = new KasualPad.FocusRing();
     #frameHandover = new KasualPad.FrameHandover({ onGranted: () => this.#takeTheKeyboardIntoThisFrame() });
     #focused = null;
-    #passwordQuestion = isTheTopFrame ? new KasualPad.PasswordQuestion(this.#feedback) : null;
-    #permissionQuestion = isTheTopFrame ? new KasualPad.PermissionQuestion(this.#feedback) : null;
-    #homePage = null;
     #modal = null;
     #modalCheckedAt = -Infinity;
 
@@ -84,49 +76,29 @@
       [Intent.ZOOM_OUT]: () => this.#zoom(-1),
     };
 
-    constructor() {
-      new KasualPad.PasswordWatch();
+    constructor(addressToast) {
+      this.#addressToast = addressToast;
       if (isTheTopFrame) this.#closeTheDialogWhenAFrameAsks();
-      new KasualPad.KasualDesktopLink({
-        onChange: ({ homePage }) => {
-          this.#homePage = homePage ?? null;
-        },
-        onPadFrame: () => {},
-      }).start();
     }
 
-    handle(intent, focus, controller) {
-      const question = this.#openQuestion;
-      if (question) {
-        question.handle(intent);
-        return HANDLED;
-      }
-      if (this.#menu.isOpen) {
-        this.#menu.handle(intent);
-        return HANDLED;
-      }
-      if (intent === Intent.MENU) {
-        this.#openMenu(controller);
-        return HANDLED;
-      }
+    isAnApp() {
+      return false;
+    }
+
+    handle(intent, focus) {
       const action = this.#actions[intent];
       action?.(focus);
       return action ? HANDLED : NOT_HANDLED;
     }
 
-    tick(now, focus) {
+    tick(now, focus, { isBehindAQuestion }) {
       this.#focused = focus.current;
-      this.#followTheModal(now);
-      this.#permissionQuestion?.keepUp({ isCovered: this.#isBusyWithSomethingElse() });
-      this.#focusRing.follow(this.#openQuestion ? null : focus.current);
-      if (isTheTopFrame) this.#addressToast.follow(this.#coversThePage());
+      this.#followTheModal(now, isBehindAQuestion);
+      this.#focusRing.follow(isBehindAQuestion ? null : focus.current);
     }
 
-    ownsThePad() {
-      return this.#frameHandover.ownsThePad({
-        evenOverAFrame: this.#openQuestion !== undefined,
-        focused: this.#focused,
-      });
+    ownsThePad({ evenOverAFrame }) {
+      return this.#frameHandover.ownsThePad({ evenOverAFrame, focused: this.#focused });
     }
 
     frameHoldingThePad() {
@@ -171,14 +143,7 @@
       return false;
     }
 
-    async revealSearchInput(startingWith) {
-      if (this.#menu.isOpen) this.#menu.close();
-      return this.#addressBar.reveal(startingWith);
-    }
-
     hints() {
-      if (this.#openQuestion) return this.#openQuestion.hints();
-      if (this.#menu.isOpen) return this.#menu.hints();
       if (this.#modal) return DIALOG_HINTS;
       return document.querySelector(OPEN_POPUP_TRIGGER) ? POPUP_HINTS : BROWSING_HINTS;
     }
@@ -188,8 +153,7 @@
     }
 
     commitText(input) {
-      if (this.#addressBar.owns(input)) this.#addressBar.goWhereTyped();
-      else input.form?.requestSubmit();
+      input.form?.requestSubmit();
     }
 
     hasFreeFormLayout() {
@@ -205,50 +169,14 @@
       else element.click();
     }
 
-    #followTheModal(now) {
+    #followTheModal(now, isBehindAQuestion) {
       const modalStillThere = this.#modal === null || this.#modal.isConnected;
       if (modalStillThere && now - this.#modalCheckedAt < MODAL_CHECK_INTERVAL_MS) return;
       this.#modalCheckedAt = now;
       const modal = KasualPad.topmostModalAcrossShadows();
       if (modal !== this.#modal && modal) this.#focusRing.raise();
       this.#modal = modal;
-      if (!this.#openQuestion) handTheFocusToADialogFrame(modal);
-    }
-
-    get #openQuestion() {
-      return [this.#passwordQuestion, this.#permissionQuestion]
-        .map((question) => question?.dialog)
-        .find((dialog) => dialog?.isOpen);
-    }
-
-    #isBusyWithSomethingElse() {
-      return this.#menu.isOpen || this.#addressBar.isShown || this.#passwordQuestion.dialog.isOpen;
-    }
-
-    #coversThePage() {
-      return this.#menu.isOpen || this.#addressBar.isShown || this.#openQuestion !== undefined;
-    }
-
-    async #openMenu(controller) {
-      const openBookmarks = () => ask("openBookmarks");
-      const homePage = this.#homePage;
-      const onOwnPage = KasualPad.isAnExtensionPage;
-      const address = onOwnPage ? "" : location.href;
-      const isBookmarked = !onOwnPage && await ask("isThisTabBookmarked").catch(() => false);
-      this.#menu.open({
-        address,
-        isBookmarked,
-        actions: {
-          back: () => history.back(),
-          forward: () => history.forward(),
-          reload: () => location.reload(),
-          home: homePage ? () => location.assign(homePage) : openBookmarks,
-          address: () => controller.openSearch(address),
-          clear: address && (() => controller.openSearch()),
-          star: !onOwnPage && (() => this.#flipBookmark(isBookmarked)),
-          bookmarks: openBookmarks,
-        },
-      });
+      if (!isBehindAQuestion) handTheFocusToADialogFrame(modal);
     }
 
     #zoom(step) {
@@ -259,23 +187,11 @@
       this.#addressToast.say(browser.i18n.getMessage("zoomLevel", [String(percent)]));
     }
 
-    #flipBookmark(isBookmarked) {
-      if (isBookmarked) this.#changeBookmark("unbookmarkThisTab", "bookmarkRemoved");
-      else this.#changeBookmark("bookmarkThisTab", "bookmarkAdded");
-    }
-
-    #changeBookmark(question, confirmation) {
-      ask(question)
-        .then(() => this.#addressToast.say(browser.i18n.getMessage(confirmation)))
-        .catch((error) => console.warn(`Bookmark not changed: ${error.message}`));
-    }
-
     #cancel(focus) {
       const openPopupTrigger = document.querySelector(OPEN_POPUP_TRIGGER);
-      if (this.#addressBar.isShown) this.#addressBar.hide();
-      else if (this.#modal) closeDialog(this.#modal);
+      if (this.#modal) closeDialog(this.#modal);
       else if (openPopupTrigger) closePopupOpenedBy(openPopupTrigger, focus);
-      else if (!isTheTopFrame) ask("cancelFromAFrame").catch(() => {});
+      else if (!isTheTopFrame) browser.runtime.sendMessage({ cancelFromAFrame: true }).catch(() => {});
     }
 
     #closeTheDialogWhenAFrameAsks() {
@@ -292,5 +208,5 @@
     }
   };
 
-  KasualPad.navigateWithThePad(() => new KasualPad.WebSite());
+  KasualPad.navigateWithThePad((addressToast) => new KasualPad.WebSite(addressToast));
 }

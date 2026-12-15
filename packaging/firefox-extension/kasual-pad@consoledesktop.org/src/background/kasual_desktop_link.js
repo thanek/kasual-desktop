@@ -1,6 +1,6 @@
 {
   const HOST = "org.consoledesktop.kasual_desktop";
-  const kasualDesktop = { holdsThePad: false, feedsThePad: false, padFamily: null, hintBarMargin: null };
+  const kasualDesktop = { holdsThePad: false, feedsThePad: false, padFamily: null, hintBarMargin: null, isKiosk: false };
 
   const tellEveryTab = async (message) => {
     browser.runtime.sendMessage(message).catch(() => {});
@@ -21,9 +21,12 @@
     if (testApi) KasualPad.serveTheTestPage();
     else if (browseTheWeb) KasualPad.browseTheWeb();
     else if (wallpaper) KasualPad.putBehindTheBookmarks(wallpaper);
-    else if (showBookmarks) KasualPad.showBookmarks();
+    else if (showBookmarks) {
+      follow({ isKiosk: true });
+      KasualPad.showBookmarks();
+    }
     else if (padFrame) tellEveryTab({ padFrame });
-    else follow(change);
+    else follow("homePage" in change ? { ...change, isKiosk: true } : change);
   });
   port.onDisconnect.addListener(({ error }) => {
     console.warn(`Kasual Desktop bridge gone: ${error?.message ?? "closed"}`);

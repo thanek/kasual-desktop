@@ -45,6 +45,20 @@ Under test (the bridge started with `KD_TEST_API=1`, which Kasual Desktop hands 
 
 F9 on a keyboard toggles a diagnostics panel with the pad id, mapping, pressed button indices, axes and the resulting intents.
 
+## Tiles, the kiosk shell and recipes
+
+A tile is one of three things, and each step up is taken only when the one before falls short:
+
+1. The web browser: `web.sh` with no address. Starts on the bookmarks, goes anywhere.
+2. A tile with an address: `web.sh <address>`. An app of its own with its own profile, still navigated generically; no code needed.
+3. A tile with an address whose site has a recipe: an adapter (and styles) in `src/sites/`, like Netflix, for what the generic navigation cannot do there, usually the player.
+
+`src/kiosk_shell.js` holds what every page in the kiosk gets, whatever its adapter: the browser bar, the address bar, the name of a new host, and the questions about passwords and permissions. `src/pad_navigation.js` puts it in front of the page's adapter, so a new recipe has all of it from the start and describes only its own site. An adapter says through `isAnApp()` whether it is a recipe. In a tile with an address, a page with a recipe passes for an app: no browser bar and no host name. The web browser shows both everywhere, on Netflix too, and so does a service tile once it leaves for a page without a recipe, where Home leads back. X is the recipe's own search, if it is one, and the address bar on any other page.
+
+The shell stays silent until the background script says this is the kiosk (`isKiosk`, set when the bridge reports where the kiosk starts). In an ordinary Firefox, where the Netflix recipe runs as well, there is no browser bar and Firefox asks its own questions.
+
+Netflix's entries in `manifest.json` double as the list of shared scripts: `src/background/site_registration.js` takes everything outside `src/sites/` over for the generic adapter. It reads every entry there, so a second recipe cannot simply add its own: that list has to be made common first. A fix that could help other sites belongs in the shared scripts, not in the recipe.
+
 ## Web pages
 
 The kiosk launcher (`apps/web/web.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bridge Firefox starts inherits it and asks the extension to browse the web. Only then does `src/background/site_registration.js` register the generic adapter (`src/sites/web.js`) on every page except the hosts with an adapter of their own (Netflix, the test page), in every frame. The bridge often answers after the kiosk's first page has started loading, so every page that finishes loading is also checked and given the adapter if it has none. An ordinary Firefox window never gets it.
@@ -59,7 +73,7 @@ The kiosk launcher (`apps/web/web.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bri
 | LT / RT | previous / next section: headings and landmarks |
 | Right stick ↑/↓ | scroll freely |
 | L3 held + right stick ↑/→ or ↓/← | zoom in or out |
-| Start (Tab or Menu on a keyboard) | browser bar |
+| Start (Tab or Menu on a keyboard) | browser bar (see [above](#tiles-the-kiosk-shell-and-recipes) for where) |
 
 Start opens a bar at the top laid out like a browser's own (`src/browser_menu.js`): back, forward, reload, home, the address with a clear button, the star (filled when the page is bookmarked; adds or removes it) and the bookmarks; below it the page's title and what the selected button does. It opens on the address: A edits it, while the clear button starts an empty one, so a long address need not be deleted letter by letter. Home is the address the tile opened (`web.sh` hands it to the bridge in `KASUAL_DESKTOP_HOME_PAGE`), or the bookmarks in a tile without one. On the extension's own pages there is no address to edit and nothing to bookmark, so the clear button and the star are skipped. Left and right pick, A runs, B or Start closes it. On a keyboard Tab stands for Start, except while typing in a field, where it stays Tab; the Menu key works everywhere. Whenever the tab reaches another host, its name shows at the top for a few seconds (`src/address_toast.js`), except on the extension's own pages, whose host is only an internal id.
 

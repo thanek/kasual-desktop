@@ -229,6 +229,10 @@
       [Intent.VOLUME_UP]: (focus) => jumpFloor(focus, +1),
     };
 
+    isAnApp() {
+      return true;
+    }
+
     handle(intent, focus) {
       const action = this.#actionsForContext()[intent];
       if (this.#isPlayerOpen() && this.#controlsOpen) this.#wakeControls();
