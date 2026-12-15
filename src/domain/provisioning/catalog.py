@@ -3,7 +3,7 @@ the view translates; bundled launchers are always offered, system apps only when
 discovery finds their command."""
 
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import PurePath, PurePosixPath
 
 from domain.catalog.app import App
@@ -23,7 +23,25 @@ BUNDLED_WM_CLASS = {
 }
 BUNDLED_LAUNCHERS = frozenset({*BUNDLED_WM_CLASS, "web.sh"})
 
-NETFLIX_URL = "https://www.netflix.com"
+
+@dataclass(frozen=True)
+class StreamingService:
+    key: str
+    name: str
+    url: str
+    glyph: str
+    color: str
+    order: int
+    icon_names: tuple[str, ...]
+
+
+STREAMING_SERVICES = (
+    StreamingService("netflix", "Netflix", "https://www.netflix.com",
+                     glyph="fa5s.film", color="#e50914", order=35, icon_names=("netflix",)),
+    StreamingService("prime_video", "Prime Video", "https://www.primevideo.com",
+                     glyph="fa5b.amazon", color="#1a98ff", order=36,
+                     icon_names=("primevideo", "prime-video", "amazon-prime-video")),
+)
 
 
 _EARLIER_WEB_KIOSK = PurePosixPath("vod", "vod.sh")
@@ -88,19 +106,22 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
 
     if discovery.runs_the_web_kiosk():
         web_kiosk = f"{bundled_base}/apps/web/web.sh"
-        candidates.append(CandidateApp(
-            key="netflix",
-            app=with_real_icon(App(
-                name="Netflix",
-                command=web_kiosk,
-                args=(NETFLIX_URL,),
-                wm_class=kiosk_window_class((NETFLIX_URL,)),
-                icon="fa5s.film",
-                color="#e50914",
-            ), "netflix"),
-            order=35,
-            default_selected=True,
-        ))
+        candidates += [
+            CandidateApp(
+                key=service.key,
+                app=with_real_icon(App(
+                    name=service.name,
+                    command=web_kiosk,
+                    args=(service.url,),
+                    wm_class=kiosk_window_class((service.url,)),
+                    icon=service.glyph,
+                    color=service.color,
+                ), *service.icon_names),
+                order=service.order,
+                default_selected=True,
+            )
+            for service in STREAMING_SERVICES
+        ]
         candidates.append(CandidateApp(
             key="web_browser",
             app=with_real_icon(App(

@@ -1,0 +1,10 @@
+[data-kasual-pad-focus] {
+  outline-width: 3px !important;
+}
+
+a[data-kasual-pad-focus],
+#dv-web-player [data-kasual-pad-focus],
+label:has([data-kasual-pad-focus]) {
+  outline: 3px solid #fff !important;
+  outline-offset: 2px;
+}

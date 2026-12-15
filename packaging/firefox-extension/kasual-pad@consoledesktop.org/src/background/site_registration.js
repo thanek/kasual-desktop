@@ -4,7 +4,8 @@
   const DOCUMENT_START = "document_start";
 
   const TEST_PAGE_HOST = "127.0.0.1";
-  const HOSTS_WITH_THEIR_OWN_ADAPTER = ["www.netflix.com", TEST_PAGE_HOST];
+  const PRIME_VIDEO_HOST = "www.primevideo.com";
+  const HOSTS_WITH_THEIR_OWN_ADAPTER = ["www.netflix.com", PRIME_VIDEO_HOST, TEST_PAGE_HOST];
 
   const everyPageOn = (host) => `*://${host}/*`;
 
@@ -15,22 +16,28 @@
     idle: { css: [], js: ["src/sites/test_page.js"] },
   };
 
+  const SCRIPTS_OF_ANY_WEB_SITE = [
+    "src/focus_ring.js",
+    "src/frame_handover.js",
+    "src/page_sections.js",
+    "src/player_buttons.js",
+    "src/video_player.js",
+    "src/web_site.js",
+  ];
+
   const THE_WEB = {
     matches: ["<all_urls>"],
     excludeMatches: HOSTS_WITH_THEIR_OWN_ADAPTER.map(everyPageOn),
     allFrames: true,
     start: { css: [], js: ["src/sites/web_layout.js"] },
-    idle: {
-      css: [],
-      js: [
-        "src/focus_ring.js",
-        "src/frame_handover.js",
-        "src/page_sections.js",
-        "src/player_buttons.js",
-        "src/video_player.js",
-        "src/sites/web.js",
-      ],
-    },
+    idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/sites/web.js"] },
+  };
+
+  const PRIME_VIDEO = {
+    matches: [everyPageOn(PRIME_VIDEO_HOST)],
+    allFrames: true,
+    start: { css: ["src/sites/prime_video.css"], js: ["src/sites/web_layout.js"] },
+    idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/sites/prime_video.js"] },
   };
 
   const relativeToTheExtension = (file) => new URL(file, EXTENSION_ROOT).href.slice(EXTENSION_ROOT.length);
@@ -76,18 +83,23 @@
     }
   };
 
-  const hasItsOwnAdapter = (url) => HOSTS_WITH_THEIR_OWN_ADAPTER.includes(new URL(url).hostname);
+  const siteAt = (url) => {
+    const { hostname } = new URL(url);
+    if (hostname === PRIME_VIDEO_HOST) return PRIME_VIDEO;
+    return HOSTS_WITH_THEIR_OWN_ADAPTER.includes(hostname) ? null : THE_WEB;
+  };
 
   const isLoaded = (tab) => tab.status === "complete";
 
-  const takeTheLoadedPage = async (tab, site) => {
-    if (hasItsOwnAdapter(tab.url)) return;
+  const takeTheLoadedPage = async (tab) => {
+    const site = siteAt(tab.url);
+    if (site === null) return;
     const [navigates] = await browser.tabs.executeScript(tab.id, { code: PAGE_NAVIGATES_WITH_THE_PAD });
     if (!navigates) await injectInto(tab.id, site);
   };
 
-  const takeEveryLoadedPage = async (site) => {
-    const take = (tab) => takeTheLoadedPage(tab, site).catch(() => {});
+  const takeEveryLoadedPage = async () => {
+    const take = (tab) => takeTheLoadedPage(tab).catch(() => {});
     browser.tabs.onUpdated.addListener((_tabId, _change, tab) => {
       if (isLoaded(tab)) take(tab);
     }, { properties: ["status"] });
@@ -111,7 +123,7 @@
 
   KasualPad.browseTheWeb = () => {
     if (theWeb === null) KasualPad.watchTheLocalNetwork();
-    theWeb ??= register(THE_WEB).then(() => takeEveryLoadedPage(THE_WEB));
+    theWeb ??= Promise.all([THE_WEB, PRIME_VIDEO].map(register)).then(takeEveryLoadedPage);
     return theWeb;
   };
 }
