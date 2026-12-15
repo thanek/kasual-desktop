@@ -9,7 +9,8 @@ KasualPad.navigateWithThePad = (createPage) => {
   const shell = new KasualPad.KioskShell({ page, feedback, addressToast });
   const focus = new KasualPad.SpatialFocus(page, feedback);
   const keyboard = new KasualPad.OnScreenKeyboard(feedback, (input) => shell.commitText(input));
-  const controller = new KasualPad.PadController({ page, shell, focus, keyboard, feedback });
+  const optionList = new KasualPad.OptionList(feedback);
+  const controller = new KasualPad.PadController({ page, shell, focus, keyboard, optionList, feedback });
   const hintBar = new KasualPad.HintBar();
   const kasualDesktopPad = new KasualPad.KasualDesktopPad();
   new KasualPad.KasualDesktopLink({

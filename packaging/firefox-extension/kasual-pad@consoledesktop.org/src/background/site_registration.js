@@ -5,7 +5,8 @@
 
   const TEST_PAGE_HOST = "127.0.0.1";
   const PRIME_VIDEO_HOST = "www.primevideo.com";
-  const HOSTS_WITH_THEIR_OWN_ADAPTER = ["www.netflix.com", PRIME_VIDEO_HOST, TEST_PAGE_HOST];
+  const APPLE_TV_HOST = "tv.apple.com";
+  const HOSTS_WITH_THEIR_OWN_ADAPTER = ["www.netflix.com", PRIME_VIDEO_HOST, APPLE_TV_HOST, TEST_PAGE_HOST];
 
   const everyPageOn = (host) => `*://${host}/*`;
 
@@ -33,12 +34,17 @@
     idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/sites/web.js"] },
   };
 
-  const PRIME_VIDEO = {
-    matches: [everyPageOn(PRIME_VIDEO_HOST)],
+  const streamingSite = (host, recipe) => ({
+    matches: [everyPageOn(host)],
     allFrames: true,
-    start: { css: ["src/sites/prime_video.css"], js: ["src/sites/web_layout.js"] },
-    idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/sites/prime_video.js"] },
-  };
+    start: { css: [`src/sites/${recipe}.css`], js: ["src/sites/web_layout.js"] },
+    idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/streaming_site.js", `src/sites/${recipe}.js`] },
+  });
+
+  const STREAMING_SITES = new Map([
+    [PRIME_VIDEO_HOST, streamingSite(PRIME_VIDEO_HOST, "prime_video")],
+    [APPLE_TV_HOST, streamingSite(APPLE_TV_HOST, "apple_tv")],
+  ]);
 
   const relativeToTheExtension = (file) => new URL(file, EXTENSION_ROOT).href.slice(EXTENSION_ROOT.length);
   const shared = (files) => (files ?? []).map(relativeToTheExtension).filter((file) => !file.startsWith(SITE_FILES));
@@ -85,7 +91,7 @@
 
   const siteAt = (url) => {
     const { hostname } = new URL(url);
-    if (hostname === PRIME_VIDEO_HOST) return PRIME_VIDEO;
+    if (STREAMING_SITES.has(hostname)) return STREAMING_SITES.get(hostname);
     return HOSTS_WITH_THEIR_OWN_ADAPTER.includes(hostname) ? null : THE_WEB;
   };
 
@@ -123,7 +129,7 @@
 
   KasualPad.browseTheWeb = () => {
     if (theWeb === null) KasualPad.watchTheLocalNetwork();
-    theWeb ??= Promise.all([THE_WEB, PRIME_VIDEO].map(register)).then(takeEveryLoadedPage);
+    theWeb ??= Promise.all([THE_WEB, ...STREAMING_SITES.values()].map(register)).then(takeEveryLoadedPage);
     return theWeb;
   };
 }

@@ -4,6 +4,7 @@
     LEAVE: /\b(close|exit|back|leave)\b|zamknij|wyjd[zź]|wstecz|wr[oó][cć]|powr[oó]t/i,
     SKIP: /\bskip|\bnext\b|pomi[nń]|nast[eę]pn/i,
     REWIND: /skip[-_ ]?(back|forward)|rewind|przewi/i,
+    NEXT_PAGE: /\b(next|previous) page|(nast[eę]pna|poprzednia) strona/i,
     SECONDS: /\d+ ?s\b|\bsec|sekund/i,
     OF_NO_USE_ON_A_TV: /full[-_ ]?screen|pe[lł]n\w* ekran|picture[-_ ]in[-_ ]picture|obraz w obrazie/i,
   };
@@ -26,7 +27,7 @@
   KasualPad.PlayerButtons = Object.freeze({
     playPauseAmong: (buttons) => buttons.find(saying(SAYS.PLAY_PAUSE)) ?? null,
     leaveAmong: (buttons) => buttons.find(sayingBut(SAYS.LEAVE, SAYS.REWIND, SAYS.SECONDS)) ?? null,
-    skipAmong: (buttons) => buttons.find(sayingBut(SAYS.SKIP, SAYS.REWIND)) ?? null,
+    skipAmong: (buttons) => buttons.find(sayingBut(SAYS.SKIP, SAYS.REWIND, SAYS.NEXT_PAGE)) ?? null,
     isOfUseWithAPad: (element) => !isSlider(element) && !saying(SAYS.OF_NO_USE_ON_A_TV)(element),
   });
 }

@@ -116,9 +116,17 @@ class TestStarterCandidates:
         assert prime_video.app.args == ("https://www.primevideo.com",)
         assert prime_video.app.wm_class == "kasual-web-primevideo-com"
 
+    def test_apple_tv_is_an_app_of_its_own_in_the_same_launcher(self):
+        apple_tv = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
+                        if c.key == "apple_tv")
+        assert apple_tv.app.name == "Apple TV"
+        assert apple_tv.app.command == "/opt/kd/apps/web/web.sh"
+        assert apple_tv.app.args == ("https://tv.apple.com",)
+        assert apple_tv.app.wm_class == "kasual-web-tv-apple-com"
+
     def test_streaming_services_and_the_web_browser_are_recommended_like_the_rest(self):
         offered = {c.key: c for c in starter_candidates(FakeDiscovery({"firefox"}), "/x")}
-        assert all(offered[key].default_selected for key in ("netflix", "prime_video", "web_browser"))
+        assert all(offered[key].default_selected for key in ("netflix", "prime_video", "apple_tv", "web_browser"))
 
     def test_the_web_browser_is_offered_as_an_app_of_its_own(self):
         browser = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
@@ -130,7 +138,7 @@ class TestStarterCandidates:
 
     def test_no_web_kiosk_apps_with_a_snap_firefox(self):
         offered = {c.key for c in starter_candidates(FakeDiscovery({"firefox"}, snap_firefox=True), "/x")}
-        assert not offered & {"netflix", "prime_video", "web_browser"}
+        assert not offered & {"netflix", "prime_video", "apple_tv", "web_browser"}
 
     def test_heroic_uses_reverse_dns_icon_when_present(self):
         heroic = next(

@@ -56,7 +56,10 @@
     #addressToast;
     #focusRing = new KasualPad.FocusRing();
     #frameHandover = new KasualPad.FrameHandover({ onGranted: () => this.#takeTheKeyboardIntoThisFrame() });
-    #player = new KasualPad.VideoPlayer();
+    #player = new KasualPad.VideoPlayer({
+      uncoverTheControls: () => this.uncoverThePlayerControls(),
+      closeThePanelOpenedBy: (button) => this.closeThePlayerPanelOpenedBy(button),
+    });
     #focused = null;
     #modal = null;
     #modalCheckedAt = -Infinity;
@@ -145,6 +148,12 @@
     }
 
     letGoOf() {}
+
+    uncoverThePlayerControls() {}
+
+    closeThePlayerPanelOpenedBy(button) {
+      button.click();
+    }
 
     isSearchLauncher() {
       return false;

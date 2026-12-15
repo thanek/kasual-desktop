@@ -41,6 +41,9 @@ STREAMING_SERVICES = (
     StreamingService("prime_video", "Prime Video", "https://www.primevideo.com",
                      glyph="fa5b.amazon", color="#1a98ff", order=36,
                      icon_names=("primevideo", "prime-video", "amazon-prime-video")),
+    StreamingService("apple_tv", "Apple TV", "https://tv.apple.com",
+                     glyph="fa5b.apple", color="#a2aaad", order=37,
+                     icon_names=("appletv", "apple-tv")),
 )
 
 
@@ -131,7 +134,7 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
                 icon="fa5b.firefox",
                 color="#e66000",
             ), "firefox", "internet-web-browser", "internet"),
-            order=37,
+            order=38,
             default_selected=True,
             stands_in_for=("firefox",),
         ))

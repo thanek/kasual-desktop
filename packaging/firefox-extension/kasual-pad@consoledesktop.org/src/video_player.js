@@ -47,6 +47,8 @@
   const within = (low, value, high) => Math.min(Math.max(value, low), high);
 
   KasualPad.VideoPlayer = class {
+    #uncoverTheControls;
+    #closeThePanelOpenedBy;
     #video = null;
     #isOpen = false;
     #heard = new WeakSet();
@@ -81,6 +83,11 @@
       [Intent.CANCEL]: () => this.#closeThePanelOrTheControls(),
     };
 
+    constructor({ uncoverTheControls, closeThePanelOpenedBy }) {
+      this.#uncoverTheControls = uncoverTheControls;
+      this.#closeThePanelOpenedBy = closeThePanelOpenedBy;
+    }
+
     get isOpen() {
       return this.#isOpen;
     }
@@ -107,7 +114,7 @@
     }
 
     navigableIn(scope) {
-      return this.#buttons.filter((button) => button.isConnected && scope.contains(button));
+      return this.#buttons.filter((button) => button.isConnected && KasualPad.containsAcrossShadows(scope, button));
     }
 
     primaryActionIn(scope) {
@@ -125,7 +132,7 @@
     }
 
     noteActivated(button) {
-      if (this.#panel()) return;
+      if (this.#panel() || PlayerButtons.playPauseAmong([button])) return;
       this.#panelOpener = { button, buttonsBefore: new Set(this.#buttons), pressedAt: performance.now() };
     }
 
@@ -168,13 +175,14 @@
     #openControls() {
       this.#controlsOpen = true;
       this.#controlsSeenAt = performance.now();
+      this.#uncoverTheControls();
       this.#wakeControls();
     }
 
     #closeThePanelOrTheControls() {
       const opener = this.#panel() && this.#panelOpener;
       this.#panelOpener = null;
-      if (opener) opener.button.click();
+      if (opener) this.#closeThePanelOpenedBy(opener.button);
       else this.#forgetTheControls();
     }
 

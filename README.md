@@ -76,8 +76,8 @@ No keyboard or mouse needed.
   Linux (see [Personalization](#personalization-linux)).
 - **Steam the way you like it.** The Steam tile opens Big Picture, and switches
   a Steam that is already running on the desktop to Big Picture too.
-- **Bundled apps.** File Browser, YouTube, Netflix, Prime Video and Firefox
-  (your installed Firefox in a kiosk window), all made for the pad.
+- **Bundled apps.** File Browser, YouTube, Netflix, Prime Video, Apple TV and
+  Firefox (your installed Firefox in a kiosk window), all made for the pad.
 - **Stays out of your way.** The mouse pointer hides while the pad is in use,
   notification banners don't get stuck on screen, and the screen doesn't blank
   mid-session.
@@ -162,7 +162,7 @@ python -m venv venv
 On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 
 - **Linux**: File Browser and YouTube, plus Steam and Heroic when installed,
-  and Netflix, Prime Video and Firefox when Firefox is installed from a system
+  and Netflix, Prime Video, Apple TV and Firefox when Firefox is installed from a system
   package (not a snap).
 - **Windows**: apps found in the Start Menu.
 

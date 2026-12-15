@@ -98,6 +98,7 @@
         "src/password_question.js",
         "src/permission_question.js",
         "src/kiosk_shell.js",
+        "src/option_list.js",
         "src/pad_controller.js",
         "src/pad_navigation.js",
         "src/sites/netflix_floors.js",

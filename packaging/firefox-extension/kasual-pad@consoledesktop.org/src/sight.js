@@ -1,6 +1,6 @@
 {
   const BARELY_VISIBLE = 0.1;
-  const OFTEN_DRAWN_BY_ITS_SURROUNDINGS = 'input[type="radio"], input[type="checkbox"]';
+  const OFTEN_DRAWN_BY_ITS_SURROUNDINGS = 'input[type="radio"], input[type="checkbox"], select';
 
   const parentAcrossShadows = (node) => node.assignedSlot ?? node.parentElement ?? node.getRootNode().host ?? null;
 
@@ -37,7 +37,7 @@
     element.matches(OFTEN_DRAWN_BY_ITS_SURROUNDINGS) && getComputedStyle(element).opacity < BARELY_VISIBLE;
 
   const whatDraws = (element) =>
-    (isDrawnByItsSurroundings(element) ? element.closest("label") ?? element.parentElement ?? element : element);
+    (isDrawnByItsSurroundings(element) ? element.closest("label") ?? parentAcrossShadows(element) ?? element : element);
 
   KasualPad.topmostAt = topmostAt;
   KasualPad.whatDraws = whatDraws;
@@ -49,6 +49,8 @@
     const { clientX, clientY } = middleOf(element);
     return clientX < 0 || clientY < 0 || clientX >= innerWidth || clientY >= innerHeight;
   };
+
+  KasualPad.containsAcrossShadows = (container, element) => selfAndAncestors(element).includes(container);
 
   KasualPad.closestAround = (elements) => {
     const [first, ...others] = elements.map(selfAndAncestors);
