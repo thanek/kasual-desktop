@@ -204,3 +204,22 @@ def test_firefox_outside_the_kiosk_is_not_sent_anywhere(monkeypatch):
     monkeypatch.delenv("KASUAL_DESKTOP_HOME_PAGE", raising=False)
 
     assert where_the_kiosk_starts() is None
+
+
+def test_the_wallpaper_kasual_desktop_saved_goes_to_the_extension_as_a_picture(monkeypatch, tmp_path):
+    from kasual_desktop_bridge import wallpaper_of_kasual_desktop
+
+    picture = tmp_path / "wallpaper.jpg"
+    picture.write_bytes(b"jpeg")
+    monkeypatch.setenv("KASUAL_DESKTOP_WALLPAPER", str(picture))
+
+    assert wallpaper_of_kasual_desktop() == "data:image/jpeg;base64,anBlZw=="
+
+
+def test_without_a_readable_wallpaper_there_is_none(monkeypatch, tmp_path):
+    from kasual_desktop_bridge import wallpaper_of_kasual_desktop
+
+    monkeypatch.setenv("KASUAL_DESKTOP_WALLPAPER", str(tmp_path / "gone.jpg"))
+    assert wallpaper_of_kasual_desktop() is None
+    monkeypatch.delenv("KASUAL_DESKTOP_WALLPAPER")
+    assert wallpaper_of_kasual_desktop() is None

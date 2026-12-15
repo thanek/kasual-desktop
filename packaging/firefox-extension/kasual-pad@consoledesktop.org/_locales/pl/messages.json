@@ -125,6 +125,12 @@
   "noBookmarks": {
     "message": "Nie ma jeszcze zakładek. Dodasz stronę z menu Start, kiedy na niej jesteś."
   },
+  "moveBookmarkUp": {
+    "message": "Przesuń w górę"
+  },
+  "moveBookmarkDown": {
+    "message": "Przesuń w dół"
+  },
   "deleteBookmark": {
     "message": "Usuń"
   },

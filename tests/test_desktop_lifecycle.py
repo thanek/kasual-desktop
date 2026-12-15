@@ -1,6 +1,7 @@
 from unittest.mock import MagicMock
 
 import pytest
+from PyQt6.QtGui import QColor, QImage
 
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
@@ -150,6 +151,15 @@ class TestAnimatedWallpaper:
         assert backdrops[0].playing
         desktop.withdraw_view()
         assert not backdrops[0].playing
+
+    def test_the_wallpaper_in_sight_is_the_frame_being_shown(self, mock_gamepad, backdrops):
+        desktop = _make_desktop(mock_gamepad, wallpaper=_SwitchableWallpaper())
+        frame = QImage(desktop.size(), QImage.Format.Format_RGB32)
+        frame.fill(QColor("#336699"))
+        desktop._show_backdrop_frame(frame)
+        in_sight = desktop.wallpaper_in_sight().toImage()
+        assert in_sight.size() == desktop.size()
+        assert in_sight.pixelColor(5, 5).name() == "#336699"
 
     def test_a_still_wallpaper_puts_the_animation_away(self, mock_gamepad, backdrops):
         wallpaper = _SwitchableWallpaper()

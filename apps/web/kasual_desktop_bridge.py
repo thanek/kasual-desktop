@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import base64
 import json
 import logging
 import os
@@ -110,6 +111,18 @@ def kiosk_home_page() -> str | None:
     return os.environ.get("KASUAL_DESKTOP_HOME_PAGE") or None
 
 
+def wallpaper_of_kasual_desktop() -> str | None:
+    path = os.environ.get("KASUAL_DESKTOP_WALLPAPER")
+    if not path:
+        return None
+    try:
+        picture = Path(path).read_bytes()
+    except OSError as error:
+        logger.warning("No wallpaper to put behind the bookmarks: %s", error)
+        return None
+    return "data:image/jpeg;base64," + base64.b64encode(picture).decode()
+
+
 def where_the_kiosk_starts() -> dict | None:
     if home_page := kiosk_home_page():
         return {"homePage": home_page}
@@ -148,6 +161,8 @@ def main() -> int:
         tell_the_extension({"testApi": True})
     if firefox_is_the_kasual_desktop_kiosk():
         tell_the_extension({"browseTheWeb": True})
+    if wallpaper := wallpaper_of_kasual_desktop():
+        tell_the_extension({"wallpaper": wallpaper})
     if start := where_the_kiosk_starts():
         tell_the_extension(start)
     pad_source.start()

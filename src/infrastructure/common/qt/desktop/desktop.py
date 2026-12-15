@@ -462,6 +462,10 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._play_scenery_only_while_in_front()
         self.update()
 
+    def wallpaper_in_sight(self) -> QPixmap:
+        self._scenery.fit(self.size())
+        return self._scenery.fitted()
+
     def _show_backdrop_frame(self, frame: QImage) -> None:
         self._scenery.show(frame)
         self.update()

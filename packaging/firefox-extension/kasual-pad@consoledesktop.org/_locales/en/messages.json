@@ -125,6 +125,12 @@
   "noBookmarks": {
     "message": "No bookmarks yet. Add a page from the Start menu while you are on it."
   },
+  "moveBookmarkUp": {
+    "message": "Move up"
+  },
+  "moveBookmarkDown": {
+    "message": "Move down"
+  },
   "deleteBookmark": {
     "message": "Remove"
   },

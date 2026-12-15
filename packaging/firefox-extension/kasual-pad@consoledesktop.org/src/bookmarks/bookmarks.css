@@ -1,3 +1,21 @@
+.with-wallpaper::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(46, 52, 64, 0.45), rgba(46, 52, 64, 0.7)),
+    var(--wallpaper) center / cover no-repeat;
+}
+
+.with-wallpaper .bookmark {
+  background: rgba(59, 66, 82, 0.85);
+}
+
+.with-wallpaper button:not(.armed) {
+  background: rgba(67, 76, 94, 0.85);
+}
+
 ul {
   list-style: none;
   margin: 0;
@@ -10,6 +28,7 @@ ul {
 li {
   display: flex;
   gap: 24px;
+  scroll-margin: 20vh 0;
 }
 
 .bookmark {
@@ -25,17 +44,32 @@ li {
   text-decoration: none;
 }
 
-.initial {
+.initial,
+.icon {
   flex: none;
   width: 84px;
   height: 84px;
   border-radius: 50%;
   display: grid;
   place-items: center;
+}
+
+.initial {
   background: #5e81ac;
   color: white;
   font-weight: bold;
   text-transform: uppercase;
+}
+
+.icon {
+  background: #eceff4;
+}
+
+.icon img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  color-scheme: light;
 }
 
 .text {
@@ -62,14 +96,40 @@ li {
   font-size: 30px;
 }
 
-.delete {
+button {
   flex: none;
-  min-width: 210px;
+  min-width: 108px;
+  padding: 0 24px;
+  display: grid;
+  place-items: center;
   border: none;
   border-radius: 24px;
   background: #434c5e;
   color: #d8dee9;
   font: inherit;
+}
+
+button:disabled {
+  opacity: 0.35;
+}
+
+.glyph {
+  width: 48px;
+  height: 48px;
+  background: currentColor;
+  mask: var(--glyph) center / contain no-repeat;
+}
+
+.arrow-up {
+  --glyph: url("arrow_up.svg");
+}
+
+.arrow-down {
+  --glyph: url("arrow_down.svg");
+}
+
+.trash {
+  --glyph: url("trash.svg");
 }
 
 .delete.armed {

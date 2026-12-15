@@ -33,7 +33,7 @@ if LAYER_SHELL:
     os.environ.setdefault("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell")
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QGuiApplication, QPixmap
 from PyQt6.QtWidgets import QApplication
 
 from version import get_version, test_api_enabled
@@ -142,6 +142,7 @@ from infrastructure.common.qt.ui.tv_scaling import (
     kasual_desktop_scale_is_stale, scale_to_the_screens, scaled_by_the_user,
 )
 from infrastructure.common.qt.ui.system_theme import system_theme
+from infrastructure.common.qt.ui.wallpaper_snapshot import runtime_folder, save_wallpaper_snapshot
 from infrastructure.linux.appearance_portal import PortalAppearance
 
 logger = logging.getLogger(__name__)
@@ -354,12 +355,15 @@ def _transition_factories() -> TransitionFactories:
     )
 
 
-def _launch_policy(hud: MangoHudControl) -> LaunchPolicy:
+def _launch_policy(hud: MangoHudControl, wallpaper_in_sight: Callable[[], QPixmap]) -> LaunchPolicy:
+    def save_wallpaper() -> str | None:
+        return save_wallpaper_snapshot(wallpaper_in_sight(), runtime_folder())
+
     return LaunchPolicy(
         env=lambda app: {
             **hud_launch_env(hud, app),
             **steam_input_launch_env(app),
-            **kiosk_launch_env(app.kiosk_window_class),
+            **kiosk_launch_env(app.kiosk_window_class, save_wallpaper),
         },
         refusal=web_kiosk_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
     )
@@ -471,7 +475,7 @@ def main() -> None:
             app_adder=app_adder,
             gamepad_access=GamepadAccessCheck(gamepad_access, gamepad_access_view),
             power_preference=DesktopPowerPreference(),
-            launch_policy=_launch_policy(hud),
+            launch_policy=_launch_policy(hud, lambda: desktop.wallpaper_in_sight()),
             hud_setup=_hud_setup(hud),
             transition_factories=_transition_factories(),
         )

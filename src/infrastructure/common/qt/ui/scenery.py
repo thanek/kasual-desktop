@@ -37,6 +37,9 @@ class Scenery:
         if time.monotonic() - self._blurred_at >= _GLASS_REFRESH_S:
             self._blurred.clear()
 
+    def fitted(self) -> QPixmap:
+        return self._sharp
+
     def paint(self, painter: QPainter) -> None:
         painter.drawPixmap(QPoint(0, 0), self._sharp)
 

@@ -8,12 +8,47 @@
 
   const has = async (url) => (await read()).some((bookmark) => bookmark.url === url);
 
-  const add = async ({ url, title }) => {
-    const bookmarks = await read();
-    if (!bookmarks.some((bookmark) => bookmark.url === url)) await write([...bookmarks, { url, title: title || url }]);
+  let wallpaper = null;
+  KasualPad.putBehindTheBookmarks = (picture) => {
+    wallpaper = picture;
   };
 
-  const remove = async (url) => write((await read()).filter((bookmark) => bookmark.url !== url));
+  let lastChange = Promise.resolve();
+
+  const change = (edit) => {
+    lastChange = lastChange.catch(() => {}).then(async () => write(edit(await read())));
+    return lastChange;
+  };
+
+  const findIcon = async (url, iconOfTheTab) => {
+    const icon = await KasualPad.findSiteIcon(url, iconOfTheTab).catch(() => null);
+    if (icon) {
+      await change((bookmarks) =>
+        bookmarks.map((bookmark) => (bookmark.url === url ? { ...bookmark, icon } : bookmark)));
+    }
+    return icon;
+  };
+
+  const withBookmark = (bookmarks, { url, title }) =>
+    (bookmarks.some((bookmark) => bookmark.url === url) ? bookmarks : [...bookmarks, { url, title: title || url }]);
+
+  const add = async (tab) => {
+    await change((bookmarks) => withBookmark(bookmarks, tab));
+    findIcon(tab.url, tab.favIconUrl);
+  };
+
+  const remove = (url) => change((bookmarks) => bookmarks.filter((bookmark) => bookmark.url !== url));
+
+  const withMoved = (bookmarks, url, step) => {
+    const from = bookmarks.findIndex((bookmark) => bookmark.url === url);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= bookmarks.length) return bookmarks;
+    const moved = [...bookmarks];
+    [moved[from], moved[to]] = [moved[to], moved[from]];
+    return moved;
+  };
+
+  const move = ({ url, step }) => change((bookmarks) => withMoved(bookmarks, url, step));
 
   const isBlank = (tab) => tab.url === undefined || /^(about|data):/.test(tab.url);
 
@@ -25,7 +60,10 @@
 
   const ANSWERS = {
     listBookmarks: () => read(),
+    wallpaperBehindTheBookmarks: () => Promise.resolve(wallpaper),
     removeBookmark: (url) => remove(url),
+    moveBookmark: (request) => move(request),
+    findBookmarkIcon: (url) => findIcon(url),
     isThisTabBookmarked: (_request, tab) => has(tab.url),
     bookmarkThisTab: (_request, tab) => add(tab),
     unbookmarkThisTab: (_request, tab) => remove(tab.url),

@@ -17,9 +17,10 @@
 
   const port = browser.runtime.connectNative(HOST);
   KasualPad.tellTheBridge = (message) => port.postMessage(message);
-  port.onMessage.addListener(({ padFrame, testApi, browseTheWeb, showBookmarks, ...change }) => {
+  port.onMessage.addListener(({ padFrame, testApi, browseTheWeb, showBookmarks, wallpaper, ...change }) => {
     if (testApi) KasualPad.serveTheTestPage();
     else if (browseTheWeb) KasualPad.browseTheWeb();
+    else if (wallpaper) KasualPad.putBehindTheBookmarks(wallpaper);
     else if (showBookmarks) KasualPad.showBookmarks();
     else if (padFrame) tellEveryTab({ padFrame });
     else follow(change);

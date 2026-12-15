@@ -1,5 +1,5 @@
 from domain.catalog.app import App
-from domain.catalog.web_kiosk import WINDOW_CLASS_VARIABLE, kiosk_launch_env, kiosk_window_class
+from domain.catalog.web_kiosk import WALLPAPER_VARIABLE, WINDOW_CLASS_VARIABLE, kiosk_launch_env, kiosk_window_class
 from domain.catalog.window import Window
 from domain.provisioning.catalog import with_bundled_identity
 
@@ -47,6 +47,15 @@ class TestTilesOfTheSameKiosk:
 
     def test_other_apps_get_no_window_class_to_launch_with(self):
         assert kiosk_launch_env(App(name="x", command="konsole").kiosk_window_class) == {}
+
+    def test_the_kiosk_gets_the_wallpaper_to_put_behind_its_bookmarks(self):
+        env = kiosk_launch_env(kiosk().kiosk_window_class, lambda: "/run/wallpaper.jpg")
+        assert env[WALLPAPER_VARIABLE] == "/run/wallpaper.jpg"
+
+    def test_no_wallpaper_is_saved_for_other_apps(self):
+        saved = []
+        kiosk_launch_env(App(name="x", command="konsole").kiosk_window_class, lambda: saved.append("saved"))
+        assert saved == []
 
 
 class TestTilesOfEarlierVersions:
