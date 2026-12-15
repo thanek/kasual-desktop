@@ -29,7 +29,7 @@
       if (host === this.#shownHost || !host) return;
       this.#shownHost = host;
       browser.runtime.sendMessage({ arrivedAt: host })
-        .then((reply) => reply?.isNewHost && !isCovered && this.#show(host))
+        .then((reply) => reply?.isNewHost && !isCovered && !KasualPad.isAnExtensionPage && this.#show(host))
         .catch(() => {});
     }
 
