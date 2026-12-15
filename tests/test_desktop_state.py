@@ -56,3 +56,26 @@ class TestSharedForeground:
         s = DesktopState(fg)
         fg.set(AppTarget(index=2, app_id="x", name="X"))
         assert s.current == AppTarget(index=2, app_id="x", name="X")   # same instance, one truth
+
+
+class TestPutAway:
+    def test_stays_away_until_first_brought_forward(self):
+        s = DesktopState()
+        assert s.is_put_away is True
+        s.go_to_desktop()
+        assert s.is_put_away is False
+
+    def test_put_away_hides_until_resumed(self):
+        s = DesktopState()
+        s.go_to_desktop()
+        s.put_away()
+        assert s.visible is False
+        assert s.is_put_away is True
+        s.resume()
+        assert s.is_put_away is False
+
+    def test_a_pause_is_not_putting_away(self):
+        s = DesktopState()
+        s.go_to_desktop()
+        s.pause()
+        assert s.is_put_away is False

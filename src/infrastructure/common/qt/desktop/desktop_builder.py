@@ -210,6 +210,7 @@ def build_desktop(
         prompts=LocalizedPrompts(),
         inspector=inspector,
         is_paused=lambda: widget._state.paused,
+        is_put_away=lambda: widget._state.is_put_away,
         launch_env=launch_policy.env,
         launch_refusal=launch_policy.refusal,
         processes=processes,

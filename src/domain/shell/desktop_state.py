@@ -11,6 +11,7 @@ class DesktopState:
         self._foreground = foreground or ForegroundState()
         self._visible = False
         self._paused  = False
+        self._put_away = True
 
     # ── Queries ──────────────────────────────────────────────────────────────
 
@@ -34,6 +35,10 @@ class DesktopState:
     def paused(self) -> bool:
         return self._paused
 
+    @property
+    def is_put_away(self) -> bool:
+        return self._put_away
+
     # ── Transitions ──────────────────────────────────────────────────────────
 
     def go_to_desktop(self) -> bool:
@@ -52,8 +57,13 @@ class DesktopState:
         self._paused = True
         self._visible = False
 
+    def put_away(self) -> None:
+        self._put_away = True
+        self._visible = False
+
     def _become_visible(self) -> bool:
         was_paused = self._paused
         self._paused = False
+        self._put_away = False
         self._visible = True
         return was_paused

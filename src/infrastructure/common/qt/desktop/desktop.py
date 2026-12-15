@@ -340,7 +340,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def withdraw(self) -> None:
         self._chrome.drop_open_menu()
-        self.withdraw_view()
+        self._desktop.put_away()
 
     # ── Hint bar / Home chrome (decisions live in the HomeChrome coordinator) ─
 

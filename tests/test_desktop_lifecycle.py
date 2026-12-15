@@ -185,6 +185,46 @@ class TestWithdraw:
         assert not shell.hint_bar_mapped
 
 
+class _RecordingApps(_FinishingApps):
+    def __init__(self):
+        super().__init__()
+        self.launched = []
+
+    def launch(self, app_id, command, args=(), env=None):
+        self.launched.append(app_id)
+        return True
+
+
+class TestAppClosedWithoutAPad:
+    @pytest.fixture
+    def apps(self):
+        return _RecordingApps()
+
+    @pytest.fixture
+    def desktop(self, mock_gamepad, apps):
+        desktop = _make_desktop(
+            mock_gamepad, apps=[App(name="Firefox", command="firefox", id="firefox")],
+            process_manager=apps)
+        desktop._wm.cached_windows.return_value = []
+        desktop.show_desktop()
+        mock_gamepad.inject("select")
+        desktop.hide_view()
+        return desktop
+
+    def test_select_launches_the_closed_app_again(self, desktop, apps, mock_gamepad):
+        assert not mock_gamepad.is_connected()
+        apps.finish("firefox")
+
+        mock_gamepad.inject("select")
+
+        assert apps.launched == ["firefox", "firefox"]
+
+    def test_the_desktop_stays_away_once_the_pad_was_unplugged(self, desktop, apps):
+        desktop.withdraw()
+        apps.finish("firefox")
+        assert not desktop.snapshot().desktop_visible
+
+
 def _first_tile_item(action):
     return MenuItem(label=action, action=action,
                     target=AppTarget(index=0, app_id="app0", name="App"))
@@ -222,6 +262,8 @@ class TestAppFinished:
 
     def test_brings_the_desktop_back_and_hands_it_the_pad(self, connected_gamepad, apps):
         desktop = _make_desktop(connected_gamepad, process_manager=apps)
+        desktop.resume()
+        desktop.hide_view()
         assert not desktop.snapshot().desktop_visible
 
         apps.finish("app0")

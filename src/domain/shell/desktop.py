@@ -46,6 +46,10 @@ class Desktop:
         # the DE would obscure the very desktop the user switched to.
         self._view.withdraw_view()
 
+    def put_away(self) -> None:
+        self._state.put_away()
+        self._view.withdraw_view()
+
     def resume(self) -> None:
         """Come back after the controller reconnects, without resetting foreground."""
         was_paused = self._state.resume()
