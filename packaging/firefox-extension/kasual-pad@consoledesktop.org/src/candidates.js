@@ -98,6 +98,9 @@
     return innermostOnly([...widgets, ...clickables].filter(isReachable));
   };
 
+  KasualPad.renderedVideos = () =>
+    renderedElementsIn(document).filter((element) => element instanceof HTMLVideoElement);
+
   KasualPad.framesIn = (scope) =>
     renderedElementsIn(scope).filter((element) => element instanceof HTMLIFrameElement && isReachable(element));
 

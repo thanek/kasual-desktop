@@ -28,7 +28,7 @@
         this.#ring.remove();
         return;
       }
-      const rect = element.getBoundingClientRect();
+      const rect = KasualPad.whatDraws(element).getBoundingClientRect();
       Object.assign(this.#ring.style, {
         left: `${rect.left - GAP_PX}px`,
         top: `${rect.top - GAP_PX}px`,

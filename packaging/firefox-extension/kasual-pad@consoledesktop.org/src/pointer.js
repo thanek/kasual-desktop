@@ -44,6 +44,11 @@
     dispatchAt(innermostAt(element, point), MOVE_EVENTS, point, nudgeX);
   };
 
+  KasualPad.movePointerAcross = (element, nudgeX) => {
+    const point = centerOf(element, nudgeX);
+    dispatchAt(KasualPad.topmostAt(point) ?? element, MOVE_EVENTS, point, nudgeX);
+  };
+
   KasualPad.movePointerOut = (element) => {
     const point = centerOf(element, 0);
     const innermost = innermostAt(element, point);

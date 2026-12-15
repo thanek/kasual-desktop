@@ -34,12 +34,11 @@
     ROW_SCROLL_RIGHT: '[data-uia^="carousel"][data-uia$="right-button"]',
   };
 
-  const { Hints, NetflixFloors } = KasualPad;
+  const { Hints, PlayerHints, NetflixFloors } = KasualPad;
 
   const SCROLL_ROW = Hints.pair(["LB", "RB"], "scrollRow");
   const JUMP_FLOOR = Hints.pair(["LT", "RT"], "section");
   const SELECT = Hints.action("A", "select");
-  const SKIP = Hints.action("Y", "skip");
 
   const BROWSING_HINTS = Hints.screen({
     directions: Hints.ALL_WAYS,
@@ -55,41 +54,10 @@
     actions: [SELECT, Hints.action("B", "close")],
   });
 
-  const watchingHints = (actions) => Hints.screen({
-    directions: [Intent.LEFT, Intent.RIGHT],
-    navLabel: "seek",
-    adjust: [Intent.UP, Intent.DOWN],
-    adjustLabel: "controls",
-    bumpers: Hints.pair(["LB", "RB"], "seekLong"),
-    triggers: Hints.VOLUME,
-    actions,
-    autoHide: true,
-  });
-
-  const controlsHints = (actions) => Hints.screen({
-    directions: Hints.ALL_WAYS,
-    triggers: Hints.VOLUME,
-    actions,
-  });
-
-  const PICKER_HINTS = Hints.screen({
-    directions: Hints.ALL_WAYS,
-    actions: [SELECT, Hints.action("B", "close")],
-  });
-
   const LIST_PICKER_HINTS = Hints.screen({
     directions: [Intent.UP, Intent.DOWN],
     actions: [SELECT, Hints.action("B", "close")],
   });
-
-  const PLAY_PAUSE = Hints.action("A", "playPause");
-  const EXIT_PLAYER = Hints.action("B", "exitPlayer");
-  const HIDE_CONTROLS = Hints.action("B", "hideControls");
-
-  const WATCHING_HINTS = watchingHints([PLAY_PAUSE, EXIT_PLAYER]);
-  const WATCHING_WITH_SKIP_HINTS = watchingHints([PLAY_PAUSE, SKIP, EXIT_PLAYER]);
-  const CONTROLS_HINTS = controlsHints([SELECT, HIDE_CONTROLS]);
-  const CONTROLS_WITH_SKIP_HINTS = controlsHints([SELECT, SKIP, HIDE_CONTROLS]);
 
   const visibleSearchInput = () =>
     Array.from(document.querySelectorAll(Selector.SEARCH_INPUT)).find(KasualPad.isReachable) ?? null;
@@ -306,9 +274,9 @@
     hints() {
       if (!this.#isPlayerOpen()) return topmostOverlay() ? DETAILS_HINTS : BROWSING_HINTS;
       if (this.#controlsOpen && openListPicker()) return LIST_PICKER_HINTS;
-      if (this.#controlsOpen && openPicker()) return PICKER_HINTS;
-      if (this.#controlsOpen) return canSkip() ? CONTROLS_WITH_SKIP_HINTS : CONTROLS_HINTS;
-      return canSkip() ? WATCHING_WITH_SKIP_HINTS : WATCHING_HINTS;
+      if (this.#controlsOpen && openPicker()) return PlayerHints.PICKER;
+      if (this.#controlsOpen) return canSkip() ? PlayerHints.CONTROLS_WITH_SKIP : PlayerHints.CONTROLS;
+      return canSkip() ? PlayerHints.WATCHING_WITH_SKIP : PlayerHints.WATCHING;
     }
 
     mustNoticeBlurBeforeFocus() {

@@ -1,5 +1,5 @@
 @media (display-mode: fullscreen) {
-  * {
+  :hover {
     cursor: none !important;
   }
 }

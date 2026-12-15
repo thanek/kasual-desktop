@@ -22,7 +22,14 @@
     start: { css: [], js: ["src/sites/web_layout.js"] },
     idle: {
       css: [],
-      js: ["src/focus_ring.js", "src/frame_handover.js", "src/page_sections.js", "src/sites/web.js"],
+      js: [
+        "src/focus_ring.js",
+        "src/frame_handover.js",
+        "src/page_sections.js",
+        "src/player_buttons.js",
+        "src/video_player.js",
+        "src/sites/web.js",
+      ],
     },
   };
 

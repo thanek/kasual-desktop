@@ -62,6 +62,7 @@
     #addressToast;
     #focusRing = new KasualPad.FocusRing();
     #frameHandover = new KasualPad.FrameHandover({ onGranted: () => this.#takeTheKeyboardIntoThisFrame() });
+    #player = new KasualPad.VideoPlayer();
     #focused = null;
     #modal = null;
     #modalCheckedAt = -Infinity;
@@ -86,6 +87,7 @@
     }
 
     handle(intent, focus) {
+      if (this.#player.isOpen) return this.#player.handle(intent);
       const action = this.#actions[intent];
       action?.(focus);
       return action ? HANDLED : NOT_HANDLED;
@@ -94,6 +96,7 @@
     tick(now, focus, { isBehindAQuestion }) {
       this.#focused = focus.current;
       this.#followTheModal(now, isBehindAQuestion);
+      this.#player.follow(now, this.#modal);
       this.#focusRing.follow(isBehindAQuestion ? null : focus.current);
     }
 
@@ -110,18 +113,20 @@
     }
 
     focusScope() {
-      return this.#modal ?? document;
+      return this.#player.isOpen ? this.#player.focusScope() : this.#modal ?? document;
     }
 
     diagnostics(focused) {
       return [
+        `player: ${this.#player.describe()}`,
         `modal: ${KasualPad.describeElement(this.#modal)}`,
         `section: ${PageSections.describeSectionOf(focused)}`,
       ];
     }
 
     navigableIn(scope) {
-      const widgets = KasualPad.widgetsIn(scope);
+      if (this.#player.isOpen) return this.#player.navigableIn(scope);
+      const widgets = this.#widgetsNotUnderAVideo(scope);
       return scope === this.#modal ? [...widgets, ...KasualPad.framesIn(scope)] : widgets;
     }
 
@@ -133,8 +138,8 @@
       return to;
     }
 
-    primaryActionIn() {
-      return null;
+    primaryActionIn(scope) {
+      return this.#player.isOpen ? this.#player.primaryActionIn(scope) : null;
     }
 
     letGoOf() {}
@@ -144,6 +149,7 @@
     }
 
     hints() {
+      if (this.#player.isOpen) return this.#player.hints();
       if (this.#modal) return DIALOG_HINTS;
       return document.querySelector(OPEN_POPUP_TRIGGER) ? POPUP_HINTS : BROWSING_HINTS;
     }
@@ -157,16 +163,23 @@
     }
 
     hasFreeFormLayout() {
-      return true;
+      return !this.#player.isOpen;
     }
 
     scrollsFreely() {
-      return true;
+      return !this.#player.isOpen;
     }
 
     activate(element) {
+      if (this.#player.isOpen) this.#player.noteActivated(element);
       if (element.matches(OPENS_ELSEWHERE)) location.assign(element.href);
       else element.click();
+    }
+
+    #widgetsNotUnderAVideo(scope) {
+      const widgets = KasualPad.widgetsIn(scope);
+      if (!this.#player.coversThePage) return widgets;
+      return widgets.filter((widget) => KasualPad.isOffTheScreen(widget) || KasualPad.isInSight(widget));
     }
 
     #followTheModal(now, isBehindAQuestion) {
