@@ -231,7 +231,7 @@
       const openPopupTrigger = this.openPopupTrigger();
       if (this.#modal) closeDialog(this.#modal);
       else if (openPopupTrigger) this.#closePopupOpenedBy(openPopupTrigger, focus);
-      else this.stepBack();
+      else this.stepBack(focus);
     }
 
     #closePopupOpenedBy(trigger, focus) {

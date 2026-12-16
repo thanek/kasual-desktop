@@ -77,6 +77,8 @@
     return document.scrollingElement;
   };
 
+  const pageContent = () => document.querySelector("main") ?? document.body;
+
   const isOffScreen = (element) => {
     const rect = element.getBoundingClientRect();
     return rect.bottom <= 0 || rect.top >= innerHeight;
@@ -188,6 +190,10 @@
       if (!this.#scope) return;
       verticalScrollerOf(this.current ?? document.body).scrollBy({ top: pixels, behavior: "instant" });
       if (!this.current || isOffScreen(this.current)) this.#reanchorOnScreenNear(startOfMiddleRow());
+    }
+
+    scrollToTop() {
+      verticalScrollerOf(pageContent()).scrollTo({ top: 0, behavior: "instant" });
     }
 
     jumpTo(element) {

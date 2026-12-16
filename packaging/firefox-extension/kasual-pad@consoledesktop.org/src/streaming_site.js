@@ -90,11 +90,18 @@
       return KasualPad.waitFor(() => firstReachable(SEARCH_INPUT), SEARCH_REVEAL_TIMEOUT_MS);
     }
 
-    stepBack() {
-      if (!isTheTopFrame) super.stepBack();
-      else if (this.isOnHome()) return;
+    stepBack(focus) {
+      if (!isTheTopFrame) super.stepBack(focus);
+      else if (this.isOnHome()) this.#returnToTheMenu(focus);
       else if (canGoBack()) history.back();
       else location.assign(this.#homeLink()?.href ?? "/");
+    }
+
+    #returnToTheMenu(focus) {
+      const homeLink = this.#homeLink();
+      if (!homeLink || homeLink === focus.current) return;
+      focus.scrollToTop();
+      focus.jumpTo(homeLink);
     }
 
     #homeLink() {

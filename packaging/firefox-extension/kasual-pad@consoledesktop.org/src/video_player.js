@@ -25,8 +25,14 @@
 
   const isShown = (video) => getComputedStyle(video).visibility === "visible" && !KasualPad.isFadedOut(video);
 
-  const videoCoveringTheScreen = () => {
-    const covering = KasualPad.renderedVideos().filter((video) => coversTheScreen(video) && isShown(video));
+  const notBehind = (modal, videos) => {
+    const inTheModal = videos.filter((video) => modal !== null && KasualPad.containsAcrossShadows(modal, video));
+    return inTheModal.length > 0 ? inTheModal : videos;
+  };
+
+  const videoCoveringTheScreen = (modal) => {
+    const covering = notBehind(modal, KasualPad.renderedVideos())
+      .filter((video) => coversTheScreen(video) && isShown(video));
     return covering.find((video) => !video.paused) ?? covering.at(-1) ?? null;
   };
 
@@ -99,7 +105,7 @@
     follow(now, modal) {
       if (now - this.#lookedAt < LOOK_EVERY_MS) return;
       this.#lookedAt = now;
-      this.#video = videoCoveringTheScreen();
+      this.#video = videoCoveringTheScreen(modal);
       if (this.#video && !this.#video.muted) this.#heard.add(this.#video);
       const widgets = this.#isToBeWatched(this.#video) ? widgetsInSight() : [];
       this.#isOpen = this.#isToBeWatched(this.#video) && !belongToAWebPage(widgets) && !isInFrontOf(this.#video, modal);

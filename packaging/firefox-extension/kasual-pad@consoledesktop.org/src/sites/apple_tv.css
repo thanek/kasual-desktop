@@ -1,3 +1,16 @@
 [data-kasual-pad-focus] {
   box-shadow: 0 0 0 2px #fff, 0 0 0 6px #007aff !important;
 }
+
+[data-testid="footer"],
+[data-testid="web-banner-upsell"],
+.video-player__controls [data-testid="share-button"],
+.video-player__controls amp-playback-controls-full-screen,
+[data-testid="section-container"]:has([data-testid="devices-module"], [data-testid="section-faq"]) {
+  display: none !important;
+}
+
+amp-volume-control,
+amp-playback-controls-progress {
+  --progress-thumb-offset: 0px !important;
+}
