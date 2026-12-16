@@ -2,7 +2,6 @@
 
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell, steam_ui, timeouts, witcher3
-from tests.behavioral.harness.game import SteamGame
 from tests.behavioral.harness.session import Scenario, Session
 from tests.behavioral.harness.steam_ui import CefDebugging, SteamUI
 
@@ -25,7 +24,7 @@ def _push_the_dropped_launch_through_big_picture(session: Session) -> None:
 
 def _body(session: Session) -> None:
     _enable_cef_debugging_before_the_tile_starts_steam(session)
-    game = SteamGame(session, witcher3.APPID)
+    game = witcher3.claim_game(session)
     shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
 
     cold_start_dropped_the_launch = not game.launched(timeouts.GAME_LAUNCH)

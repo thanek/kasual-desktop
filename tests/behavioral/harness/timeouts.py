@@ -27,6 +27,7 @@ CEDE            = 15.0    # KD getting off the screen
 KEYBOARD_HANDOVER = 0.5   # the compositor moving the keyboard to a menu a person has just seen open
 HOME_MENU       = 10.0    # the Home hold opening the menu over the game
 STILL_ON_SCREEN = 4.0     # the game watched for leaving the screen under the menu
+FOCUS_LANDS     = 1.5     # a window that took the focus from the game receiving it
 POINTER_SHOWS   = 15.0
 POINTER_HIDES   = 30.0
 EXIT            = 30.0    # a process, or KD, going away on the way out

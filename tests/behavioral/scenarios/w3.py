@@ -24,7 +24,7 @@ def _note_the_hud_left_unchecked() -> None:
 
 
 def _body(session: Session) -> None:
-    game = SteamGame(session, witcher3.APPID)
+    game = witcher3.claim_game(session)
     hud = hud_configured()
 
     warm_up_steam(hud)

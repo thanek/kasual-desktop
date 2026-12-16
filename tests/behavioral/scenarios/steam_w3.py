@@ -40,7 +40,7 @@ def _ask_the_games_window_to_close(session: Session, game: SteamGame,
 
 def _body(session: Session) -> None:
     _enable_cef_debugging_before_kd_starts_steam(session)
-    game = SteamGame(session, witcher3.APPID)
+    game = witcher3.claim_game(session)
 
     steam = _open_big_picture_from_its_tile(session)
     _play_from_steams_own_ui(session, steam)

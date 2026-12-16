@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
+from infrastructure.common.catalog.vdf import parse_vdf
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.window_source import find
@@ -195,7 +196,29 @@ class SteamGame:
         report(f'the game holds the screen under the {what}', 'FAIL',
                'its fullscreen window is gone' if window is None else
                f'minimized={window.get("minimized")} focused={window["focused"]} — '
-               'did a KD surface take the focus from it?')
+               f'{self._who_took_the_focus(event["stack"], window)}')
+
+    def _who_took_the_focus(self, stack: list[dict], game_window: dict) -> str:
+        def takers(stack: list[dict]) -> list[dict]:
+            return [w for w in stack if w['focused'] and w['id'] != game_window['id']]
+
+        if not takers(stack):
+            try:
+                stack = self._source.wait_for(
+                    lambda e: bool(takers(e['stack'])), timeouts.FOCUS_LANDS,
+                    'the focus to land on another window')['stack']
+            except TimeoutError:
+                return 'no other window has the focus — did a KD surface take it?'
+        taker = takers(stack)[0]
+        name = f'"{taker["title"]}" ({taker["app_id"]}, pid {taker["pid"] or "unknown"})'
+        if self._is_second_copy(taker, game_window):
+            return f'{name} took the focus: the launcher started a second copy of the game'
+        return f'{name} took the focus'
+
+    def _is_second_copy(self, window: dict, game_window: dict) -> bool:
+        return (window['app_id'] == self.app_id
+                and window['pid'] != game_window['pid']
+                and window['title'].startswith(game_window['title']))
 
     def _games_own(self, stack: list[dict]) -> list[dict]:
         return [w for w in self._fresh(stack) if w['pid'] in self._pids]
@@ -287,7 +310,7 @@ class SteamGame:
                            f'{presses} press(es) of A')
                     return
                 press_is_due = presses < max_presses and time.monotonic() >= next_press
-                if launcher_up and press_is_due and not _windows_program_runs(game_executable):
+                if launcher_up and press_is_due and not windows_program_runs(game_executable):
                     self._pad.confirm()
                     presses += 1
                     next_press = time.monotonic() + settle_s
@@ -541,7 +564,14 @@ def _pids_matching(command_line: str) -> list[int]:
     return [int(line) for line in found.stdout.split()]
 
 
-def _windows_program_runs(executable: str) -> bool:
+def steam_prefixes(appid: str) -> list[Path]:
+    folders = parse_vdf((STEAM_DIR / 'steamapps' / 'libraryfolders.vdf').read_text())
+    libraries = [Path(folder['path']) for folder in folders['libraryfolders'].values()]
+    prefixes = [library / 'steamapps' / 'compatdata' / appid for library in libraries]
+    return [prefix for prefix in prefixes if prefix.is_dir()]
+
+
+def windows_program_runs(executable: str) -> bool:
     return bool(_pids_matching(rf'\\{re.escape(executable)}( |$)'))
 
 
