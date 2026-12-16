@@ -91,9 +91,11 @@ def main():
     volume = WindowsVolumeControl()
     brightness = WindowsBrightnessControl()
     from infrastructure.common.catalog.preferences import (
-        DesktopBorrowedOutputMemory, DesktopOutputPreference, DesktopPowerPreference,
+        DesktopBorrowedOutputMemory, DesktopClockPreference, DesktopOutputPreference,
+        DesktopPowerPreference,
     )
     power_preference = DesktopPowerPreference()
+    from domain.system.clock_display import ClockDisplay
 
     from domain.provisioning.provisioning import Provisioning as ProvisioningUseCase
     from domain.provisioning.add_apps import AppAdder
@@ -160,6 +162,7 @@ def main():
                 hide=lambda _wm, _pm, _on_cede, _on_hide:
                     TimedLaunchHide(on_hide=surface.hide_for_launch)),
             power_preference=power_preference,
+            clock=ClockDisplay(DesktopClockPreference()),
         )
         keyboard.let_escape_mean(desktop.escape_meaning)
         draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())

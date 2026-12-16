@@ -106,7 +106,8 @@ from domain.notifications.center import NotificationCenter
 from domain.notifications.popups import NotificationPopups
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
-    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopInterfaceEffectPreference,
+    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopClockPreference,
+    DesktopInterfaceEffectPreference,
     DesktopInterfaceSizePreference,
     DesktopFontPreference,
     DesktopLibraryPreference, DesktopOutputPreference,
@@ -126,6 +127,7 @@ from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import InterfaceSizeSelection
 from domain.appearance.font import FontSelection
 from domain.provisioning.library_arrangement import LibraryArrangement
+from domain.system.clock_display import ClockDisplay
 from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
 from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
 from domain.appearance.settings import AppearanceSettings
@@ -477,6 +479,7 @@ def main() -> None:
             power_preference=DesktopPowerPreference(),
             launch_policy=_launch_policy(hud, lambda: desktop.wallpaper_in_sight()),
             hud_setup=_hud_setup(hud),
+            clock=ClockDisplay(DesktopClockPreference()),
             transition_factories=_transition_factories(),
         )
         wallpaper.on_change(desktop.wear_wallpaper)

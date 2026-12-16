@@ -167,7 +167,8 @@ On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 - **Windows**: apps found in the Start Menu.
 
 There you can also choose to start Kasual Desktop at system startup; the option
-is available later in the Configuration menu too.
+is available later under Configuration → System too, next to the settings of the
+clock: 24-hour time, seconds, the date and the day of the week.
 
 To see the list again, run `kasual-desktop --provisioning` (`.\kasual.ps1
 --provisioning` on Windows).

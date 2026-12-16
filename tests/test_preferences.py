@@ -4,12 +4,13 @@ import json
 
 import pytest
 
+from domain.system.clock_display import ClockOption
 from domain.system.actions import SLEEP, RESTART, SHUTDOWN
 from domain.audio.output import AudioOutput
 from infrastructure.common.catalog.preferences import (
     DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBackgroundSoundPreference,
     DesktopBorrowedOutputMemory,
-    DesktopDisplayPreference, DesktopFontPreference, DesktopLibraryPreference,
+    DesktopClockPreference, DesktopDisplayPreference, DesktopFontPreference, DesktopLibraryPreference,
     DesktopOutputPreference, DesktopPowerPreference, DesktopRoundnessPreference,
     DesktopThemePreference, DesktopWallpaperPreference,
 )
@@ -213,6 +214,16 @@ class TestLibraryPreference:
         assert DesktopLibraryPreference().titles_shown()
         DesktopLibraryPreference().set_titles_shown(False)
         assert not DesktopLibraryPreference().titles_shown()
+
+
+class TestClockPreference:
+    def test_shows_everything_until_turned_off(self, cfg):
+        assert all(DesktopClockPreference().is_on(option) for option in ClockOption)
+
+    def test_remembers_each_option_apart(self, cfg):
+        DesktopClockPreference().set_on(ClockOption.SECONDS, False)
+        assert not DesktopClockPreference().is_on(ClockOption.SECONDS)
+        assert DesktopClockPreference().is_on(ClockOption.DATE)
 
 
 class TestRoundnessPreference:

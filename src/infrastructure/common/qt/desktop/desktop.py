@@ -44,6 +44,7 @@ from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.settings import AppearanceSettings
 from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
+from domain.system.clock_display import ClockDisplay
 from domain.system.desktop_shell import DesktopShell
 from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
 from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
@@ -92,6 +93,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         app_adder: AppAdder | None = None,
         gamepad_access: GamepadAccessCheck | None = None,
         hud_setup: SetupReadiness | None = None,
+        clock: ClockDisplay | None = None,
     ):
         super().__init__()
         self._apps        = apps
@@ -108,6 +110,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._appearance_settings = appearance_settings
         self._background_sound = background_sound
         self._hud_setup = hud_setup
+        self._clock = clock
         self._background_sound_player = (
             BackgroundSoundPlayer(self) if background_sound is not None else None)
         # System-action overlays (volume/brightness/…) and the dialog/popover
@@ -142,7 +145,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # builder later builds the surface around it) and handed to the
         # FocusNavigator as the TopBarView.
         trail = FocusTrail()
-        self._home_header = HomeHeader(self._open_system_action, CARD_WIDTH, trail)
+        self._home_header = HomeHeader(self._open_system_action, CARD_WIDTH, trail, clock)
         # Mouse parity with the tile bar: hover moves the highlight, a click
         # activates the button — routed through the same navigator slots gamepad A
         # follows.
@@ -611,7 +614,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             autostart=self._autostart, appearance=self._appearance_settings,
             background_sound=self._background_sound,
             libraries=self._app_adder.arrangement if self._app_adder is not None else None,
-            hud_setup=self._hud_setup, parent=self, dim=False,
+            hud_setup=self._hud_setup, clock=self._clock, parent=self, dim=False,
         )
         overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
         overlay.libraries_changed.connect(self._refresh_libraries)

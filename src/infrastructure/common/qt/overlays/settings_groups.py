@@ -28,6 +28,7 @@ from domain.shared.choice import Choice
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from domain.system.autostart import Autostart, autostart_label
+from domain.system.clock_display import ClockDisplay, ClockOption, clock_option_label
 from infrastructure.common.qt.ui.color_field import ColorField
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.sound_preview import SoundPreview
@@ -102,6 +103,15 @@ def audio_groups(audio_output: OutputPicker,
          BackgroundSoundGroup(background_sound) if background_sound is not None else None),
     ]
     return _offered_only(offered)
+
+
+def system_groups(clock: ClockDisplay | None, autostart: Autostart | None) -> Offered:
+    return _offered_only([
+        (Heading(translate("Kasual Desktop", "Date and time")),
+         ClockGroup(clock) if clock is not None else None),
+        (Heading(translate("Kasual Desktop", "Startup")),
+         StartupGroup(autostart) if autostart is not None else None),
+    ])
 
 
 def personalization_groups(appearance: AppearanceSettings | None) -> Offered:
@@ -280,6 +290,21 @@ class BackgroundSoundGroup:
 
     def _audition(self, sound: Path | None) -> None:
         self._selection.audition(str(sound) if sound is not None else None)
+
+
+class ClockGroup:
+    def __init__(self, clock: ClockDisplay) -> None:
+        self._clock = clock
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        for option in ClockOption:
+            frame, _label, switch = labelled_switch(clock_option_label(option), self._clock.is_on(option))
+            host.add_row(section, Row(frame, activate=partial(self._flip, host, option, switch)))
+
+    def _flip(self, host: SettingsHost, option: ClockOption, switch: ToggleSwitch) -> None:
+        self._clock.flip(option)
+        switch.set_on(self._clock.is_on(option))
+        host.feedback.play(Cue.SELECT)
 
 
 class StartupGroup:

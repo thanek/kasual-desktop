@@ -50,6 +50,7 @@ from domain.system.actions import ActionDeps
 from domain.appearance.settings import AppearanceSettings
 from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
+from domain.system.clock_display import ClockDisplay
 from domain.system.power_control import PowerControl
 from domain.system.power_menu import PowerMenu
 from domain.system.power_preference import PowerPreference
@@ -125,6 +126,7 @@ def build_desktop(
     power_preference: PowerPreference | None = None,
     launch_policy: LaunchPolicy = LaunchPolicy(),
     hud_setup: SetupReadiness | None = None,
+    clock: ClockDisplay | None = None,
 ) -> Desktop:
     processes = ProcessTree(process_facts.parent_of, process_facts.group_of)
     # Shared: the widget registers/forgets overlays; the coordinator pauses/
@@ -153,6 +155,7 @@ def build_desktop(
         app_adder=app_adder,
         gamepad_access=gamepad_access,
         hud_setup=hud_setup,
+        clock=clock,
     )
 
     nav = FocusNavigator(

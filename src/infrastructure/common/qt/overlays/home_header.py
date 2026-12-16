@@ -22,16 +22,17 @@ overlay, so a single ``on_activate(action)`` callback backs the FocusNavigator's
 import qtawesome as qta
 from collections.abc import Callable
 
-from PyQt6.QtCore import Qt, QSize, QTimer, QLocale, QRectF, QEvent, pyqtSignal
+from PyQt6.QtCore import QDateTime, Qt, QSize, QTimer, QLocale, QRectF, QEvent, pyqtSignal
 from PyQt6.QtGui import QCursor, QColor, QPainter, QPixmap
-from datetime import datetime
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QLabel, QPushButton
 
 from domain.menu.item import MenuItem
 from domain.menu.entry import POWER
 from domain.system.actions import ACTIONS, CONFIGURATION, NETWORK, NOTIFICATIONS
+from domain.system.clock_display import ClockDisplay, UnsavedClockPreference
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.clock_text import date_text, time_text
 from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.hover import HoverReporting
 
@@ -43,6 +44,7 @@ _NAV_KEYS  = (CONFIGURATION, NETWORK, NOTIFICATIONS, POWER)
 _POWER_GLYPH = "fa5s.power-off"
 
 _FOCUS_FILL_ALPHA = 60
+_GAP_AFTER_DATE = 18
 
 _BADGE_SIZE     = 18
 _BADGE_GLYPH    = "fa5s.chevron-down"
@@ -168,10 +170,11 @@ class HomeHeader(QWidget):
     toggle_requested    = pyqtSignal()      # grab-handle click → open/close the menu
 
     def __init__(self, on_activate: Callable[[str], None], width: int,
-                 trail: FocusTrail | None = None) -> None:
+                 trail: FocusTrail | None = None, clock: ClockDisplay | None = None) -> None:
         super().__init__()
         self.trail = trail or FocusTrail()
         self._on_activate = on_activate
+        self._clock = clock or ClockDisplay(UnsavedClockPreference())
         self._selected: int | None = None
 
         self.setObjectName("homeheader")
@@ -188,9 +191,9 @@ class HomeHeader(QWidget):
 
         lbl_style = styles.label(26) + " border: none;"
         self._date_lbl = QLabel()
-        self._date_lbl.setStyleSheet(lbl_style)
+        self._date_lbl.setStyleSheet(f"{lbl_style} padding-right: {_GAP_AFTER_DATE}px;")
+        self._date_lbl.setIndent(0)
         row.addWidget(self._date_lbl)
-        row.addSpacing(18)
         self._clock_lbl = QLabel()
         self._clock_lbl.setStyleSheet(lbl_style)
         row.addWidget(self._clock_lbl)
@@ -243,6 +246,7 @@ class HomeHeader(QWidget):
             w.installEventFilter(self)
 
         self._tick_clock()
+        self._clock.on_change(self._tick_clock)
         timer = QTimer(self)
         timer.timeout.connect(self._tick_clock)
         timer.start(1000)
@@ -371,9 +375,9 @@ class HomeHeader(QWidget):
     # ── Clock ─────────────────────────────────────────────────────────────────
 
     def _tick_clock(self) -> None:
-        now = datetime.now()
-        loc = QLocale.system()
-        day = loc.dayName(now.weekday() + 1, QLocale.FormatType.LongFormat)
-        month = loc.monthName(now.month, QLocale.FormatType.ShortFormat)
-        self._date_lbl.setText(f"{day}  {now.day:02d} {month}. {now.year}")
-        self._clock_lbl.setText(now.strftime("%H:%M:%S"))
+        now = QDateTime.currentDateTime()
+        locale = QLocale.system()
+        date = date_text(now.date(), locale, self._clock)
+        self._date_lbl.setText(date)
+        self._date_lbl.setVisible(bool(date))
+        self._clock_lbl.setText(time_text(now.time(), locale, self._clock))

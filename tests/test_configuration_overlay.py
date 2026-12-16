@@ -28,6 +28,7 @@ from kasual_kit.navigation import Event
 from domain.navigation import hints
 from kasual_kit.hints import Button
 from domain.system.actions import CONFIGURATION, ActionDeps
+from domain.system.clock_display import ClockDisplay, ClockOption, UnsavedClockPreference
 from domain.system.runner import ActionRunner
 from tests.pointer import enter
 
@@ -158,7 +159,8 @@ class FakeUser:
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
              wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
-             interface_effect_selection=None, hud_setup=None, interface_size_selection=None):
+             interface_effect_selection=None, hud_setup=None, interface_size_selection=None,
+             clock=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     appearance = AppearanceSettings(
         MagicMock(), (user or FakeUser()).ask, theme=theme_selection, font=font_selection,
@@ -167,7 +169,7 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
-        libraries=libraries, hud_setup=hud_setup)
+        libraries=libraries, hud_setup=hud_setup, clock=clock)
 
 
 def _labels(overlay):
@@ -459,7 +461,7 @@ class TestStartupSection:
     def test_selecting_it_flips_it_and_stays_open(self, mock_gamepad):
         autostart, displays = FakeAutostart(), FakeDisplays(MONITORS)
         overlay = _overlay(mock_gamepad, displays, autostart=autostart)
-        _open(overlay, "Startup")
+        _open(overlay, "System")
         _press(overlay, Event.SELECT)
         assert autostart.is_enabled() is True
         assert self._switch(overlay).isChecked() is True
@@ -478,9 +480,32 @@ class TestStartupSection:
     def test_a_refused_change_is_not_shown_as_made(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(),
                            autostart=FakeAutostart(writable=False))
-        _open(overlay, "Startup")
+        _open(overlay, "System")
         _press(overlay, Event.SELECT)
         assert self._switch(overlay).isChecked() is False
+
+
+class TestClockSettings:
+    def _overlay(self, mock_gamepad, autostart=None):
+        clock = ClockDisplay(UnsavedClockPreference())
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), clock=clock, autostart=autostart)
+        _open(overlay, "System")
+        return overlay, clock
+
+    def test_stand_above_the_startup_setting(self, mock_gamepad):
+        overlay, _clock = self._overlay(mock_gamepad, FakeAutostart())
+        labels = _labels(overlay)
+        shown = ["Date and time", "24-hour time", "Show seconds", "Show date", "Show day of the week", "Startup"]
+        assert [label for label in labels if label in shown] == shown
+
+    def test_stay_where_the_session_cannot_autostart(self, mock_gamepad):
+        overlay, _clock = self._overlay(mock_gamepad)
+        assert "Startup" not in _labels(overlay)
+
+    def test_selecting_one_flips_only_it(self, mock_gamepad):
+        overlay, clock = self._overlay(mock_gamepad)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        assert [option for option in ClockOption if not clock.is_on(option)] == [ClockOption.SECONDS]
 
 
 class FakeHudEnvironment:
@@ -653,7 +678,7 @@ class TestAppearance:
 
     def test_gathers_the_theme_the_accent_and_the_corners_under_one_tab(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
-        assert _tab_titles(overlay) == ["Screen", "Personalization", "Startup"]
+        assert _tab_titles(overlay) == ["Screen", "Personalization", "System"]
         assert {"Theme", "Accent colour", "Rounded corners"} <= set(_labels(overlay))
 
     def test_puts_what_is_worn_at_once_before_what_waits_for_a_restart(self, mock_gamepad):

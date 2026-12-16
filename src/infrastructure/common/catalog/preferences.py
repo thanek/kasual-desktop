@@ -28,6 +28,7 @@ from domain.menu.palette import TILE_COLORS
 from domain.provisioning.library_arrangement import LibraryPreference
 from domain.shell.background_hint import BackgroundHintMemory
 from domain.system.actions import POWER_ACTIONS, SLEEP
+from domain.system.clock_display import ClockOption, ClockPreference
 from domain.system.power_preference import PowerPreference
 
 from infrastructure.common.catalog.app_config import config_root
@@ -49,6 +50,7 @@ _INTERFACE_SIZE_KEY = "interface_size"
 _LIBRARY_ORDER_KEY = "library_order"
 _HIDDEN_LIBRARIES_KEY = "hidden_libraries"
 _LIBRARY_TITLES_KEY = "library_titles"
+_CLOCK_KEY_PREFIX = "clock_"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
@@ -252,6 +254,14 @@ class DesktopLibraryPreference(LibraryPreference):
 
 def _strings(stored: object) -> list[str]:
     return [item for item in stored if isinstance(item, str)] if isinstance(stored, list) else []
+
+
+class DesktopClockPreference(ClockPreference):
+    def is_on(self, option: ClockOption) -> bool:
+        return _read().get(_CLOCK_KEY_PREFIX + option) is not False
+
+    def set_on(self, option: ClockOption, on: bool) -> None:
+        _store(_CLOCK_KEY_PREFIX + option, on)
 
 
 class DesktopWallpaperPreference(WallpaperPreference):

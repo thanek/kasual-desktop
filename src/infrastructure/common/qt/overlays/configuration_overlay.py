@@ -25,6 +25,7 @@ from domain.menu.cursor import MenuCursor
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from domain.system.autostart import Autostart
+from domain.system.clock_display import ClockDisplay
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import ParkedCursorGate, bind_hover
 from infrastructure.common.qt.ui.scroll_edges import soften_edges
@@ -35,8 +36,8 @@ from infrastructure.common.qt.ui.choice_row import (
 from .base_overlay import BaseOverlay
 from .hud_setup_group import HudSetupGroup
 from .settings_groups import (
-    Heading, LibrariesGroup, LibraryTitlesGroup, SettingsGroup, StartupGroup,
-    audio_groups, personalization_groups, screen_groups,
+    Heading, LibrariesGroup, LibraryTitlesGroup, SettingsGroup,
+    audio_groups, personalization_groups, screen_groups, system_groups,
 )
 from .settings_rows import Row, Side
 
@@ -52,7 +53,7 @@ _SLIDER_VALUE_WIDTH = 150
 _SCREEN_ICON = "fa5s.desktop"
 _AUDIO_ICON = "fa5s.volume-up"
 _PERSONALIZATION_ICON = "fa5s.palette"
-_STARTUP_ICON = "fa5s.power-off"
+_SYSTEM_ICON = "fa5s.sliders-h"
 _LIBRARIES_ICON = "mdi6.bookshelf"
 _HUD_ICON = "fa5s.tachometer-alt"
 
@@ -91,6 +92,7 @@ class ConfigurationOverlay(BaseOverlay):
         background_sound: BackgroundSoundSelection | None = None,
         libraries: LibraryArrangement | None = None,
         hud_setup: SetupReadiness | None = None,
+        clock: ClockDisplay | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
@@ -144,11 +146,9 @@ class ConfigurationOverlay(BaseOverlay):
                 (None, LibrariesGroup(libraries)), (None, LibraryTitlesGroup(libraries))])
         if hud_setup is not None:
             self._add_section("MangoHud", _HUD_ICON, [(None, HudSetupGroup(hud_setup))])
-        if autostart is not None:
-            self._add_section(translate("Kasual Desktop", "Startup"), _STARTUP_ICON, [
-                (None, StartupGroup(autostart))])
+        if system := system_groups(clock, autostart):
+            self._add_section(translate("ConfigurationOverlay", "System"), _SYSTEM_ICON, system)
         self._tabs.addStretch()
-
 
         self._tab_cursor.reset(0)
         self._feedback.play(Cue.POPUP_OPEN)
