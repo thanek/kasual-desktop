@@ -20,12 +20,17 @@
   const firstReachable = (selector) =>
     Array.from(document.querySelectorAll(selector)).find(KasualPad.isReachable) ?? null;
 
+  const enters = (area, from, to) => to.closest(area) !== null && from.closest(area) === null;
+
   const canGoBack = () => window.navigation?.canGoBack ?? history.length > 1;
 
   KasualPad.StreamingSite = class extends KasualPad.WebSite {
     #selector;
     #anyArrow;
     #reachedOtherwise;
+    #section;
+    #arrival = new KasualPad.Arrival(() => this.mainButton());
+    #focused = null;
     #movingPart = null;
     #movingUntil = -Infinity;
 
@@ -34,6 +39,7 @@
       this.#selector = selector;
       this.#anyArrow = `${selector.ROW_SCROLL_LEFT}, ${selector.ROW_SCROLL_RIGHT}`;
       this.#reachedOtherwise = `${this.#anyArrow}, ${selector.REACHED_OTHERWISE}`;
+      this.#section = `${selector.SECTION}, ${selector.MENU}`;
     }
 
     isAnApp() {
@@ -48,7 +54,39 @@
       return this.#homeLink()?.pathname === location.pathname;
     }
 
+    mainButton() {
+      const { TOP_OF_A_PAGE, MAIN_BUTTON } = this.#selector;
+      return Array.from(document.querySelectorAll(TOP_OF_A_PAGE))
+        .flatMap((top) => Array.from(top.querySelectorAll(MAIN_BUTTON)))
+        .find((button) => KasualPad.isReachable(button) && !KasualPad.isFadedOut(button)) ?? null;
+    }
+
+    currentTab() {
+      return document.querySelector(this.#selector.CURRENT_TAB);
+    }
+
+    tick(now, focus, state) {
+      super.tick(now, focus, state);
+      if (!state.isBehindAQuestion && this.focusScope() === document) this.#arrival.follow(now, focus);
+      this.#keepTheTopOfThePageWhole(focus);
+    }
+
+    sameSection(from, to) {
+      const section = from.closest(this.#section);
+      return section === null || section === to.closest(this.#section);
+    }
+
+    landingFor(from, to) {
+      const { MENU, TOP_OF_A_PAGE } = this.#selector;
+      const mainButton = this.mainButton();
+      const isLeavingTheTop = from.closest(TOP_OF_A_PAGE) !== null;
+      if (enters(MENU, from, to) && (isLeavingTheTop || !mainButton)) return this.currentTab() ?? to;
+      const passesTheTop = enters(MENU, from, to) || enters(MENU, to, from) || enters(TOP_OF_A_PAGE, from, to);
+      return (passesTheTop && mainButton) || to;
+    }
+
     handle(intent, focus) {
+      this.#arrival.settle();
       if (KasualPad.isDirection(intent)) this.#movingPart = null;
       return super.handle(intent, focus);
     }
@@ -91,6 +129,7 @@
     }
 
     stepBack(focus) {
+      this.#arrival.expectAReturn();
       if (!isTheTopFrame) super.stepBack(focus);
       else if (this.isOnHome()) this.#returnToTheMenu(focus);
       else if (canGoBack()) history.back();
@@ -102,6 +141,12 @@
       if (!homeLink || homeLink === focus.current) return;
       focus.scrollToTop();
       focus.jumpTo(homeLink);
+    }
+
+    #keepTheTopOfThePageWhole(focus) {
+      if (focus.current === this.#focused) return;
+      this.#focused = focus.current;
+      if (this.#focused?.closest(this.#selector.TOP_OF_A_PAGE)) focus.scrollToTop();
     }
 
     #homeLink() {

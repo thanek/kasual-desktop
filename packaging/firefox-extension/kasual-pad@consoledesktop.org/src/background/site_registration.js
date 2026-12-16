@@ -34,18 +34,17 @@
     idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/sites/web.js"] },
   };
 
-  const streamingSite = (host, recipe, { atTheStart = [], itsOwnParts = [] } = {}) => ({
+  const streamingSite = (host, recipe, { atTheStart = [] } = {}) => ({
     matches: [everyPageOn(host)],
     allFrames: true,
     start: { css: [`src/sites/${recipe}.css`], js: ["src/sites/web_layout.js", ...atTheStart] },
-    idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/streaming_site.js", ...itsOwnParts, `src/sites/${recipe}.js`] },
+    idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/arrival.js", "src/streaming_site.js", `src/sites/${recipe}.js`] },
   });
 
   const STREAMING_SITES = new Map([
     [PRIME_VIDEO_HOST, streamingSite(PRIME_VIDEO_HOST, "prime_video")],
     [APPLE_TV_HOST, streamingSite(APPLE_TV_HOST, "apple_tv", {
       atTheStart: ["src/sites/apple_tv_home_page.js"],
-      itsOwnParts: ["src/arrival.js"],
     })],
   ]);
 

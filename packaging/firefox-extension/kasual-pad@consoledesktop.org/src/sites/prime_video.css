@@ -8,3 +8,12 @@ label:has([data-kasual-pad-focus]) {
   outline: 3px solid #fff !important;
   outline-offset: 2px;
 }
+
+[data-testid="footer"],
+[data-testid="share-widget-button"] {
+  display: none !important;
+}
+
+[data-testid="card-container-list"] {
+  scroll-padding-inline: 72px !important;
+}
