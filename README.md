@@ -72,7 +72,7 @@ No keyboard or mouse needed.
   without changing your desktop's own sound settings (see
   [Audio output](#audio-output-linux)).
 - **Your look and sound.** Choose the theme, the wallpaper (including animated
-  ones), background music, fonts and interface effects, all from the pad on
+  ones and your own videos), background music, fonts and interface effects, all from the pad on
   Linux (see [Personalization](#personalization-linux)).
 - **Steam the way you like it.** The Steam tile opens Big Picture, and switches
   a Steam that is already running on the desktop to Big Picture too.
@@ -280,9 +280,11 @@ Kasual Desktop keeps to it and does not offer the sizes.
   Outfit).
 - **Interface effect**: how the focused button reacts, Smooth (the default) or
   Gel, or no effect.
-- **Wallpaper**: your desktop's wallpaper, a picture of your own, or an
-  animation: drifting lights, light waves or nebula. An animation takes its
-  colours from a palette, from the system wallpaper or from a picture you pick.
+- **Wallpaper**: your desktop's wallpaper, a picture of your own, a
+  video of your own (looped and silent, paused while an app or a game is in
+  front), or an animation: drifting lights, light waves or nebula. An animation
+  takes its colours from a palette, from the system wallpaper or from a picture
+  you pick.
 
 Some of these take effect after a restart; Kasual Desktop asks whether to
 restart now.

@@ -1,4 +1,4 @@
-"""The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in colours the user can change, worn at once."""
+"""The wallpaper Kasual Desktop shows: the system's own, a picture or a video the user picked or one of its animations in colours the user can change, worn at once."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -15,6 +15,7 @@ from domain.shell.wallpaper import SystemWallpaper, Wallpaper
 class WallpaperSource(StrEnum):
     SYSTEM = "system"
     OWN = "own"
+    VIDEO = "video"
     ANIMATED = "animated"
 
 
@@ -36,8 +37,17 @@ class AnimatedWallpaper:
     still: Wallpaper | None
 
 
+@dataclass(frozen=True)
+class VideoWallpaper:
+    video_path: str
+    still: Wallpaper | None
+
+
+AnyWallpaper = Wallpaper | AnimatedWallpaper | VideoWallpaper
+
+
 class WornWallpaper(Protocol):
-    def current(self) -> Wallpaper | AnimatedWallpaper | None: ...
+    def current(self) -> AnyWallpaper | None: ...
 
 
 class WallpaperPreference(Protocol):
@@ -45,6 +55,8 @@ class WallpaperPreference(Protocol):
     def set_source(self, source: WallpaperSource) -> None: ...
     def own_picture(self) -> str | None: ...
     def set_own_picture(self, path: str) -> None: ...
+    def own_video(self) -> str | None: ...
+    def set_own_video(self, path: str) -> None: ...
     def animation(self) -> Animation: ...
     def set_animation(self, animation: Animation) -> None: ...
     def animation_palette(self, animation: Animation) -> Palette | None: ...
@@ -55,18 +67,20 @@ class WallpaperPreference(Protocol):
 
 class WallpaperSelection:
     def __init__(self, preference: WallpaperPreference, system: SystemWallpaper,
-                 picture_exists: Callable[[str], bool],
+                 file_exists: Callable[[str], bool],
                  pixels_of: Callable[[str], Sequence[Rgb]]) -> None:
         self._preference = preference
         self._system = system
-        self._picture_exists = picture_exists
+        self._file_exists = file_exists
         self._pixels_of = pixels_of
         self._listeners: list[Callable[[], None]] = []
 
-    def current(self) -> Wallpaper | AnimatedWallpaper | None:
+    def current(self) -> AnyWallpaper | None:
         worn = self._worn_source()
         if worn is WallpaperSource.OWN:
             return Wallpaper(self._preference.own_picture())
+        if worn is WallpaperSource.VIDEO:
+            return VideoWallpaper(self._preference.own_video(), self._system.current())
         if worn is WallpaperSource.ANIMATED:
             return self._animated()
         return self._system.current()
@@ -74,7 +88,8 @@ class WallpaperSelection:
     def choices(self) -> list[Choice[WallpaperChoice]]:
         labels: dict[WallpaperChoice, str] = {
             WallpaperSource.SYSTEM: translate("Kasual Desktop", "System wallpaper"),
-            WallpaperSource.OWN: self._own_label(),
+            WallpaperSource.OWN: self._own_picture_label(),
+            WallpaperSource.VIDEO: self._own_video_label(),
             Animation.DRIFTING_LIGHTS: translate("Kasual Desktop", "Animation: drifting lights"),
             Animation.LIGHT_WAVES: translate("Kasual Desktop", "Animation: light waves"),
             Animation.NEBULA: translate("Kasual Desktop", "Animation: nebula")}
@@ -83,8 +98,10 @@ class WallpaperSelection:
                 for choice, label in labels.items()]
 
     def folder_to_pick_from(self) -> str | None:
-        own = self._preference.own_picture()
-        return str(PurePath(own).parent) if own is not None else None
+        return _folder_of(self._preference.own_picture())
+
+    def folder_to_pick_video_from(self) -> str | None:
+        return _folder_of(self._preference.own_video())
 
     def folder_to_pick_colors_from(self, animation: Animation) -> str | None:
         return self._preference.palette_folder(animation)
@@ -104,6 +121,13 @@ class WallpaperSelection:
             return
         self._preference.set_own_picture(path)
         self._preference.set_source(WallpaperSource.OWN)
+        self._announce()
+
+    def wear_own_video(self, path: str) -> None:
+        if self._worn_source() is WallpaperSource.VIDEO and self._preference.own_video() == path:
+            return
+        self._preference.set_own_video(path)
+        self._preference.set_source(WallpaperSource.VIDEO)
         self._announce()
 
     def colors_of(self, animation: Animation) -> Palette:
@@ -138,13 +162,14 @@ class WallpaperSelection:
 
     def _worn_source(self) -> WallpaperSource:
         source = self._preference.source()
-        if source is WallpaperSource.OWN and not self._own_picture_exists():
+        if source is WallpaperSource.OWN and not self._is_there(self._preference.own_picture()):
+            return WallpaperSource.SYSTEM
+        if source is WallpaperSource.VIDEO and not self._is_there(self._preference.own_video()):
             return WallpaperSource.SYSTEM
         return source
 
-    def _own_picture_exists(self) -> bool:
-        own = self._preference.own_picture()
-        return own is not None and self._picture_exists(own)
+    def _is_there(self, path: str | None) -> bool:
+        return path is not None and self._file_exists(path)
 
     def _animated(self) -> AnimatedWallpaper:
         animation = self._preference.animation()
@@ -154,12 +179,22 @@ class WallpaperSelection:
         still = self._system.current()
         return palette_of(self._pixels_of(still.image_path) if still is not None else ())
 
-    def _own_label(self) -> str:
+    def _own_picture_label(self) -> str:
         own = self._preference.own_picture()
         if own is None:
             return translate("Kasual Desktop", "Own picture…")
         return translate("Kasual Desktop", "Own picture: {0}").format(PurePath(own).name)
 
+    def _own_video_label(self) -> str:
+        own = self._preference.own_video()
+        if own is None:
+            return translate("Kasual Desktop", "Own video…")
+        return translate("Kasual Desktop", "Own video: {0}").format(PurePath(own).name)
+
     def _announce(self) -> None:
         for listener in self._listeners:
             listener()
+
+
+def _folder_of(path: str | None) -> str | None:
+    return str(PurePath(path).parent) if path is not None else None

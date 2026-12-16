@@ -1,7 +1,9 @@
 """The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in the system wallpaper's colours."""
 
 from domain.appearance.palette import NIGHT_SKY, Palette, from_hex, palette_of, to_hex
-from domain.appearance.wallpaper import Animation, AnimatedWallpaper, WallpaperSelection, WallpaperSource
+from domain.appearance.wallpaper import (
+    Animation, AnimatedWallpaper, VideoWallpaper, WallpaperSelection, WallpaperSource,
+)
 from domain.shell.wallpaper import Wallpaper
 
 SYSTEM_PICTURE = Wallpaper("/usr/share/backgrounds/default.jpg")
@@ -9,9 +11,11 @@ SUNSET = [(200, 80, 20)] * 30 + [(60, 20, 90)] * 10
 
 
 class FakeWallpaperPreference:
-    def __init__(self, source=WallpaperSource.SYSTEM, own_picture=None, animation=Animation.DRIFTING_LIGHTS):
+    def __init__(self, source=WallpaperSource.SYSTEM, own_picture=None, animation=Animation.DRIFTING_LIGHTS,
+                 own_video=None):
         self._source = source
         self._own_picture = own_picture
+        self._own_video = own_video
         self._animation = animation
         self._palettes = {}
         self._palette_folders = {}
@@ -27,6 +31,12 @@ class FakeWallpaperPreference:
 
     def set_own_picture(self, path):
         self._own_picture = path
+
+    def own_video(self):
+        return self._own_video
+
+    def set_own_video(self, path):
+        self._own_video = path
 
     def animation(self):
         return self._animation
@@ -83,11 +93,11 @@ class TestWallpaperSelection:
         assert selection.current() == SYSTEM_PICTURE
         assert _chosen(selection) == [WallpaperSource.SYSTEM]
 
-    def test_offers_the_system_wallpaper_an_own_picture_and_every_animation(self):
+    def test_offers_the_system_wallpaper_an_own_picture_or_video_and_every_animation(self):
         selection, _changes = _selection()
         assert [choice.label for choice in selection.choices()] == [
-            "System wallpaper", "Own picture…", "Animation: drifting lights", "Animation: light waves",
-            "Animation: nebula"]
+            "System wallpaper", "Own picture…", "Own video…", "Animation: drifting lights",
+            "Animation: light waves", "Animation: nebula"]
 
     def test_wearing_an_own_picture_shows_it_at_once(self):
         selection, changes = _selection()
@@ -136,6 +146,37 @@ class TestWallpaperSelection:
         preference = FakeWallpaperPreference(WallpaperSource.OWN, "/home/user/lake.png")
         selection, _changes = _selection(preference, missing={"/home/user/lake.png"})
         assert selection.folder_to_pick_from() == "/home/user"
+
+
+class TestVideoWallpaper:
+    CITY = "/home/user/Videos/city.mp4"
+
+    def test_wearing_an_own_video_plays_it_at_once(self):
+        selection, changes = _selection()
+        selection.wear_own_video(self.CITY)
+        assert changes == [VideoWallpaper(self.CITY, SYSTEM_PICTURE)]
+        assert _chosen(selection) == [WallpaperSource.VIDEO]
+        assert selection.choices()[2].label == "Own video: city.mp4"
+
+    def test_wearing_it_twice_changes_nothing_the_second_time(self):
+        selection, changes = _selection()
+        selection.wear_own_video(self.CITY)
+        selection.wear_own_video(self.CITY)
+        assert len(changes) == 1
+
+    def test_the_picture_and_the_video_are_kept_in_mind_apart(self):
+        selection, _changes = _selection()
+        assert selection.folder_to_pick_video_from() is None
+        selection.wear_own_video(self.CITY)
+        selection.wear_own("/home/user/Pictures/lake.png")
+        assert selection.folder_to_pick_video_from() == "/home/user/Videos"
+        assert selection.folder_to_pick_from() == "/home/user/Pictures"
+
+    def test_a_vanished_video_gives_way_to_the_system_wallpaper(self):
+        preference = FakeWallpaperPreference(WallpaperSource.VIDEO, own_video=self.CITY)
+        selection, _changes = _selection(preference, missing={self.CITY})
+        assert selection.current() == SYSTEM_PICTURE
+        assert _chosen(selection) == [WallpaperSource.SYSTEM]
 
 
 class TestAnimatedWallpaper:

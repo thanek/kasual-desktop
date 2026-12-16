@@ -33,11 +33,12 @@ from infrastructure.common.qt.ui.color_field import ColorField
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.sound_preview import SoundPreview
 from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
+from infrastructure.common.qt.ui.video_preview import VideoPreview
 from kasual_kit.hints import Hints
 from .animation_colors import AnimationColors
 from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
-from .file_picker import PICTURES, SOUNDS, FilePicker, folder_or_home
+from .file_picker import PICTURES, SOUNDS, VIDEOS, FilePicker, folder_or_home
 from .settings_rows import ChoiceWidgets, Row, Side, choice_frame, labelled_switch, show_choices
 from .sound_credits import SoundCredits
 
@@ -203,7 +204,8 @@ class WallpaperGroup:
         selection = self._selection
         wear: dict[WallpaperChoice, Callable[[], None]] = {
             WallpaperSource.SYSTEM: partial(self._wear, host, selection.wear_system, rows),
-            WallpaperSource.OWN: partial(self._pick_own, host, rows)}
+            WallpaperSource.OWN: partial(self._pick_own_picture, host, rows),
+            WallpaperSource.VIDEO: partial(self._pick_own_video, host, rows)}
         wear |= {animation: partial(self._wear, host, partial(selection.wear_animated, animation), rows)
                  for animation in Animation}
         for choice in selection.choices():
@@ -226,16 +228,24 @@ class WallpaperGroup:
         wear()
         _show_rechosen(host, self._selection.choices(), rows)
 
-    def _pick_own(self, host: SettingsHost, rows: list[ChoiceWidgets]) -> None:
+    def _pick_own_picture(self, host: SettingsHost, rows: list[ChoiceWidgets]) -> None:
         picker = FilePicker(
             translate("Kasual Desktop", "Own picture"),
             folder_or_home(self._selection.folder_to_pick_from()), PICTURES,
-            partial(self._wear_own, rows),
+            partial(self._wear_own, self._selection.wear_own, rows),
             host.gamepad, host.feedback, dim=False, preview=PicturePreview)
         host.open_above_with_hints(picker, home_hints.FILE_PICKER)
 
-    def _wear_own(self, rows: list[ChoiceWidgets], picture: Path) -> None:
-        self._selection.wear_own(str(picture))
+    def _pick_own_video(self, host: SettingsHost, rows: list[ChoiceWidgets]) -> None:
+        picker = FilePicker(
+            translate("Kasual Desktop", "Own video"),
+            folder_or_home(self._selection.folder_to_pick_video_from()), VIDEOS,
+            partial(self._wear_own, self._selection.wear_own_video, rows),
+            host.gamepad, host.feedback, dim=False, preview=VideoPreview)
+        host.open_above_with_hints(picker, home_hints.FILE_PICKER)
+
+    def _wear_own(self, wear: Callable[[str], None], rows: list[ChoiceWidgets], file: Path) -> None:
+        wear(str(file))
         show_choices(self._selection.choices(), rows)
 
 

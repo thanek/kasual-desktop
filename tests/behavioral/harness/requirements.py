@@ -21,6 +21,8 @@ from tests.behavioral.harness import extensions, kd_client, product
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
 from tests.behavioral.harness.report import ScenarioAborted, report
 
+_MOVING_WALLPAPERS = (WallpaperSource.ANIMATED, WallpaperSource.VIDEO)
+
 
 @dataclass(frozen=True)
 class Requirement:
@@ -230,10 +232,10 @@ def pointer_source() -> Requirement:
 
 def still_wallpaper() -> Requirement:
     def nothing_moves_behind_the_tiles(_kd: KDClient | None) -> bool:
-        return kd_client.running_wallpaper_source() is not WallpaperSource.ANIMATED
+        return kd_client.running_wallpaper_source() not in _MOVING_WALLPAPERS
 
     return Requirement(
-        'Kasual Desktop wears a still wallpaper — an animated one keeps changing the '
+        'Kasual Desktop wears a still wallpaper — a moving one keeps changing the '
         'screen the harness compares',
         nothing_moves_behind_the_tiles,
         remedy='pick the system wallpaper or an own picture in Kasual Desktop\'s '

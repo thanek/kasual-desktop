@@ -53,6 +53,7 @@ _LIBRARY_TITLES_KEY = "library_titles"
 _CLOCK_KEY_PREFIX = "clock_"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
+_OWN_VIDEO_WALLPAPER_KEY = "own_video_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
 _WALLPAPER_PALETTES_KEY = "wallpaper_palettes"
 _WALLPAPER_PALETTE_FOLDERS_KEY = "wallpaper_palette_folders"
@@ -275,13 +276,16 @@ class DesktopWallpaperPreference(WallpaperPreference):
         _write(data)
 
     def own_picture(self) -> str | None:
-        stored = _read().get(_OWN_WALLPAPER_KEY)
-        return stored if isinstance(stored, str) and stored else None
+        return _stored_text(_OWN_WALLPAPER_KEY)
 
     def set_own_picture(self, path: str) -> None:
-        data = _read()
-        data[_OWN_WALLPAPER_KEY] = path
-        _write(data)
+        _store(_OWN_WALLPAPER_KEY, path)
+
+    def own_video(self) -> str | None:
+        return _stored_text(_OWN_VIDEO_WALLPAPER_KEY)
+
+    def set_own_video(self, path: str) -> None:
+        _store(_OWN_VIDEO_WALLPAPER_KEY, path)
 
     def animation(self) -> Animation:
         stored = _read().get(_WALLPAPER_ANIMATION_KEY)

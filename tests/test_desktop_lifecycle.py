@@ -170,6 +170,47 @@ class TestAnimatedWallpaper:
         assert len(backdrops) == 1
 
 
+class _VideoWallpaper:
+    def __init__(self, still):
+        from domain.appearance.wallpaper import VideoWallpaper
+        self.worn = VideoWallpaper("/home/user/city.mp4", still)
+
+    def current(self):
+        return self.worn
+
+
+class TestVideoWallpaper:
+    @pytest.fixture
+    def videos(self, monkeypatch):
+        made = []
+
+        def build(_path, _show_frame, on_failure):
+            video = _FakeBackdrop()
+            video.fail = on_failure
+            made.append(video)
+            return video
+        monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.VideoLoop", build)
+        return made
+
+    def test_plays_only_while_the_desktop_is_in_front(self, mock_gamepad, videos):
+        desktop = _make_desktop(mock_gamepad, wallpaper=_VideoWallpaper(None))
+        assert not videos[0].playing
+        desktop.show_fullscreen()
+        assert videos[0].playing
+        desktop.withdraw_view()
+        assert not videos[0].playing
+
+    def test_an_unplayable_video_gives_way_to_the_still_wallpaper(self, mock_gamepad, videos, tmp_path):
+        from domain.shell.wallpaper import Wallpaper
+        picture = QImage(64, 36, QImage.Format.Format_RGB32)
+        picture.fill(QColor("#336699"))
+        picture.save(str(tmp_path / "lake.png"))
+        desktop = _make_desktop(
+            mock_gamepad, wallpaper=_VideoWallpaper(Wallpaper(str(tmp_path / "lake.png"))))
+        videos[0].fail()
+        assert desktop.wallpaper_in_sight().toImage().pixelColor(5, 5).name() == "#336699"
+
+
 class TestPause:
     def test_hides_the_desktop_and_lets_go_of_the_pad(self, mock_gamepad):
         desktop = _make_desktop(mock_gamepad)

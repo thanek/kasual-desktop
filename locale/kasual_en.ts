@@ -377,34 +377,44 @@ Install Firefox from a system package to use them.</translation>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="76" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="90" />
         <source>System wallpaper</source>
         <translation>System wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="78" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="93" />
         <source>Animation: drifting lights</source>
         <translation>Animation: drifting lights</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="79" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="94" />
         <source>Animation: light waves</source>
         <translation>Animation: light waves</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="80" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="95" />
         <source>Animation: nebula</source>
         <translation>Animation: nebula</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="160" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="185" />
         <source>Own picture…</source>
         <translation>Own picture…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="161" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="186" />
         <source>Own picture: {0}</source>
         <translation>Own picture: {0}</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/wallpaper.py" line="191" />
+        <source>Own video…</source>
+        <translation>Own video…</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/wallpaper.py" line="192" />
+        <source>Own video: {0}</source>
+        <translation>Own video: {0}</translation>
     </message>
     <message>
         <location filename="../src/domain/audio/background_sound.py" line="100" />
@@ -1028,12 +1038,12 @@ Install Firefox from a system package to use them.</translation>
         <translation>Libraries</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="174" />
+        <location filename="../src/infrastructure/common/qt/overlays/file_picker.py" line="195" />
         <source>Nothing to pick here</source>
         <translation>Nothing to pick here</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/home_header.py" line="372" />
+        <location filename="../src/infrastructure/common/qt/overlays/home_header.py" line="350" />
         <source>Power</source>
         <translation>Power</translation>
     </message>
@@ -1059,78 +1069,83 @@ Install Firefox from a system package to use them.</translation>
         <translation>No notifications</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="93" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="94" />
         <source>Interface size</source>
         <translation>Interface size</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="100" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="101" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="102" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="103" />
         <source>Background sound</source>
         <translation>Background sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="110" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="111" />
         <source>Date and time</source>
         <translation>Date and time</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="112" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="113" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="120" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="121" />
         <source>Wallpaper</source>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="122" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="123" />
         <source>Interface effect</source>
         <translation>Interface effect</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="126" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="127" />
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="128" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="129" />
         <source>Rounded corners</source>
         <translation>Rounded corners</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="390" />
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="130" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="400" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="131" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="132" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="133" />
         <source>Fonts</source>
         <translation>Fonts</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="140" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="141" />
         <source>Changes to the settings below take effect after Kasual Desktop restarts.</source>
         <translation>Changes to the settings below take effect after Kasual Desktop restarts.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="231" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="233" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="279" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="241" />
+        <source>Own video</source>
+        <translation>Own video</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="289" />
         <source>Own sound</source>
         <translation>Own sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="369" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="379" />
         <source>Show library labels</source>
         <translation>Show library labels</translation>
     </message>
@@ -1186,12 +1201,13 @@ Install Firefox from a system package to use them.</translation>
         <translation>Copy to clipboard</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/picture_preview.py" line="62" />
+        <location filename="../src/infrastructure/common/qt/ui/video_preview.py" line="40" />
+        <location filename="../src/infrastructure/common/qt/ui/picture_preview.py" line="29" />
         <source>No preview</source>
         <translation>No preview</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/sound_preview.py" line="61" />
+        <location filename="../src/infrastructure/common/qt/ui/sound_preview.py" line="31" />
         <source>Listening</source>
         <translation>Listening</translation>
     </message>

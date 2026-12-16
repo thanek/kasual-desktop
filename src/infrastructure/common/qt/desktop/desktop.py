@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from functools import partial
 
 from PyQt6.QtCore import Qt, QTimer, QEvent
 from PyQt6.QtGui import QImage, QPainter, QPixmap
@@ -46,7 +47,8 @@ from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
 from domain.system.clock_display import ClockDisplay
 from domain.system.desktop_shell import DesktopShell
-from domain.appearance.wallpaper import AnimatedWallpaper, WornWallpaper
+from domain.appearance.wallpaper import AnimatedWallpaper, VideoWallpaper, WornWallpaper
+from domain.shell.wallpaper import Wallpaper
 from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
@@ -55,6 +57,7 @@ from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.target_screen import place_on_target_screen
+from infrastructure.common.qt.ui.video_loop import VideoLoop
 from .app_add_controller import AppAddController
 from .dialog_host_controller import DialogHostController
 from .setup_check_controller import GamepadAccessCheck, SetupCheckController
@@ -157,7 +160,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # Desktop) — a click then closes the on-demand overlay over an app too.
         self._home_header.toggle_requested.connect(self._gamepad.trigger_btn_mode)
         self._topbar = self._home_header
-        self._backdrop: AnimatedBackdrop | None = None
+        self._backdrop: AnimatedBackdrop | VideoLoop | None = None
         self._heartbeat = Heartbeat(parent=self)
         self._scenery = Scenery(None, styles.colors().backdrop)
         self.wear_wallpaper()
@@ -458,16 +461,23 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._backdrop.close()
             self._backdrop = None
         wallpaper = self._wallpaper.current()
-        if isinstance(wallpaper, AnimatedWallpaper):
+        if isinstance(wallpaper, VideoWallpaper):
+            self._backdrop = VideoLoop(wallpaper.video_path, self._show_backdrop_frame,
+                                       partial(self._show_still, wallpaper.still))
+        elif isinstance(wallpaper, AnimatedWallpaper):
             self._backdrop = animated_backdrop(wallpaper, self.size, self._show_backdrop_frame)
-            wallpaper = wallpaper.still if self._backdrop is None else None
-        self._scenery.wear(QPixmap(wallpaper.image_path) if wallpaper is not None else None)
+            self._show_still(wallpaper.still if self._backdrop is None else None)
+        else:
+            self._show_still(wallpaper)
         self._play_scenery_only_while_in_front()
-        self.update()
 
     def wallpaper_in_sight(self) -> QPixmap:
         self._scenery.fit(self.size())
         return self._scenery.fitted()
+
+    def _show_still(self, wallpaper: Wallpaper | None) -> None:
+        self._scenery.wear(QPixmap(wallpaper.image_path) if wallpaper is not None else None)
+        self.update()
 
     def _show_backdrop_frame(self, frame: QImage) -> None:
         self._scenery.show(frame)

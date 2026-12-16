@@ -252,7 +252,16 @@ class TestWallpaperPreference:
         assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
         assert DesktopWallpaperPreference().own_picture() == "/home/user/lake.png"
 
-    @pytest.mark.parametrize("stored", ["video", 3, None])
+    def test_remembers_an_own_video_next_to_the_picture(self, cfg):
+        assert DesktopWallpaperPreference().own_video() is None
+        DesktopWallpaperPreference().set_own_picture("/home/user/lake.png")
+        DesktopWallpaperPreference().set_own_video("/home/user/city.mp4")
+        DesktopWallpaperPreference().set_source(WallpaperSource.VIDEO)
+        assert DesktopWallpaperPreference().source() is WallpaperSource.VIDEO
+        assert DesktopWallpaperPreference().own_video() == "/home/user/city.mp4"
+        assert DesktopWallpaperPreference().own_picture() == "/home/user/lake.png"
+
+    @pytest.mark.parametrize("stored", ["hologram", 3, None])
     def test_an_unknown_source_animates(self, cfg, stored):
         (cfg / "preferences.json").write_text(json.dumps({"wallpaper": stored}))
         assert DesktopWallpaperPreference().source() is WallpaperSource.ANIMATED

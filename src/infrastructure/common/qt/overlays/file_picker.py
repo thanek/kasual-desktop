@@ -39,13 +39,17 @@ _UP_GLYPH = "fa5s.level-up-alt"
 _FOLDER_GLYPH = "fa5s.folder"
 _PICTURE_GLYPH = "fa5s.image"
 _SOUND_GLYPH = "fa5s.music"
+_VIDEO_GLYPH = "fa5s.film"
 _PLAYABLE_SOUND_SUFFIXES = frozenset({"mp3", "ogg", "oga", "opus", "flac", "wav", "m4a", "aac", "wma"})
+_PLAYABLE_VIDEO_SUFFIXES = frozenset(
+    {"mp4", "m4v", "mkv", "webm", "mov", "avi", "mpg", "mpeg", "ogv", "wmv", "flv", "3gp"})
 
 
 class FilePreview(Protocol):
     @property
     def shown(self) -> Path | None: ...
     def show_file(self, path: Path | None) -> None: ...
+    def put_away(self) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -62,12 +66,17 @@ def is_sound(path: Path) -> bool:
     return _suffix(path) in _PLAYABLE_SOUND_SUFFIXES
 
 
+def is_video(path: Path) -> bool:
+    return _suffix(path) in _PLAYABLE_VIDEO_SUFFIXES
+
+
 def _suffix(path: Path) -> str:
     return path.suffix.lower().lstrip(".")
 
 
 PICTURES = FileKind(is_picture, _PICTURE_GLYPH)
 SOUNDS = FileKind(is_sound, _SOUND_GLYPH)
+VIDEOS = FileKind(is_video, _VIDEO_GLYPH)
 
 
 def folder_or_home(remembered: str | None) -> Path:
@@ -106,6 +115,8 @@ class FilePicker(BaseOverlay):
     ) -> None:
         super().__init__(gamepad, self._handle_pad, feedback, parent, dim=dim)
         self._preview = preview(_PREVIEW_BOX) if preview is not None else None
+        if self._preview is not None:
+            self.gone.connect(self._preview.put_away)
         self._kind = kind
         self._on_pick = on_pick
         self._folder = folder
@@ -127,6 +138,16 @@ class FilePicker(BaseOverlay):
     @property
     def folder(self) -> Path:
         return self._folder
+
+    def pause(self) -> None:
+        super().pause()
+        if self._preview is not None:
+            self._preview.put_away()
+
+    def resume(self) -> None:
+        super().resume()
+        if not self._closed:
+            self._show_preview()
 
     def _build(self, title: str) -> None:
         with_preview = 0 if self._preview is None else _PREVIEW_BOX.width() + _PREVIEW_GAP

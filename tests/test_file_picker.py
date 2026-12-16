@@ -7,9 +7,10 @@ import pytest
 from PyQt6.QtGui import QColor, QCursor, QImage
 from PyQt6.QtWidgets import QLabel
 
-from infrastructure.common.qt.overlays.file_picker import PICTURES, SOUNDS, FilePicker
+from infrastructure.common.qt.overlays.file_picker import PICTURES, SOUNDS, VIDEOS, FilePicker
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.sound_preview import SoundPreview
+from infrastructure.common.qt.ui.video_preview import VideoPreview
 from kasual_kit.navigation import Event
 from tests.pointer import enter
 
@@ -130,7 +131,7 @@ class TestPreview:
     def _settled(self, qtbot, picker):
         preview = picker._preview
         qtbot.waitUntil(lambda: not preview._rest.isActive())
-        return preview._picture, preview._caption.text()
+        return preview._stage, preview._caption.text()
 
     def test_is_off_unless_asked_for(self, mock_gamepad, gallery):
         picker, *_ = _picker(mock_gamepad, gallery)
@@ -161,7 +162,7 @@ class TestPreview:
     def test_waits_for_the_cursor_to_rest(self, mock_gamepad, gallery):
         picker, *_ = _picker(mock_gamepad, gallery, preview=True)
         _press(picker, Event.DOWN, Event.DOWN)
-        assert picker._preview._picture.pixmap().isNull()
+        assert picker._preview._stage.pixmap().isNull()
         assert picker._preview._rest.isActive()
 
     def test_picking_still_works(self, mock_gamepad, gallery):
@@ -213,6 +214,90 @@ class TestSounds:
         picker.closed.connect(lambda: order.append(list(picked)))
         _press(picker, Event.DOWN, Event.DOWN, Event.SELECT)
         assert order == [[music / "waves.mp3"]]
+
+
+class _FakeVideoLoop:
+    duration_ms = 83_400
+
+    def __init__(self, path, show_frame, on_failure):
+        self.path = path
+        self.show_frame = show_frame
+        self.fail = on_failure
+        self.playing = False
+        self.closed = False
+
+    def play(self):
+        self.playing = True
+
+    def close(self):
+        self.closed = True
+
+
+class TestVideos:
+    @pytest.fixture
+    def videos(self, monkeypatch):
+        made = []
+
+        def build(*arguments):
+            made.append(_FakeVideoLoop(*arguments))
+            return made[-1]
+        monkeypatch.setattr("infrastructure.common.qt.ui.video_preview.VideoLoop", build)
+        return made
+
+    @pytest.fixture
+    def films(self, tmp_path):
+        (tmp_path / "Album").mkdir()
+        (tmp_path / "city.MP4").write_bytes(b"")
+        (tmp_path / "sea.webm").write_bytes(b"")
+        (tmp_path / "cover.png").write_bytes(b"")
+        return tmp_path
+
+    def _picker_on_the_city(self, mock_gamepad, films, qtbot):
+        picker = FilePicker("Own video", films, VIDEOS, lambda _path: None, mock_gamepad,
+                            MagicMock(), preview=VideoPreview)
+        _press(picker, Event.DOWN)
+        self._settled(qtbot, picker)
+        return picker
+
+    def _settled(self, qtbot, picker):
+        qtbot.waitUntil(lambda: not picker._preview._rest.isActive())
+
+    def test_offers_only_videos(self, mock_gamepad, films, videos, qtbot):
+        picker = self._picker_on_the_city(mock_gamepad, films, qtbot)
+        assert _names(picker) == ["..", "Album", "city.MP4", "sea.webm"]
+
+    def test_plays_the_video_the_cursor_rests_on(self, mock_gamepad, films, videos, qtbot):
+        picker = self._picker_on_the_city(mock_gamepad, films, qtbot)
+        frame = QImage(1920, 1080, QImage.Format.Format_RGB32)
+        videos[0].show_frame(frame)
+        assert (videos[0].path, videos[0].playing) == (str(films / "city.MP4"), True)
+        assert picker._preview._stage.pixmap().width() == picker._preview._stage.width()
+        assert picker._preview._caption.text() == "1920 × 1080 · 1:23"
+
+    def test_moving_on_stops_the_previous_video(self, mock_gamepad, films, videos, qtbot):
+        picker = self._picker_on_the_city(mock_gamepad, films, qtbot)
+        _press(picker, Event.DOWN)
+        self._settled(qtbot, picker)
+        assert [video.closed for video in videos] == [True, False]
+
+    def test_an_unplayable_video_says_so(self, mock_gamepad, films, videos, qtbot):
+        picker = self._picker_on_the_city(mock_gamepad, films, qtbot)
+        videos[0].fail()
+        assert picker._preview._stage.text() == "No preview"
+
+    @pytest.mark.parametrize("event", [Event.CANCEL, Event.SELECT])
+    def test_leaving_the_picker_stops_the_video(self, mock_gamepad, films, videos, qtbot, event):
+        picker = self._picker_on_the_city(mock_gamepad, films, qtbot)
+        _press(picker, event)
+        assert videos[0].closed
+
+    def test_plays_again_once_the_picker_is_back(self, mock_gamepad, films, videos, qtbot):
+        picker = self._picker_on_the_city(mock_gamepad, films, qtbot)
+        picker.pause()
+        assert videos[0].closed
+        picker.resume()
+        self._settled(qtbot, picker)
+        assert (videos[1].path, videos[1].playing) == (str(films / "city.MP4"), True)
 
 
 class TestHovering:
