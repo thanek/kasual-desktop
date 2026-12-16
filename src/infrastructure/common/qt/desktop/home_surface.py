@@ -66,6 +66,9 @@ _TALLEST_OVERSHOOT_H = CONTENT_H + GNOME_PANEL_CLEARANCE
 # it never clips whatever the actual top gap turns out to be.
 SURFACE_H   = GNOME_PANEL_CLEARANCE + HEADER_H + CONTENT_H + GNOME_PANEL_CLEARANCE
 _ANCHORS    = Anchor.TOP | Anchor.LEFT | Anchor.RIGHT
+_PILL_RESHAPING_EVENTS = frozenset({
+    QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Move, QEvent.Type.Resize,
+})
 
 
 class _NullHud(HudControl):
@@ -133,12 +136,8 @@ class HomeSurface(QWidget):
         self._header = header
         outer.addWidget(self._header, alignment=Qt.AlignmentFlag.AlignHCenter)
 
-        # The expanded Home menu: the lower half of the header's pill.
         self._panel = QWidget()
         self._panel.setFixedWidth(CARD_WIDTH)
-        # Only ever on screen docked under the header, so its top edge is a seam.
-        self._panel.setStyleSheet(styles.pill_background(top=0))
-        self._panel.installEventFilter(self)   # its height drives the grab handle
         panel_col = QVBoxLayout(self._panel)
         panel_col.setContentsMargins(28, 22, 28, 22)
         self._hover_gate = ParkedCursorGate()
@@ -154,6 +153,9 @@ class HomeSurface(QWidget):
         self._opacity.setOpacity(0.0)
         self._panel.setGraphicsEffect(self._opacity)
         self._panel.setMaximumHeight(0)
+        self._ground = self._lay_the_ground()
+        for part in (self._header, self._panel):
+            part.installEventFilter(self)
         glass.frost(self, lambda: [glass.Pane(self._pill_rect(), styles.shapes().pill_radius)],
                     watched=[self._header, self._panel])
 
@@ -172,6 +174,13 @@ class HomeSurface(QWidget):
         self._a_o.setDuration(MORPH_MS)
         self._anim.addAnimation(self._unfold)
         self._anim.addAnimation(self._a_o)
+
+    def _lay_the_ground(self) -> QWidget:
+        """The one rounded rect behind header and panel, so the pill keeps all four corners at every step of the morph."""
+        ground = QWidget(self)
+        ground.setStyleSheet(styles.pill_background())
+        ground.lower()
+        return ground
 
     @property
     def header(self) -> HomeHeader:
@@ -207,16 +216,17 @@ class HomeSurface(QWidget):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._refresh_input_region()
-        self._keep_handle_on_the_pill()
+        self._follow_the_pill()
         if narrower_than_target_screen(self):
             QTimer.singleShot(0, self.position_at_top)
 
     def eventFilter(self, obj, event) -> bool:
-        if obj is self._panel and event.type() == QEvent.Type.Resize:
-            self._keep_handle_on_the_pill()
+        if obj in (self._header, self._panel) and event.type() in _PILL_RESHAPING_EVENTS:
+            self._follow_the_pill()
         return super().eventFilter(obj, event)
 
-    def _keep_handle_on_the_pill(self) -> None:
+    def _follow_the_pill(self) -> None:
+        self._ground.setGeometry(self._pill_rect())
         handle = self._header.grab_handle()
         if handle.parentWidget() is self:
             handle.pin_to(self._pill_bottom())
@@ -481,8 +491,8 @@ class HomeSurface(QWidget):
         self._refresh_input_region()
 
     def _fuse_with_panel(self, fused: bool) -> None:
-        self._header.set_docked(fused)
         handle = self._header.grab_handle()
+        handle.set_focused(fused)
         host = self if fused else self._header
         if handle.parentWidget() is not host:
             handle.setParent(host)

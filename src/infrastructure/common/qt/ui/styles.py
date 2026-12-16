@@ -103,14 +103,8 @@ def apply_card_shadow(
     widget.setGraphicsEffect(effect)
 
 
-def pill_background(*, top: int | None = None, bottom: int | None = None) -> str:
-    top = shapes().pill_radius if top is None else top
-    bottom = shapes().pill_radius if bottom is None else bottom
-    return (
-        f"background-color: {colors().chrome};"
-        f" border-top-left-radius: {top}px; border-top-right-radius: {top}px;"
-        f" border-bottom-left-radius: {bottom}px; border-bottom-right-radius: {bottom}px;"
-    )
+def pill_background() -> str:
+    return f"background-color: {colors().chrome}; border-radius: {shapes().pill_radius}px;"
 
 
 def glassy() -> bool:

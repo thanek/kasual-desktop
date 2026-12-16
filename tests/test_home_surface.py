@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
-from PyQt6.QtGui import QEnterEvent, QResizeEvent
+from PyQt6.QtGui import QEnterEvent, QImage, QResizeEvent
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from domain.audio.output import AudioOutput
@@ -22,7 +22,8 @@ from domain.system.actions import GAMEPAD_ACCESS, HIDE_DESKTOP, NETWORK
 from domain.system.brightness import Brightness
 from domain.system.hud import HUD_OFF, HudLevel
 from domain.system.volume import Volume
-from infrastructure.common.qt.desktop.home_surface import CONTENT_H, HomeSurface
+from infrastructure.common.qt.desktop.home_surface import CONTENT_H, MORPH_MS, HomeSurface
+from infrastructure.common.qt.ui import styles
 
 
 _HOME_SURFACE = "infrastructure.common.qt.desktop.home_surface"
@@ -858,6 +859,59 @@ class TestGrabHandleDocking:
         assert handle._focused is True
         surface._settle_collapsed()
         assert handle._focused is False
+
+
+class TestPillShape:
+    """Header and menu read as one rounded rect, however far the menu is unfolded."""
+
+    @pytest.fixture
+    def surface(self, qapp):
+        surface, _ = _surface(qapp)
+        surface.setFixedWidth(1920)
+        surface.show()
+        qapp.processEvents()
+        return surface
+
+    def _morph_to(self, surface, qapp, elapsed_ms):
+        surface._anim.pause()
+        surface._anim.setCurrentTime(elapsed_ms)
+        qapp.processEvents()
+
+    def _assert_one_rounded_rect(self, surface):
+        image = QImage(surface.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(Qt.GlobalColor.transparent)
+        surface.clearMask()
+        surface.render(image)
+        pill = surface._pill_rect()
+        for corner in (pill.topLeft(), pill.topRight(), pill.bottomLeft(), pill.bottomRight()):
+            assert image.pixelColor(corner).alpha() == 0
+        for edge in (QPoint(pill.center().x(), pill.top()), QPoint(pill.left(), pill.center().y())):
+            assert image.pixelColor(edge).alpha() > 0
+        seam = surface.header.geometry().bottom()
+        if pill.bottom() > seam:
+            past_the_corner = pill.left() + styles.shapes().pill_radius + 1
+            assert image.pixelColor(past_the_corner, seam) == image.pixelColor(past_the_corner, seam + 1)
+
+    def test_collapsed(self, surface):
+        self._assert_one_rounded_rect(surface)
+
+    @pytest.mark.parametrize("elapsed_ms", [0, 5, 20, 60, 120, 179])
+    def test_while_opening_and_closing(self, surface, qapp, elapsed_ms):
+        surface.expand()
+        self._morph_to(surface, qapp, elapsed_ms)
+        self._assert_one_rounded_rect(surface)
+        surface._anim.resume()
+        surface._anim.setCurrentTime(MORPH_MS)
+        surface.collapse()
+        self._morph_to(surface, qapp, elapsed_ms)
+        self._assert_one_rounded_rect(surface)
+
+    def test_snapped_back(self, surface, qapp):
+        surface.expand()
+        self._morph_to(surface, qapp, 60)
+        surface.collapse_immediately()
+        self._assert_one_rounded_rect(surface)
+        assert surface._ground.geometry() == surface.header.geometry()
 
 
 class _ShownWindows(QObject):

@@ -123,11 +123,6 @@ class _GrabHandle(QWidget):
         super().mouseReleaseEvent(event)
 
 
-def _header_style(docked: bool) -> str:
-    bottom = 0 if docked else styles.shapes().pill_radius
-    return "#homeheader {" + styles.pill_background(bottom=bottom) + "}"
-
-
 def _btn_style(selected: bool) -> str:
     if selected:
         accent = styles.colors().accent
@@ -177,15 +172,8 @@ class HomeHeader(QWidget):
         self._clock = clock or ClockDisplay(UnsavedClockPreference())
         self._selected: int | None = None
 
-        self.setObjectName("homeheader")
         self.setFixedHeight(HEADER_H)
         self.setFixedWidth(width)
-        # A QWidget subclass ignores an objectName-scoped background unless told to
-        # honour it (unlike the plain-QWidget bars elsewhere) — without this the
-        # header renders fully transparent over the wallpaper.
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self._docked = False
-        self.setStyleSheet(_header_style(False))
         row = QHBoxLayout(self)
         row.setContentsMargins(24, 0, 16, 0)
 
@@ -283,18 +271,8 @@ class HomeHeader(QWidget):
         self._power_badge.setPixmap(_badge_pixmap(selected))
         self._power_badge.raise_()
 
-    def set_docked(self, docked: bool) -> None:
-        """Docked: the Home menu panel stands on the bottom edge. The corners they
-        share are square and the handle, which the host re-pins to that panel, wears
-        the accent."""
-        if docked == self._docked:
-            return
-        self._docked = docked
-        self.setStyleSheet(_header_style(docked))
-        self._handle.set_focused(docked)
-
     def grab_handle(self) -> _GrabHandle:
-        """The pull that toggles the Home menu. The host re-pins it while docked."""
+        """The pull that toggles the Home menu. The host re-pins it to the open menu."""
         return self._handle
 
     def power_button(self) -> QPushButton:
