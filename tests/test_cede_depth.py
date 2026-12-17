@@ -118,3 +118,46 @@ class TestDepth:
             Window(id="term", title="", pid=77, resource_class="konsole"),
         ])
         on_sink.assert_not_called()
+
+
+class TestStoreClient:
+    def _steam_game(self):
+        return App(name="W3", command="steam", args=("steam://rungameid/292030",),
+                   id="steam_292030")
+
+    def _steam_client_window(self, active=True):
+        return Window(id="steam", title="Steam", pid=500, resource_class="steam",
+                      active=active)
+
+    def test_store_client_window_sinks_the_desktop(self):
+        cd, _, on_sink, _ = _make()
+        cd.arm(self._steam_game())
+        cd._on_windows([self._steam_client_window()])
+        on_sink.assert_called_once_with(True)
+
+    def test_game_taking_the_screen_floats_the_desktop_over_the_client(self):
+        cd, _, on_sink, _ = _make()
+        cd.arm(self._steam_game())
+        cd._on_windows([self._steam_client_window()])
+        cd._on_windows([
+            self._steam_client_window(active=False),
+            Window(id="game", title="", pid=600, resource_class="steam_app_292030",
+                   active=True, fullscreen=True, covers_screen=True),
+        ])
+        assert [c.args[0] for c in on_sink.call_args_list] == [True, False]
+
+
+class TestFocusOnAnOrdinaryWindow:
+    def test_a_focused_window_the_tile_does_not_know_sinks_the_desktop(self):
+        cd, _, on_sink, app = _make()
+        cd.arm(app)
+        cd._on_windows([Window(id="ff", title="", pid=77, resource_class="firefox",
+                               active=True)])
+        on_sink.assert_called_once_with(True)
+
+    def test_an_unfocused_unknown_window_leaves_the_desktop_on_top(self):
+        cd, _, on_sink, app = _make()
+        cd.arm(app)
+        cd._on_windows([Window(id="ff", title="", pid=77, resource_class="firefox")])
+        on_sink.assert_not_called()
+

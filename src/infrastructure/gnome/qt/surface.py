@@ -54,8 +54,6 @@ class GnomeSurface:
 
     def drop_below(self) -> None:
         self._in_front = False
-        # Stay mapped; the extension restacks the Desktop below the app. Only
-        # reached for fullscreen apps (which cover it) — others take hide().
         helper.cede_overlay()
 
     def sink(self, under_windows: bool) -> None:

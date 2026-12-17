@@ -17,6 +17,7 @@ class FakeMirror:
         self._toplevels = list(toplevels)
         self.activated: list[int] = []
         self.minimized: list[int] = []
+        self.unminimized: list[int] = []
         self.closed: list[int] = []
 
     def toplevels(self):
@@ -33,6 +34,9 @@ class FakeMirror:
 
     def minimize(self, handle):
         self.minimized.append(handle)
+
+    def unminimize(self, handle):
+        self.unminimized.append(handle)
 
     def close_window(self, handle):
         self.closed.append(handle)
@@ -215,3 +219,17 @@ class TestOperations:
         wm, _mirror, client = manager_for([])
         wm.close()
         client.close.assert_called_once()
+
+
+class TestForeignWindows:
+    def test_a_minimized_toplevel_is_out_of_sight(self, manager_for):
+        wm, _mirror, _client = manager_for([_toplevel("id-a", "firefox"),
+                                            _toplevel("id-b", "term", minimized=True)])
+        assert {w.id: w.in_sight for w in wm.cached_windows()} == {"id-a": True, "id-b": False}
+
+    def test_put_away_and_brought_back_by_minimizing(self, manager_for):
+        wm, mirror, _client = manager_for([_toplevel("id-a", "firefox")])
+        wm.put_away_window("id-a")
+        wm.bring_back_window("id-a")
+        assert (mirror.minimized, mirror.unminimized) == ([100], [100])
+

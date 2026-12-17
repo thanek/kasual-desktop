@@ -86,14 +86,42 @@ class TestCedeHideTrigger:
         on_hide.assert_not_called()
         assert dh.is_armed is False
 
-    def test_hides_when_non_fullscreen_window_appears(self, qapp):
+    def test_cedes_to_an_ordinary_window(self, qapp):
         dh, _, _, on_cede, on_hide, app = _make(
             app=App(name="Foo", command="foo", id="foo"))
         dh.arm(app)
         dh._on_windows([_win(pid=1, rc="foo")])
+        on_cede.assert_called_once()
+        on_hide.assert_not_called()
+        assert dh.is_armed is False
+
+    def test_hides_for_a_tile_that_minimizes_on_launch(self, qapp):
+        dh, _, _, on_cede, on_hide, app = _make(
+            app=App(name="Foo", command="foo", id="foo", minimizes_on_launch=True))
+        dh.arm(app)
+        dh._on_windows([_win(pid=1, rc="foo")])
         on_hide.assert_called_once()
         on_cede.assert_not_called()
-        assert dh.is_armed is False
+
+    def test_a_fullscreen_window_covers_the_desktop_whatever_the_tile_shows(self, qapp):
+        dh, _, _, on_cede, on_hide, app = _make(
+            app=App(name="Foo", command="foo", id="foo", minimizes_on_launch=True))
+        dh.arm(app)
+        dh._on_windows([_win(pid=1, rc="foo", fullscreen=True)])
+        on_cede.assert_called_once()
+        on_hide.assert_not_called()
+
+    def test_cedes_to_a_store_client_window(self, qapp):
+        dh, _, _, on_cede, on_hide, app = _make(
+            app=App(name="W3", command="steam", args=("steam://rungameid/292030",),
+                    id="steam_292030"),
+            running_pid=1)
+        dh.arm(app)
+        with patch("infrastructure.linux.qt.desktop.app_windows.expand_pid_tree",
+                   return_value={1, 2}):
+            dh._on_windows([_win(pid=2, rc="steam")])
+        on_cede.assert_called_once()
+        on_hide.assert_not_called()
 
     def test_defers_when_grace_configured(self, qapp):
         dh, _, _, on_cede, on_hide, app = _make(
@@ -111,10 +139,10 @@ class TestCedeHideTrigger:
         on_hide.assert_not_called()
         assert dh.is_armed is True
 
-    def test_guard_force_hides_without_a_window(self, qapp):
+    def test_guard_cedes_without_a_window(self, qapp):
         dh, _, _, on_cede, on_hide, app = _make()
         dh.arm(app)
         dh._force()
-        on_hide.assert_called_once()
-        on_cede.assert_not_called()
+        on_cede.assert_called_once()
+        on_hide.assert_not_called()
         assert dh.is_armed is False

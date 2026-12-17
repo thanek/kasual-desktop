@@ -10,27 +10,13 @@ from domain.lifecycle.cede_depth import CedeDepth
 from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
 from domain.shared.event_emitter import Unsubscribe
-from infrastructure.linux.qt.desktop.app_windows import app_holds_screen, has_mapped_window
+from infrastructure.linux.qt.desktop.app_windows import app_holds_screen, launch_has_a_window
 
 logger = logging.getLogger(__name__)
 
 
 class CedeDepthWatcher(CedeDepth):
-    """Sinks the ceded Desktop under the app's windows while the app shows an
-    ordinary window, and floats it back on top once the app holds the screen again.
-
-    Ceding leaves the Desktop mapped on the TOP layer, which a screen-covering app
-    window only outranks while it holds focus. So an app that puts up a launcher
-    (Witcher 3's REDlauncher) or a splash (Kingdom Come) hands focus to an ordinary
-    window, and that window — along with the app's fullscreen windows behind it —
-    drops under the ceded Desktop and is never seen: the launcher can't even be
-    clicked. Sunk to the BOTTOM layer the Desktop is under the app's windows but
-    still over the DE's own desktop, so what ceding is for still holds.
-
-    An app with no window on screen has nothing to sink under, so the Desktop floats
-    back to TOP — where the compositor reveals it the instant the app's last window
-    unmaps, with no DE chrome over it.
-    """
+    # KWin stacks a fullscreen window over layer-shell TOP only while it holds focus.
 
     def __init__(
         self,
@@ -68,10 +54,10 @@ class CedeDepthWatcher(CedeDepth):
         app = self._app
         if app is None:
             return
-        self._set_sunk(
-            has_mapped_window(app, windows, self._app_manager)
-            and not app_holds_screen(app, windows, self._app_manager)
-        )
+        app_shows_an_ordinary_window = (
+            launch_has_a_window(app, windows, self._app_manager)
+            and not app_holds_screen(app, windows, self._app_manager))
+        self._set_sunk(app_shows_an_ordinary_window or _focus_on_an_ordinary_window(windows))
 
     def _set_sunk(self, sunk: bool) -> None:
         if sunk == self._sunk:
@@ -79,3 +65,7 @@ class CedeDepthWatcher(CedeDepth):
         self._sunk = sunk
         logger.info('Ceded Desktop %s the app', 'sinks under' if sunk else 'floats over')
         self._on_sink(sunk)
+
+
+def _focus_on_an_ordinary_window(windows: list[Window]) -> bool:
+    return any(w.active and not w.holds_screen for w in windows)

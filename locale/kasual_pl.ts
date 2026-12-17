@@ -144,32 +144,37 @@ Zainstaluj Firefoksa z pakietu systemowego, aby z nich korzystać.</translation>
         <translation>Dodaj aplikację</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="32" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="34" />
         <source>Pressing</source>
         <translation>Wciskając</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="33" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="35" />
         <source>Holding</source>
         <translation>Przytrzymując</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="128" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="135" />
         <source>Call Kasual Desktop menu:</source>
         <translation>Wywołaj menu Kasual Desktop:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="131" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="140" />
         <source>Tile color:</source>
         <translation>Kolor kafelka:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="139" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="148" />
         <source>Settings — {0}</source>
         <translation>Ustawienia — {0}</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="253" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="174" />
+        <source>Minimize the home screen when launching this app</source>
+        <translation>Minimalizuj ekran główny przy uruchamianiu tej aplikacji</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="288" />
         <source>Tile color</source>
         <translation>Kolor kafla</translation>
     </message>

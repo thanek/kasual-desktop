@@ -89,3 +89,31 @@ class TestResume:
         state.foreground.set(AppTarget(index=1, app_id="x", name="X"))
         coord.resume()
         assert state.current == AppTarget(index=1, app_id="x", name="X")   # resume does not clear
+
+
+class TestBringingTheDesktopWindowsBack:
+    def _make(self):
+        bring_back = MagicMock()
+        coord = Desktop(DesktopState(ForegroundState()), FakeView(), MagicMock(), MagicMock(),
+                        bring_back_foreign_windows=bring_back)
+        return coord, bring_back
+
+    def test_minimizing_to_the_tray_brings_them_back(self):
+        coord, bring_back = self._make()
+        coord.pause()
+        bring_back.assert_called_once_with()
+
+    def test_putting_kasual_away_brings_them_back(self):
+        coord, bring_back = self._make()
+        coord.put_away()
+        bring_back.assert_called_once_with()
+
+    def test_leaving_for_good_brings_them_back(self):
+        coord, bring_back = self._make()
+        coord.leave_for_good()
+        bring_back.assert_called_once_with()
+
+    def test_showing_the_desktop_leaves_them_away(self):
+        coord, bring_back = self._make()
+        coord.show_desktop()
+        bring_back.assert_not_called()

@@ -54,6 +54,17 @@ class TestEnumWindows:
         assert w.desktop_file == "com.bitwarden.desktop.desktop"
         assert w.fullscreen is True
 
+    @pytest.mark.parametrize("reported, in_sight", [
+        ({"minimized": False}, True),
+        ({"minimized": True}, False),
+        ({}, False),
+    ])
+    def test_only_a_window_reported_unminimized_is_in_sight(self, qapp, reported, in_sight):
+        wm = GnomeWindowManager()
+        raw = json.dumps([{**_win("1", 1000, "nautilus"), **reported}])
+        with patch(f"{_WM}.helper.list_windows_json", return_value=raw):
+            assert wm._enum_windows()[0].in_sight is in_sight
+
     def test_skips_classless_and_own_pid(self, qapp):
         wm = GnomeWindowManager()
         wm._our_pid = 4242
@@ -84,6 +95,14 @@ class TestOps:
             wm.close_window("100")
         call.assert_any_call("ActivateWindow", "100")
         call.assert_any_call("CloseWindow", "100")
+
+    def test_puts_away_and_brings_back_one_window(self, qapp):
+        wm = GnomeWindowManager()
+        with patch(f"{_WM}.helper.call") as call:
+            wm.put_away_window("100")
+            wm.bring_back_window("100")
+        assert [c.args for c in call.call_args_list] == [
+            ("MinimizeWindow", "100"), ("UnminimizeWindow", "100")]
 
     def test_minimize_expands_pids_and_passes_json(self, qapp):
         wm = GnomeWindowManager()

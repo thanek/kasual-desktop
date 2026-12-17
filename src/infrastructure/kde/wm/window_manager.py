@@ -39,6 +39,7 @@ def to_window(d: dict) -> Window:
         covers_screen=bool(d.get('coversScreen', False)),
         desktop_file=d.get('desktopFile', '') or '',
         resource_class=d.get('resourceClass', '') or '',
+        in_sight=d.get('minimized') is False,
     )
 
 _KWIN_SVC   = 'org.kde.KWin'
@@ -73,7 +74,8 @@ _LIST_SCRIPT = """\
                 fullscreen:    Boolean(w.fullscreen),
                 coversScreen:  covers,
                 desktopFile:   String(w.desktopFileName || ''),
-                resourceClass: String(w.resourceClass   || '')
+                resourceClass: String(w.resourceClass   || ''),
+                minimized:     Boolean(w.minimized)
             });
         }
     }
@@ -92,6 +94,19 @@ _ACTIVATE_SCRIPT = """\
         if (String(ws[i].internalId) === target) {{
             ws[i].minimized = false;
             workspace.activeWindow = ws[i];
+            break;
+        }}
+    }}
+}})();
+"""
+
+_SET_MINIMIZED_SCRIPT = """\
+(function () {{
+    var target = '{uuid}';
+    var ws = workspace.windowList();
+    for (var i = 0; i < ws.length; i++) {{
+        if (String(ws[i].internalId) === target) {{
+            ws[i].minimized = {minimized};
             break;
         }}
     }}
@@ -301,6 +316,17 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
     def activate_window(self, window_id: str) -> None:
         script = _ACTIVATE_SCRIPT.format(uuid=window_id.replace("'", "\\'"))
         self._run_fire_and_forget(script, tag='activate')
+
+    def put_away_window(self, window_id: str) -> None:
+        self._set_minimized(window_id, True)
+
+    def bring_back_window(self, window_id: str) -> None:
+        self._set_minimized(window_id, False)
+
+    def _set_minimized(self, window_id: str, minimized: bool) -> None:
+        script = _SET_MINIMIZED_SCRIPT.format(
+            uuid=window_id.replace("'", "\\'"), minimized=json.dumps(minimized))
+        self._run_fire_and_forget(script, tag='minimized' if minimized else 'unminimized')
 
     def close_window(self, window_id: str) -> None:
         script = _CLOSE_SCRIPT.format(uuid=window_id.replace("'", "\\'"))

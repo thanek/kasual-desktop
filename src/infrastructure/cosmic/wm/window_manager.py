@@ -104,6 +104,7 @@ class CosmicWindowManager(LinuxPollingWindowManager):
                 active=toplevel.activated,
                 fullscreen=toplevel.fullscreen,
                 resource_class=toplevel.app_id,
+                in_sight=not toplevel.minimized,
             ))
         return windows
 
@@ -131,6 +132,16 @@ class CosmicWindowManager(LinuxPollingWindowManager):
         handle = self._toplevels.handle_for(window_id)
         if handle is not None:
             self._toplevels.close_window(handle)
+
+    def put_away_window(self, window_id: str) -> None:
+        handle = self._toplevels.handle_for(window_id)
+        if handle is not None:
+            self._toplevels.minimize(handle)
+
+    def bring_back_window(self, window_id: str) -> None:
+        handle = self._toplevels.handle_for(window_id)
+        if handle is not None:
+            self._toplevels.unminimize(handle)
 
     def minimize_windows_for_pids(self, pids: set[int]) -> None:
         for window in self._windows_for_pids(pids):

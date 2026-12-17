@@ -86,12 +86,15 @@ class CosmicToplevels:
 
     def activate(self, handle: int) -> None:
         # A minimized window ignores activate; on a mapped one this is a no-op.
-        self._request(protocol.MANAGER_UNSET_MINIMIZED, wire.object_id(handle))
+        self.unminimize(handle)
         self._request(protocol.MANAGER_ACTIVATE,
                       wire.object_id(handle), wire.object_id(self._seat))
 
     def minimize(self, handle: int) -> None:
         self._request(protocol.MANAGER_SET_MINIMIZED, wire.object_id(handle))
+
+    def unminimize(self, handle: int) -> None:
+        self._request(protocol.MANAGER_UNSET_MINIMIZED, wire.object_id(handle))
 
     def close_window(self, handle: int) -> None:
         self._request(protocol.MANAGER_CLOSE, wire.object_id(handle))

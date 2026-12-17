@@ -32,6 +32,7 @@ _CLOSE = 5
 
 _STATE_ACTIVATED = 2
 _STATE_FULLSCREEN = 3
+_STATE_MINIMIZED = 1
 
 
 @pytest.fixture
@@ -195,3 +196,22 @@ class TestBuilding:
             assert isinstance(window_manager, ForeignToplevelWindowManager)
         finally:
             window_manager.close()
+
+
+class TestForeignWindows:
+    def test_a_minimized_toplevel_is_out_of_sight(self, wm, compositor):
+        open_window(compositor, handle=100)
+        open_window(compositor, handle=101, states=(_STATE_MINIMIZED,))
+        assert pump(lambda: len(wm.cached_windows()) == 2)
+        assert {w.id: w.in_sight for w in wm.cached_windows()} == {"100": True, "101": False}
+
+    def test_put_away_and_brought_back_by_minimizing(self, wm, compositor):
+        handle = open_window(compositor)
+        assert pump(lambda: wm.cached_windows())
+
+        wm.put_away_window("100")
+        wm.bring_back_window("100")
+        assert pump(lambda: len(compositor.requests_to(handle)) == 2)
+        assert [r.opcode for r in compositor.requests_to(handle)] == [
+            _SET_MINIMIZED, _UNSET_MINIMIZED]
+

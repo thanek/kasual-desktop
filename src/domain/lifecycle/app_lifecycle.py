@@ -15,6 +15,7 @@ from domain.catalog.target import AppTarget, Target, WindowTarget
 from domain.input.pad_control import PadControl
 from domain.lifecycle.app_control import AppControl
 from domain.lifecycle.foreground_inspector import ForegroundInspector
+from domain.lifecycle.foreign_windows import ForeignWindows
 from domain.lifecycle.launch_transitions import LaunchTransitions
 from domain.menu.entry import CLOSE, LAUNCH, RESTORE
 from domain.menu.item import MenuItem
@@ -55,6 +56,7 @@ class AppLifecycle(AppControl):
         launch_env: Callable[[App], Mapping[str, str]] = lambda _app: {},
         launch_refusal: Callable[[App], str | None] = lambda _app: None,
         processes: ProcessTree = ProcessTree(),
+        foreign_windows: ForeignWindows | None = None,
     ):
         self._view          = view
         self._gamepad       = gamepad
@@ -62,6 +64,8 @@ class AppLifecycle(AppControl):
         self._app_manager   = app_manager
         self._arranger      = WindowArranger(window_manager, app_manager, processes)
         self._processes     = processes
+        self._foreign_windows = foreign_windows or ForeignWindows(
+            window_manager, app_manager, processes)
         self._apps          = apps
         self._foreground    = foreground
         self._transitions   = transitions
@@ -147,6 +151,7 @@ class AppLifecycle(AppControl):
             env = {**self._launch_env(app), **app.env}   # app.env wins
             if self._app_manager.launch(app.id, app.command, app.args, env):
                 # Defer the hide until the window maps, so no DE-desktop flash.
+                self._put_away_windows_around(app)
                 self._transitions.hide.arm(app)
                 self._transitions.show.arm(app)
                 self._transitions.cede_depth.arm(app)
@@ -178,16 +183,28 @@ class AppLifecycle(AppControl):
             app = self._apps[target.index]
             self._gamepad.set_app_btn_mode_trigger(app.recall_menu_trigger)
             self._arranger.raise_app(app)
+            self._put_away_windows_around(app)
             self._transitions.show.arm(app)
             self._transitions.cede_depth.arm(app)
         else:
             self._gamepad.set_app_btn_mode_trigger(target.trigger)
             self._wm.activate_window(target.window_id)
         self._gamepad.pop_handler(self._pad_handler)
-        if self._target_is_fullscreen(target):
+        if self._desktop_stays_behind(target):
             self._view.hide_view()
         else:
             self._view.withdraw_view()
+
+    def _put_away_windows_around(self, app: App) -> None:
+        if app.minimizes_on_launch:
+            return
+        self._foreign_windows.put_away_all_but(
+            lambda window: self._owns(window, app) or window.belongs_to_store_client_of(app))
+
+    def _desktop_stays_behind(self, target: Target) -> bool:
+        if self._target_is_fullscreen(target):
+            return True
+        return isinstance(target, AppTarget) and not self._apps[target.index].minimizes_on_launch
 
     def _target_is_fullscreen(self, target: Target) -> bool:
         """True if the restored app's/existing window covers the screen — KWin

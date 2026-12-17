@@ -21,26 +21,12 @@ _GUARD_TIMEOUT_MS = 5000
 
 
 class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
-    """Cede or hide the Desktop once a launched app actually has a mapped window.
-
-    A fullscreen window covers a layer-shell TOP surface (compositors stack
-    fullscreen xdg-toplevels above it), so ceding — staying mapped on TOP with
-    ``Keyboard.NONE`` — is enough: the app covers the Desktop, and when the
-    window unmaps the already-drawn Desktop is revealed instantly with no DE
-    flash. A non-fullscreen window does not cover TOP, so the Desktop must be
-    truly hidden (unmapped) for the app to be visible.
-
-    Lifecycle: ``arm(app)`` after a successful launch, ``cancel()`` if the launch
-    fails or the app exits before its window ever maps.
-    """
-
     def __init__(
         self,
         wm:          WindowManager,
         app_manager: ProcessManager,
         on_cede:     Callable[[], None],
         on_hide:     Callable[[], None],
-        always_cede: bool = False,
         parent:      QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -48,8 +34,6 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         self._app_manager = app_manager
         self._on_cede     = on_cede
         self._on_hide     = on_hide
-        # A Desktop that cedes by sinking is out of the way whatever size the window is.
-        self._always_cede = always_cede
 
         self._app:      App | None         = None
         self._grace_ms: int                = 0
@@ -109,7 +93,9 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         if pid is not None:
             self._wm.activate_windows_for_pids({pid})
         self._wm.screen_given_to_app()
-        (self._on_cede if (self._always_cede or self._fullscreen) else self._on_hide)()
+        minimizes_the_desktop = (
+            app is not None and app.minimizes_on_launch and not self._fullscreen)
+        (self._on_hide if minimizes_the_desktop else self._on_cede)()
 
     def _stop_watch(self) -> None:
         self._poll.stop()

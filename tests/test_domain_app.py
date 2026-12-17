@@ -166,7 +166,7 @@ class TestToDesktopEntry:
         entry = App(name="Min", command="min").to_desktop_entry(order=1)
         for key in ("Icon", "X-Kasual-Icon", "X-Kasual-Color",
                     "X-Kasual-RecallMenuTrigger", "X-Kasual-HideGraceMs",
-                    "X-Kasual-Env", "Categories"):
+                    "X-Kasual-Env", "Categories", "X-Kasual-MinimizeOnLaunch"):
             assert key not in entry
 
     def test_emits_set_keys(self):
@@ -184,6 +184,13 @@ class TestToDesktopEntry:
         assert entry["X-Kasual-HideGraceMs"] == "500"
         assert entry["X-Kasual-Env"] == "MANGOHUD=1"
         assert entry["Categories"] == "Game;"
+
+    def test_minimize_on_launch_survives_round_trip(self):
+        entry = App(name="Konsole", command="konsole",
+                    minimizes_on_launch=True).to_desktop_entry(order=1)
+        assert entry["X-Kasual-MinimizeOnLaunch"] == "true"
+        _order, parsed = App.from_desktop_entry(entry)
+        assert parsed.minimizes_on_launch is True
 
     def test_emits_startupwmclass(self):
         app = App(name="Konsole", command="konsole", wm_class="org.kde.konsole")

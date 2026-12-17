@@ -1,5 +1,4 @@
-"""Editing a tile's per-tile settings — colour and recall-menu trigger. Each change
-updates the shared live model *and* persists it, so the two never drift."""
+"""Editing a tile's per-tile settings, in the live model and on disk alike."""
 
 from __future__ import annotations
 
@@ -19,3 +18,7 @@ class TileSettingsEditor:
     def set_recall_trigger(self, index: int, trigger: str) -> None:
         self._catalog.set_recall_trigger(index, trigger)
         self._store.set_recall_trigger(index, trigger)
+
+    def set_minimize_on_launch(self, index: int, on: bool) -> None:
+        self._catalog.set_minimize_on_launch(index, on)
+        self._store.set_minimize_on_launch(index, on)

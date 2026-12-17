@@ -44,6 +44,12 @@ const IFACE = `
     <method name="MinimizeWindowsForPids">
       <arg type="s" direction="in" name="pidsJson"/>
     </method>
+    <method name="MinimizeWindow">
+      <arg type="s" direction="in" name="id"/>
+    </method>
+    <method name="UnminimizeWindow">
+      <arg type="s" direction="in" name="id"/>
+    </method>
     <method name="AdoptApp">
       <arg type="s" direction="in" name="wmClass"/>
     </method>
@@ -1138,6 +1144,7 @@ class Helper {
             desktop_file: appIdOf(w),
             active: w.has_focus(),
             fullscreen: w.is_fullscreen(),
+            minimized: w.minimized,
         }));
         return JSON.stringify(out);
     }
@@ -1168,6 +1175,14 @@ class Helper {
         for (const w of this._normalWindows())
             if (pids.has(w.get_pid()))
                 w.minimize();
+    }
+
+    MinimizeWindow(id) {
+        this._byId(id)?.minimize();
+    }
+
+    UnminimizeWindow(id) {
+        this._byId(id)?.unminimize();
     }
 
     AdoptApp(wmClass) {

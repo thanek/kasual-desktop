@@ -61,12 +61,16 @@ class _FakeTileSettingsStore:
     def __init__(self):
         self.colors = {}
         self.triggers = {}
+        self.minimized_on_launch = {}
 
     def set_color(self, index, color):
         self.colors[index] = color
 
     def set_recall_trigger(self, index, trigger):
         self.triggers[index] = trigger
+
+    def set_minimize_on_launch(self, index, on):
+        self.minimized_on_launch[index] = on
 
 
 class _FinishingApps(AppManager):
@@ -347,10 +351,16 @@ class TestTileSettings:
 
     def test_a_picked_color_is_kept_and_painted_after_closing(
             self, desktop, store, mock_gamepad):
-        for event in ("section_next", "select", "select", "cancel"):
+        for event in ("section_next", "section_next", "select", "select", "cancel"):
             mock_gamepad.inject(event)
         assert store.colors == {0: TILE_COLORS[0]}
         assert desktop.snapshot().tiles[0].color == TILE_COLORS[0].lower()
+
+    def test_the_minimize_on_launch_choice_is_kept_after_closing(
+            self, desktop, store, mock_gamepad):
+        for event in ("section_next", "select", "cancel"):
+            mock_gamepad.inject(event)
+        assert store.minimized_on_launch == {0: True}
 
     def test_a_picked_trigger_is_kept_after_closing(self, desktop, store, mock_gamepad):
         for event in ("right", "cancel"):

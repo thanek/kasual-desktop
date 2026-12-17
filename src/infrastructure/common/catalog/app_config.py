@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
-from domain.catalog.app import App
+from domain.catalog.app import MINIMIZES_ON_LAUNCH_KEY, App
 from domain.catalog.catalog import AppCatalog
 from domain.input.vocabulary import Trigger
 from domain.menu.ports import TileSettingsStore, TileOrderStore
@@ -230,6 +230,21 @@ class DesktopTileSettingsStore(TileSettingsStore):
                 _rewrite_key(path, "X-Kasual-RecallMenuTrigger", trigger)
         except OSError as exc:
             logger.error("Cannot rewrite recall trigger in %s: %s", path, exc)
+
+    def set_minimize_on_launch(self, index: int, on: bool) -> None:
+        ordered = _ordered_desktop_paths()
+        if not (0 <= index < len(ordered)):
+            logger.warning("Tile minimize-on-launch choice out of range: %d of %d",
+                           index, len(ordered))
+            return
+        path = ordered[index]
+        try:
+            if on:
+                _rewrite_key(path, MINIMIZES_ON_LAUNCH_KEY, "true")
+            else:
+                _remove_key(path, MINIMIZES_ON_LAUNCH_KEY)
+        except OSError as exc:
+            logger.error("Cannot rewrite minimize-on-launch choice in %s: %s", path, exc)
 
 
 def _ordered_desktop_paths() -> list[Path]:

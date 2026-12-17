@@ -145,32 +145,37 @@ Install Firefox from a system package to use them.</translation>
         <translation>Add app</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="32" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="34" />
         <source>Pressing</source>
         <translation>Pressing</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="33" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="35" />
         <source>Holding</source>
         <translation>Holding</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="128" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="135" />
         <source>Call Kasual Desktop menu:</source>
         <translation>Call Kasual Desktop menu:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="131" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="140" />
         <source>Tile color:</source>
         <translation>Tile color:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="139" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="148" />
         <source>Settings — {0}</source>
         <translation>Settings — {0}</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="253" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="174" />
+        <source>Minimize the home screen when launching this app</source>
+        <translation>Minimize the home screen when launching this app</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="288" />
         <source>Tile color</source>
         <translation>Tile color</translation>
     </message>

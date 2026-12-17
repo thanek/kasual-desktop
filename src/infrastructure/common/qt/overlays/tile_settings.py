@@ -17,9 +17,10 @@ from domain.shared.i18n import translate
 from domain.shared.text import truncate
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import bind_hover
-from infrastructure.common.qt.ui.choice_row import style_choice_row
+from infrastructure.common.qt.ui.choice_row import CHOICE_ROW_SIDE_MARGIN_PX, style_choice_row
 from infrastructure.common.qt.ui.color_field import ColorField
 from infrastructure.common.qt.ui.swatch_grid import SWATCH_GAP_PX, SWATCH_PX
+from infrastructure.common.qt.ui.toggle_row import ToggleRow
 from .base_overlay import BaseOverlay
 from .color_picker import ColorPicker
 
@@ -27,6 +28,7 @@ _RECALL_BUTTON_WIDTH_PX = 400
 _CARD_SIDE_ROOM_PX = 160
 _ROW_WIDTH_PX = 2 * _RECALL_BUTTON_WIDTH_PX + SWATCH_GAP_PX
 _MAX_TITLE_CHARS = 40
+_TOGGLE_FONT_PX = 20
 
 _RECALL_OPTIONS: tuple[tuple[str, str], ...] = (
     (translate("Desktop", "Pressing"), Trigger.CLICK),
@@ -40,7 +42,8 @@ _GAP_BETWEEN_LABEL_AND_GLYPH_PX = 14
 
 class _Group(IntEnum):
     RECALL = 0
-    COLOR = 1
+    MINIMIZE_ON_LAUNCH = 1
+    COLOR = 2
 
 
 def _home_glyph_on_dark_disc() -> QIcon:
@@ -80,8 +83,10 @@ class TileSettings(BaseOverlay):
         colors: Sequence[str],
         color: str | None,
         trigger: str,
+        minimizes_on_launch: bool,
         on_color_changed: Callable[[str], None],
         on_trigger_changed: Callable[[str], None],
+        on_minimize_on_launch_changed: Callable[[bool], None],
         on_closed: Callable[[], None],
         gamepad: PadControl,
         feedback: Feedback,
@@ -93,6 +98,8 @@ class TileSettings(BaseOverlay):
         self._trigger = trigger
         self._on_color_changed = on_color_changed
         self._on_trigger_changed = on_trigger_changed
+        self._minimizes_on_launch = minimizes_on_launch
+        self._on_minimize_on_launch_changed = on_minimize_on_launch_changed
         self._on_closed = on_closed
 
         self._active_group = _Group.RECALL
@@ -128,6 +135,8 @@ class TileSettings(BaseOverlay):
         layout.addWidget(_section_label(translate("Desktop", "Call Kasual Desktop menu:")))
         layout.addLayout(self._build_recall_row())
         layout.addWidget(styles.separator())
+        layout.addWidget(self._build_minimize_on_launch_row(), alignment=Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(styles.separator())
         layout.addWidget(_section_label(translate("Desktop", "Tile color:")))
         layout.addWidget(self._build_color_field(), alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -160,6 +169,18 @@ class TileSettings(BaseOverlay):
             self._recall_buttons.append(btn)
         return row
 
+    def _build_minimize_on_launch_row(self) -> ToggleRow:
+        self._minimize_on_launch_row = ToggleRow(
+            translate("Desktop", "Minimize the home screen when launching this app"),
+            is_on=lambda: self._minimizes_on_launch,
+            flip=self._flip_minimize_on_launch,
+            font_px=_TOGGLE_FONT_PX,
+            toggle_margin_px=CHOICE_ROW_SIDE_MARGIN_PX)
+        self._minimize_on_launch_row.setFixedWidth(_ROW_WIDTH_PX)
+        self._minimize_on_launch_row.clicked.connect(self._minimize_on_launch_row.flip)
+        bind_hover(self._minimize_on_launch_row, self._focus_minimize_on_launch)
+        return self._minimize_on_launch_row
+
     def _build_color_field(self) -> ColorField:
         self._color_field = ColorField(palette_label(self._color, self._colors), self._color)
         self._color_field.setFixedWidth(_ROW_WIDTH_PX)
@@ -182,6 +203,8 @@ class TileSettings(BaseOverlay):
             self._recall_nav(event)
         elif event == Event.UP:
             self._switch_group(-1)
+        elif event == Event.DOWN and self._active_group == _Group.MINIMIZE_ON_LAUNCH:
+            self._switch_group(+1)
 
     def _recall_nav(self, event: str) -> None:
         if event == Event.LEFT:
@@ -211,12 +234,18 @@ class TileSettings(BaseOverlay):
     def _activate(self) -> None:
         if self._active_group == _Group.RECALL:
             self._choose_recall(self._recall_index)
+        elif self._active_group == _Group.MINIMIZE_ON_LAUNCH:
+            self._minimize_on_launch_row.flip()
         else:
             self._open_picker()
 
     def _focus_recall(self, index: int) -> None:
         self._move_focus(_Group.RECALL, changed=self._recall_index != index)
         self._recall_index = index
+        self._render_all()
+
+    def _focus_minimize_on_launch(self) -> None:
+        self._move_focus(_Group.MINIMIZE_ON_LAUNCH, changed=False)
         self._render_all()
 
     def _focus_color(self) -> None:
@@ -246,6 +275,13 @@ class TileSettings(BaseOverlay):
         self._on_trigger_changed(trigger)
         self._feedback.play(Cue.CURSOR)
 
+    def _flip_minimize_on_launch(self) -> None:
+        self._active_group = _Group.MINIMIZE_ON_LAUNCH
+        self._minimizes_on_launch = not self._minimizes_on_launch
+        self._render_all()
+        self._on_minimize_on_launch_changed(self._minimizes_on_launch)
+        self._feedback.play(Cue.CURSOR)
+
     def _open_picker(self) -> None:
         self._active_group = _Group.COLOR
         self._render_all()
@@ -273,12 +309,17 @@ class TileSettings(BaseOverlay):
 
     def _render_all(self) -> None:
         self._render_recall()
+        self._minimize_on_launch_row.set_selected(
+            self._active_group == _Group.MINIMIZE_ON_LAUNCH)
         self._render_color_field()
         self._trail_focus()
 
     def _trail_focus(self) -> None:
-        on_color = self._active_group == _Group.COLOR
-        self._trail.move_to(self._color_field if on_color else self._recall_buttons[self._recall_index])
+        self._trail.move_to({
+            _Group.RECALL: self._recall_buttons[self._recall_index],
+            _Group.MINIMIZE_ON_LAUNCH: self._minimize_on_launch_row,
+            _Group.COLOR: self._color_field,
+        }[self._active_group])
 
     def _render_recall(self) -> None:
         group_focused = self._active_group == _Group.RECALL

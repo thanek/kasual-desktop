@@ -162,6 +162,13 @@ class TestWithRecallTrigger:
         assert cat[0].recall_menu_trigger == _app("A").recall_menu_trigger
 
 
+class TestWithMinimizeOnLaunch:
+    def test_sets_the_choice_on_one_app(self):
+        cat = AppCatalog((_app("A"), _app("B")))
+        out = cat.with_minimize_on_launch(1, True)
+        assert (out[0].minimizes_on_launch, out[1].minimizes_on_launch) == (False, True)
+
+
 class TestAppended:
     def test_adds_app_at_end(self):
         cat = AppCatalog((_app("A"),))

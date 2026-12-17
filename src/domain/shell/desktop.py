@@ -3,6 +3,7 @@ Transitions are decided by the domain `DesktopState`."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from domain.shell.desktop_state import DesktopState
@@ -20,11 +21,13 @@ class Desktop:
             view: "DesktopView",
             feedback: Feedback,
             overlays: OpenOverlays,
+            bring_back_foreign_windows: Callable[[], None] = lambda: None,
     ) -> None:
         self._state    = state
         self._view     = view
         self._feedback = feedback
         self._overlays = overlays
+        self._bring_back_foreign_windows = bring_back_foreign_windows
 
     def show_desktop(self) -> None:
         """Bring the bare Desktop forward (leaving any running app behind)."""
@@ -45,10 +48,15 @@ class Desktop:
         # A real unmap, not drop_below(): a paused (tray) Desktop parked under
         # the DE would obscure the very desktop the user switched to.
         self._view.withdraw_view()
+        self._bring_back_foreign_windows()
 
     def put_away(self) -> None:
         self._state.put_away()
         self._view.withdraw_view()
+        self._bring_back_foreign_windows()
+
+    def leave_for_good(self) -> None:
+        self._bring_back_foreign_windows()
 
     def resume(self) -> None:
         """Come back after the controller reconnects, without resetting foreground."""

@@ -64,6 +64,11 @@ class AppCatalog(Sequence[App]):
         apps[index] = replace(apps[index], recall_menu_trigger=trigger)
         return AppCatalog(tuple(apps))
 
+    def with_minimize_on_launch(self, index: int, on: bool) -> "AppCatalog":
+        apps = list(self.apps)
+        apps[index] = replace(apps[index], minimizes_on_launch=on)
+        return AppCatalog(tuple(apps))
+
     def __getitem__(self, index):
         return self.apps[index]
 

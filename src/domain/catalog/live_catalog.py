@@ -31,6 +31,9 @@ class LiveCatalog(Sequence[App]):
     def set_recall_trigger(self, index: int, trigger: str) -> None:
         self._catalog = self._catalog.with_recall_trigger(index, trigger)
 
+    def set_minimize_on_launch(self, index: int, on: bool) -> None:
+        self._catalog = self._catalog.with_minimize_on_launch(index, on)
+
     def append(self, app: App) -> None:
         self._catalog = self._catalog.appended(app)
 

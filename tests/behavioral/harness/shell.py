@@ -61,31 +61,27 @@ def restore_tile(kd: KDClient, pad: VirtualPad, tile_id: str) -> None:
 
 # ── where KD is ──────────────────────────────────────────────────────────────
 
-def _nothing_of_kd_above_plain_windows(s: dict) -> bool:
-    """A launcher or splash is a plain window, which a Desktop left mapped on the
-    TOP layer would cover. KD has two honest ways out — unmap the Desktop, or sink
-    it below the app's windows — and the chrome must be off screen either way."""
+def _kd_sunk_under_plain_windows(s: dict) -> bool:
     return (
         not s['home_header_mapped']
         and not s['hint_bar_mapped']
-        and (not s['desktop_mapped'] or s['desktop_sunk'])
+        and s['desktop_mapped']
+        and s['desktop_sunk']
     )
 
 
-def check_kd_below(kd: KDClient, what: str) -> None:
-    """Nothing of KD may sit over a launcher or splash."""
+def check_kd_sunk_below(kd: KDClient, what: str) -> None:
     try:
-        s = kd.wait_until(
-            _nothing_of_kd_above_plain_windows, timeouts.CEDE,
-            f'KD off the {what}: desktop unmapped or sunk, chrome off screen')
+        kd.wait_until(
+            _kd_sunk_under_plain_windows, timeouts.CEDE,
+            f'KD sunk under the {what}: desktop mapped below it, chrome off screen')
     except TimeoutError:
         s = kd.snapshot()
-        report(f'no KD surface above the {what}', 'FAIL',
+        report(f'KD sunk under the {what}, no DE desktop around it', 'FAIL',
                f'mapped={s["desktop_mapped"]} sunk={s["desktop_sunk"]} '
                f'header={s["home_header_mapped"]} hintbar={s["hint_bar_mapped"]}')
         return
-    report(f'no KD surface above the {what}', 'PASS',
-           'desktop sunk' if s['desktop_sunk'] else 'desktop unmapped')
+    report(f'KD sunk under the {what}, no DE desktop around it', 'PASS', '')
 
 
 def note_kd_state(kd: KDClient, what: str) -> None:

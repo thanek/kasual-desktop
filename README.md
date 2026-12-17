@@ -234,6 +234,7 @@ X-Kasual-Order=20
 | `X-Kasual-Icon` | A [QtAwesome](https://github.com/spyder-ide/qtawesome) icon name, e.g. `fa5s.gamepad`, `fa5b.steam`. |
 | `X-Kasual-Color` | Tile colour (default `#2e3440`). |
 | `X-Kasual-RecallMenuTrigger` | `BTN_MODE_CLICK` (default): Home opens the menu on press; `BTN_MODE_HOLD_1S`: on holding Home for a second. |
+| `X-Kasual-MinimizeOnLaunch` | `true`: Kasual Desktop minimizes its home screen when the app starts in a window, so your desktop environment's own desktop shows around it. By default the home screen stays behind the window. Set from the tile's settings. |
 | `X-Kasual-Order` | Position on the bar; lower goes first. |
 | `X-Kasual-Env` | Extra environment variables, `KEY=value;KEY2=value2`. |
 | `X-Kasual-HideGraceMs` | How long Kasual Desktop stays on screen after launching, in milliseconds (default `0`). |

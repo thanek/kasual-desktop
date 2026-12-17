@@ -429,3 +429,26 @@ class TestTileRecallTriggerStore:
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
         DesktopTileSettingsStore().set_recall_trigger(5, "BTN_MODE_CLICK")
         assert load_apps()[0].recall_menu_trigger == "BTN_MODE_HOLD_1S"
+
+
+class TestTileMinimizeOnLaunchStore:
+    def _write_app(self, apps_root, shown=False):
+        lines = ["[Desktop Entry]", "Type=Application", "Name=A", "Exec=a", "X-Kasual-Order=0"]
+        if shown:
+            lines.append("X-Kasual-MinimizeOnLaunch=true")
+        _write(apps_root, "a.desktop", "\n".join(lines) + "\n")
+
+    def test_turning_it_on_is_written(self, apps_root):
+        self._write_app(apps_root)
+        from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
+        DesktopTileSettingsStore().set_minimize_on_launch(0, True)
+        assert load_apps()[0].minimizes_on_launch is True
+
+    def test_going_back_to_the_default_drops_the_key(self, apps_root):
+        self._write_app(apps_root, shown=True)
+        from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
+        DesktopTileSettingsStore().set_minimize_on_launch(0, False)
+        text = (apps_root / "a.desktop").read_text(encoding="utf-8")
+        assert "X-Kasual-MinimizeOnLaunch" not in text
+        assert load_apps()[0].minimizes_on_launch is False
+

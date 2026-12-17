@@ -20,6 +20,8 @@ class TileSettingsStore(Protocol):
 
     def set_recall_trigger(self, index: int, trigger: str) -> None: ...
 
+    def set_minimize_on_launch(self, index: int, on: bool) -> None: ...
+
 
 class AppPinning(Protocol):
     """Persists an open window as a permanent app tile, returning the resulting

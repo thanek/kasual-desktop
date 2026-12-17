@@ -170,13 +170,18 @@ class DialogHostController:
         def _apply_trigger(trigger: str) -> None:
             self._tile_settings_editor.set_recall_trigger(index, trigger)
 
+        def _apply_minimize_on_launch(on: bool) -> None:
+            self._tile_settings_editor.set_minimize_on_launch(index, on)
+
         self._tile_settings = TileSettings(
             app_name=self._tilebar.current_app_name() or "",
             colors=TILE_COLORS,
             color=self._tilebar.current_app_color(),
             trigger=self._tilebar.current_app_recall_trigger() or Trigger.CLICK,
+            minimizes_on_launch=self._tilebar.current_app_minimizes_on_launch(),
             on_color_changed=_apply_color,
             on_trigger_changed=_apply_trigger,
+            on_minimize_on_launch_changed=_apply_minimize_on_launch,
             on_closed=self._forget_tile_settings,
             gamepad=self._gamepad,
             feedback=self._feedback,

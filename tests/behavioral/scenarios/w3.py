@@ -30,7 +30,7 @@ def _body(session: Session) -> None:
     warm_up_steam(hud)
     shell.expect_home_view(session.kd)
     shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
-    witcher3.get_past_the_launcher(session, game, shell.check_kd_below,
+    witcher3.get_past_the_launcher(session, game, shell.check_kd_sunk_below,
                                    timeouts.GAME_LAUNCH)
 
     window = game.wait_fullscreen()

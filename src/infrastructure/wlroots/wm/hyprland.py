@@ -20,6 +20,8 @@ class HyprlandWindowManager(WlrootsWindowManager):
     def __init__(self) -> None:
         super().__init__()
         self._speaks_lua: bool | None = None
+        self._workspaces: dict[str, str] = {}
+        self._put_away_from: dict[str, str] = {}
 
     def _enum_windows(self) -> list[Window]:
         clients = self._run_json(["hyprctl", "-j", "clients"])
@@ -27,14 +29,18 @@ class HyprlandWindowManager(WlrootsWindowManager):
             return []
         active = self._run_json(["hyprctl", "-j", "activewindow"]) or {}
         active_address = active.get("address")
+        shown_workspaces = _shown_workspaces(self._run_json(["hyprctl", "-j", "monitors"]) or [])
         windows: list[Window] = []
+        self._workspaces = {}
         for client in clients:
-            window = self._to_window(client, active_address)
+            window = self._to_window(client, active_address, shown_workspaces)
             if window is not None:
                 windows.append(window)
+                self._workspaces[window.id] = _workspace_of(client)
         return windows
 
-    def _to_window(self, client: dict, active_address: str | None) -> Window | None:
+    def _to_window(self, client: dict, active_address: str | None,
+                   shown_workspaces: frozenset[str]) -> Window | None:
         pid = client.get("pid")
         if not pid or pid == self._our_pid:
             return None
@@ -49,6 +55,7 @@ class HyprlandWindowManager(WlrootsWindowManager):
             active=bool(address) and address == active_address,
             fullscreen=client.get("fullscreen") == 2,
             resource_class=resource_class,
+            in_sight=_workspace_of(client) in shown_workspaces,
         )
 
     def activate_window(self, window_id: str) -> None:
@@ -72,12 +79,26 @@ class HyprlandWindowManager(WlrootsWindowManager):
             if w.pid == pid:
                 self._focus(w.id)
 
+    def put_away_window(self, window_id: str) -> None:
+        workspace = self._workspaces.get(window_id)
+        if workspace:
+            self._put_away_from[window_id] = workspace
+        self._park_on_special_workspace(window_id)
+
+    def bring_back_window(self, window_id: str) -> None:
+        workspace = self._put_away_from.pop(window_id, None)
+        if workspace:
+            self._move_silently(window_id, workspace)
+
     def _park_on_special_workspace(self, address: str) -> None:
+        self._move_silently(address, _SPECIAL_WORKSPACE)
+
+    def _move_silently(self, address: str, workspace: str) -> None:
         target = _target(address)
         if not self._dispatched_in_lua(
                 f'hl.dsp.window.move({{ window = "{target}", '
-                f'workspace = "{_SPECIAL_WORKSPACE}", follow = false }})'):
-            self._dispatch_legacy(f"movetoworkspacesilent {_SPECIAL_WORKSPACE},{target}")
+                f'workspace = "{workspace}", follow = false }})'):
+            self._dispatch_legacy(f"movetoworkspacesilent {workspace},{target}")
 
     def _focus(self, address: str) -> None:
         target = _target(address)
@@ -114,6 +135,15 @@ class HyprlandWindowManager(WlrootsWindowManager):
 
     def _dispatch_legacy(self, *dispatchers: str) -> None:
         self._run(_hyprctl_dispatch(dispatchers))
+
+
+def _workspace_of(client: dict) -> str:
+    return str((client.get("workspace") or {}).get("id", ""))
+
+
+def _shown_workspaces(monitors: list[dict]) -> frozenset[str]:
+    return frozenset(str((monitor.get("activeWorkspace") or {}).get("id", ""))
+                     for monitor in monitors)
 
 
 def _target(address: str) -> str:

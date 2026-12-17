@@ -7,6 +7,7 @@ from infrastructure.common.qt.ui import styles
 MARK_SIZE = 18
 _FONT_PX = 18
 _OBJECT_NAME = "choicerow"
+CHOICE_ROW_SIDE_MARGIN_PX = 16
 
 
 def choice_row() -> tuple[QFrame, QHBoxLayout]:
@@ -18,7 +19,7 @@ def lay_out_as_choice_row(frame: QFrame) -> QHBoxLayout:
     frame.setObjectName(_OBJECT_NAME)
     style_choice_row(frame, selected=False)
     layout = QHBoxLayout(frame)
-    layout.setContentsMargins(16, 10, 16, 10)
+    layout.setContentsMargins(CHOICE_ROW_SIDE_MARGIN_PX, 10, CHOICE_ROW_SIDE_MARGIN_PX, 10)
     layout.setSpacing(12)
     return layout
 

@@ -18,7 +18,7 @@ if is_remote_command(sys.argv[1:]):
     sys.exit(tell_running_desktop(sys.argv[1]))
 
 from infrastructure.linux.compositor import (
-    CEDE_BY_SINKING, Compositor, build_autostart, build_backdrop, build_desktop_surface,
+    Compositor, build_autostart, build_backdrop, build_desktop_surface,
     build_display_placement, build_notification_popups, build_pointer_hiding,
     build_primary_display, build_screensaver_waker,
     build_system_wallpaper, build_tray_icon_source, build_window_manager,
@@ -350,8 +350,7 @@ def _background_sound() -> BackgroundSoundSelection:
 
 def _transition_factories() -> TransitionFactories:
     return TransitionFactories(
-        hide=lambda wm, pm, on_cede, on_hide: DeferredHide(
-            wm, pm, on_cede=on_cede, on_hide=on_hide, always_cede=COMPOSITOR in CEDE_BY_SINKING),
+        hide=lambda wm, pm, on_cede, on_hide: DeferredHide(wm, pm, on_cede=on_cede, on_hide=on_hide),
         show=lambda wm, pm, on_show: DeferredShow(wm, pm, on_show=on_show),
         cede_depth=lambda wm, pm, on_sink: CedeDepthWatcher(wm, pm, on_sink=on_sink),
     )
@@ -523,6 +522,7 @@ def main() -> None:
 
         wm.start_periodic_refresh(3000)
         start_once_running_stop_on_quit(app, notification_monitor)
+        app.aboutToQuit.connect(desktop.leave_for_good)
         app.aboutToQuit.connect(controller.shutdown)
         app.aboutToQuit.connect(log_viewer.close)
         return desktop

@@ -23,6 +23,12 @@ ORDER_DEFAULT = 10_000
 # game tile match its window rather than the shared `steam` client.
 _STEAM_RUNGAMEID = re.compile(r"steam://rungameid/(\d+)")
 _GAME_URLS_WITHOUT_A_KNOWN_WINDOW = ("heroic://launch", "lutris:rungameid/")
+MINIMIZES_ON_LAUNCH_KEY = "X-Kasual-MinimizeOnLaunch"
+_STORE_CLIENT_WINDOW_KEYS = (
+    ("steam://", ("steam",)),
+    ("heroic://launch", ("heroic", "com.heroicgameslauncher.hgl")),
+    ("lutris:rungameid/", ("lutris", "net.lutris.lutris")),
+)
 
 
 @dataclass(frozen=True)
@@ -41,6 +47,7 @@ class App:
     env:                  Mapping[str, str] = field(default_factory=dict)
     categories:           tuple[str, ...]   = ()      # freedesktop Categories
     wm_class:             str | None        = None    # freedesktop StartupWMClass
+    minimizes_on_launch: bool              = False
 
     @property
     def command_basename(self) -> str:
@@ -75,6 +82,11 @@ class App:
     @property
     def opens_a_game_without_a_known_window(self) -> bool:
         return any(token.startswith(_GAME_URLS_WITHOUT_A_KNOWN_WINDOW) for token in self.args)
+
+    @property
+    def store_client_window_keys(self) -> tuple[str, ...]:
+        return next((keys for url, keys in _STORE_CLIENT_WINDOW_KEYS
+                     if any(token.startswith(url) for token in self.args)), ())
 
     @property
     def window_match_keys(self) -> tuple[str, ...]:
@@ -136,6 +148,7 @@ class App:
             env=_parse_env(entry.get("X-Kasual-Env")),
             categories=_parse_categories(entry.get("Categories")),
             wm_class=_str_entry(entry, "StartupWMClass"),
+            minimizes_on_launch=_bool_entry(entry, MINIMIZES_ON_LAUNCH_KEY),
         )
         order = _parse_int(entry.get("X-Kasual-Order"), ORDER_DEFAULT)
         return order, app
@@ -158,6 +171,8 @@ class App:
             entry["X-Kasual-Color"] = self.color
         if self.recall_menu_trigger != Trigger.CLICK:
             entry["X-Kasual-RecallMenuTrigger"] = self.recall_menu_trigger
+        if self.minimizes_on_launch:
+            entry[MINIMIZES_ON_LAUNCH_KEY] = "true"
         if self.launch_hide_grace_ms:
             entry["X-Kasual-HideGraceMs"] = str(self.launch_hide_grace_ms)
         if self.env:

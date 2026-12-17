@@ -17,6 +17,7 @@ class Window:
     covers_screen:  bool = False
     desktop_file:   str  = ""   # freedesktop desktopFileName (may include ".desktop")
     resource_class: str  = ""   # X11/Wayland app id
+    in_sight:       bool = False
 
     @property
     def holds_screen(self) -> bool:
@@ -25,10 +26,12 @@ class Window:
         return self.fullscreen or self.covers_screen
 
     def matches_app(self, app: App) -> bool:
-        """True if this window belongs to *app*, matching the resourceClass or the
-        desktopFile basename against the app's identity keys. Both window keys,
-        since each handles cases the other misses (e.g. Steam self-relaunching)."""
-        keys = app.window_match_keys
-        rc   = self.resource_class.lower()
-        df   = os.path.splitext(self.desktop_file.lower())[0]
+        return self._matches_any(app.window_match_keys)
+
+    def belongs_to_store_client_of(self, app: App) -> bool:
+        return self._matches_any(app.store_client_window_keys)
+
+    def _matches_any(self, keys: tuple[str, ...]) -> bool:
+        rc = self.resource_class.lower()
+        df = os.path.splitext(self.desktop_file.lower())[0]
         return rc in keys or df in keys

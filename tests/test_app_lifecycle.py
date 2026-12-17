@@ -8,6 +8,7 @@ records deferrals without firing them, matching production's singleShot timing
 """
 
 from types import SimpleNamespace
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 from domain.input.vocabulary import Trigger
@@ -240,7 +241,7 @@ class TestOnTileActivated:
         c.am.is_running.return_value = True
         c.lc.on_tile_activated(AppTarget(index=0, app_id="app0", name="App"))
         c.am.launch.assert_not_called()
-        assert c.view.withdrawn == 1  # non-fullscreen → truly hidden
+        assert (c.view.hidden, c.view.withdrawn) == (1, 0)
 
     def test_steam_game_restores_via_window_when_forwarder_exited(self):
         # The `steam steam://...` forwarder has exited (AppManager: not running),
@@ -377,7 +378,7 @@ class TestDispatchTileAction:
         c.am.is_running.return_value = True
         target = AppTarget(index=0, app_id="app0", name="App")
         c.lc.dispatch_tile_action(MenuItem("Restore", RESTORE, target=target))
-        assert c.view.withdrawn == 1          # non-fullscreen → truly hidden
+        assert (c.view.hidden, c.view.withdrawn) == (1, 0)
 
     def test_close_requests_close(self):
         from domain.menu.entry import CLOSE
@@ -398,7 +399,7 @@ class TestRestoreApp:
         c.gamepad.set_app_btn_mode_trigger.assert_called_once_with(Trigger.HOLD_1S)
         c.wm.activate_windows_for_pids.assert_called_once_with({4321})
         c.gamepad.pop_handler.assert_called_once_with(c.pad)
-        assert c.view.withdrawn == 1  # non-fullscreen → truly hidden
+        assert (c.view.hidden, c.view.withdrawn) == (1, 0)
 
     def test_window_target_uses_own_trigger(self):
         c = _make()
@@ -463,7 +464,7 @@ class TestRestoreApp:
         c.lc.restore_app(AppTarget(index=0, app_id="konsole", name="Konsole"))
         c.wm.activate_window.assert_called_once_with("k1")
         c.wm.activate_windows_for_pids.assert_not_called()
-        assert c.view.withdrawn == 1  # non-fullscreen → truly hidden
+        assert (c.view.hidden, c.view.withdrawn) == (1, 0)
 
 
 # ── arrange_windows ─────────────────────────────────────────────────────────
@@ -786,7 +787,7 @@ class TestRequestCloseApp:
         c.lc.request_close_app(AppTarget(index=0, app_id="app0", name="App"))
         _, _, on_cancelled = c.view.confirm
         on_cancelled()
-        assert c.view.withdrawn == 1          # restore_app hides the desktop again
+        assert (c.view.hidden, c.view.withdrawn) == (1, 0)
 
 
 # ── foreground_is_game (gates the in-game HUD toggle) ────────────────────────
@@ -1210,3 +1211,48 @@ class TestLaunchRefusal:
         c.am.launch.return_value = True
         c.lc.on_tile_activated(AppTarget(index=0, app_id="app0", name="App"))
         c.am.launch.assert_called_once()
+
+
+class TestForeignWindowsAroundTheApp:
+    def _desktop_windows(self):
+        return [
+            Window(id="files", title="Files", pid=900, resource_class="nautilus", in_sight=True),
+            Window(id="steam", title="Steam", pid=901, resource_class="steam", in_sight=True),
+        ]
+
+    def _launch(self, app):
+        c = _make(apps=[app])
+        c.am.is_running.return_value = False
+        c.am.launch.return_value = True
+        c.am.all_running_pids.return_value = []
+        c.wm.cached_windows.return_value = self._desktop_windows()
+        c.lc.on_tile_activated(AppTarget(index=0, app_id=app.id, name=app.name))
+        return c
+
+    @staticmethod
+    def _put_away(c):
+        return [call.args[0] for call in c.wm.put_away_window.call_args_list]
+
+    def test_a_launch_puts_the_desktop_windows_away(self):
+        c = self._launch(_app())
+        assert self._put_away(c) == ["files", "steam"]
+
+    def test_a_launch_through_steam_keeps_the_steam_client_in_sight(self):
+        c = self._launch(_steam_game_app())
+        assert self._put_away(c) == ["files"]
+
+    def test_a_tile_that_minimizes_kasual_leaves_the_desktop_windows_alone(self):
+        c = self._launch(replace(_app(), minimizes_on_launch=True))
+        assert self._put_away(c) == []
+
+    def test_a_restore_puts_the_desktop_windows_away(self):
+        c = _make()
+        c.am.all_running_pids.return_value = []
+        c.wm.cached_windows.return_value = self._desktop_windows()
+        c.lc.restore_app(AppTarget(index=0, app_id="app0", name="App"))
+        assert self._put_away(c) == ["files", "steam"]
+
+    def test_a_restore_of_a_tile_that_minimizes_kasual_withdraws_it(self):
+        c = _make(apps=[replace(_app(), minimizes_on_launch=True)])
+        c.lc.restore_app(AppTarget(index=0, app_id="app0", name="App"))
+        assert (c.view.hidden, c.view.withdrawn) == (0, 1)

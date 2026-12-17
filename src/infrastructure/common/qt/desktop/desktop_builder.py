@@ -23,6 +23,7 @@ from domain.audio.output import AudioOutputs
 from domain.display.selection import DisplaySelection
 from domain.lifecycle.app_lifecycle import AppLifecycle
 from domain.lifecycle.foreground_inspector import ForegroundInspector
+from domain.lifecycle.foreign_windows import ForeignWindows
 from domain.lifecycle.launch_transitions import (
     CedeDepthFactory, HideFactory, LaunchTransitions, ShowFactory,
 )
@@ -198,6 +199,7 @@ def build_desktop(
     )
     # Launch/restore/close/exit orchestration lives off the widget in a
     # testable coordinator; the Desktop is just its DesktopView.
+    foreign_windows = ForeignWindows(window_manager, process_manager, processes)
     lifecycle = AppLifecycle(
         view=widget,
         gamepad=gamepad,
@@ -217,10 +219,12 @@ def build_desktop(
         launch_env=launch_policy.env,
         launch_refusal=launch_policy.refusal,
         processes=processes,
+        foreign_windows=foreign_windows,
     )
     # Coordinates show/pause/resume of the Desktop surface (the widget = view).
     desktop_coordinator = DesktopCoordinator(
         state=widget._state, view=widget, feedback=feedback, overlays=overlays,
+        bring_back_foreign_windows=foreign_windows.bring_back,
     )
     action_runner = ActionRunner(
         ActionDeps(desktop=widget, power=power),

@@ -7,19 +7,29 @@ the port's minimize/activate pair.
 
 from __future__ import annotations
 
+import json
 import time
+from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, QTimer
 
 from domain.catalog.window import Window
 from infrastructure.wlroots.wm.base import WlrootsWindowManager
 
+_SCRATCHPAD = "__i3_scratch"
 _FOLLOW_INTERVAL_MS = 200
 _FOLLOW_BUDGET_S = 12.0
 
 
 def _covers_screen(window: Window) -> bool:
     return window.fullscreen or window.covers_screen
+
+
+@dataclass(frozen=True)
+class _Place:
+    workspace: str
+    floating:  bool
+    in_sight:  bool
 
 
 class SwayWindowManager(WlrootsWindowManager):
@@ -30,23 +40,41 @@ class SwayWindowManager(WlrootsWindowManager):
         self._follow_timer = QTimer(self)
         self._follow_timer.setInterval(_FOLLOW_INTERVAL_MS)
         self._follow_timer.timeout.connect(self._do_refresh)
+        self._places: dict[str, _Place] = {}
+        self._put_away_from: dict[str, _Place] = {}
 
     def _enum_windows(self) -> list[Window]:
         tree = self._run_json(["swaymsg", "-t", "get_tree"])
         if tree is None:
             return []
         windows: list[Window] = []
-        self._collect(tree, windows)
+        self._places = {}
+        self._collect(tree, windows, workspace=None, floating=False)
         return windows
 
-    def _collect(self, node: dict, out: list[Window]) -> None:
-        for child in node.get("nodes", []) + node.get("floating_nodes", []):
-            self._collect(child, out)
-        window = self._to_window(node)
+    def _collect(self, node: dict, out: list[Window], workspace: dict | None,
+                 floating: bool) -> None:
+        if node.get("type") == "workspace":
+            workspace = node
+        for child in node.get("nodes", []):
+            self._collect(child, out, workspace, floating)
+        for child in node.get("floating_nodes", []):
+            self._collect(child, out, workspace, True)
+        place = self._place_in(workspace, floating)
+        window = self._to_window(node, place)
         if window is not None:
             out.append(window)
+            self._places[window.id] = place
 
-    def _to_window(self, node: dict) -> Window | None:
+    @staticmethod
+    def _place_in(workspace: dict | None, floating: bool) -> _Place:
+        if workspace is None:
+            return _Place("", floating, in_sight=False)
+        name = workspace.get("name") or ""
+        on_screen = bool(workspace.get("visible")) and name != _SCRATCHPAD
+        return _Place(name, floating, in_sight=on_screen)
+
+    def _to_window(self, node: dict, place: _Place) -> Window | None:
         pid = node.get("pid")
         if not pid or pid == self._our_pid:
             return None
@@ -61,6 +89,7 @@ class SwayWindowManager(WlrootsWindowManager):
             # 1 = fullscreen on its output, 2 = across all of them.
             fullscreen=node.get("fullscreen_mode") in (1, 2),
             resource_class=app_id,
+            in_sight=place.in_sight,
         )
 
     def activate_window(self, window_id: str) -> None:
@@ -68,6 +97,21 @@ class SwayWindowManager(WlrootsWindowManager):
 
     def close_window(self, window_id: str) -> None:
         self._run(["swaymsg", f"[con_id={window_id}] kill"])
+
+    def put_away_window(self, window_id: str) -> None:
+        place = self._places.get(window_id)
+        if place is not None:
+            self._put_away_from[window_id] = place
+        self._run(["swaymsg", f"[con_id={window_id}] move scratchpad"])
+
+    def bring_back_window(self, window_id: str) -> None:
+        place = self._put_away_from.pop(window_id, None)
+        if place is None:
+            return
+        commands = [f"move container to workspace {json.dumps(place.workspace)}"]
+        if not place.floating:
+            commands.append("floating disable")
+        self._run(["swaymsg", f"[con_id={window_id}] " + ", ".join(commands)])
 
     def minimize_windows_for_pids(self, pids: set[int]) -> None:
         self._stop_follow()

@@ -348,6 +348,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._chrome.drop_open_menu()
         self._desktop.put_away()
 
+    def leave_for_good(self) -> None:
+        self._desktop.leave_for_good()
+
     # ── Hint bar / Home chrome (decisions live in the HomeChrome coordinator) ─
 
     def begin_overlay_hints(self) -> None:

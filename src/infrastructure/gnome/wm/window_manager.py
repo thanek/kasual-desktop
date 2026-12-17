@@ -41,11 +41,18 @@ class GnomeWindowManager(LinuxPollingWindowManager):
                 resource_class=wm_class,
                 desktop_file=entry.get("desktop_file") or "",
                 fullscreen=bool(entry.get("fullscreen")),
+                in_sight=entry.get("minimized") is False,
             ))
         return windows
 
     def activate_window(self, window_id: str) -> None:
         helper.activate_window(window_id)
+
+    def put_away_window(self, window_id: str) -> None:
+        helper.call("MinimizeWindow", window_id)
+
+    def bring_back_window(self, window_id: str) -> None:
+        helper.call("UnminimizeWindow", window_id)
 
     def close_window(self, window_id: str) -> None:
         helper.call("CloseWindow", window_id)

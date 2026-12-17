@@ -21,6 +21,13 @@ def has_mapped_window(
     return app_window_present(windows, app, owned)
 
 
+def launch_has_a_window(
+    app: App, windows: Sequence[Window], app_manager: ProcessManager,
+) -> bool:
+    owned = _owned_pids(app, app_manager)
+    return any(_owns(w, app, owned) for w in windows)
+
+
 def app_window_fullscreen(
     app: App, windows: Sequence[Window], app_manager: ProcessManager,
 ) -> bool:
@@ -58,4 +65,5 @@ def _owned_pids(app: App, app_manager: ProcessManager) -> set[int]:
 
 
 def _owns(window: Window, app: App, owned_pids: set[int]) -> bool:
-    return window.pid in owned_pids or window.matches_app(app)
+    return (window.pid in owned_pids or window.matches_app(app)
+            or window.belongs_to_store_client_of(app))

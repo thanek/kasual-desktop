@@ -246,6 +246,10 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         app = self._current_static_app()
         return app.recall_menu_trigger if app else None
 
+    def current_app_minimizes_on_launch(self) -> bool:
+        app = self._current_static_app()
+        return app.minimizes_on_launch if app else False
+
     # ── Favorites: pinning, unpinning, games launched from a library ──────────
 
     def window_for(self, window_id: str) -> Window | None:

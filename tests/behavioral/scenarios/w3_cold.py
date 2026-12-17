@@ -31,7 +31,7 @@ def _body(session: Session) -> None:
     if cold_start_dropped_the_launch:
         game.expect_launch_dropped()
         _push_the_dropped_launch_through_big_picture(session)
-    witcher3.get_past_the_launcher(session, game, shell.check_kd_below)
+    witcher3.get_past_the_launcher(session, game, shell.check_kd_sunk_below)
 
     window = game.wait_fullscreen()
     game.check_process(window)

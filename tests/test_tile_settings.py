@@ -13,14 +13,17 @@ COLORS = ["#aaaaaa", "#bbbbbb", "#cccccc", "#dddddd"]
 
 
 def _make(mock_gamepad, colors=COLORS, color="#aaaaaa", trigger=Trigger.CLICK,
-          on_color_changed=None, on_trigger_changed=None, on_closed=None):
+          minimizes_on_launch=False, on_color_changed=None, on_trigger_changed=None,
+          on_minimize_on_launch_changed=None, on_closed=None):
     return TileSettings(
         app_name="Steam",
         colors=colors,
         color=color,
         trigger=trigger,
+        minimizes_on_launch=minimizes_on_launch,
         on_color_changed=on_color_changed or MagicMock(),
         on_trigger_changed=on_trigger_changed or MagicMock(),
+        on_minimize_on_launch_changed=on_minimize_on_launch_changed or MagicMock(),
         on_closed=on_closed or MagicMock(),
         gamepad=mock_gamepad,
         feedback=MagicMock(),
@@ -33,6 +36,10 @@ def _press(overlay, *events):
 
 
 def _go_to_colors(overlay):
+    _press(overlay, Event.SECTION_NEXT, Event.SECTION_NEXT)
+
+
+def _go_to_minimize_on_launch(overlay):
     _press(overlay, Event.SECTION_NEXT)
 
 
@@ -161,20 +168,63 @@ class TestChoosingRecallTrigger:
         on_color.assert_not_called()
 
 
+class TestMinimizeOnLaunch:
+    def test_selecting_it_turns_it_on_at_once(self, mock_gamepad):
+        on_change = MagicMock()
+        overlay = _make(mock_gamepad, on_minimize_on_launch_changed=on_change)
+        _go_to_minimize_on_launch(overlay)
+        _press(overlay, Event.SELECT)
+        on_change.assert_called_once_with(True)
+
+    def test_selecting_it_again_turns_it_off(self, mock_gamepad):
+        on_change = MagicMock()
+        overlay = _make(mock_gamepad, minimizes_on_launch=True,
+                        on_minimize_on_launch_changed=on_change)
+        _go_to_minimize_on_launch(overlay)
+        _press(overlay, Event.SELECT)
+        on_change.assert_called_once_with(False)
+
+    def test_the_switch_shows_the_current_state(self, mock_gamepad):
+        overlay = _make(mock_gamepad, minimizes_on_launch=True)
+        assert overlay._minimize_on_launch_row.toggle.isChecked()
+
+    def test_clicking_it_flips_it(self, mock_gamepad):
+        on_change = MagicMock()
+        overlay = _make(mock_gamepad, on_minimize_on_launch_changed=on_change)
+        overlay._minimize_on_launch_row.click()
+        on_change.assert_called_once_with(True)
+        assert overlay._minimize_on_launch_row.toggle.isChecked()
+
+    def test_sideways_does_not_flip_it(self, mock_gamepad):
+        on_change = MagicMock()
+        overlay = _make(mock_gamepad, on_minimize_on_launch_changed=on_change)
+        _go_to_minimize_on_launch(overlay)
+        _press(overlay, Event.LEFT, Event.RIGHT)
+        on_change.assert_not_called()
+
+    def test_flipping_it_leaves_the_recall_trigger_alone(self, mock_gamepad):
+        on_trigger = MagicMock()
+        overlay = _make(mock_gamepad, on_trigger_changed=on_trigger)
+        _go_to_minimize_on_launch(overlay)
+        _press(overlay, Event.SELECT)
+        on_trigger.assert_not_called()
+
+
 class TestNavigation:
     def test_starts_on_the_recall_section(self, mock_gamepad):
         assert _make(mock_gamepad)._active_group == _Group.RECALL
 
     @pytest.mark.parametrize("events, expected", [
-        ([Event.SECTION_NEXT], _Group.COLOR),
-        ([Event.SECTION_NEXT, Event.SECTION_PREV], _Group.RECALL),
+        ([Event.SECTION_NEXT], _Group.MINIMIZE_ON_LAUNCH),
         ([Event.SECTION_NEXT] * 2, _Group.COLOR),
+        ([Event.SECTION_NEXT] * 3, _Group.COLOR),
+        ([Event.SECTION_NEXT, Event.SECTION_PREV], _Group.RECALL),
         ([Event.SECTION_PREV], _Group.RECALL),
         ([Event.UP], _Group.RECALL),
-        ([Event.DOWN], _Group.COLOR),
+        ([Event.DOWN], _Group.MINIMIZE_ON_LAUNCH),
         ([Event.DOWN, Event.UP], _Group.RECALL),
         ([Event.DOWN, Event.DOWN], _Group.COLOR),
-        ([Event.DOWN, Event.DOWN, Event.UP], _Group.RECALL),
+        ([Event.DOWN, Event.DOWN, Event.UP], _Group.MINIMIZE_ON_LAUNCH),
     ])
     def test_sections(self, mock_gamepad, events, expected):
         overlay = _make(mock_gamepad)

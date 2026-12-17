@@ -49,6 +49,7 @@ class ForeignToplevelWindowManager(LinuxPollingWindowManager):
                 active=info.activated,
                 fullscreen=info.fullscreen,
                 resource_class=info.app_id,
+                in_sight=not info.minimized,
             )
             for info in infos
         ]
@@ -60,6 +61,12 @@ class ForeignToplevelWindowManager(LinuxPollingWindowManager):
 
     def close_window(self, window_id: str) -> None:
         self._toplevels.close(_handle(window_id))
+
+    def put_away_window(self, window_id: str) -> None:
+        self._toplevels.set_minimized(_handle(window_id))
+
+    def bring_back_window(self, window_id: str) -> None:
+        self._toplevels.unset_minimized(_handle(window_id))
 
     def minimize_windows_for_pids(self, pids: set[int]) -> None:
         for window in self._windows_for_pids(pids):

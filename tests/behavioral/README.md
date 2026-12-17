@@ -278,7 +278,7 @@ The runner discovers it by import  -  there is no registry to edit.
 def _body(session: Session) -> None:
     game = SteamGame(session, witcher3.APPID)
     shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
-    witcher3.get_past_the_launcher(session, game, shell.check_kd_below)
+    witcher3.get_past_the_launcher(session, game, shell.check_kd_sunk_below)
     window = game.wait_fullscreen()
     game.check_process(window)
     shell.check_kd_ceded(session.kd)
@@ -326,7 +326,7 @@ first draft of this suite "passed" through.
   browser's own test API says it arrived. Closing goes through the Home menu's confirm,
   so the run reads the question and which way it is aimed before answering it.
 - **`w3`**  -  the game's tile → a warmed Steam → the RED Launcher, with nothing of KD
-  above it, activated with the pad → the game → the Home Menu over it, where the in-game
+  above it and KD's Desktop still mapped beneath it, so the DE's own desktop never shows, activated with the pad → the game → the Home Menu over it, where the in-game
   HUD toggle is exercised (the one place a game is already up to test it against). The
   warm-up starts Steam with `MANGOHUD=1`, because it is the running client  -  not the
   `steam://` forwarder KD spawns  -  that starts the game, and a game without the layer

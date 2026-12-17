@@ -187,7 +187,7 @@ class TestHyprlandEnumWindows:
         clients = [_client("0x1", 1000, "firefox", "Firefox"),
                    _client("0x2", 2000, "mpv", "Video")]
         with patch.object(wm, "_run_json",
-                          side_effect=[clients, {"address": "0x2"}]):
+                          side_effect=[clients, {"address": "0x2"}, []]):
             result = wm._enum_windows()
         by_id = {w.id: w for w in result}
         assert by_id["0x1"].active is False
@@ -199,7 +199,7 @@ class TestHyprlandEnumWindows:
         wm._our_pid = 4242
         clients = [_client("0x1", 2000, "", "noclass"),
                    _client("0x2", 4242, "kasual", "self")]
-        with patch.object(wm, "_run_json", side_effect=[clients, {}]):
+        with patch.object(wm, "_run_json", side_effect=[clients, {}, []]):
             assert wm._enum_windows() == []
 
     def test_empty_on_query_failure(self, qapp):
@@ -396,3 +396,84 @@ class TestBaseMachinery:
         with patch("infrastructure.wlroots.wm.base.subprocess.run",
                    side_effect=subprocess.TimeoutExpired("swaymsg", 2.0)):
             assert wm._run_json(["swaymsg", "-t", "get_tree"]) is None
+
+
+def _sway_workspaces(*workspaces):
+    return {"type": "root", "nodes": [
+        {"type": "output", "nodes": list(workspaces), "floating_nodes": []},
+    ], "floating_nodes": []}
+
+
+def _workspace(name, visible, tiled=(), floating=()):
+    return {"type": "workspace", "name": name, "visible": visible,
+            "nodes": list(tiled), "floating_nodes": list(floating)}
+
+
+class TestSwayForeignWindows:
+    def _enumerated(self, tree):
+        wm = SwayWindowManager()
+        with patch.object(wm, "_run_json", return_value=tree):
+            windows = {w.id: w for w in wm._enum_windows()}
+        return wm, windows
+
+    def test_only_windows_on_a_visible_workspace_are_in_sight(self):
+        _, windows = self._enumerated(_sway_workspaces(
+            _workspace("1", True, tiled=[_con(5, 1000, "Files", "nautilus")]),
+            _workspace("2", False, tiled=[_con(6, 1001, "Mail", "thunderbird")]),
+            _workspace("__i3_scratch", False, floating=[_con(7, 1002, "Notes", "gedit")]),
+        ))
+        assert {i: w.in_sight for i, w in windows.items()} == {"5": True, "6": False, "7": False}
+
+    def test_a_tiled_window_goes_back_to_its_workspace_tiled(self):
+        wm, _ = self._enumerated(_sway_workspaces(
+            _workspace("web", True, tiled=[_con(5, 1000, "Files", "nautilus")])))
+        with patch.object(wm, "_run") as run:
+            wm.put_away_window("5")
+            wm.bring_back_window("5")
+        assert [c.args[0][1] for c in run.call_args_list] == [
+            "[con_id=5] move scratchpad",
+            '[con_id=5] move container to workspace "web", floating disable',
+        ]
+
+    def test_a_floating_window_goes_back_floating(self):
+        wm, _ = self._enumerated(_sway_workspaces(
+            _workspace("1", True, floating=[_con(5, 1000, "Files", "nautilus")])))
+        with patch.object(wm, "_run") as run:
+            wm.put_away_window("5")
+            wm.bring_back_window("5")
+        assert run.call_args_list[-1].args[0][1] == '[con_id=5] move container to workspace "1"'
+
+    def test_a_window_it_never_put_away_stays_where_it_is(self):
+        wm = SwayWindowManager()
+        with patch.object(wm, "_run") as run:
+            wm.bring_back_window("5")
+        run.assert_not_called()
+
+
+class TestHyprlandForeignWindows:
+    def _enumerated(self, clients, monitors):
+        wm = _hyprland(speaks_lua=False)
+        with patch.object(wm, "_run_json", side_effect=[clients, {}, monitors]):
+            windows = {w.id: w for w in wm._enum_windows()}
+        return wm, windows
+
+    @staticmethod
+    def _client_on(address, workspace_id):
+        return {**_client(address, 1000, "nautilus", "Files"),
+                "workspace": {"id": workspace_id}}
+
+    def test_only_windows_on_a_shown_workspace_are_in_sight(self):
+        _, windows = self._enumerated(
+            [self._client_on("0x1", 1), self._client_on("0x2", 2)],
+            [{"activeWorkspace": {"id": 1}}])
+        assert (windows["0x1"].in_sight, windows["0x2"].in_sight) == (True, False)
+
+    def test_a_window_goes_back_to_the_workspace_it_left(self):
+        wm, _ = self._enumerated([self._client_on("0x1", 3)], [{"activeWorkspace": {"id": 3}}])
+        with patch.object(wm, "_run") as run:
+            wm.put_away_window("0x1")
+            wm.bring_back_window("0x1")
+        assert [c.args[0][2] for c in run.call_args_list] == [
+            "movetoworkspacesilent special:kasual,address:0x1",
+            "movetoworkspacesilent 3,address:0x1",
+        ]

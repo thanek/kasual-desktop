@@ -18,11 +18,13 @@ class ToggleRow(QPushButton):
         is_on: Callable[[], bool],
         flip: Callable[[], None],
         font_px: int = APP_FONT_PX,
+        toggle_margin_px: int = _TOGGLE_MARGIN_CLEARING_SCROLLBAR,
     ) -> None:
         super().__init__(text)
         self._is_on = is_on
         self._flip = flip
         self._font_px = font_px
+        self._toggle_margin_px = toggle_margin_px
         self.toggle = ToggleSwitch(self)
         self.toggle.set_on(is_on(), animate=False)
         self.setMinimumHeight(ROW_HEIGHT)
@@ -41,6 +43,6 @@ class ToggleRow(QPushButton):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        x = self.width() - self.toggle.width() - _TOGGLE_MARGIN_CLEARING_SCROLLBAR
+        x = self.width() - self.toggle.width() - self._toggle_margin_px
         y = (self.height() - self.toggle.height()) // 2
         self.toggle.move(x, y)

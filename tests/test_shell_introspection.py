@@ -66,6 +66,7 @@ class TestSnapshot:
         desktop._dialogs.show_tile_settings()
         overlay = desktop._dialogs.active_tile_settings
         overlay._handle_pad('section_next')
+        overlay._handle_pad('section_next')
 
         settings = desktop.snapshot().tile_settings
         assert (settings.open, settings.section, settings.picker_open) == (True, 'color', False)
@@ -76,6 +77,7 @@ class TestSnapshot:
             mock_gamepad, apps=[App(name='Netflix', command='vod', color=TILE_COLORS[0])])
         desktop._dialogs.show_tile_settings()
         overlay = desktop._dialogs.active_tile_settings
+        overlay._handle_pad('section_next')
         overlay._handle_pad('section_next')
         overlay._handle_pad('select')
         overlay.picker._handle_pad('right')
