@@ -92,6 +92,7 @@ def set_surface_role(title: str, layer: int, anchors: int, keyboard: int) -> Non
     layer becomes the stacking order among Kasual Desktop's pinned surfaces, and a 
     surface that wants no keyboard is kept off the focus. An extension predating the 
     keyboard argument rejects the call, and keeps the role it always had."""
+    _call_ignoring_reply("AdoptApp", app_id())
     reply = call("SetSurfaceRole", title, int(layer), int(anchors), int(keyboard))
     if not _succeeded(reply):
         call("SetSurfaceRole", title, int(layer), int(anchors))

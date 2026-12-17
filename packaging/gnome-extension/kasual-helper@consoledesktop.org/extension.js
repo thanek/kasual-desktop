@@ -44,6 +44,9 @@ const IFACE = `
     <method name="MinimizeWindowsForPids">
       <arg type="s" direction="in" name="pidsJson"/>
     </method>
+    <method name="AdoptApp">
+      <arg type="s" direction="in" name="wmClass"/>
+    </method>
     <method name="SetSurfaceRole">
       <arg type="s" direction="in" name="title"/>
       <arg type="i" direction="in" name="layer"/>
@@ -394,6 +397,7 @@ class Helper {
         this._pinned = new Set();
         this._mapOrder = new WeakMap();
         this._mapsSoFar = 0;
+        this._overlaysThatHeldFocus = [];
         this._unredirectApi = null;
         this._restackedId = 0;
         this._syncSourceId = 0;
@@ -422,6 +426,7 @@ class Helper {
             'monitors-changed', () => this._recheckChromeOnceSettled());
         // A ceded Desktop's depth follows the focus (see _focusIsOrdinaryWindow).
         this._focusId = global.display.connect('notify::focus-window', () => {
+            this._rememberOverlayHoldingFocus();
             this._scheduleSync();
             this._emitWindows('activated');
         });
@@ -502,11 +507,17 @@ class Helper {
             win.connect('size-changed', () => this._scheduleAnchor(win)),
             win.connect('position-changed', () => this._scheduleAnchor(win)),
         ]);
+        let focusGoesBackTo = null;
+        this._windowSignals.get(win).push(win.connect('unmanaging', () => {
+            focusGoesBackTo = this._overlayToGiveFocusBackTo(win);
+        }));
         this._windowSignals.get(win).push(win.connect('unmanaged', () => {
             for (const id of this._windowSignals.get(win) ?? [])
                 win.disconnect(id);
             this._windowSignals.delete(win);
             this._pinned.delete(win);
+            this._forgetOverlayFocus(win);
+            focusGoesBackTo?.activate(activationTime());
             this._scheduleSync();
             this._emitWindows('removed');
         }));
@@ -523,6 +534,27 @@ class Helper {
         }
         this._liftOverlayMappedWithoutFocus(win);
         this._focusPending();
+    }
+
+    _rememberOverlayHoldingFocus() {
+        const focus = global.display.focus_window;
+        if (!focus || !this._isOurs(focus) || !this._isOverlay(focus))
+            return;
+        this._forgetOverlayFocus(focus);
+        this._overlaysThatHeldFocus.push(focus);
+    }
+
+    _forgetOverlayFocus(win) {
+        this._overlaysThatHeldFocus = this._overlaysThatHeldFocus.filter(w => w !== win);
+    }
+
+    _overlayToGiveFocusBackTo(closing) {
+        if (!closing.has_focus() || !this._isOurs(closing) || !this._isOverlay(closing))
+            return null;
+        const mappedAt = w => this._mapOrder.get(w) ?? 0;
+        const mapped = new Set(this._ourWindows());
+        return this._overlaysThatHeldFocus.findLast(w =>
+            w !== closing && mapped.has(w) && mappedAt(w) < mappedAt(closing)) ?? null;
     }
 
     _liftOverlayMappedWithoutFocus(win) {
@@ -1136,6 +1168,15 @@ class Helper {
         for (const w of this._normalWindows())
             if (pids.has(w.get_pid()))
                 w.minimize();
+    }
+
+    AdoptApp(wmClass) {
+        if (this._appClass === wmClass)
+            return;
+        this._appClass = wmClass;
+        for (const win of this._ourWindows())
+            this._applyFocusPolicy(win);
+        this._scheduleSync();
     }
 
     SetSurfaceRole(title, layer, anchors, keyboard) {

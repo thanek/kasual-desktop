@@ -365,3 +365,11 @@ class TestGnomePrimaryDisplay:
             primary.reclaim()
         assert [c.args for c in call.call_args_list] == [
             ("LendPrimaryMonitor",), ("ReclaimPrimaryMonitor",)]
+
+
+class TestSurfaceRole:
+    def test_a_surface_role_tells_the_extension_whose_windows_it_places(self):
+        with patch("infrastructure.gnome.helper._call_ignoring_reply") as adopt, \
+             patch("infrastructure.gnome.helper.call"):
+            helper.set_surface_role("Kasual Home", Layer.OVERLAY, Anchor.TOP, Keyboard.NONE)
+        adopt.assert_called_once_with("AdoptApp", helper.app_id())
