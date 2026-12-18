@@ -23,7 +23,8 @@ from dataclasses import dataclass
 import websocket
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
-from tests.behavioral.harness import timeouts
+from tests.behavioral.harness import timeouts, x11_focus
+from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.game import STEAM_DIR
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.virtual_pad import VirtualPad
@@ -87,6 +88,7 @@ _FOCUS_JS = """
     });
     return JSON.stringify({
         hasFocus: document.hasFocus(),
+        visibility: document.visibilityState,
         focusables: document.querySelectorAll('.Focusable').length,
         tiles: tiles,
         gpfocus: !!document.querySelector('.gpfocus'),
@@ -287,6 +289,12 @@ class SteamUI:
     def focus(self) -> str:
         return self.focused().label
 
+    def pages_focus(self) -> str:
+        probed = [(page.get('title', ''), self._probe(page)) for page in self._pages()]
+        return '; '.join(
+            f'{title!r} hasFocus={probe["hasFocus"]} {probe.get("visibility", "?")}'
+            for title, probe in probed) or 'no pages'
+
     def has_window_focus(self) -> bool:
         return any(self._probe(page)['hasFocus'] for page in self._pages())
 
@@ -359,14 +367,33 @@ def expect_big_picture(steam: SteamUI) -> None:
     report('Big Picture up', 'PASS', 'its UI answers, and the intro has played out')
 
 
-def expect_window_focus(steam: SteamUI) -> None:
-    """Steam reads its gamepad only while its window has the focus, so this also
-    asserts that KD handed the screen over."""
+def _where_the_focus_is(steam: SteamUI, kd: KDClient) -> str:
+    s = kd.snapshot()
+    return (f'Steam pages: {steam.pages_focus()} | {x11_focus.describe()} | KD: '
+            f'visible={s["desktop_visible"]} mapped={s["desktop_mapped"]} '
+            f'sunk={s["desktop_sunk"]} header={s["home_header_mapped"]} '
+            f'foreground={s["foreground"]!r}')
+
+
+def _watch_for_a_late_focus(steam: SteamUI, kd: KDClient) -> None:
+    started = time.monotonic()
+    if steam.wait_focus_gained(timeouts.LATE_FOCUS):
+        report('Steam got the focus late', 'INFO',
+               f'{time.monotonic() - started:.1f} s after the deadline — '
+               f'{_where_the_focus_is(steam, kd)}')
+        return
+    report('Steam never got the focus', 'INFO',
+           f'not within another {timeouts.LATE_FOCUS:.0f} s — {_where_the_focus_is(steam, kd)}')
+
+
+def expect_window_focus(steam: SteamUI, kd: KDClient) -> None:
     if steam.wait_focus_gained(timeouts.CEDE):
         report('Steam has the window focus', 'PASS', 'KD handed it over')
         return
     report('Steam has the window focus', 'FAIL',
-           'no Steam page holds the focus — the pad will not reach it')
+           f'no Steam page holds the focus — the pad will not reach it — '
+           f'{_where_the_focus_is(steam, kd)}')
+    _watch_for_a_late_focus(steam, kd)
     raise ScenarioAborted('Steam never got the window focus')
 
 

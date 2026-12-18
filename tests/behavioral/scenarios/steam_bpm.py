@@ -28,7 +28,7 @@ def _open_big_picture_from_its_tile(session: Session) -> SteamUI:
 
 
 def _expect_big_picture_in_front(session: Session, steam: SteamUI) -> None:
-    steam_ui.expect_window_focus(steam)
+    steam_ui.expect_window_focus(steam, session.kd)
     shell.check_kd_ceded(session.kd)
     shell.expect_foreground(session.kd, session.kd.tile_name(STEAM_TILE))
     steam_ui.expect_pad_moves_the_focus(steam, session.pad)

@@ -16,7 +16,7 @@ def _push_the_dropped_launch_through_big_picture(session: Session) -> None:
     steam = SteamUI()
     session.add_cleanup(steam.close)
     steam_ui.expect_big_picture(steam)
-    steam_ui.expect_window_focus(steam)
+    steam_ui.expect_window_focus(steam, session.kd)
     steam_ui.focus_game(steam, session.pad, witcher3.APPID, witcher3.NAME)
     steam_ui.open_game_page(steam, session.pad, witcher3.NAME)
     steam_ui.press_play(session.pad)

@@ -20,7 +20,7 @@ def _open_big_picture_from_its_tile(session: Session) -> SteamUI:
     steam = SteamUI()
     session.add_cleanup(steam.close)
     steam_ui.expect_big_picture(steam)
-    steam_ui.expect_window_focus(steam)
+    steam_ui.expect_window_focus(steam, session.kd)
     shell.check_kd_ceded(session.kd)
     return steam
 
