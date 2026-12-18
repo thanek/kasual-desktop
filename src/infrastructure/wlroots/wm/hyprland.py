@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 _SPECIAL_WORKSPACE = "special:kasual"
 _LUA_ACCEPTED = "ok"
 _LUA_ACCEPTED_BUT_MISSED = "warning:"
+_FULLSCREEN = 2
 
 
 class HyprlandWindowManager(WlrootsWindowManager):
@@ -53,7 +54,7 @@ class HyprlandWindowManager(WlrootsWindowManager):
             title=client.get("title") or "",
             pid=pid,
             active=bool(address) and address == active_address,
-            fullscreen=client.get("fullscreen") == 2,
+            fullscreen=client.get("fullscreen") == _FULLSCREEN,
             resource_class=resource_class,
             in_sight=_workspace_of(client) in shown_workspaces,
         )
@@ -105,21 +106,21 @@ class HyprlandWindowManager(WlrootsWindowManager):
         if not self._dispatched_in_lua(_lua_focus(target)):
             self._dispatch_legacy(f"focuswindow {target}")
 
-    # Hyprland drops the fullscreen request of a window that maps unfocused.
     def _focus_fullscreen(self, address: str) -> None:
+        if not self._denied_its_fullscreen(address):
+            self._focus(address)
+            return
         target = _target(address)
-        if self._dispatched_in_lua(
+        if not self._dispatched_in_lua(
                 _lua_focus(target),
                 f'hl.dsp.window.fullscreen({{ window = "{target}", action = "set" }})'):
-            return
-        if self._is_fullscreen(address):
-            self._dispatch_legacy(f"focuswindow {target}")
-        else:
             self._dispatch_legacy(f"focuswindow {target}", "fullscreen 0")
 
-    def _is_fullscreen(self, address: str) -> bool:
+    def _denied_its_fullscreen(self, address: str) -> bool:
         clients = self._run_json(["hyprctl", "-j", "clients"]) or []
-        return any(c.get("address") == address and c.get("fullscreen") == 2
+        return any(c.get("address") == address
+                   and c.get("fullscreenClient") == _FULLSCREEN
+                   and c.get("fullscreen") != _FULLSCREEN
                    for c in clients)
 
     def _dispatched_in_lua(self, *dispatchers: str) -> bool:
