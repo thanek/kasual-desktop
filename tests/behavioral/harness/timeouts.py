@@ -23,6 +23,7 @@ POPUP_STAYS     = 10.0    # a critical popup watched for leaving on its own
 NOTIFICATIONS   = 5.0     # the notifications list opening, or closing
 CEDE            = 15.0    # KD getting off the screen
 LATE_FOCUS      = 60.0    # a focus that missed its deadline, watched for arriving at all
+REMEDY          = 5.0     # a focus a remedy for its loss brings back
 KEYBOARD_HANDOVER = 0.5   # the compositor moving the keyboard to a menu a person has just seen open
 HOME_MENU       = 10.0    # the Home hold opening the menu over the game
 STILL_ON_SCREEN = 4.0     # the game watched for leaving the screen under the menu

@@ -27,6 +27,7 @@ from tests.behavioral.harness import timeouts, x11_focus
 from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.game import STEAM_DIR
 from tests.behavioral.harness.report import ScenarioAborted, report
+from tests.behavioral.harness.virtual_mouse import VirtualMouse
 from tests.behavioral.harness.virtual_pad import VirtualPad
 
 ENDPOINT = 'http://localhost:8080'
@@ -37,6 +38,8 @@ BIG_PICTURE_USER_AGENT = 'useragent=Valve%20Steam%20Gamepad'
 
 # Big Picture's loading screens carry a handful of focusables, a drawn home as few as thirteen.
 UI_IS_UP = 20
+
+_JIGGLE_S = 2.0
 
 # Steam's UI is localised, and the button is read by its name.
 PLAY_LABELS = frozenset({'graj', 'zagraj', 'play'})
@@ -375,15 +378,47 @@ def _where_the_focus_is(steam: SteamUI, kd: KDClient) -> str:
             f'foreground={s["foreground"]!r}')
 
 
-def _watch_for_a_late_focus(steam: SteamUI, kd: KDClient) -> None:
+def _watch_for_a_late_focus(steam: SteamUI, kd: KDClient) -> bool:
     started = time.monotonic()
     if steam.wait_focus_gained(timeouts.LATE_FOCUS):
         report('Steam got the focus late', 'INFO',
                f'{time.monotonic() - started:.1f} s after the deadline — '
                f'{_where_the_focus_is(steam, kd)}')
-        return
+        return True
     report('Steam never got the focus', 'INFO',
            f'not within another {timeouts.LATE_FOCUS:.0f} s — {_where_the_focus_is(steam, kd)}')
+    return False
+
+
+def _move_the_mouse_over_steam() -> str:
+    mouse = VirtualMouse()
+    try:
+        mouse.place(0.5, 0.5)
+        mouse.start_jiggling()
+        _pump(_JIGGLE_S)
+    finally:
+        mouse.close()
+    return f'a virtual mouse moved over the middle of the screen for {_JIGGLE_S:.0f} s'
+
+
+_REMEDIES = (
+    ('the window manager activates Steam again',
+     x11_focus.ask_the_window_manager_to_activate_the_active_window),
+    ('the X11 input focus leaves Steam and comes back',
+     x11_focus.take_the_input_focus_away_and_back),
+    ('the mouse moves over Steam', _move_the_mouse_over_steam),
+)
+
+
+def _try_the_remedies(steam: SteamUI, kd: KDClient) -> None:
+    for name, remedy in _REMEDIES:
+        done = remedy()
+        if steam.wait_focus_gained(timeouts.REMEDY):
+            report(f'remedy: {name}', 'INFO',
+                   f'gave Steam the focus — {done} — {_where_the_focus_is(steam, kd)}')
+            return
+        report(f'remedy: {name}', 'INFO',
+               f'no focus within {timeouts.REMEDY:.0f} s — {done}')
 
 
 def expect_window_focus(steam: SteamUI, kd: KDClient) -> None:
@@ -393,7 +428,8 @@ def expect_window_focus(steam: SteamUI, kd: KDClient) -> None:
     report('Steam has the window focus', 'FAIL',
            f'no Steam page holds the focus — the pad will not reach it — '
            f'{_where_the_focus_is(steam, kd)}')
-    _watch_for_a_late_focus(steam, kd)
+    if not _watch_for_a_late_focus(steam, kd):
+        _try_the_remedies(steam, kd)
     raise ScenarioAborted('Steam never got the window focus')
 
 
