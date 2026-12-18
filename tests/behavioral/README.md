@@ -252,7 +252,7 @@ Inside `harness/`:
   each with its appid, tile and name and whatever it needs besides  -  for The Witcher 3,
   starting without its RED Launcher (`--launcher-skip`, read from Steam's
   `localconfig.vdf`). `run.py --game` picks one before the scenarios load; the seed
-  brings a tile for every one of them.
+  brings a tile for Sheepy, the default, and for every other one Steam has installed.
 - **The fake game**  -  `fake_game.py`: `FakeGame` reads what `fake_game/app.py`
   publishes (its stage and the presses it got, with and without the focus) and watches
   its windows, launcher and title screen.
@@ -379,7 +379,8 @@ first draft of this suite "passed" through.
   while anything is fullscreen. On GNOME mouse or keyboard input hides popups with or
   without KD, so the run reads the session's idle time and fails rather than pass on
   input it did not expect; Plasma times its popups out on its own clock and offers no
-  idle time on Wayland, so there the step is only reported. GNOME and KDE only.
+  idle time on Wayland, so there the step is only reported, and so does Cinnamon, whose
+  message tray the Kasual Helper extension reports (`Banners`).
 - **`pointer_hiding`**  -  a virtual pad, a virtual absolute mouse and a watch on whether
   the desktop draws the pointer. With the pad connected the resting pointer must hide,
   and moving the mouse must bring it back  -  over KD, and over the File Browser launched
@@ -395,7 +396,17 @@ first draft of this suite "passed" through.
   whether Mutter's cursor tracker shows a pointer image: on real hardware the cursor
   lives on its own plane, which the Shell's screenshots leave out. The run first proves
   the watch sees a moving pointer at all, and gives up otherwise. Failed steps keep
-  their evidence in `artifacts/`. No other desktop has a pointer backend yet.
+  their evidence in `artifacts/`. Cinnamon asks its Kasual Helper extension the same way;
+  Sway and Hyprland compare grim captures. COSMIC has no pointer backend yet.
+- **`only_kd_on_screen`**  -  on the Home view, and again with the Home menu open, every
+  pixel of the screen must be Kasual Desktop's. KD floods what each of its shown surfaces
+  paints with one colour (`FloodSurfaces` in the test API, the one call there that changes
+  anything, and only how the surfaces look), keeping their transparency, and the harness
+  captures the whole screen: any other colour is a panel, dock or popup of the desktop
+  environment over KD or between its surfaces, or a gap no surface covers. It lists the
+  foreign regions and keeps the capture in `artifacts/`. Captures come from Spectacle
+  (KDE), grim (Sway, Hyprland), `org.cinnamon.Screenshot` (Cinnamon) and the Kasual
+  Helper extension (`Screenshot`, GNOME), all without the pointer. COSMIC has none yet.
 - **`steam_game_via_bpm`**  -  the Steam tile → Big Picture → Steam's own UI, walked with the pad
   and read back after every press → the game → and back out through the Home Menu.
   Steam reads its gamepad only while its own window holds the focus, so the run also
@@ -435,10 +446,10 @@ A scenario that fails for a reason outside Kasual Desktop sets `ignored_because`
 A scenario whose feature Kasual Desktop does not implement on some desktops yet lists
 them in `not_implemented_on` (compositor names, as `detect_compositor()` reports them): a
 run on one of them reports it as `SKIPPED`, which fails nothing, even when it is named  - 
-work on the feature starts by taking the desktop off that list. `notification_popups` and
-`pointer_hiding` skip COSMIC. A scenario can also name a machine it does not support at all in
+work on the feature starts by taking the desktop off that list. `notification_popups`,
+`pointer_hiding` and `only_kd_on_screen` skip COSMIC. A scenario can also name a machine it does not support at all in
 `unsupported_when`, a check that returns why: `web_kiosk` skips where Firefox is a snap
-(Ubuntu's default), which Kasual Desktop refuses to run its web kiosk with  -  it shows the user why
+(Ubuntu's default) or Mozilla's own build (Linux Mint's), which Kasual Desktop refuses to run its web kiosk with  -  it shows the user why
 instead of launching the tile.
 
 ## Preconditions

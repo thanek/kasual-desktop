@@ -114,6 +114,14 @@ class KDClient:
         self.history.append({'at': time.time(), **snap})
         return snap
 
+    def flood_surfaces(self, flooded: bool) -> dict:
+        reply = self._iface.call('FloodSurfaces', flooded)
+        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
+            raise KasualDesktopUnavailable(
+                f'{_SVC} did not flood its surfaces: {reply.errorMessage()} — does the '
+                'Kasual Desktop under test predate FloodSurfaces?')
+        return json.loads(reply.arguments()[0])
+
     def tile(self, app_id: str) -> dict:
         """Locate a tile by its id, or failing that by its displayed name — tiles
         KD provisioned itself carry the game's name as their id."""

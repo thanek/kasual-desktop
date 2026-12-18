@@ -42,6 +42,7 @@ from domain.input.vocabulary import Trigger  # noqa: E402
 from domain.provisioning.candidate import CandidateApp  # noqa: E402
 from domain.provisioning.catalog import starter_candidates  # noqa: E402
 from domain.provisioning.ports import AppDiscovery  # noqa: E402
+from infrastructure.linux.catalog.steam_library import SteamLibrary  # noqa: E402
 from tests.behavioral import fake_game  # noqa: E402
 from tests.behavioral.harness import kiosk_page, steam_games  # noqa: E402
 from tests.behavioral.harness.game import HUD_ENV  # noqa: E402
@@ -119,10 +120,15 @@ def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
     )
 
 
+def _installed(game: TestGame) -> bool:
+    return any(tile.key == f'steam_{game.appid}' for tile in SteamLibrary().shelf().games)
+
+
 def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
     candidates = starter_candidates(_SeedDiscovery(), str(product.root))
     candidates.extend(_game_tile(game, order)
-                      for order, game in enumerate(steam_games.GAMES.values(), start=20))
+                      for order, game in enumerate(steam_games.GAMES.values(), start=20)
+                      if game is steam_games.SHEEPY or _installed(game))
     candidates.append(_the_fake_game())
     candidates.append(_the_kiosk_page(config_dir, product))
     return candidates

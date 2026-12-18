@@ -1,9 +1,4 @@
-"""Publishes the shell snapshot on the session bus for a test harness to read.
-
-Off by default; the composition root only builds it when KD_TEST_API=1. Read-only
-by design: a test drives Kasual Desktop through the gamepad like a user, and reads
-here only to know what it is looking at.
-"""
+"""Publishes the shell snapshot on the session bus for a test harness, which otherwise drives Kasual Desktop only through the gamepad."""
 
 import json
 import logging
@@ -15,6 +10,7 @@ from PyQt6.QtDBus import QDBusConnection
 
 from domain.shell.introspection import ShellIntrospection
 from domain.system.hud import HudControl
+from infrastructure.common.qt.ui.surface_probe import SurfaceProbe
 from kasual_kit.kasual_bus import SERVICE
 
 logger = logging.getLogger(__name__)
@@ -23,18 +19,12 @@ _PATH = '/Shell'
 
 
 class ShellIntrospectionService(QObject):
-    """Answers Snapshot() with the shell's current state as JSON.
-
-    The HUD rides along beside the shell's own state rather than inside it: it belongs
-    to no surface, and a test that wants to know whether a toggle took effect has
-    nowhere else to ask.
-    """
-
     def __init__(self, shell: ShellIntrospection, hud: HudControl | None = None,
-                 parent: QObject | None = None) -> None:
+                 parent: QObject | None = None, probe: SurfaceProbe | None = None) -> None:
         super().__init__(parent)
         self._shell = shell
         self._hud = hud
+        self._probe = probe or SurfaceProbe()
 
         bus = QDBusConnection.sessionBus()
         ok_obj = bus.registerObject(
@@ -57,3 +47,10 @@ class ShellIntrospectionService(QObject):
             'level': self._hud.level().value if self._hud is not None else None,
         }
         return json.dumps(state)
+
+    @pyqtSlot(bool, result=str)
+    def FloodSurfaces(self, flooded: bool) -> str:
+        if not flooded:
+            self._probe.recede()
+            return '{}'
+        return json.dumps(self._probe.flood())

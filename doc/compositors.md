@@ -98,7 +98,11 @@ over D-Bus (`org.consoledesktop.CinnamonHelper`): it reports the windows with
 their PIDs and activates, minimizes and closes them. It also hides the idle
 pointer while Kasual Desktop owns `org.consoledesktop.KasualIdlePointer`, as
 the GNOME extension does, and reports the banners of Cinnamon's message tray to
-the behavioral tests.
+the behavioral tests. Cinnamon draws its panels above every window, layer
+surfaces included, so the extension disables them, as Expo does, while a layer
+surface covering the whole primary monitor is the topmost window there: Kasual
+Desktop's Home view. A game or Big Picture on top gives them back to Cinnamon,
+which hides them on its own for a fullscreen window.
 
 The packages install it into `/usr/share/cinnamon/extensions/`, `./install.sh`
 into `~/.local/share/cinnamon/extensions/`. Cinnamon loads an enabled extension

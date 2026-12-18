@@ -32,6 +32,9 @@ const IFACE = `
     <method name="PointerState">
       <arg type="s" direction="out" name="json"/>
     </method>
+    <method name="Screenshot">
+      <arg type="s" direction="in" name="path"/>
+    </method>
     <method name="ListWindows">
       <arg type="s" direction="out" name="json"/>
     </method>
@@ -1095,6 +1098,19 @@ class Helper {
             shown: tray.visible ? tray._notification?.title ?? null : null,
             queued: (tray._notificationQueue ?? []).map(({title}) => title),
         };
+    }
+
+    ScreenshotAsync([path], invocation) {
+        const stream = Gio.File.new_for_path(path).replace(null, false, Gio.FileCreateFlags.NONE, null);
+        new Shell.Screenshot().screenshot(false, stream, (screenshot, result) => {
+            try {
+                screenshot.screenshot_finish(result);
+                stream.close(null);
+                invocation.return_value(null);
+            } catch (e) {
+                invocation.return_dbus_error('org.consoledesktop.GnomeHelper.Error.Screenshot', e.message);
+            }
+        });
     }
 
     PointerState() {

@@ -174,6 +174,90 @@ class IdlePointerHider {
     }
 }
 
+function coversTheMonitor(win, area) {
+    const rect = win.get_frame_rect();
+    return rect.x <= area.x && rect.y <= area.y
+        && rect.x + rect.width >= area.x + area.width
+        && rect.y + rect.height >= area.y + area.height;
+}
+
+class PanelHider {
+    constructor() {
+        this._hidden = false;
+        this._pendingId = 0;
+        this._gone = new WeakSet();
+        this._windowSignals = new Map();
+        this._restackedId = global.display.connect('restacked', () => this._schedule());
+        this._windowCreatedId = global.display.connect(
+            'window-created', (_display, win) => this._track(win));
+        for (const actor of global.get_window_actors())
+            this._track(actor.meta_window);
+        this._schedule();
+    }
+
+    destroy() {
+        global.display.disconnect(this._restackedId);
+        global.display.disconnect(this._windowCreatedId);
+        for (const [win, ids] of this._windowSignals)
+            for (const id of ids)
+                win.disconnect(id);
+        this._windowSignals.clear();
+        if (this._pendingId)
+            GLib.source_remove(this._pendingId);
+        this._show(true);
+    }
+
+    _track(win) {
+        if (this._windowSignals.has(win))
+            return;
+        this._windowSignals.set(win, [
+            win.connect('size-changed', () => this._schedule()),
+            win.connect('position-changed', () => this._schedule()),
+            win.connect('notify::minimized', () => this._schedule()),
+            win.connect('unmanaged', () => this._forget(win)),
+        ]);
+        this._schedule();
+    }
+
+    _forget(win) {
+        this._gone.add(win);
+        for (const id of this._windowSignals.get(win) || [])
+            win.disconnect(id);
+        this._windowSignals.delete(win);
+        this._schedule();
+    }
+
+    _schedule() {
+        if (this._pendingId)
+            return;
+        this._pendingId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._pendingId = 0;
+            this._show(!this._aLayerSurfaceFillsTheScreen());
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _aLayerSurfaceFillsTheScreen() {
+        const area = primaryMonitorArea();
+        const onTop = global.get_window_actors()
+            .map(actor => actor.meta_window)
+            .filter(win => !this._gone.has(win) && !win.minimized
+                && win.showing_on_its_workspace() && coversTheMonitor(win, area))
+            .pop();
+        return onTop !== undefined && onTop.get_window_type() === Meta.WindowType.DOCK;
+    }
+
+    _show(shown) {
+        if (this._hidden === !shown)
+            return;
+        this._hidden = !shown;
+        if (shown)
+            Main.panelManager.enablePanels();
+        else
+            Main.panelManager.disablePanels();
+    }
+}
+
 function parsedPids(pidsJson) {
     try {
         return new Set(JSON.parse(pidsJson));
@@ -189,6 +273,7 @@ class Helper {
         this._windowSignals = new Map();
         this._unmanaged = new WeakSet();
         this._idlePointer = new IdlePointerHider();
+        this._panels = new PanelHider();
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
         this._dbus.export(Gio.DBus.session, OBJECT_PATH);
         this._ownerId = Gio.bus_own_name_on_connection(
@@ -210,6 +295,7 @@ class Helper {
     destroy() {
         Gio.bus_unwatch_name(this._idlePointerWatchId);
         this._idlePointer.stop();
+        this._panels.destroy();
         global.display.disconnect(this._windowCreatedId);
         global.display.disconnect(this._focusId);
         for (const [win, ids] of this._windowSignals)
