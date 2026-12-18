@@ -1,7 +1,7 @@
-"""Kasual Desktop → The Witcher 3 tile → a warm Steam → the RED Launcher → the game → the HUD."""
+"""Kasual Desktop → The Witcher 3 tile → a warm Steam → the game → the HUD."""
 
 from tests.behavioral.harness import requirements as require
-from tests.behavioral.harness import shell, timeouts, witcher3
+from tests.behavioral.harness import shell, witcher3
 from tests.behavioral.harness.game import SteamGame, hud_configured, warm_up_steam
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
@@ -30,8 +30,6 @@ def _body(session: Session) -> None:
     warm_up_steam(hud)
     shell.expect_home_view(session.kd)
     shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
-    witcher3.get_past_the_launcher(session, game, shell.check_kd_sunk_below,
-                                   timeouts.GAME_LAUNCH)
 
     window = game.wait_fullscreen()
     game.check_process(window)
@@ -49,14 +47,14 @@ def _body(session: Session) -> None:
 
 SCENARIO = Scenario(
     name='w3',
-    title='launch The Witcher 3 from its tile (Steam warmed in the background first), past '
-          'the RED Launcher; recall the Home Menu over it and step the HUD where MangoHud '
-          'is configured',
+    title='launch The Witcher 3 from its tile (Steam warmed in the background first); '
+          'recall the Home Menu over it and step the HUD where MangoHud is configured',
     body=_body,
     requires=(
         require.window_source(),
         require.command('steam'),
         require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
+        witcher3.starts_without_its_launcher(),
         require.tile(witcher3.TILE_ID),
     ),
 )

@@ -259,6 +259,40 @@ def steam_dir_writable() -> Requirement:
     )
 
 
+_PATH_TO_APP_LAUNCH_OPTIONS = ('UserLocalConfigStore', 'Software', 'Valve', 'Steam', 'apps')
+
+
+def _child(node: dict, key: str) -> dict:
+    return next((value for name, value in node.items() if name.lower() == key.lower()), {})
+
+
+def _steam_launch_options(appid: str) -> list[list[str]]:
+    from infrastructure.common.catalog.vdf import parse_vdf
+    from tests.behavioral.harness.game import STEAM_DIR, claim_shared_steam
+    claim_shared_steam()
+    options = []
+    for config in STEAM_DIR.glob('userdata/*/config/localconfig.vdf'):
+        node = parse_vdf(config.read_text(errors='replace'))
+        for key in (*_PATH_TO_APP_LAUNCH_OPTIONS, appid):
+            node = _child(node, key)
+        options.append(str(_child(node, 'LaunchOptions') or '').split())
+    return options
+
+
+def steam_launch_option(appid: str, option: str, description: str) -> Requirement:
+    def some_steam_user_launches_with_it(_kd: KDClient | None) -> bool:
+        try:
+            return any(option in options for options in _steam_launch_options(appid))
+        except OSError:
+            return False
+
+    return Requirement(
+        description,
+        some_steam_user_launches_with_it,
+        remedy=f'in Steam: the game\'s Properties → Launch Options, add {option}',
+    )
+
+
 def steam_devtools_client() -> Requirement:
     """Two PyPI packages install a module called ``websocket`` and only
     ``websocket-client`` has the functions, so the import alone proves nothing."""

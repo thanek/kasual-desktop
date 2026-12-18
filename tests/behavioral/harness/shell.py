@@ -85,22 +85,6 @@ def check_kd_sunk_below(kd: KDClient, what: str) -> None:
     report(f'KD sunk under the {what}, no DE desktop around it', 'PASS', '')
 
 
-def note_kd_state(kd: KDClient, what: str) -> None:
-    """Record where KD is while *what* is up, and pass no verdict.
-
-    Whether a ceded-but-mapped Desktop actually covers a plain window is not
-    decidable from KD's state on KWin: it depends on what else is stacked (a focused
-    fullscreen window of the app — Steam's black launch screen — already outranks the
-    TOP layer). Where the window must be *used*, the run asserts instead that it
-    could be: an unreachable launcher fails the scenario by itself.
-    """
-    s = kd.snapshot()
-    report(f'KD while the {what} is up', 'INFO',
-           f'visible={s["desktop_visible"]} mapped={s["desktop_mapped"]} '
-           f'sunk={s["desktop_sunk"]} header={s["home_header_mapped"]} '
-           f'hintbar={s["hint_bar_mapped"]}')
-
-
 def _hint_bar_ceded(s: dict) -> bool:
     return not s['hint_bar_mapped'] or s['hint_bar_shows_app']
 
@@ -139,9 +123,12 @@ def expect_foreground(kd: KDClient, app: str) -> None:
     report('KD has the launched app in front', 'PASS', repr(app))
 
 
+_GAME_SETTLES_AFTER_TAKING_THE_SCREEN_S = 5
+
+
 def check_home_menu_over_game(kd: KDClient, pad: VirtualPad,
                               game: ScreenHoldingGame) -> None:
-    time.sleep(5)   # let the engine settle past the launcher
+    time.sleep(_GAME_SETTLES_AFTER_TAKING_THE_SCREEN_S)
     pad.hold_home(1.2)
     try:
         # The Home menu is an overlay-layer surface: mapped ⇒ above the game.

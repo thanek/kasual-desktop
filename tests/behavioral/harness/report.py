@@ -3,7 +3,7 @@ into the run's exit code.
 
     PASS / FAIL   a verdict — FAIL fails the run
     WARN          something was off but the run can go on
-    INFO          recorded, judged by nobody (see shell.note_kd_state)
+    INFO          recorded, judged by nobody
 """
 
 results: list[tuple[str, str, str]] = []

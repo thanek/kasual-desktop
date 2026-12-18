@@ -31,7 +31,6 @@ def _body(session: Session) -> None:
     if cold_start_dropped_the_launch:
         game.expect_launch_dropped()
         _push_the_dropped_launch_through_big_picture(session)
-    witcher3.get_past_the_launcher(session, game, shell.check_kd_sunk_below)
 
     window = game.wait_fullscreen()
     game.check_process(window)
@@ -42,7 +41,7 @@ def _body(session: Session) -> None:
 SCENARIO = Scenario(
     name='w3_cold',
     title='launch The Witcher 3 from its tile with Steam cold, pushing it through Big '
-          'Picture if the cold start drops the launch, past the RED Launcher',
+          'Picture if the cold start drops the launch',
     body=_body,
     requires=(
         require.window_source(),
@@ -57,6 +56,7 @@ SCENARIO = Scenario(
         require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
         require.manual(f'{witcher3.NAME} is among the recent games on Big Picture\'s '
                        'home page — the row the push walks'),
+        witcher3.starts_without_its_launcher(),
         require.tile(witcher3.TILE_ID),
     ),
 )

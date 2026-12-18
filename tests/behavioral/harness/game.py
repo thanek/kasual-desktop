@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
-from infrastructure.common.catalog.vdf import parse_vdf
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.window_source import find
@@ -51,22 +50,6 @@ def carries_hud(environ: dict[str, str]) -> bool:
             and environ.get('MANGOHUD', '') not in ('', '0'))
 
 
-_REMAP_BLINK_S = 2.0
-
-
-class _GoneForGood:
-    def __init__(self) -> None:
-        self._missing_since: float | None = None
-
-    def settled(self, missing: bool) -> bool:
-        if not missing:
-            self._missing_since = None
-            return False
-        if self._missing_since is None:
-            self._missing_since = time.monotonic()
-        return time.monotonic() - self._missing_since >= _REMAP_BLINK_S
-
-
 class SteamGame:
     def __init__(self, session: Session, appid: str) -> None:
         self.appid = appid
@@ -74,10 +57,7 @@ class SteamGame:
         self._source = session.windows
         self._pad = session.pad
         self._pids: set[int] = set()
-        # Windows already up belong to an earlier run: a leftover launcher would
-        # match instantly, and the run would assert against a KD that has not even
-        # been asked to leave yet.
-        self._stale = self._window_ids()
+        self._stale = self._windows_of_an_earlier_run()
         if self._stale:
             report('no leftover game windows', 'WARN',
                    f'{len(self._stale)} window(s) from an earlier run — ignoring them')
@@ -98,7 +78,7 @@ class SteamGame:
     def _windows(self, stack: list[dict], *, fullscreen: bool) -> list[dict]:
         return find(stack, app_id=self.app_id, fullscreen=fullscreen)
 
-    def _window_ids(self) -> set[str]:
+    def _windows_of_an_earlier_run(self) -> set[str]:
         return {w['id'] for w in find(self._source.last_stack(), app_id=self.app_id)}
 
     def _fresh(self, stack: list[dict], *, fullscreen: bool | None = None) -> list[dict]:
@@ -122,29 +102,10 @@ class SteamGame:
         if running:
             report('the cold start dropped the launch', 'FAIL',
                    f'it did not: Steam runs the game (pid {running[0]}), which has drawn no '
-                   f'window — read the game\'s own logs (for The Witcher 3: REDlauncher.log '
-                   f'in the Proton prefix)')
+                   f'window — read the game\'s own logs in its Proton prefix')
             raise ScenarioAborted('the game runs without a window')
         report('the cold start dropped the launch', 'INFO',
                f'Steam runs nothing for app {self.appid}')
-
-    def _plain_with_pid(self, stack: list[dict]) -> list[dict]:
-        return [w for w in self._fresh(stack, fullscreen=False) if w['pid']]
-
-    def wait_plain_window(self, what: str,
-                          timeout_s: float | None = None) -> dict | None:
-        try:
-            event = self._source.wait_for(
-                lambda e: bool(self._plain_with_pid(e['stack'])),
-                timeout_s or timeouts.LAUNCHER,
-                f'non-fullscreen game toplevel ({what})')
-        except TimeoutError as exc:
-            report(f'{what} mapped', 'FAIL', str(exc))
-            return None
-        window = self._plain_with_pid(event['stack'])[0]
-        report(f'{what} mapped', 'PASS',
-               f'"{window["title"]}" ({window["app_id"]})')
-        return window
 
     def wait_fullscreen(self) -> dict:
         stack = self._source.last_stack()
@@ -211,14 +172,7 @@ class SteamGame:
                 return 'no other window has the focus — did a KD surface take it?'
         taker = takers(stack)[0]
         name = f'"{taker["title"]}" ({taker["app_id"]}, pid {taker["pid"] or "unknown"})'
-        if self._is_second_copy(taker, game_window):
-            return f'{name} took the focus: the launcher started a second copy of the game'
         return f'{name} took the focus'
-
-    def _is_second_copy(self, window: dict, game_window: dict) -> bool:
-        return (window['app_id'] == self.app_id
-                and window['pid'] != game_window['pid']
-                and window['title'].startswith(game_window['title']))
 
     def _games_own(self, stack: list[dict]) -> list[dict]:
         return [w for w in self._fresh(stack) if w['pid'] in self._pids]
@@ -291,51 +245,12 @@ class SteamGame:
             report(check, 'WARN', f'could not read the environment of pid {pid}')
         return environ
 
-    # ── a launcher that waits to be used ─────────────────────────────────────
-
-    def activate_launcher(self, what: str, launcher: dict, game_executable: str,
-                          max_presses: int = 6, settle_s: float = 8.0) -> None:
-        presses = 0
-        next_press = 0.0
-        gone = _GoneForGood()
-        deadline = time.monotonic() + timeouts.HANDOVER
-        with progress.waiting(f'the {what} handing over to the game',
-                              timeouts.HANDOVER) as bar:
-            while time.monotonic() < deadline:
-                stack = self._source.last_stack()
-                launcher_up = self._launcher_up(stack, launcher)
-                game_has_the_screen = bool(self._windows(stack, fullscreen=True))
-                if game_has_the_screen or gone.settled(not launcher_up):
-                    report(f'"Play" activated on the {what}', 'PASS',
-                           f'{presses} press(es) of A')
-                    return
-                press_is_due = presses < max_presses and time.monotonic() >= next_press
-                if launcher_up and press_is_due and not windows_program_runs(game_executable):
-                    self._pad.confirm()
-                    presses += 1
-                    next_press = time.monotonic() + settle_s
-                bar.tick()
-                QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
-                time.sleep(0.2)
-
-        report(f'"Play" activated on the {what}', 'FAIL',
-               f'{presses} press(es) of A, the {what} is still on the screen')
-        raise ScenarioAborted(f'the {what} never handed over to the game')
-
-    def _launcher_up(self, stack: list[dict], launcher: dict) -> bool:
-        return any(w['pid'] == launcher['pid']
-                   for w in find(stack, app_id=self.app_id))
-
     # ── teardown ─────────────────────────────────────────────────────────────
 
     def shut_down(self) -> None:
-        """Close the game and Steam. Deliberately unasserted: leaving an app the way
-        a user does is its own scenario, not a coda to this one."""
-        # A launcher is its own process and outlives the game, so every process
-        # owning a window of this class has to go — not just the game's.
-        pids = self._pids | {w['pid'] for w
-                             in find(self._source.last_stack(), app_id=self.app_id)
-                             if w['pid']}
+        owners_of_the_games_windows = {
+            w['pid'] for w in find(self._source.last_stack(), app_id=self.app_id) if w['pid']}
+        pids = self._pids | owners_of_the_games_windows
         for pid in sorted(p for p in pids if p and os.path.isdir(f'/proc/{p}')):
             closed = _terminate(pid)
             print(f'  game process (pid {pid}) '
@@ -562,17 +477,6 @@ def shut_down_steam() -> None:
 def _pids_matching(command_line: str) -> list[int]:
     found = subprocess.run(['pgrep', '-f', command_line], capture_output=True, text=True)
     return [int(line) for line in found.stdout.split()]
-
-
-def steam_prefixes(appid: str) -> list[Path]:
-    folders = parse_vdf((STEAM_DIR / 'steamapps' / 'libraryfolders.vdf').read_text())
-    libraries = [Path(folder['path']) for folder in folders['libraryfolders'].values()]
-    prefixes = [library / 'steamapps' / 'compatdata' / appid for library in libraries]
-    return [prefix for prefix in prefixes if prefix.is_dir()]
-
-
-def windows_program_runs(executable: str) -> bool:
-    return bool(_pids_matching(rf'\\{re.escape(executable)}( |$)'))
 
 
 def _pids_of(process: str) -> list[int]:

@@ -131,7 +131,7 @@ back, and `steam_w3` checks every pad press against what Steam says it did.
 The structural signals available for the rest:
 
 - **Window identity and lifecycle**: a toplevel's `app_id`  -  Steam games get
-  `steam_app_<appid>` (W3: `steam_app_292030`, its RED Launcher included)  -  plus
+  `steam_app_<appid>` (W3: `steam_app_292030`)  -  plus
   title, geometry, fullscreen. Event sources: KWin scripting signals (KDE),
   wlr-foreign-toplevel-management (wlroots), Mutter/Clutter signals in the
   extension (GNOME).
@@ -144,15 +144,17 @@ The structural signals available for the rest:
   started the game, the game never mapped a window  -  has a different structural
   signature.
 
-Every game scenario plays The Witcher 3, so one installed game covers the suite. Two of
+Every game scenario plays The Witcher 3, so one installed game covers the suite. It runs
+with `--launcher-skip` in its Steam launch options, so its RED Launcher never shows: the
+scenarios check that before they start, and `fake_launcher` covers what the launcher
+used to (see below). Two of
 them (`w3`, `w3_cold`) launch through its KD tile, whose `.desktop` runs
 `steam steam://rungameid/292030`  -  the shortest path, and the one a tile is for. The
 third (`steam_w3`) goes through Steam's UI on purpose, because that is the only way to
 prove something no tile launch can: **that the pad Kasual Desktop re-emits actually
 reaches a foreign application in the foreground.** KD grabs the physical pad
 exclusively (`EVIOCGRAB`) and re-emits it as `kasual-vpad`; a tile launch hands the
-screen to a game and stays out of the way, so it exercises that path only as far as the
-launcher's Play button.
+screen to a game and stays out of the way, so it barely exercises that path.
 
 Driving Big Picture blind would indeed be the most brittle step imaginable. Driving it
 with a read-back is not: Steam is asked after every press where its focus went, and a
@@ -170,20 +172,24 @@ things follow.
 2. **The window is short-lived, so the watcher must be event-driven** (subscribed
    to signals), never polling. A one-second poll can miss a splash entirely. This
    decides the architecture.
-3. **A launcher is the sharper test, and it needs no structural assertion at all.**
-   Where a splash is passive, the RED Launcher *waits to be activated*. A splash
-   covered by KD is merely invisible; a launcher covered by KD is unclickable, and
-   the run cannot go on. So reaching the game's fullscreen window is itself the
-   proof that the ceded Desktop sank under it  -  a functional assertion that
-   subsumes the structural one.
+3. **A launcher is the sharper test.** Where a splash is passive, a launcher *waits
+   to be activated*. A splash covered by KD is merely invisible; a launcher covered by
+   KD, or left without the keyboard focus, is unusable, and the run cannot go on.
 
-That third point is not just elegance. Whether a *ceded but still mapped* Desktop
-covers a plain window turns out **not to be decidable from KD's state alone** on
-KWin: a focused fullscreen window belonging to the app (Steam's black launch
-screen) already outranks the TOP layer, so the answer depends on what else is in
-the stack. Where a window must be used, we assert that it could be. Where KD launched
-the game itself and Steam has no window of its own on the screen (`w3`, `w3_cold`), the
-structural assertion is decidable as well, and the run makes both.
+The suite used to get its launcher from The Witcher 3, and paid for it: the RED
+Launcher ignored presses now and then, switched itself to an advert for the next game,
+and left locks behind that started the game twice. Its place is taken by
+`fake_game/`, a launcher of our own that behaves the same way on purpose and reports
+what it saw. Its tile starts it detached, the way Steam starts a game, so its window
+comes from outside KD's process tree and KD can only know it by its app id. Its
+launcher is a plain window with "Play" on A, its game a fullscreen title screen, and
+it reads `kasual-vpad` itself, counting every press that arrives while its window has
+no keyboard focus. Both questions are then asserted outright: KD sunk under the
+launcher (structurally, from KD's state), and A reaching it with the focus (from the
+launcher's own report). Its first run found that KD gave the focus only to windows of
+the tile's own processes, so on GNOME and COSMIC a launcher from outside the tree got
+none  -  a likely cause of the RED Launcher ignoring every press on COSMIC, long taken
+for a flake.
 
 ## The harness
 
@@ -236,11 +242,14 @@ Inside `harness/`:
 - **Steps against KD**  -  `shell.py`: the Home view, launching a tile, where KD is
   while a splash or a game is up, and whether the Home Menu came back over it.
 - **Steps against the game**  -  `game.py`: `SteamGame`  -  the windows of a
-  `steam_app_<appid>`, the processes behind them, activating a launcher, and the
-  way out. Building one registers its own shutdown with the session.
-- **The one game**  -  `witcher3.py`: The Witcher 3's appid, tile and name, and the way
-  past its RED Launcher that every game scenario shares; each passes its own verdict on
-  where KD is while the launcher is up.
+  `steam_app_<appid>`, the processes behind them, and the way out. Building one
+  registers its own shutdown with the session.
+- **The one game**  -  `witcher3.py`: The Witcher 3's appid, tile and name, and the
+  requirement that it starts without its RED Launcher (`--launcher-skip`, read from
+  Steam's `localconfig.vdf`).
+- **The fake game**  -  `fake_game.py`: `FakeGame` reads what `fake_game/app.py`
+  publishes (its stage and the presses it got, with and without the focus) and watches
+  its windows, launcher and title screen.
 - **Steps against Steam's UI**  -  `steam_ui.py`: `SteamUI` reads Big Picture's focus
   over the DevTools Protocol, and `CefDebugging` puts the debug flag in place for the
   run and takes it away afterwards  -  an open debug port is not something to leave
@@ -278,7 +287,6 @@ The runner discovers it by import  -  there is no registry to edit.
 def _body(session: Session) -> None:
     game = SteamGame(session, witcher3.APPID)
     shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
-    witcher3.get_past_the_launcher(session, game, shell.check_kd_sunk_below)
     window = game.wait_fullscreen()
     game.check_process(window)
     shell.check_kd_ceded(session.kd)
@@ -292,6 +300,7 @@ SCENARIO = Scenario(
         require.window_source(),
         require.command('steam'),
         require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
+        witcher3.starts_without_its_launcher(),
         require.tile(witcher3.TILE_ID),
     ),
 )
@@ -325,19 +334,22 @@ first draft of this suite "passed" through.
   that reads *both* ends of the pad's journey: KD says the press left its hands, the
   browser's own test API says it arrived. Closing goes through the Home menu's confirm,
   so the run reads the question and which way it is aimed before answering it.
-- **`w3`**  -  the game's tile → a warmed Steam → the RED Launcher, with nothing of KD
-  above it and KD's Desktop still mapped beneath it, so the DE's own desktop never shows, activated with the pad → the game → the Home Menu over it, where the in-game
+- **`fake_launcher`**  -  the fake game's tile → its launcher, a plain window from outside
+  KD's process tree, with KD's Desktop sunk beneath it so the DE's own desktop never
+  shows → A, which must reach the launcher *with* the keyboard focus → the fullscreen
+  title screen, KD off the screen → the Home Menu over it → Close, which must take the
+  game's windows away. Needs no Steam and no game, and runs in seconds.
+- **`w3`**  -  the game's tile → a warmed Steam → the game → the Home Menu over it, where the in-game
   HUD toggle is exercised (the one place a game is already up to test it against). The
   warm-up starts Steam with `MANGOHUD=1`, because it is the running client  -  not the
   `steam://` forwarder KD spawns  -  that starts the game, and a game without the layer
-  gets no toggle at all. The launcher starts the game in turn, and passes the variable
-  on. On a machine without `~/.config/MangoHud/MangoHud.conf` the HUD is left
+  gets no toggle at all. On a machine without `~/.config/MangoHud/MangoHud.conf` the HUD is left
   unchecked, and the run asserts instead that the menu offers no HUD slider.
 - **`w3_cold`**  -  the same tile, but with Steam **cold**: the `steam://rungameid` URL
   brings Steam up in whichever UI it was last left in, and may drop the launch; only
   then does the run need Big Picture, and pushes the game through it with the pad. Here KD launched the *game*, not Steam, and does not take Big
-  Picture for the app it waits for: it keeps the Home surface mapped below Steam and
-  must still get off the launcher once that maps.
+  Picture for the app it waits for: it keeps the Home surface mapped below Steam until
+  the game takes the screen.
 - **`running_tile`**  -  tile → File Browser → "Return to Home screen" with it still
   running → close it from the tile's own popover. The other way out of an app and the
   other way of ending one: `file_browser` never leaves the app, this one walks away and
@@ -377,13 +389,11 @@ first draft of this suite "passed" through.
   the watch sees a moving pointer at all, and gives up otherwise. Failed steps keep
   their evidence in `artifacts/`. No other desktop has a pointer backend yet.
 - **`steam_w3`**  -  the Steam tile → Big Picture → Steam's own UI, walked with the pad
-  and read back after every press → the RED Launcher, which has to be *used*: a window
-  that maps after KD has ceded and must still be reachable by the pad → the game → and
-  back out through the Home Menu. Steam reads its gamepad only while its own window
-  holds the focus, so the run also asserts that KD gave the focus away. Then a "Close"
-  press must end the game, whose window KD can only *ask* to go. The launcher outlives
-  the game, so "the game closed" is judged by the game's own process and window, not by
-  every `steam_app_292030` window. Closing Steam itself is `steam_bpm`'s.
+  and read back after every press → the game → and back out through the Home Menu.
+  Steam reads its gamepad only while its own window holds the focus, so the run also
+  asserts that KD gave the focus away. Then a "Close" press must end the game, whose
+  window KD can only *ask* to go; "the game closed" is judged by the game's own process
+  and window. Closing Steam itself is `steam_bpm`'s.
 - **`steam_bpm`**  -  the Steam tile → Big Picture alone, no game: KD must get off the
   screen entirely (desktop, header and hint bar), name Steam as what is in front, and
   leave the pad to Steam, read back as a moved focus. The Home Menu held over Big
@@ -586,9 +596,9 @@ a coda to this one.
 - `loadScript` answers `-1` as a **successful** reply when a script under that
   plugin name is still loaded after a crashed run  -  clear it with `qdbus6
   org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript behavioral_watcher`.
-- A launcher is its own process and outlives the game: killing the game's pid
+- A launcher is its own process and can outlive the game: killing the game's pid
   leaves it running, and next run it is still on screen, ready to be mistaken for
-  a fresh one.
+  a fresh one. `FakeGame` ends every process of the fake game, by its command line.
 
 And six paid for by the walk through Steam's UI (`steam_w3`), every one of them a
 press that vanished:
@@ -646,10 +656,7 @@ press that vanished:
   Scenario: launching The Witcher 3 from its tile and recalling the Home Menu
     Given KD is on the Home view                       # KD introspection
     When I press A on The Witcher 3 tile               # uinput
-    Then a non-fullscreen steam_app_292030 toplevel appears   # watcher
-    And no KD surface is above the RED Launcher        # KD introspection
-    When I press A on the RED Launcher                 # uinput
-    And the toplevel goes fullscreen within 60 s       # watcher
+    Then a steam_app_292030 toplevel goes fullscreen within 60 s   # watcher
     And the game renders >0 FPS for 5 s                # MangoHud
     When I hold Home for 1.2 s                         # uinput
     Then the Home Menu is above the game               # KD introspection

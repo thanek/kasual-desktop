@@ -44,7 +44,6 @@ def _body(session: Session) -> None:
 
     steam = _open_big_picture_from_its_tile(session)
     _play_from_steams_own_ui(session, steam)
-    witcher3.get_past_the_launcher(session, game, shell.note_kd_state)
 
     window = game.wait_fullscreen()
     game.check_process(window)
@@ -56,9 +55,8 @@ def _body(session: Session) -> None:
 
 SCENARIO = Scenario(
     name='steam_w3',
-    title='launch The Witcher 3 through Steam\'s own UI, driven by the pad KD re-emits, '
-          'past the RED Launcher; recall the Home Menu over it, then close the game from '
-          'the Home Menu',
+    title='launch The Witcher 3 through Steam\'s own UI, driven by the pad KD re-emits; '
+          'recall the Home Menu over it, then close the game from the Home Menu',
     body=_body,
     requires=(
         require.window_source(),
@@ -73,6 +71,7 @@ SCENARIO = Scenario(
         require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
         require.manual(f'{witcher3.NAME} is among the recent games on Big Picture\'s '
                        'home page — that is the row the run walks'),
+        witcher3.starts_without_its_launcher(),
         require.tile(STEAM_TILE),
     ),
 )
