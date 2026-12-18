@@ -215,6 +215,10 @@ def _seed(wm, entries):
     }
 
 
+def _pid_tree(pids):
+    return patch("infrastructure.linux.wm.base.expand_pid_tree", return_value=pids)
+
+
 def _hyprland(speaks_lua):
     wm = HyprlandWindowManager()
     wm._speaks_lua = speaks_lua
@@ -227,29 +231,29 @@ _LEGACY_SYNTAX_IN_LUA_MODE = (
 
 
 class TestHyprlandLegacyOps:
-    def test_activate_restores_the_fullscreen_hyprland_denied(self, qapp):
+    def test_activating_the_tiles_windows_fullscreens_a_windowed_one(self, qapp):
         wm = _hyprland(speaks_lua=False)
-        denied = [{"address": "0x1", "fullscreen": 0, "fullscreenClient": 2}]
-        with patch.object(wm, "_run_json", return_value=denied), \
+        _seed(wm, [("0x1", 1000)])
+        with _pid_tree({1000}), \
+             patch.object(wm, "_run_json", return_value=[{"address": "0x1", "fullscreen": 0}]), \
              patch.object(wm, "_run") as run:
-            wm.activate_window("0x1")
+            wm.activate_windows_for_pids({1000})
         run.assert_called_once_with(
             ["hyprctl", "--batch",
              "dispatch focuswindow address:0x1 ; dispatch fullscreen 0"])
 
-    def test_activate_only_focuses_when_already_fullscreen(self, qapp):
+    def test_activating_the_tiles_windows_only_focuses_a_fullscreen_one(self, qapp):
         wm = _hyprland(speaks_lua=False)
-        granted = [{"address": "0x1", "fullscreen": 2, "fullscreenClient": 2}]
-        with patch.object(wm, "_run_json", return_value=granted), \
+        _seed(wm, [("0x1", 1000)])
+        with _pid_tree({1000}), \
+             patch.object(wm, "_run_json", return_value=[{"address": "0x1", "fullscreen": 2}]), \
              patch.object(wm, "_run") as run:
-            wm.activate_window("0x1")
+            wm.activate_windows_for_pids({1000})
         run.assert_called_once_with(["hyprctl", "dispatch", "focuswindow address:0x1"])
 
-    def test_activate_leaves_a_window_that_never_asked_for_fullscreen_windowed(self, qapp):
+    def test_activating_a_window_only_focuses_it(self, qapp):
         wm = _hyprland(speaks_lua=False)
-        launcher = [{"address": "0x1", "fullscreen": 0, "fullscreenClient": 0}]
-        with patch.object(wm, "_run_json", return_value=launcher), \
-             patch.object(wm, "_run") as run:
+        with patch.object(wm, "_run") as run:
             wm.activate_window("0x1")
         run.assert_called_once_with(["hyprctl", "dispatch", "focuswindow address:0x1"])
 
@@ -271,22 +275,22 @@ class TestHyprlandLegacyOps:
 
 
 class TestHyprlandLuaOps:
-    def test_activate_focuses_and_sets_the_fullscreen_hyprland_denied(self, qapp):
+    def test_activating_the_tiles_windows_sets_fullscreen_without_asking_its_state(self, qapp):
         wm = _hyprland(speaks_lua=True)
-        denied = [{"address": "0x1", "fullscreen": 0, "fullscreenClient": 2}]
-        with patch.object(wm, "_run_json", return_value=denied), \
+        _seed(wm, [("0x1", 1000)])
+        with _pid_tree({1000}), \
+             patch.object(wm, "_run_json") as query, \
              patch.object(wm, "_run_reply", return_value="ok\n\n\nok") as reply:
-            wm.activate_window("0x1")
+            wm.activate_windows_for_pids({1000})
+        query.assert_not_called()
         reply.assert_called_once_with(
             ["hyprctl", "--batch",
              'dispatch hl.dsp.focus({ window = "address:0x1" }) ; '
              'dispatch hl.dsp.window.fullscreen({ window = "address:0x1", action = "set" })'])
 
-    def test_activate_only_focuses_a_window_that_never_asked_for_fullscreen(self, qapp):
+    def test_activating_a_window_only_focuses_it(self, qapp):
         wm = _hyprland(speaks_lua=True)
-        launcher = [{"address": "0x1", "fullscreen": 0, "fullscreenClient": 0}]
-        with patch.object(wm, "_run_json", return_value=launcher), \
-             patch.object(wm, "_run_reply", return_value="ok") as reply:
+        with patch.object(wm, "_run_reply", return_value="ok") as reply:
             wm.activate_window("0x1")
         reply.assert_called_once_with(
             ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0x1" })'])
@@ -348,10 +352,10 @@ class TestHyprlandDispatchSyntaxDetection:
 
     def test_batch_of_oks_logs_no_warning(self, qapp, caplog):
         wm = _hyprland(speaks_lua=True)
-        denied = [{"address": "0x1", "fullscreen": 0, "fullscreenClient": 2}]
-        with patch.object(wm, "_run_json", return_value=denied), \
+        _seed(wm, [("0x1", 1000)])
+        with _pid_tree({1000}), \
              patch.object(wm, "_run_reply", return_value="ok\n\n\nok"):
-            wm.activate_window("0x1")
+            wm.activate_windows_for_pids({1000})
         assert "WARNING" not in [r.levelname for r in caplog.records]
 
     def test_missed_target_logs_a_warning(self, qapp, caplog):

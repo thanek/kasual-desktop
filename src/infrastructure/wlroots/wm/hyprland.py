@@ -60,7 +60,7 @@ class HyprlandWindowManager(WlrootsWindowManager):
         )
 
     def activate_window(self, window_id: str) -> None:
-        self._focus_fullscreen(window_id)
+        self._focus(window_id)
 
     def close_window(self, window_id: str) -> None:
         target = _target(window_id)
@@ -73,7 +73,7 @@ class HyprlandWindowManager(WlrootsWindowManager):
 
     def activate_windows_for_pids(self, pids: set[int]) -> None:
         for w in self._windows_for_pids(pids):
-            self._focus_fullscreen(w.id)
+            self._refullscreen_what_hyprland_mapped_unfocused(w.id)
 
     def raise_windows_for_pid_exact(self, pid: int) -> None:
         for w in self._cache.values():
@@ -106,21 +106,20 @@ class HyprlandWindowManager(WlrootsWindowManager):
         if not self._dispatched_in_lua(_lua_focus(target)):
             self._dispatch_legacy(f"focuswindow {target}")
 
-    def _focus_fullscreen(self, address: str) -> None:
-        if not self._denied_its_fullscreen(address):
-            self._focus(address)
-            return
+    def _refullscreen_what_hyprland_mapped_unfocused(self, address: str) -> None:
         target = _target(address)
-        if not self._dispatched_in_lua(
+        if self._dispatched_in_lua(
                 _lua_focus(target),
                 f'hl.dsp.window.fullscreen({{ window = "{target}", action = "set" }})'):
+            return
+        if self._is_fullscreen(address):
+            self._dispatch_legacy(f"focuswindow {target}")
+        else:
             self._dispatch_legacy(f"focuswindow {target}", "fullscreen 0")
 
-    def _denied_its_fullscreen(self, address: str) -> bool:
+    def _is_fullscreen(self, address: str) -> bool:
         clients = self._run_json(["hyprctl", "-j", "clients"]) or []
-        return any(c.get("address") == address
-                   and c.get("fullscreenClient") == _FULLSCREEN
-                   and c.get("fullscreen") != _FULLSCREEN
+        return any(c.get("address") == address and c.get("fullscreen") == _FULLSCREEN
                    for c in clients)
 
     def _dispatched_in_lua(self, *dispatchers: str) -> bool:
