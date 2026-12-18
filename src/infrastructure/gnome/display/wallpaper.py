@@ -22,21 +22,24 @@ _TIMEOUT_S = 2.0
 
 
 class GnomeSystemWallpaper(SystemWallpaper):
+    _DESKTOP = "GNOME"
+    _BACKGROUND_SCHEMA = "org.gnome.desktop.background"
+    _DARK_KEY: str | None = "picture-uri-dark"
+
     def current(self) -> Wallpaper | None:
-        key = "picture-uri-dark" if self._prefers_dark() else "picture-uri"
-        uri = self._gsettings("org.gnome.desktop.background", key)
+        key = self._DARK_KEY if self._DARK_KEY and self._prefers_dark() else "picture-uri"
+        uri = self._gsettings(self._BACKGROUND_SCHEMA, key)
         if not uri:
             return None
         path = urllib.parse.unquote(uri[7:]) if uri.startswith("file://") else uri
         if path.endswith(".xml"):
-            # picture-uri may be a slideshow/time-of-day descriptor, not a raw image.
             path = self._image_from_slideshow(path)
             if path is None:
                 return None
         if not os.path.isfile(path):
-            logger.debug("GNOME wallpaper path not a file: %s", path)
+            logger.debug("%s wallpaper path not a file: %s", self._DESKTOP, path)
             return None
-        logger.info("GNOME wallpaper: %s", path)
+        logger.info("%s wallpaper: %s", self._DESKTOP, path)
         return Wallpaper(image_path=path)
 
     def _image_from_slideshow(self, xml_path: str) -> str | None:

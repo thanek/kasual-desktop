@@ -12,7 +12,7 @@ class Prompts(Protocol):
     def close_confirm(self, name: str) -> str: ...
     def unpin_confirm(self, name: str) -> str: ...
     def launch_failed(self, error: str) -> str: ...
-    def web_kiosk_needs_packaged_firefox(self) -> str: ...
+    def web_kiosk_needs_a_firefox_for_the_pad(self) -> str: ...
 
 
 class LocalizedPrompts(Prompts):
@@ -34,9 +34,9 @@ class LocalizedPrompts(Prompts):
             "Desktop", "Failed to launch application:\n{0}"
         ).format(error)
 
-    def web_kiosk_needs_packaged_firefox(self) -> str:
+    def web_kiosk_needs_a_firefox_for_the_pad(self) -> str:
         return translate(
             "Desktop",
-            "Web apps are not supported with Firefox installed as a snap.\n"
-            "Install Firefox from a system package to use them.",
+            "Web apps need Firefox built by your distribution.\n"
+            "A snap or Mozilla's own build does not load the Kasual Desktop extension.",
         )

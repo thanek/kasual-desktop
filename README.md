@@ -162,8 +162,8 @@ python -m venv venv
 On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 
 - **Linux**: File Browser and YouTube, plus Steam and Heroic when installed,
-  and Netflix, Prime Video, Apple TV and Firefox when Firefox is installed from a system
-  package (not a snap).
+  and Netflix, Prime Video, Apple TV and Firefox when Firefox is built by the distribution
+  (not a snap, and not Mozilla's own build, which Linux Mint ships).
 - **Windows**: apps found in the Start Menu.
 
 There you can also choose to start Kasual Desktop at system startup; the option

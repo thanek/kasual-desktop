@@ -96,9 +96,9 @@ from infrastructure.linux.hud.mangohud import MangoHudControl
 from domain.system.hud import hud_launch_env
 from domain.catalog.web_kiosk import kiosk_launch_env
 from domain.input.steam_input import steam_input_launch_env
-from domain.lifecycle.launch_refusal import web_kiosk_needs_packaged_firefox
+from domain.lifecycle.launch_refusal import web_kiosk_needs_a_firefox_for_the_pad
 from domain.lifecycle.prompts import LocalizedPrompts
-from infrastructure.linux.firefox import firefox_is_a_snap
+from infrastructure.linux.firefox import firefox_cannot_load_the_pad_extension
 from infrastructure.linux.notifications.notifications import FreedesktopNotificationMonitor
 from infrastructure.linux.notifications.notifier import FreedesktopNotifier
 from infrastructure.linux.network.network_manager import NMNetworkControl, NMNetworkMonitor
@@ -366,7 +366,8 @@ def _launch_policy(hud: MangoHudControl, wallpaper_in_sight: Callable[[], QPixma
             **steam_input_launch_env(app),
             **kiosk_launch_env(app.kiosk_window_class, save_wallpaper),
         },
-        refusal=web_kiosk_needs_packaged_firefox(firefox_is_a_snap, LocalizedPrompts()),
+        refusal=web_kiosk_needs_a_firefox_for_the_pad(
+            firefox_cannot_load_the_pad_extension, LocalizedPrompts()),
     )
 
 

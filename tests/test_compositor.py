@@ -89,6 +89,10 @@ class TestDetectCompositor:
         clean_env.setenv("XDG_CURRENT_DESKTOP", "COSMIC")
         assert detect_compositor() is Compositor.COSMIC
 
+    def test_cinnamon_from_current_desktop(self, clean_env):
+        clean_env.setenv("XDG_CURRENT_DESKTOP", "X-Cinnamon")
+        assert detect_compositor() is Compositor.CINNAMON
+
     def test_nested_sway_under_cosmic_is_sway(self, clean_env, live_sway_socket):
         clean_env.setenv("XDG_CURRENT_DESKTOP", "COSMIC")
         assert detect_compositor() is Compositor.SWAY
@@ -215,6 +219,30 @@ class TestFactories:
         clean_env.setenv("XDG_CURRENT_DESKTOP", "GNOME")
         with patch("infrastructure.gnome.helper.helper_present", return_value=False):
             assert isinstance(build_window_manager(), NullWindowManager)
+
+    def test_wallpaper_is_cinnamon_adapter(self, clean_env):
+        clean_env.setenv("XDG_CURRENT_DESKTOP", "X-Cinnamon")
+        from infrastructure.cinnamon.display.wallpaper import CinnamonSystemWallpaper
+        assert isinstance(build_system_wallpaper(), CinnamonSystemWallpaper)
+
+    def test_window_manager_is_cinnamon_adapter_once_the_helper_runs(self, clean_env, qapp):
+        clean_env.setenv("XDG_CURRENT_DESKTOP", "X-Cinnamon")
+        from infrastructure.cinnamon.wm.window_manager import CinnamonWindowManager
+        with patch("infrastructure.cinnamon.extension.ensure_helper_running",
+                   return_value=True):
+            assert isinstance(build_window_manager(), CinnamonWindowManager)
+
+    def test_cinnamon_without_its_helper_falls_back_to_null(self, clean_env):
+        clean_env.setenv("XDG_CURRENT_DESKTOP", "X-Cinnamon")
+        with patch("infrastructure.cinnamon.extension.ensure_helper_running",
+                   return_value=False):
+            assert isinstance(build_window_manager(), NullWindowManager)
+
+    def test_cinnamon_desktop_surface_takes_the_keyboard_exclusively(self, clean_env):
+        from infrastructure.linux.wayland.layer_shell import Keyboard
+        with patch("infrastructure.linux.wayland.surface.LayerShellSurface") as surface:
+            build_desktop_surface(Compositor.CINNAMON)
+        assert surface.call_args.kwargs["keyboard_in_front"] == Keyboard.EXCLUSIVE
 
     def test_wallpaper_is_cosmic_adapter(self, clean_env):
         clean_env.setenv("XDG_CURRENT_DESKTOP", "COSMIC")
@@ -399,6 +427,25 @@ class TestSurfaceSizing:
     def test_layer_shell_compositor_sizes_the_surface_on_cosmic(self, clean_env):
         clean_env.setenv("XDG_CURRENT_DESKTOP", "COSMIC")
         assert self._sized_by_compositor("wayland") is True
+
+
+class TestLayerSurfacesStayMapped:
+    def _stay_mapped(self, compositor: Compositor) -> bool:
+        from infrastructure.common.qt.ui import top_surface
+        with patch.object(top_surface.QGuiApplication, "platformName",
+                          return_value="wayland"), \
+             patch("infrastructure.linux.wayland.layer_shell.is_available",
+                   return_value=True):
+            return top_surface.layer_surfaces_must_stay_mapped(compositor)
+
+    @pytest.mark.parametrize("compositor", [Compositor.COSMIC, Compositor.CINNAMON])
+    def test_where_a_layer_surface_cannot_come_back_it_never_leaves(self, compositor):
+        assert self._stay_mapped(compositor) is True
+
+    @pytest.mark.parametrize("compositor", [Compositor.KDE, Compositor.SWAY,
+                                            Compositor.HYPRLAND])
+    def test_elsewhere_a_hidden_surface_unmaps(self, compositor):
+        assert self._stay_mapped(compositor) is False
 
 
 class TestFullscreenTranslucency:

@@ -54,4 +54,11 @@ if [[ "${XDG_CURRENT_DESKTOP:-}" == *[Gg][Nn][Oo][Mm][Ee]* ]]; then
     fi
 fi
 
+if [[ "${XDG_CURRENT_DESKTOP:-}" == *[Cc][Ii][Nn][Nn][Aa][Mm][Oo][Nn]* ]]; then
+    EXT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/cinnamon/extensions/$EXT_UUID"
+    echo "==> Installing the Cinnamon helper extension into $EXT_DIR"
+    mkdir -p "$EXT_DIR"
+    cp "$(dirname "$0")/packaging/cinnamon-extension/$EXT_UUID"/* "$EXT_DIR/"
+fi
+
 echo "==> Done. Run: ./kasual.sh"

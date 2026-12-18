@@ -4,7 +4,8 @@ Mutter: a surface remapped within Qt's 100 ms frame-callback timeout comes up
 blank, and the chrome hides and re-shows in one event-loop turn — so the unmap
 waits, and a show cancels it. Measured: 100 ms blank, 200 ms renders.
 
-cosmic-comp: an unmap drops the connection, so the surface is parked off-screen
+cosmic-comp drops the connection on an unmap, and Muffin refuses the layer role
+again to a surface that once had it, so there the surface is parked off-screen
 instead and never unmapped — nor, therefore, deleted.
 """
 
@@ -14,7 +15,7 @@ from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.ui.layer_shell import Anchor
 from infrastructure.common.qt.ui.top_surface import (
-    surface_sized_by_compositor, unmap_drops_the_connection,
+    layer_surfaces_must_stay_mapped, surface_sized_by_compositor,
 )
 
 UNMAP_DELAY_MS = 150
@@ -83,7 +84,7 @@ class SurfaceHiding:
         self._widget = widget
         self._deferred = _mutter_frame_callback_race()
         self._parked = (_ParkedSurface(widget, anchors)
-                        if unmap_drops_the_connection() else None)
+                        if layer_surfaces_must_stay_mapped() else None)
         self._hidden = False
         self._timer = QTimer(widget)
         self._timer.setSingleShot(True)

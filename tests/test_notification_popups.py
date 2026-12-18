@@ -58,7 +58,7 @@ class TestGnomePopups:
             NAME_OWNED_WHILE_A_GAMEPAD_DRIVES)
 
     def test_dismissal_goes_to_the_helper_without_blocking(self):
-        with patch.object(helper.QDBusConnection, "sessionBus") as bus:
+        with patch("infrastructure.linux.shell_extension.QDBusConnection.sessionBus") as bus:
             GnomeNotificationPopups().dismiss_all()
         message = bus.return_value.asyncCall.call_args.args[0]
         assert message.service() == helper.SERVICE

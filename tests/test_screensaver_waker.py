@@ -65,7 +65,7 @@ class TestMessages:
 
     def test_gnome_helper_call(self):
         from infrastructure.gnome import helper
-        with patch.object(helper.QDBusConnection, "sessionBus") as bus:
+        with patch("infrastructure.linux.shell_extension.QDBusConnection.sessionBus") as bus:
             helper.simulate_user_activity()
         msg = bus.return_value.asyncCall.call_args.args[0]
         assert msg.service() == helper.SERVICE

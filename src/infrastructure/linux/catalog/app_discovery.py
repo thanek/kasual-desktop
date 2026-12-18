@@ -11,7 +11,7 @@ import shutil
 
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import AppDiscovery
-from infrastructure.linux.firefox import firefox_is_a_snap
+from infrastructure.linux.firefox import firefox_cannot_load_the_pad_extension
 
 
 class WhichAppDiscovery(AppDiscovery):
@@ -19,7 +19,7 @@ class WhichAppDiscovery(AppDiscovery):
         return shutil.which(command) is not None
 
     def runs_the_web_kiosk(self) -> bool:
-        return self.is_available("firefox") and not firefox_is_a_snap()
+        return self.is_available("firefox") and not firefox_cannot_load_the_pad_extension()
 
     def system_icon(self, names: tuple[str, ...]) -> str | None:
         # Qt is imported lazily: provisioning runs after the QApplication exists

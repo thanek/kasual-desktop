@@ -6,9 +6,9 @@ from PyQt6.QtDBus import QDBusMessage
 from domain.input.gamepad_events import GamepadConnected, GamepadDisconnected
 from domain.input.pointer_hiding import UncontrolledPointer
 from domain.shared.event_emitter import EventEmitter
-from infrastructure.gnome.input import pointer_hiding as gnome_pointer
-from infrastructure.gnome.input.pointer_hiding import (
-    NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES, GnomePointerHiding,
+from infrastructure.linux.input import extension_pointer_hiding
+from infrastructure.linux.input.extension_pointer_hiding import (
+    NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES, ExtensionPointerHiding,
 )
 from infrastructure.kde.input import pointer_hiding as kde_pointer
 from infrastructure.kde.input.pointer_hiding import (
@@ -59,11 +59,11 @@ class TestGamepadWiring:
         app.aboutToQuit.connect.assert_called_once_with(pointer.keep_visible)
 
 
-class TestGnomePointerHiding:
+class TestExtensionPointerHiding:
     def test_hiding_is_asked_for_by_owning_the_name(self):
-        with patch.object(gnome_pointer.QDBusConnection, "sessionBus") as bus:
-            GnomePointerHiding().hide_while_idle()
-            GnomePointerHiding().keep_visible()
+        with patch.object(extension_pointer_hiding.QDBusConnection, "sessionBus") as bus:
+            ExtensionPointerHiding().hide_while_idle()
+            ExtensionPointerHiding().keep_visible()
         bus.return_value.registerService.assert_called_once_with(
             NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES)
         bus.return_value.unregisterService.assert_called_once_with(
@@ -196,8 +196,9 @@ class TestKwinCleanupAfterACrash:
 
 
 class TestBuilder:
-    def test_gnome_hides_through_the_extension(self):
-        assert isinstance(build_pointer_hiding(Compositor.GNOME), GnomePointerHiding)
+    @pytest.mark.parametrize("compositor", [Compositor.GNOME, Compositor.CINNAMON])
+    def test_shells_with_a_helper_extension_hide_through_it(self, compositor):
+        assert isinstance(build_pointer_hiding(compositor), ExtensionPointerHiding)
 
     def test_kde_hides_through_kwin(self):
         with patch.object(kde_pointer, "_kwin_effects"), \
@@ -216,7 +217,8 @@ class TestBuilder:
     @pytest.mark.parametrize(
         "compositor",
         [c for c in Compositor
-         if c not in (Compositor.GNOME, Compositor.KDE, Compositor.SWAY, Compositor.HYPRLAND)])
+         if c not in (Compositor.GNOME, Compositor.CINNAMON, Compositor.KDE, Compositor.SWAY,
+                       Compositor.HYPRLAND)])
     def test_the_others_leave_the_pointer_alone(self, compositor):
         assert isinstance(build_pointer_hiding(compositor), UncontrolledPointer)
 

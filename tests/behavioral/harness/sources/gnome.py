@@ -13,17 +13,19 @@ from tests.behavioral.harness.window_source import EventLog
 
 logger = logging.getLogger(__name__)
 
-_SVC   = 'org.consoledesktop.GnomeHelper'
-_PATH  = '/org/consoledesktop/GnomeHelper'
-_IFACE = 'org.consoledesktop.GnomeHelper'
-
 
 class GnomeWindowSource(QObject, EventLog):
+    _SVC = 'org.consoledesktop.GnomeHelper'
+    _PATH = '/org/consoledesktop/GnomeHelper'
+    _IFACE = 'org.consoledesktop.GnomeHelper'
+    _EXTENSION_INFO = 'gnome-extensions info kasual-helper@consoledesktop.org'
+    _SHELL_LOG = 'journalctl --user -b /usr/bin/gnome-shell'
+
     def __init__(self) -> None:
         QObject.__init__(self)
         EventLog.__init__(self)
         self._bus = QDBusConnection.sessionBus()
-        self._helper = QDBusInterface(_SVC, _PATH, _IFACE, self._bus)
+        self._helper = QDBusInterface(self._SVC, self._PATH, self._IFACE, self._bus)
 
     # Not event(): that would override QObject.event(), which is how QtDBus delivers
     # the signal to this very slot.
@@ -37,7 +39,8 @@ class GnomeWindowSource(QObject, EventLog):
         self.append(reason, '', stack)
 
     def start(self, timeout_s: float) -> None:
-        if not self._bus.connect(_SVC, _PATH, _IFACE, 'WindowsChanged', self.receive):
+        if not self._bus.connect(self._SVC, self._PATH, self._IFACE, 'WindowsChanged',
+                                 self.receive):
             raise RuntimeError('could not subscribe to WindowsChanged')
 
         reply = self._helper.call('WatchWindows', True)
@@ -45,13 +48,14 @@ class GnomeWindowSource(QObject, EventLog):
             raise RuntimeError(
                 f'the Kasual Helper extension did not answer: {reply.errorMessage()} — '
                 'is it enabled, and new enough to know WatchWindows? '
-                '(gnome-extensions info kasual-helper@consoledesktop.org)')
+                f'({self._EXTENSION_INFO})')
 
         self.wait_for(
             lambda ev: ev['reason'] == 'init', timeout_s,
             'the first window stack from the Kasual Helper extension (a JS error in '
-            'it is only visible in: journalctl --user -b /usr/bin/gnome-shell)')
+            f'it is only visible in: {self._SHELL_LOG})')
 
     def stop(self) -> None:
         self._helper.call('WatchWindows', False)
-        self._bus.disconnect(_SVC, _PATH, _IFACE, 'WindowsChanged', self.receive)
+        self._bus.disconnect(self._SVC, self._PATH, self._IFACE, 'WindowsChanged',
+                             self.receive)

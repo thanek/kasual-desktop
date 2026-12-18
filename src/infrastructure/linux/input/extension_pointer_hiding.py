@@ -1,3 +1,5 @@
+"""Asks a Kasual Helper shell extension to hide the idle pointer, by owning the bus name it watches."""
+
 import logging
 
 from PyQt6.QtDBus import QDBusConnection
@@ -9,7 +11,7 @@ logger = logging.getLogger(__name__)
 NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES = "org.consoledesktop.KasualIdlePointer"
 
 
-class GnomePointerHiding(PointerHiding):
+class ExtensionPointerHiding(PointerHiding):
     def hide_while_idle(self) -> None:
         if not QDBusConnection.sessionBus().registerService(
                 NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES):

@@ -84,10 +84,10 @@
     </message>
     <message>
         <location filename="../src/domain/lifecycle/prompts.py" line="38" />
-        <source>Web apps are not supported with Firefox installed as a snap.
-Install Firefox from a system package to use them.</source>
-        <translation>Web apps are not supported with Firefox installed as a snap.
-Install Firefox from a system package to use them.</translation>
+        <source>Web apps need Firefox built by your distribution.
+A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</source>
+        <translation>Web apps need Firefox built by your distribution.
+A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</translation>
     </message>
     <message>
         <location filename="../src/domain/menu/tile.py" line="20" />

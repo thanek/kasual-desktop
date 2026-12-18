@@ -2,7 +2,7 @@
 into its text field on the on-screen keyboard, capitals, symbols and a caret moved by the right
 stick included, then across the lines of a long text in a text area, done with RT → Close."""
 
-from infrastructure.linux.firefox import firefox_is_a_snap
+from infrastructure.linux.firefox import firefox_is_a_snap, firefox_is_mozillas_own_build
 from tests.behavioral.harness import extensions, kiosk_page, shell
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness.kiosk_page import KioskPage
@@ -53,10 +53,14 @@ def _body(session: Session) -> None:
     shell.expect_home_view_restored(session.kd)
 
 
-def _firefox_is_a_snap() -> str:
+def _firefox_cannot_load_the_pad_extension() -> str:
     if firefox_is_a_snap():
         return ('Firefox is a snap — Kasual Desktop does not support its web kiosk with it, '
                 'and says so instead of launching the tile')
+    if firefox_is_mozillas_own_build():
+        return ("Firefox is Mozilla's own build, which loads only signed extensions — Kasual "
+                'Desktop does not support its web kiosk with it, and says so instead of '
+                'launching the tile')
     return ''
 
 
@@ -66,7 +70,7 @@ SCENARIO = Scenario(
           'the on-screen keyboard (capitals, symbols, the caret), across the lines of a long text, '
           'and close it',
     body=_body,
-    unsupported_when=_firefox_is_a_snap,
+    unsupported_when=_firefox_cannot_load_the_pad_extension,
     requires=(
         require.throwaway_config('the kiosk page tile and its Firefox profile live only in the seed'),
         require.window_source(),

@@ -30,6 +30,9 @@ def build_pointer_source() -> PointerSource | None:
     if compositor is Compositor.GNOME:
         from tests.behavioral.harness.sources.gnome_pointer import GnomePointerSource
         return GnomePointerSource()
+    if compositor is Compositor.CINNAMON:
+        from tests.behavioral.harness.sources.cinnamon_pointer import CinnamonPointerSource
+        return CinnamonPointerSource()
     if compositor is Compositor.SWAY:
         from tests.behavioral.harness.sources.grim_pointer import (
             GrimPointerSource, sway_hides_unseen,

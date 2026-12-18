@@ -44,6 +44,7 @@ class Compositor(enum.Enum):
     SWAY = "sway"
     HYPRLAND = "hyprland"
     COSMIC = "cosmic"
+    CINNAMON = "cinnamon"
     LABWC = "labwc"
     WAYFIRE = "wayfire"
     UNKNOWN = "unknown"
@@ -57,12 +58,16 @@ WLROOTS = frozenset({
 # unmap. Either way the Desktop must stay mapped.
 CEDE_BY_SINKING = WLROOTS | {Compositor.COSMIC}
 
-FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({Compositor.COSMIC, Compositor.SWAY})
+_UNMAP_DROPS_THE_CONNECTION = frozenset({Compositor.COSMIC})
+_LAYER_ROLE_IS_NEVER_GIVEN_TWICE = frozenset({Compositor.CINNAMON})
+LAYER_SURFACES_STAY_MAPPED = _UNMAP_DROPS_THE_CONNECTION | _LAYER_ROLE_IS_NEVER_GIVEN_TWICE
+
+FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({Compositor.COSMIC, Compositor.SWAY, Compositor.CINNAMON})
 
 BLUR_BEHIND = frozenset({Compositor.KDE, Compositor.COSMIC})
 
 _RUN_AUTOSTART_ENTRIES = frozenset({
-    Compositor.KDE, Compositor.GNOME, Compositor.COSMIC,
+    Compositor.KDE, Compositor.GNOME, Compositor.COSMIC, Compositor.CINNAMON,
 })
 _MAY_RUN_LXSESSION = frozenset({Compositor.LABWC, Compositor.WAYFIRE})
 
@@ -125,6 +130,8 @@ def detect_compositor() -> Compositor:
         return Compositor.GNOME
     if "cosmic" in desktop:
         return Compositor.COSMIC
+    if "cinnamon" in desktop:
+        return Compositor.CINNAMON
     if "labwc" in desktop:
         return Compositor.LABWC
     if "wayfire" in desktop:
@@ -224,6 +231,14 @@ def build_window_manager(compositor: Compositor | None = None) -> WindowManager:
         logger.warning(
             "GNOME session without the Kasual Helper extension; window switching disabled")
         return NullWindowManager()
+    if compositor is Compositor.CINNAMON:
+        from infrastructure.cinnamon.extension import ensure_helper_running
+        if ensure_helper_running():
+            from infrastructure.cinnamon.wm.window_manager import CinnamonWindowManager
+            return CinnamonWindowManager()
+        logger.warning(
+            "Cinnamon session without the Kasual Helper extension; window switching disabled")
+        return NullWindowManager()
     if compositor is Compositor.COSMIC:
         # cosmic-comp speaks ext-foreign-toplevel-list plus its own cosmic-toplevel
         # extensions, not wlr-foreign-toplevel-management, so it needs its own
@@ -269,6 +284,9 @@ def build_system_wallpaper(compositor: Compositor | None = None) -> SystemWallpa
     if compositor is Compositor.COSMIC:
         from infrastructure.cosmic.display.wallpaper import CosmicSystemWallpaper
         return CosmicSystemWallpaper()
+    if compositor is Compositor.CINNAMON:
+        from infrastructure.cinnamon.display.wallpaper import CinnamonSystemWallpaper
+        return CinnamonSystemWallpaper()
     from infrastructure.linux.display.wallpaper import PcmanfmWallpaper
     return PcmanfmWallpaper()
 
@@ -383,7 +401,7 @@ def build_notification_popups(compositor: Compositor) -> "NotificationPopups":
         from infrastructure.gnome.notifications.popups import GnomeNotificationPopups
         return GnomeNotificationPopups()
     from infrastructure.linux.notifications.popups import FreedesktopNotificationPopups
-    if compositor is Compositor.KDE:
+    if compositor in (Compositor.KDE, Compositor.CINNAMON):
         return FreedesktopNotificationPopups()
     if compositor in WLROOTS:
         return FreedesktopNotificationPopups(
@@ -393,9 +411,9 @@ def build_notification_popups(compositor: Compositor) -> "NotificationPopups":
 
 
 def build_pointer_hiding(compositor: Compositor) -> "PointerHiding":
-    if compositor is Compositor.GNOME:
-        from infrastructure.gnome.input.pointer_hiding import GnomePointerHiding
-        return GnomePointerHiding()
+    if compositor in (Compositor.GNOME, Compositor.CINNAMON):
+        from infrastructure.linux.input.extension_pointer_hiding import ExtensionPointerHiding
+        return ExtensionPointerHiding()
     if compositor is Compositor.KDE:
         from infrastructure.kde.input.pointer_hiding import KwinPointerHiding
         return KwinPointerHiding()
@@ -445,7 +463,7 @@ def build_display_placement(
 ) -> "DisplayPlacement":
     from infrastructure.common.qt.ui import screen_placement
     from infrastructure.common.qt.ui.top_surface import (
-        surface_sized_by_compositor, unmap_drops_the_connection,
+        layer_surfaces_must_stay_mapped, surface_sized_by_compositor,
     )
     compositor = compositor or detect_compositor()
     if compositor is Compositor.GNOME:
@@ -453,7 +471,7 @@ def build_display_placement(
         if helper_present():
             from infrastructure.gnome.qt.placement import GnomePlacement
             return GnomePlacement()
-    if unmap_drops_the_connection(compositor):
+    if layer_surfaces_must_stay_mapped(compositor):
         return screen_placement.RelaunchingPlacement(relaunch)
     if surface_sized_by_compositor(compositor):
         return screen_placement.RemappingPlacement()

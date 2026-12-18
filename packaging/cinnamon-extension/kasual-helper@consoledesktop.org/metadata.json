@@ -1,0 +1,7 @@
+{
+  "uuid": "kasual-helper@consoledesktop.org",
+  "name": "Kasual Helper",
+  "description": "Companion extension for Kasual Desktop. Muffin exposes no window list to clients, so this extension bridges it over D-Bus: it reports windows with their PIDs and activates, minimizes and closes them.",
+  "cinnamon-version": ["6.0"],
+  "url": "https://github.com/thanek/kasual-desktop"
+}

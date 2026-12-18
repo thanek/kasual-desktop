@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import logging
 
-from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
+from PyQt6.QtDBus import QDBusMessage
 from PyQt6.QtGui import QGuiApplication
+
+from infrastructure.linux.shell_extension import ShellExtensionBus, succeeded
 
 logger = logging.getLogger(__name__)
 
@@ -24,29 +26,15 @@ EXTENSION_UUID = "kasual-helper@consoledesktop.org"
 
 _DEFAULT_APP_ID = "kasual-desktop"
 
-_iface: QDBusInterface | None = None
-_focus_requests = 0
-
-
-def _interface() -> QDBusInterface:
-    global _iface
-    if _iface is None:
-        _iface = QDBusInterface(
-            SERVICE, OBJECT_PATH, INTERFACE, QDBusConnection.sessionBus())
-    return _iface
+_bus = ShellExtensionBus(SERVICE, OBJECT_PATH, INTERFACE)
 
 
 def call(method: str, *args) -> QDBusMessage:
-    return _interface().call(method, *args)
-
-
-def _succeeded(reply: QDBusMessage) -> bool:
-    return reply.type() == QDBusMessage.MessageType.ReplyMessage
+    return _bus.call(method, *args)
 
 
 def helper_present() -> bool:
-    """True if the extension is loaded and answering on the session bus."""
-    return _succeeded(call("Ping"))
+    return _bus.answers()
 
 
 def app_id() -> str:
@@ -56,19 +44,11 @@ def app_id() -> str:
 
 
 def list_windows_json() -> str | None:
-    """Raw JSON from ``ListWindows``, or None if the call failed."""
-    reply = call("ListWindows")
-    if not _succeeded(reply):
-        logger.debug("ListWindows failed: %s", reply.errorMessage())
-        return None
-    arguments = reply.arguments()
-    return arguments[0] if arguments else "[]"
+    return _bus.list_windows_json()
 
 
 def _call_ignoring_reply(method: str, *args) -> None:
-    message = QDBusMessage.createMethodCall(SERVICE, OBJECT_PATH, INTERFACE, method)
-    message.setArguments(list(args))
-    QDBusConnection.sessionBus().asyncCall(message)
+    _bus.call_ignoring_reply(method, *args)
 
 
 def simulate_user_activity() -> None:
@@ -94,26 +74,20 @@ def set_surface_role(title: str, layer: int, anchors: int, keyboard: int) -> Non
     keyboard argument rejects the call, and keeps the role it always had."""
     _call_ignoring_reply("AdoptApp", app_id())
     reply = call("SetSurfaceRole", title, int(layer), int(anchors), int(keyboard))
-    if not _succeeded(reply):
+    if not succeeded(reply):
         call("SetSurfaceRole", title, int(layer), int(anchors))
 
 
 def focus_requests_so_far() -> int:
-    return _focus_requests
+    return _bus.focus_requests_so_far()
 
 
 def activate_window(window_id: str) -> None:
-    _request_focus("ActivateWindow", window_id)
+    _bus.activate_window(window_id)
 
 
 def activate_surface(title: str) -> None:
-    _request_focus("ActivateSurface", title)
-
-
-def _request_focus(method: str, target: str) -> None:
-    global _focus_requests
-    _focus_requests += 1
-    call(method, target)
+    _bus.request_focus("ActivateSurface", title)
 
 
 def show_overlay() -> None:
@@ -138,7 +112,7 @@ def is_sunk() -> bool:
     """Whether the ceded surfaces sit under the app's ordinary windows. The extension
     decides that from the focus, so Kasual cannot answer it on its own."""
     reply = call("IsSunk")
-    if not _succeeded(reply):
+    if not succeeded(reply):
         logger.debug("IsSunk failed: %s", reply.errorMessage())
         return False
     arguments = reply.arguments()
@@ -147,7 +121,7 @@ def is_sunk() -> bool:
 
 def set_target_monitor(connector: str | None) -> None:
     reply = call("SetTargetMonitor", connector or "")
-    if connector and not _succeeded(reply):
+    if connector and not succeeded(reply):
         logger.warning("Kasual Helper cannot move Kasual Desktop to another screen "
                        "(%s) — update the extension and log in again",
                        reply.errorMessage())

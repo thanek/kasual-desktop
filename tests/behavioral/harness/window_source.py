@@ -114,7 +114,7 @@ def find(stack: list[dict], app_id: str | None = None,
 
 
 _BACKENDS = {'kde': 'kwin', 'gnome': 'gnome', 'hyprland': 'hyprland', 'sway': 'sway',
-             'cosmic': 'cosmic',
+             'cosmic': 'cosmic', 'cinnamon': 'cinnamon',
              'labwc': 'foreign-toplevel', 'wayfire': 'foreign-toplevel'}
 
 
@@ -140,6 +140,9 @@ def build_window_source() -> WindowSource:
     if name == 'sway':
         from tests.behavioral.harness.sources.sway import SwayWindowSource
         return SwayWindowSource()
+    if name == 'cinnamon':
+        from tests.behavioral.harness.sources.cinnamon import CinnamonWindowSource
+        return CinnamonWindowSource()
     if name == 'cosmic':
         from tests.behavioral.harness.sources.cosmic import CosmicWindowSource
         return CosmicWindowSource()

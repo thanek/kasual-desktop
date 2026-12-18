@@ -210,6 +210,8 @@ def popup_source() -> Requirement:
         remedy='GNOME: the running Kasual Helper extension predates this harness — '
                'tools/reinstall_gnome_extension.sh, then log in again. '
                'KDE: Plasma is not the notification server. '
+               'Cinnamon: the running Kasual Helper extension predates Banners — '
+               'reinstall Kasual Desktop, then toggle the extension. '
                'Sway, Hyprland, labwc, Wayfire: run mako, dunst or swaync. '
                'Elsewhere: no popup backend yet',
     )
@@ -226,7 +228,9 @@ def pointer_source() -> Requirement:
         a_backend_answers,
         remedy='KDE: install spectacle. GNOME: the running Kasual Helper extension '
                'predates PointerState — tools/reinstall_gnome_extension.sh, then log '
-               'in again. Sway, Hyprland: install grim. Elsewhere: no pointer backend yet',
+               'in again. Cinnamon: the running Kasual Helper extension predates '
+               'PointerState — reinstall Kasual Desktop, then toggle the extension. '
+               'Sway, Hyprland: install grim. Elsewhere: no pointer backend yet',
     )
 
 
@@ -383,6 +387,9 @@ def compositor_ready() -> Requirement:
         if compositor is Compositor.GNOME:
             from infrastructure.gnome.helper import helper_present
             return helper_present()
+        if compositor is Compositor.CINNAMON:
+            from infrastructure.cinnamon.helper import bus
+            return bus.answers()
         if compositor is Compositor.COSMIC:
             try:
                 import Xlib  # noqa: F401
@@ -391,11 +398,13 @@ def compositor_ready() -> Requirement:
         return True
 
     return Requirement(
-        'the compositor is equipped (GNOME: the Kasual Helper extension answers; '
-        'COSMIC: python-xlib is importable)',
+        'the compositor is equipped (GNOME, Cinnamon: the Kasual Helper extension '
+        'answers; COSMIC: python-xlib is importable)',
         session_is_equipped,
         remedy='GNOME: gnome-extensions enable kasual-helper@consoledesktop.org (a '
                'freshly installed extension needs a re-login on Wayland). '
+               'Cinnamon: Kasual Desktop enables its extension itself, so it is missing '
+               'from /usr/share/cinnamon/extensions. '
                'COSMIC: install python-xlib — apt install python3-xlib, or '
                'pip install python-xlib inside the virtualenv KD runs from',
     )

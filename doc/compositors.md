@@ -2,7 +2,8 @@
 
 Kasual Desktop needs a Wayland compositor that can stack its UI above fullscreen
 applications, either through `wlr-layer-shell`, or through the bundled GNOME
-Shell extension. The backend is picked automatically from the session. Window
+Shell extension. Cinnamon runs on Wayland only in its Wayland session
+(`cinnamon-wayland`); its default X11 session is not supported. The backend is picked automatically from the session. Window
 management, overlay stacking, wallpaper, pointer hiding and notification popups
 are the DE-specific pieces; everything else (audio, network, brightness,
 gamepad, HUD) is DE-independent.
@@ -14,6 +15,7 @@ gamepad, HUD) is DE-independent.
 | **Hyprland** | Full | `hyprctl` | swww, hyprpaper, or HyDE's current-wallpaper file, whichever answers first | Minimize is emulated via a dedicated special workspace. Hyprland 0.57+ is driven with its Lua dispatch syntax. |
 | **COSMIC (cosmic-comp)** | Full | `ext-foreign-toplevel-list` + `cosmic-toplevel-info`/`-management` (Wayland) | cosmic-config `com.system76.CosmicBackground` (slideshow directories understood) | The only backend with a real minimize. No IPC CLI, and no fullscreen among the compositor's management requests: a game that takes the screen without asking for fullscreen (Proton does) is given it over X11, as are its PIDs, which no toplevel protocol carries. No pointer hiding yet. |
 | **GNOME 45+ (Mutter)** | Full | Kasual Helper extension (D-Bus) | `gsettings` background (dark variant and slideshow XML understood) | Requires the [Kasual Helper extension](#gnome-the-kasual-helper-extension); Mutter has no `wlr-layer-shell`. |
+| **Cinnamon 6 (Muffin, Wayland session)** | Full | Kasual Helper Cinnamon extension (D-Bus) | `gsettings` `org.cinnamon.desktop.background` | Kasual Desktop enables the [extension](#cinnamon-the-kasual-helper-extension) itself. Muffin never gives a surface the layer-shell role twice, so Kasual Desktop's surfaces stay mapped and are parked off-screen instead of hidden. No web tiles on Linux Mint, whose Firefox is Mozilla's own build and loads no unsigned extension. |
 | **labwc**, **wayfire** (Raspberry Pi OS) | Untested on hardware | `wlr-foreign-toplevel-management` | pcmanfm's desktop profile, else `<config>/wallpaper` | Neither has an IPC CLI, so Kasual Desktop speaks the protocol itself. See [raspberry-pi.md](raspberry-pi.md). |
 | **LXQt** | Partial | `wlr-foreign-toplevel-management`, where the session's compositor offers it | pcmanfm-qt's desktop profile, else `<config>/wallpaper` | Tested on LXQt Wayland (Miriway). |
 | Other wlroots (e.g. river) | Partial | `wlr-foreign-toplevel-management`, where offered | pcmanfm/pcmanfm-qt's desktop profile, else `<config>/wallpaper` static file | Falls back to no window switching if the compositor does not offer the protocol. |
@@ -86,3 +88,19 @@ GNOME **before starting anything else**. If it is installed but disabled, a dial
 offers to enable it right there. If it is on disk but this session never loaded
 it, the dialog offers **Log out**. If it is missing outright, the dialog shows the
 command above and waits for a **Retry**.
+
+## Cinnamon: the Kasual Helper extension
+
+Muffin implements `wlr-layer-shell`, so Kasual Desktop's surfaces are ordinary
+layer surfaces there, but it offers clients no window-list protocol. Window
+management goes through a small Cinnamon extension that Kasual Desktop talks to
+over D-Bus (`org.consoledesktop.CinnamonHelper`): it reports the windows with
+their PIDs and activates, minimizes and closes them. It also hides the idle
+pointer while Kasual Desktop owns `org.consoledesktop.KasualIdlePointer`, as
+the GNOME extension does, and reports the banners of Cinnamon's message tray to
+the behavioral tests.
+
+The packages install it into `/usr/share/cinnamon/extensions/`, `./install.sh`
+into `~/.local/share/cinnamon/extensions/`. Cinnamon loads an enabled extension
+within the running session, so Kasual Desktop adds it to
+`org.cinnamon enabled-extensions` on start and needs no re-login.
