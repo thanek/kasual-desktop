@@ -26,8 +26,8 @@ def _make(app=None, running_pid=None):
     return dh, wm, am, on_cede, on_hide, app
 
 
-def _win(pid=0, rc="", df="", fullscreen=False):
-    return Window(id="w", title="", pid=pid, resource_class=rc,
+def _win(pid=0, rc="", df="", fullscreen=False, id="w"):
+    return Window(id=id, title="", pid=pid, resource_class=rc,
                   desktop_file=df, fullscreen=fullscreen)
 
 
@@ -122,6 +122,28 @@ class TestCedeHideTrigger:
             dh._on_windows([_win(pid=2, rc="steam")])
         on_cede.assert_called_once()
         on_hide.assert_not_called()
+
+    def test_activates_a_window_known_by_identity_from_outside_the_launch(self, qapp):
+        dh, wm, _, _, _, app = _make(
+            app=App(name="Foo", command="foo", id="foo", wm_class="foo-game"),
+            running_pid=1)
+        dh.arm(app)
+        with patch("infrastructure.linux.qt.desktop.app_windows.expand_pid_tree",
+                   return_value={1}):
+            dh._on_windows([_win(pid=0, rc="foo-game", id="launcher")])
+        wm.activate_windows_for_pids.assert_called_once_with({1})
+        wm.activate_window.assert_called_once_with("launcher")
+
+    def test_leaves_the_store_client_window_unactivated(self, qapp):
+        dh, wm, _, _, _, app = _make(
+            app=App(name="W3", command="steam", args=("steam://rungameid/292030",),
+                    id="steam_292030"),
+            running_pid=1)
+        dh.arm(app)
+        with patch("infrastructure.linux.qt.desktop.app_windows.expand_pid_tree",
+                   return_value={1, 2}):
+            dh._on_windows([_win(pid=2, rc="steam", id="steam-client")])
+        wm.activate_window.assert_not_called()
 
     def test_defers_when_grace_configured(self, qapp):
         dh, _, _, on_cede, on_hide, app = _make(

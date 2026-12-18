@@ -39,6 +39,7 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         self._grace_ms: int                = 0
         self._unsub:    Unsubscribe | None = None
         self._fullscreen: bool             = False
+        self._known_by_identity: list[str] = []
 
         self._poll = QTimer(self)
         self._poll.setInterval(_POLL_INTERVAL_MS)
@@ -75,6 +76,7 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         if app is None or not has_mapped_window(app, windows, self._app_manager):
             return
         self._fullscreen = app_window_fullscreen(app, windows, self._app_manager)
+        self._known_by_identity = [w.id for w in windows if w.matches_app(app)]
         self._stop_watch()
         if self._grace_ms > 0:
             self._grace.start(self._grace_ms)
@@ -83,6 +85,7 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
 
     def _force(self) -> None:
         self._fullscreen = False
+        self._known_by_identity = []
         self._stop_watch()
         self._act_now()
 
@@ -92,6 +95,8 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         pid = self._app_manager.running_pid(app.id) if app is not None else None
         if pid is not None:
             self._wm.activate_windows_for_pids({pid})
+        for window_id in self._known_by_identity:
+            self._wm.activate_window(window_id)
         self._wm.screen_given_to_app()
         minimizes_the_desktop = (
             app is not None and app.minimizes_on_launch and not self._fullscreen)
