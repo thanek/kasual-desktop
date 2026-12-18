@@ -1,9 +1,9 @@
-"""Kasual Desktop → The Witcher 3 tile → a cold Steam → the game → the Home Menu."""
-
 from tests.behavioral.harness import requirements as require
-from tests.behavioral.harness import shell, steam_ui, timeouts, witcher3
+from tests.behavioral.harness import shell, steam_games, steam_ui, timeouts
 from tests.behavioral.harness.session import Scenario, Session
 from tests.behavioral.harness.steam_ui import CefDebugging, SteamUI
+
+GAME = steam_games.chosen()
 
 
 def _enable_cef_debugging_before_the_tile_starts_steam(session: Session) -> None:
@@ -17,15 +17,15 @@ def _push_the_dropped_launch_through_big_picture(session: Session) -> None:
     session.add_cleanup(steam.close)
     steam_ui.expect_big_picture(steam)
     steam_ui.expect_window_focus(steam, session.kd)
-    steam_ui.focus_game(steam, session.pad, witcher3.APPID, witcher3.NAME)
-    steam_ui.open_game_page(steam, session.pad, witcher3.NAME)
+    steam_ui.focus_game(steam, session.pad, GAME.appid, GAME.name)
+    steam_ui.open_game_page(steam, session.pad, GAME.name)
     steam_ui.press_play(session.pad)
 
 
 def _body(session: Session) -> None:
     _enable_cef_debugging_before_the_tile_starts_steam(session)
-    game = witcher3.claim_game(session)
-    shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
+    game = GAME.claim(session)
+    shell.launch_tile(session.kd, session.pad, GAME.tile_id)
 
     cold_start_dropped_the_launch = not game.launched(timeouts.GAME_LAUNCH)
     if cold_start_dropped_the_launch:
@@ -39,8 +39,8 @@ def _body(session: Session) -> None:
 
 
 SCENARIO = Scenario(
-    name='w3_cold',
-    title='launch The Witcher 3 from its tile with Steam cold, pushing it through Big '
+    name='steam_game_cold',
+    title=f'launch {GAME.name} from its tile with Steam cold, pushing it through Big '
           'Picture if the cold start drops the launch',
     body=_body,
     requires=(
@@ -53,10 +53,9 @@ SCENARIO = Scenario(
             'Steam is not running (a cold start is the whole point, and only a Steam '
             'started afterwards picks up the debug flag)',
             remedy='quit Steam (steam -shutdown) and run again'),
-        require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
-        require.manual(f'{witcher3.NAME} is among the recent games on Big Picture\'s '
-                       'home page — the row the push walks'),
-        witcher3.starts_without_its_launcher(),
-        require.tile(witcher3.TILE_ID),
+        GAME.installed(),
+        GAME.among_recent_games_on_big_picture(),
+        *GAME.needs,
+        require.tile(GAME.tile_id),
     ),
 )

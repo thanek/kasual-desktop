@@ -43,8 +43,10 @@ from domain.provisioning.candidate import CandidateApp  # noqa: E402
 from domain.provisioning.catalog import starter_candidates  # noqa: E402
 from domain.provisioning.ports import AppDiscovery  # noqa: E402
 from tests.behavioral import fake_game  # noqa: E402
-from tests.behavioral.harness import kiosk_page  # noqa: E402
+from tests.behavioral.harness import kiosk_page, steam_games  # noqa: E402
+from tests.behavioral.harness.game import HUD_ENV  # noqa: E402
 from tests.behavioral.harness.product import INSTALLED, REPO, Product  # noqa: E402
+from tests.behavioral.harness.steam_games import TestGame  # noqa: E402
 
 
 class _SeedDiscovery(AppDiscovery):
@@ -64,20 +66,20 @@ class _SeedDiscovery(AppDiscovery):
         return []
 
 
-def _the_witcher_3() -> CandidateApp:
+def _game_tile(game: TestGame, order: int) -> CandidateApp:
     return CandidateApp(
-        key='The Witcher 3',
+        key=game.tile_id,
         app=App(
-            name='The Witcher 3: Wild Hunt',
+            name=game.name,
             command='steam',
-            args=('steam://rungameid/292030',),
+            args=(game.steam_url,),
             icon_theme='steam',
-            color='#155E75',
+            color=game.tile_color,
             recall_menu_trigger=Trigger.HOLD_1S,
-            env={'MANGOHUD': '1'},
+            env=dict(HUD_ENV),
             categories=('Game',),
         ),
-        order=20,
+        order=order,
         default_selected=True,
     )
 
@@ -119,7 +121,8 @@ def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
 
 def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
     candidates = starter_candidates(_SeedDiscovery(), str(product.root))
-    candidates.append(_the_witcher_3())
+    candidates.extend(_game_tile(game, order)
+                      for order, game in enumerate(steam_games.GAMES.values(), start=20))
     candidates.append(_the_fake_game())
     candidates.append(_the_kiosk_page(config_dir, product))
     return candidates

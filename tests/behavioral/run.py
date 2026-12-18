@@ -2,7 +2,10 @@
 """Run the behavioral scenarios against a live Kasual Desktop session.
 
     python3 tests/behavioral/run.py            run them all but the ignored ones
-    python3 tests/behavioral/run.py w3 w3_cold run these, in this order, ignored or not
+    python3 tests/behavioral/run.py steam_game steam_game_cold
+                                               run these, in this order, ignored or not
+    python3 tests/behavioral/run.py --game w3  the game scenarios play The Witcher 3,
+                                               not Sheepy
     python3 tests/behavioral/run.py --list     what there is, and what each one needs
 
 Kasual Desktop has to be up first, with the test API on, on a seeded throwaway
@@ -30,7 +33,7 @@ for path in (REPO_ROOT, REPO_ROOT / 'src', REPO_ROOT / 'lib'):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from tests.behavioral.harness import progress, requirements  # noqa: E402
+from tests.behavioral.harness import progress, requirements, steam_games  # noqa: E402
 from tests.behavioral.harness.session import Scenario  # noqa: E402
 
 
@@ -86,7 +89,21 @@ def _skipped(scenario: Scenario) -> tuple[str, Scenario, str] | None:
     return None
 
 
+def _add_game_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument('--game', choices=sorted(steam_games.GAMES),
+                        default=steam_games.SHEEPY.key,
+                        help='the Steam game the game scenarios play (default: '
+                             f'{steam_games.SHEEPY.key})')
+
+
+def _choose_the_game_before_the_scenarios_load() -> None:
+    parser = argparse.ArgumentParser(add_help=False)
+    _add_game_option(parser)
+    steam_games.choose(parser.parse_known_args()[0].game)
+
+
 def main() -> int:
+    _choose_the_game_before_the_scenarios_load()
     scenarios = _discover()
     parser = argparse.ArgumentParser(
         description='Behavioral scenarios for Kasual Desktop, against the live Wayland '
@@ -99,6 +116,7 @@ def main() -> int:
     parser.add_argument('--notify', action='store_true',
                         help='raise a desktop notification when a long wait begins, so a '
                              'watcher away from the terminal can decide to wait or abort')
+    _add_game_option(parser)
     args = parser.parse_args()
 
     progress.configure(notify=args.notify)

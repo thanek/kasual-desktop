@@ -323,6 +323,86 @@ class TestHyprlandLuaOps:
             ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0x1" })'])
 
 
+_MONITOR_4K_AT_2X = {"width": 3840, "height": 2160, "scale": 2, "x": 0, "y": 0,
+                     "transform": 0, "activeWorkspace": {"id": 1}}
+
+
+def _game(address="0x1", *, floating=True, xwayland=True, fullscreen=0,
+          fullscreen_client=0, at=(0, 0), size=(1920, 1080)):
+    return {"address": address, "pid": 1000, "class": "steam_app_1", "title": "Game",
+            "floating": floating, "xwayland": xwayland, "fullscreen": fullscreen,
+            "fullscreenClient": fullscreen_client, "at": list(at), "size": list(size),
+            "workspace": {"id": 1}}
+
+
+def _refresh(wm, clients, active="0x1"):
+    with patch.object(wm, "_run_json",
+                      side_effect=[clients, {"address": active}, [_MONITOR_4K_AT_2X]]):
+        wm._do_refresh()
+
+
+class TestHyprlandCoversScreen:
+    def test_a_window_on_a_scaled_monitors_logical_rect_covers_it(self, qapp):
+        wm = _hyprland(speaks_lua=False)
+        with patch.object(wm, "_run"):
+            _refresh(wm, [_game()])
+        assert wm.cached_windows()[0].covers_screen is True
+
+    def test_a_smaller_window_does_not(self, qapp):
+        wm = _hyprland(speaks_lua=False)
+        with patch.object(wm, "_run"):
+            _refresh(wm, [_game(size=(1280, 720))])
+        assert wm.cached_windows()[0].covers_screen is False
+
+    def test_a_rotated_monitor_swaps_its_sides(self, qapp):
+        wm = _hyprland(speaks_lua=False)
+        rotated = dict(_MONITOR_4K_AT_2X, transform=1)
+        with patch.object(wm, "_run"), \
+             patch.object(wm, "_run_json",
+                          side_effect=[[_game(size=(1080, 1920))], {}, [rotated]]):
+            wm._do_refresh()
+        assert wm.cached_windows()[0].covers_screen is True
+
+
+class TestHyprlandFullscreensBorderlessWineWindows:
+    def test_the_active_one_gets_fullscreen_once(self, qapp):
+        wm = _hyprland(speaks_lua=False)
+        with patch.object(wm, "_run") as run:
+            _refresh(wm, [_game()])
+            _refresh(wm, [_game()])
+        run.assert_called_once_with(["hyprctl", "dispatch", "fullscreen 0"])
+
+    def test_in_lua_it_names_the_window(self, qapp):
+        wm = _hyprland(speaks_lua=True)
+        with patch.object(wm, "_run_reply", return_value="ok") as reply:
+            _refresh(wm, [_game()])
+        reply.assert_called_once_with(
+            ["hyprctl", "dispatch",
+             'hl.dsp.window.fullscreen({ window = "address:0x1", action = "set" })'])
+
+    def test_a_window_reopened_at_the_same_address_gets_it_again(self, qapp):
+        wm = _hyprland(speaks_lua=False)
+        with patch.object(wm, "_run") as run:
+            _refresh(wm, [_game()])
+            _refresh(wm, [])
+            _refresh(wm, [_game()])
+        assert run.call_count == 2
+
+    @pytest.mark.parametrize("game, active", [
+        (_game(), "0x2"),
+        (_game(floating=False), "0x1"),
+        (_game(xwayland=False), "0x1"),
+        (_game(fullscreen=2, fullscreen_client=2), "0x1"),
+        (_game(fullscreen_client=2), "0x1"),
+        (_game(size=(1280, 720)), "0x1"),
+    ], ids=["inactive", "tiled", "native-wayland", "fullscreen", "asked-for-it", "smaller"])
+    def test_others_are_left_alone(self, qapp, game, active):
+        wm = _hyprland(speaks_lua=False)
+        with patch.object(wm, "_run") as run:
+            _refresh(wm, [game], active=active)
+        run.assert_not_called()
+
+
 class TestHyprlandDispatchSyntaxDetection:
     @pytest.mark.parametrize("reply", [
         "ok",

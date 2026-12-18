@@ -15,6 +15,8 @@ _SPECIAL_WORKSPACE = "special:kasual"
 _LUA_ACCEPTED = "ok"
 _LUA_ACCEPTED_BUT_MISSED = "warning:"
 _FULLSCREEN = 2
+_NOT_FULLSCREEN = 0
+_ROTATED_TRANSFORMS = frozenset({1, 3, 5, 7})
 
 
 class HyprlandWindowManager(WlrootsWindowManager):
@@ -23,6 +25,8 @@ class HyprlandWindowManager(WlrootsWindowManager):
         self._speaks_lua: bool | None = None
         self._workspaces: dict[str, str] = {}
         self._put_away_from: dict[str, str] = {}
+        self._borderless_to_fullscreen: list[str] = []
+        self._fullscreened_for_wine: set[str] = set()
 
     def _enum_windows(self) -> list[Window]:
         clients = self._run_json(["hyprctl", "-j", "clients"])
@@ -30,18 +34,38 @@ class HyprlandWindowManager(WlrootsWindowManager):
             return []
         active = self._run_json(["hyprctl", "-j", "activewindow"]) or {}
         active_address = active.get("address")
-        shown_workspaces = _shown_workspaces(self._run_json(["hyprctl", "-j", "monitors"]) or [])
+        monitors = self._run_json(["hyprctl", "-j", "monitors"]) or []
+        shown_workspaces = _shown_workspaces(monitors)
+        monitor_rects = _monitor_rects(monitors)
         windows: list[Window] = []
         self._workspaces = {}
+        self._borderless_to_fullscreen = []
         for client in clients:
-            window = self._to_window(client, active_address, shown_workspaces)
+            window = self._to_window(client, active_address, shown_workspaces, monitor_rects)
             if window is not None:
                 windows.append(window)
                 self._workspaces[window.id] = _workspace_of(client)
+                if window.active and _asked_xwayland_for_no_fullscreen(client) \
+                        and window.covers_screen:
+                    self._borderless_to_fullscreen.append(window.id)
         return windows
 
+    def _after_refresh(self) -> None:
+        self._fullscreened_for_wine &= self._cache.keys()
+        for address in self._borderless_to_fullscreen:
+            if address not in self._fullscreened_for_wine:
+                self._fullscreened_for_wine.add(address)
+                self._fullscreen_the_active_window(address)
+
+    def _fullscreen_the_active_window(self, address: str) -> None:
+        logger.info("Hyprland: fullscreen for borderless XWayland window %s", address)
+        if not self._dispatched_in_lua(
+                f'hl.dsp.window.fullscreen({{ window = "{_target(address)}", action = "set" }})'):
+            self._dispatch_legacy("fullscreen 0")
+
     def _to_window(self, client: dict, active_address: str | None,
-                   shown_workspaces: frozenset[str]) -> Window | None:
+                   shown_workspaces: frozenset[str],
+                   monitor_rects: frozenset[tuple[int, int, int, int]]) -> Window | None:
         pid = client.get("pid")
         if not pid or pid == self._our_pid:
             return None
@@ -55,6 +79,7 @@ class HyprlandWindowManager(WlrootsWindowManager):
             pid=pid,
             active=bool(address) and address == active_address,
             fullscreen=client.get("fullscreen") == _FULLSCREEN,
+            covers_screen=_rect_of(client) in monitor_rects,
             resource_class=resource_class,
             in_sight=_workspace_of(client) in shown_workspaces,
         )
@@ -139,6 +164,32 @@ class HyprlandWindowManager(WlrootsWindowManager):
 
 def _workspace_of(client: dict) -> str:
     return str((client.get("workspace") or {}).get("id", ""))
+
+
+def _asked_xwayland_for_no_fullscreen(client: dict) -> bool:
+    return (bool(client.get("xwayland"))
+            and bool(client.get("floating"))
+            and client.get("fullscreen") == _NOT_FULLSCREEN
+            and client.get("fullscreenClient") == _NOT_FULLSCREEN)
+
+
+def _rect_of(client: dict) -> tuple[int, int, int, int] | None:
+    at, size = client.get("at"), client.get("size")
+    if not at or not size:
+        return None
+    return (at[0], at[1], size[0], size[1])
+
+
+def _monitor_rects(monitors: list[dict]) -> frozenset[tuple[int, int, int, int]]:
+    return frozenset(_logical_rect(m) for m in monitors if m.get("width") and m.get("height"))
+
+
+def _logical_rect(monitor: dict) -> tuple[int, int, int, int]:
+    scale = monitor.get("scale") or 1
+    width, height = round(monitor["width"] / scale), round(monitor["height"] / scale)
+    if monitor.get("transform") in _ROTATED_TRANSFORMS:
+        width, height = height, width
+    return (monitor.get("x", 0), monitor.get("y", 0), width, height)
 
 
 def _shown_workspaces(monitors: list[dict]) -> frozenset[str]:

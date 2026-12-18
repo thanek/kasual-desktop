@@ -1,11 +1,10 @@
-"""Kasual Desktop → Big Picture → the pad through Steam's UI → The Witcher 3 → out again."""
-
 from tests.behavioral.harness import requirements as require
-from tests.behavioral.harness import shell, steam_ui, witcher3
+from tests.behavioral.harness import shell, steam_games, steam_ui
 from tests.behavioral.harness.game import SteamGame
 from tests.behavioral.harness.session import Scenario, Session
 from tests.behavioral.harness.steam_ui import CefDebugging, SteamUI
 
+GAME = steam_games.chosen()
 STEAM_TILE = 'steam'
 
 
@@ -26,8 +25,8 @@ def _open_big_picture_from_its_tile(session: Session) -> SteamUI:
 
 
 def _play_from_steams_own_ui(session: Session, steam: SteamUI) -> None:
-    steam_ui.focus_game(steam, session.pad, witcher3.APPID, witcher3.NAME)
-    steam_ui.open_game_page(steam, session.pad, witcher3.NAME)
+    steam_ui.focus_game(steam, session.pad, GAME.appid, GAME.name)
+    steam_ui.open_game_page(steam, session.pad, GAME.name)
     steam_ui.press_play(session.pad)
 
 
@@ -40,7 +39,7 @@ def _ask_the_games_window_to_close(session: Session, game: SteamGame,
 
 def _body(session: Session) -> None:
     _enable_cef_debugging_before_kd_starts_steam(session)
-    game = witcher3.claim_game(session)
+    game = GAME.claim(session)
 
     steam = _open_big_picture_from_its_tile(session)
     _play_from_steams_own_ui(session, steam)
@@ -54,8 +53,8 @@ def _body(session: Session) -> None:
 
 
 SCENARIO = Scenario(
-    name='steam_w3',
-    title='launch The Witcher 3 through Steam\'s own UI, driven by the pad KD re-emits; '
+    name='steam_game_via_bpm',
+    title=f'launch {GAME.name} through Steam\'s own UI, driven by the pad KD re-emits; '
           'recall the Home Menu over it, then close the game from the Home Menu',
     body=_body,
     requires=(
@@ -68,10 +67,9 @@ SCENARIO = Scenario(
             'Steam is not running (the run starts it, and only a Steam started '
             'afterwards picks up the debug flag)',
             remedy='quit Steam (steam -shutdown) and run again'),
-        require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
-        require.manual(f'{witcher3.NAME} is among the recent games on Big Picture\'s '
-                       'home page — that is the row the run walks'),
-        witcher3.starts_without_its_launcher(),
+        GAME.installed(),
+        GAME.among_recent_games_on_big_picture(),
+        *GAME.needs,
         require.tile(STEAM_TILE),
     ),
 )

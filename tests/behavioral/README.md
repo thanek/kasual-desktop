@@ -34,7 +34,7 @@ wiring) and passes 1200+ tests. It does not cover what actually broke:
 - **Whether the pad KD re-emits reaches the application in front.** KD grabs the
   physical pad exclusively and hands applications a `kasual-vpad` of its own making.
   Nothing about that is visible to a unit test, and a launch from a tile barely
-  exercises it  -  `steam_w3` navigates the whole of Steam's UI with it.
+  exercises it  -  `steam_game_via_bpm` navigates the whole of Steam's UI with it.
 - **The choreography end to end**, across three processes we only partly control.
 
 The point is to establish "X is on the screen right now"  -  including for windows
@@ -126,12 +126,12 @@ A *game* is a black box committing buffers, and the ceiling of inquiry there is 
 with `~/.local/share/Steam/.cef-enable-remote-debugging` in place before it starts, it
 speaks the Chrome DevTools Protocol on `localhost:8080`  -  a real DOM, with the focus
 in it. So the one foreign application we must *drive* is also the one that can be read
-back, and `steam_w3` checks every pad press against what Steam says it did.
+back, and `steam_game_via_bpm` checks every pad press against what Steam says it did.
 
 The structural signals available for the rest:
 
 - **Window identity and lifecycle**: a toplevel's `app_id`  -  Steam games get
-  `steam_app_<appid>` (W3: `steam_app_292030`)  -  plus
+  `steam_app_<appid>` (Sheepy: `steam_app_1448600`)  -  plus
   title, geometry, fullscreen. Event sources: KWin scripting signals (KDE),
   wlr-foreign-toplevel-management (wlroots), Mutter/Clutter signals in the
   extension (GNOME).
@@ -144,13 +144,17 @@ The structural signals available for the rest:
   started the game, the game never mapped a window  -  has a different structural
   signature.
 
-Every game scenario plays The Witcher 3, so one installed game covers the suite. It runs
-with `--launcher-skip` in its Steam launch options, so its RED Launcher never shows: the
-scenarios check that before they start, and `fake_launcher` covers what the launcher
-used to (see below). Two of
-them (`w3`, `w3_cold`) launch through its KD tile, whose `.desktop` runs
-`steam steam://rungameid/292030`  -  the shortest path, and the one a tile is for. The
-third (`steam_w3`) goes through Steam's UI on purpose, because that is the only way to
+Every game scenario plays one Steam game, so one installed game covers the suite:
+Sheepy: A Short Adventure by default, The Witcher 3 with `--game w3`. Sheepy is free,
+about 100 MB, Windows-only (so Steam runs it through Proton on its own), takes the screen
+without a launcher or a settings dialog first, and plays with a pad  -  so the suite runs
+on a Steam account of its own, with nothing bought. The Witcher 3 stays for a run on an
+account that owns it, with `--launcher-skip` in its Steam launch options so its RED
+Launcher never shows: the scenarios check that before they start, and `fake_launcher`
+covers what the launcher used to (see below). Two of them (`steam_game`,
+`steam_game_cold`) launch through the game's KD tile, whose `.desktop` runs
+`steam steam://rungameid/<appid>`  -  the shortest path, and the one a tile is for. The
+third (`steam_game_via_bpm`) goes through Steam's UI on purpose, because that is the only way to
 prove something no tile launch can: **that the pad Kasual Desktop re-emits actually
 reaches a foreign application in the foreground.** KD grabs the physical pad
 exclusively (`EVIOCGRAB`) and re-emits it as `kasual-vpad`; a tile launch hands the
@@ -244,9 +248,11 @@ Inside `harness/`:
 - **Steps against the game**  -  `game.py`: `SteamGame`  -  the windows of a
   `steam_app_<appid>`, the processes behind them, and the way out. Building one
   registers its own shutdown with the session.
-- **The one game**  -  `witcher3.py`: The Witcher 3's appid, tile and name, and the
-  requirement that it starts without its RED Launcher (`--launcher-skip`, read from
-  Steam's `localconfig.vdf`).
+- **The game**  -  `steam_games.py`: the games a run can play (Sheepy, The Witcher 3),
+  each with its appid, tile and name and whatever it needs besides  -  for The Witcher 3,
+  starting without its RED Launcher (`--launcher-skip`, read from Steam's
+  `localconfig.vdf`). `run.py --game` picks one before the scenarios load; the seed
+  brings a tile for every one of them.
 - **The fake game**  -  `fake_game.py`: `FakeGame` reads what `fake_game/app.py`
   publishes (its stage and the presses it got, with and without the focus) and watches
   its windows, launcher and title screen.
@@ -284,24 +290,26 @@ A module in `scenarios/` exporting a `SCENARIO`: what it needs, and what it does
 The runner discovers it by import  -  there is no registry to edit.
 
 ```python
+GAME = steam_games.chosen()
+
 def _body(session: Session) -> None:
-    game = SteamGame(session, witcher3.APPID)
-    shell.launch_tile(session.kd, session.pad, witcher3.TILE_ID)
+    game = GAME.claim(session)
+    shell.launch_tile(session.kd, session.pad, GAME.tile_id)
     window = game.wait_fullscreen()
     game.check_process(window)
     shell.check_kd_ceded(session.kd)
     shell.check_home_menu_over_game(session.kd, session.pad, game)
 
 SCENARIO = Scenario(
-    name='w3',
-    title='launch The Witcher 3 from its tile, recall the Home Menu over it',
+    name='steam_game',
+    title=f'launch {GAME.name} from its tile, recall the Home Menu over it',
     body=_body,
     requires=(
         require.window_source(),
         require.command('steam'),
-        require.manual(f'Steam is logged in, and {witcher3.NAME} is installed'),
-        witcher3.starts_without_its_launcher(),
-        require.tile(witcher3.TILE_ID),
+        GAME.installed(),
+        *GAME.needs,
+        require.tile(GAME.tile_id),
     ),
 )
 ```
@@ -339,13 +347,13 @@ first draft of this suite "passed" through.
   shows → A, which must reach the launcher *with* the keyboard focus → the fullscreen
   title screen, KD off the screen → the Home Menu over it → Close, which must take the
   game's windows away. Needs no Steam and no game, and runs in seconds.
-- **`w3`**  -  the game's tile → a warmed Steam → the game → the Home Menu over it, where the in-game
+- **`steam_game`**  -  the game's tile → a warmed Steam → the game → the Home Menu over it, where the in-game
   HUD toggle is exercised (the one place a game is already up to test it against). The
   warm-up starts Steam with `MANGOHUD=1`, because it is the running client  -  not the
   `steam://` forwarder KD spawns  -  that starts the game, and a game without the layer
   gets no toggle at all. On a machine without `~/.config/MangoHud/MangoHud.conf` the HUD is left
   unchecked, and the run asserts instead that the menu offers no HUD slider.
-- **`w3_cold`**  -  the same tile, but with Steam **cold**: the `steam://rungameid` URL
+- **`steam_game_cold`**  -  the same tile, but with Steam **cold**: the `steam://rungameid` URL
   brings Steam up in whichever UI it was last left in, and may drop the launch; only
   then does the run need Big Picture, and pushes the game through it with the pad. Here KD launched the *game*, not Steam, and does not take Big
   Picture for the app it waits for: it keeps the Home surface mapped below Steam until
@@ -388,7 +396,7 @@ first draft of this suite "passed" through.
   lives on its own plane, which the Shell's screenshots leave out. The run first proves
   the watch sees a moving pointer at all, and gives up otherwise. Failed steps keep
   their evidence in `artifacts/`. No other desktop has a pointer backend yet.
-- **`steam_w3`**  -  the Steam tile → Big Picture → Steam's own UI, walked with the pad
+- **`steam_game_via_bpm`**  -  the Steam tile → Big Picture → Steam's own UI, walked with the pad
   and read back after every press → the game → and back out through the Home Menu.
   Steam reads its gamepad only while its own window holds the focus, so the run also
   asserts that KD gave the focus away. Then a "Close" press must end the game, whose
@@ -462,18 +470,19 @@ Every scenario needs:
 the browser  -  the one that publishes the test API (an installed copy under `/usr/share`
 does not).
 
-`w3` additionally needs:
+`steam_game` additionally needs:
 
-- Steam installed, **[!]** logged in, with The Witcher 3 installed.
-- A KD tile for the game (`witcher3.TILE_ID`, matched against the `.desktop` stem or
+- Steam installed, **[!]** logged in, with the game installed (Sheepy, or The Witcher 3
+  under `--game w3`, which also needs `--launcher-skip` in its launch options).
+- A KD tile for the game (`TestGame.tile_id`, matched against the `.desktop` stem or
   the displayed name; on a miss the error lists the tiles that exist). The seed brings
   it.
 
-`w3_cold` needs the same tile and game, but with Steam **not running** (the cold start
+`steam_game_cold` needs the same tile and game, but with Steam **not running** (the cold start
 is the whole point) and **[!]** the game among Big Picture's recent games  -  the row the
 push walks when the cold start drops the launch.
 
-`steam_w3` needs instead:
+`steam_game_via_bpm` needs instead:
 
 - A KD tile for Steam, whose `.desktop` opens `steam://open/bigpicture`  -  the desktop
   UI is not pad-navigable, and this scenario is about the pad.
@@ -561,8 +570,10 @@ Then, in another terminal, `run`  -  its arguments pass straight to `run.py`:
 
 ```
 ./tests_behav.sh run                # all but the ignored and skipped ones, one after another
-./tests_behav.sh run w3             # just this one, ignored or not; a skipped one still skips
-./tests_behav.sh run w3 w3_cold     # these, in this order, with a summary at the end
+./tests_behav.sh run steam_game     # just this one, ignored or not; a skipped one still skips
+./tests_behav.sh run steam_game steam_game_cold
+                                    # these, in this order, with a summary at the end
+./tests_behav.sh run --game w3      # the game scenarios play The Witcher 3, not Sheepy
 ./tests_behav.sh run --list         # what there is and what it needs; runs nothing
 ```
 
@@ -600,7 +611,7 @@ a coda to this one.
   leaves it running, and next run it is still on screen, ready to be mistaken for
   a fresh one. `FakeGame` ends every process of the fake game, by its command line.
 
-And six paid for by the walk through Steam's UI (`steam_w3`), every one of them a
+And six paid for by the walk through Steam's UI (`steam_game_via_bpm`), every one of them a
 press that vanished:
 
 - **Steam ignores the pad unless its own window has the keyboard focus.** A test run
@@ -632,7 +643,7 @@ press that vanished:
 ## Next steps
 
 - **Tiles the run brings with it.** A scenario depends on the operator's catalog  -  a
-  tile for `files`, for The Witcher 3, for Steam  -  and on which copy of a bundled app that tile
+  tile for `files`, for the game, for Steam  -  and on which copy of a bundled app that tile
   happens to launch. Half the preconditions below are that dependency, and one of them
   has already cost a debugging session. Give Kasual Desktop an `--apps-dir` and the run
   can supply its own `.desktop` files, pointing at the repo's own builds: the tile
@@ -641,7 +652,7 @@ press that vanished:
   preferences with it.)
 - MangoHud FPS as proof the game actually renders; today a fullscreen window is
   taken as proof enough.
-- **Shader-processing progress, from the same channel `steam_w3` reads.** Between the
+- **Shader-processing progress, from the same channel `steam_game_via_bpm` reads.** Between the
   press of Play and the game's first frame the screen sits black for minutes, and a
   player cannot tell a shader rebuild from a hang. Steam knows which it is  -  it is in
   the DOM the scenario already talks to  -  so KD could say so. A test-only channel that
@@ -653,10 +664,10 @@ press that vanished:
   and the scenarios in `test_scenarios.md` would rewrite nearly 1:1:
 
   ```gherkin
-  Scenario: launching The Witcher 3 from its tile and recalling the Home Menu
+  Scenario: launching Sheepy from its tile and recalling the Home Menu
     Given KD is on the Home view                       # KD introspection
-    When I press A on The Witcher 3 tile               # uinput
-    Then a steam_app_292030 toplevel goes fullscreen within 60 s   # watcher
+    When I press A on the Sheepy tile                  # uinput
+    Then a steam_app_1448600 toplevel goes fullscreen within 60 s  # watcher
     And the game renders >0 FPS for 5 s                # MangoHud
     When I hold Home for 1.2 s                         # uinput
     Then the Home Menu is above the game               # KD introspection
