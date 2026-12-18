@@ -34,6 +34,7 @@ _WATCH_SCRIPT = """\
         for (var i = 0; i < stack.length; i++) {
             var c = stack[i];
             if (reason === 'removed' && String(c.internalId) === String(w.internalId)) continue;
+            if (c.deleted) continue;
             var geo = c.frameGeometry;
             out.push({
                 id:            String(c.internalId),

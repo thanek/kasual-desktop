@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""The fake game a tile launches: a launcher window outside the tile's process tree, then a fullscreen title screen."""
+
+from __future__ import annotations
+
+import json
+import os
+import signal
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from evdev import InputDevice, ecodes, list_devices  # noqa: E402
+from PyQt6.QtCore import QSocketNotifier, Qt, QTimer  # noqa: E402
+from PyQt6.QtGui import QFont  # noqa: E402
+from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
+
+from fake_game import (  # noqa: E402
+    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_TITLE,
+    TILE_ROLE, state_file,
+)
+
+KD_REEMITTED_PAD = 'kasual-vpad'
+_PAD_SEARCH_INTERVAL_MS = 500
+_PYTHON_SIGNAL_HANDLERS_RUN_EVERY_MS = 200
+_LAUNCH_WATCH_INTERVAL_S = 0.5
+_LAUNCH_EXIT_WAIT_S = 5.0
+_LAUNCHER_SIZE = (720, 420)
+_PRESSED = 1
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def _start_detached_launch() -> int:
+    read_end, write_end = os.pipe()
+    if os.fork() == 0:
+        os.close(read_end)
+        os.setsid()
+        launch_pid = os.fork()
+        if launch_pid:
+            os.write(write_end, str(launch_pid).encode())
+            os._exit(0)
+        os.close(write_end)
+        os.execv(sys.executable, [sys.executable, str(APP_SCRIPT), LAUNCH_ROLE])
+    os.close(write_end)
+    launch_pid = int(os.read(read_end, 32))
+    os.close(read_end)
+    os.wait()
+    return launch_pid
+
+
+def _end_launch(launch_pid: int) -> None:
+    if _alive(launch_pid):
+        os.kill(launch_pid, signal.SIGTERM)
+    deadline = time.monotonic() + _LAUNCH_EXIT_WAIT_S
+    while _alive(launch_pid) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    sys.exit(0)
+
+
+def run_as_tile() -> int:
+    launch_pid = _start_detached_launch()
+    signal.signal(signal.SIGTERM, lambda *_: _end_launch(launch_pid))
+    while _alive(launch_pid):
+        time.sleep(_LAUNCH_WATCH_INTERVAL_S)
+    return 0
+
+
+def _find_reemitted_pad() -> InputDevice | None:
+    for path in list_devices():
+        try:
+            device = InputDevice(path)
+        except OSError:
+            continue
+        if device.name == KD_REEMITTED_PAD:
+            return device
+        device.close()
+    return None
+
+
+class PadReader:
+    def __init__(self, on_confirm: Callable[[], None]) -> None:
+        self._on_confirm = on_confirm
+        self._device: InputDevice | None = None
+        self._notifier: QSocketNotifier | None = None
+        self._search = QTimer()
+        self._search.setInterval(_PAD_SEARCH_INTERVAL_MS)
+        self._search.timeout.connect(self._attach)
+        self._search.start()
+        self._attach()
+
+    def _attach(self) -> None:
+        if self._device is not None:
+            return
+        self._device = _find_reemitted_pad()
+        if self._device is None:
+            return
+        self._notifier = QSocketNotifier(self._device.fd, QSocketNotifier.Type.Read)
+        self._notifier.activated.connect(self._read)
+
+    def _read(self) -> None:
+        try:
+            events = list(self._device.read())
+        except BlockingIOError:
+            return
+        except OSError:
+            self._detach()
+            return
+        for event in events:
+            confirm_pressed = (event.type == ecodes.EV_KEY and event.code == ecodes.BTN_SOUTH
+                               and event.value == _PRESSED)
+            if confirm_pressed:
+                self._on_confirm()
+
+    def _detach(self) -> None:
+        self._notifier.setEnabled(False)
+        self._notifier = None
+        self._device.close()
+        self._device = None
+
+
+def _screen_text(title: str, subtitle: str, point_size: int) -> QWidget:
+    window = QWidget()
+    window.setWindowTitle(title)
+    window.setStyleSheet('background: #101820; color: #f2aa4c;')
+    layout = QVBoxLayout(window)
+    for text, size in ((title, point_size), (subtitle, point_size // 2)):
+        label = QLabel(text)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        label.setFont(QFont('sans', size))
+        layout.addWidget(label)
+    return window
+
+
+def _launcher_window() -> QWidget:
+    window = _screen_text(LAUNCHER_TITLE, 'Press A to play', 32)
+    window.resize(*_LAUNCHER_SIZE)
+    return window
+
+
+def _game_window() -> QWidget:
+    return _screen_text(GAME_TITLE, 'Title screen', 72)
+
+
+class FakeLaunch:
+    def __init__(self) -> None:
+        self._state = {'stage': LAUNCHER, 'pid': os.getpid(),
+                       'platform': QApplication.platformName(),
+                       'presses_with_focus': 0, 'presses_without_focus': 0}
+        self._launcher = _launcher_window()
+        self._game = _game_window()
+        self._pad = PadReader(self._on_confirm)
+        self._launcher.show()
+        self._publish()
+
+    def _on_confirm(self) -> None:
+        if self._state['stage'] != LAUNCHER:
+            return
+        if not self._launcher.isActiveWindow():
+            self._state['presses_without_focus'] += 1
+            self._publish()
+            return
+        self._state['presses_with_focus'] += 1
+        self._state['stage'] = GAME
+        self._game.showFullScreen()
+        self._launcher.close()
+        self._publish()
+
+    def _publish(self) -> None:
+        target = state_file()
+        partial = target.with_suffix('.tmp')
+        partial.write_text(json.dumps(self._state))
+        partial.replace(target)
+
+
+def run_launch() -> int:
+    app = QApplication([APP_ID])
+    app.setApplicationName(APP_ID)
+    app.setDesktopFileName(APP_ID)
+    signal.signal(signal.SIGTERM, lambda *_: app.quit())
+    lets_python_handle_signals = QTimer()
+    lets_python_handle_signals.start(_PYTHON_SIGNAL_HANDLERS_RUN_EVERY_MS)
+    launch = FakeLaunch()
+    code = app.exec()
+    del launch
+    return code
+
+
+def main() -> int:
+    role = sys.argv[1] if len(sys.argv) > 1 else TILE_ROLE
+    return run_launch() if role == LAUNCH_ROLE else run_as_tile()
+
+
+if __name__ == '__main__':
+    sys.exit(main())

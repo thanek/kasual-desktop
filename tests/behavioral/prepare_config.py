@@ -42,6 +42,7 @@ from domain.input.vocabulary import Trigger  # noqa: E402
 from domain.provisioning.candidate import CandidateApp  # noqa: E402
 from domain.provisioning.catalog import starter_candidates  # noqa: E402
 from domain.provisioning.ports import AppDiscovery  # noqa: E402
+from tests.behavioral import fake_game  # noqa: E402
 from tests.behavioral.harness import kiosk_page  # noqa: E402
 from tests.behavioral.harness.product import INSTALLED, REPO, Product  # noqa: E402
 
@@ -81,6 +82,24 @@ def _the_witcher_3() -> CandidateApp:
     )
 
 
+def _the_fake_game() -> CandidateApp:
+    return CandidateApp(
+        key=fake_game.TILE_ID,
+        app=App(
+            name='Fake Game',
+            command=sys.executable,
+            args=(str(fake_game.APP_SCRIPT), fake_game.TILE_ROLE),
+            wm_class=fake_game.APP_ID,
+            icon='fa5s.gamepad',
+            color='#7c2d12',
+            recall_menu_trigger=Trigger.HOLD_1S,
+            categories=('Game',),
+        ),
+        order=30,
+        default_selected=True,
+    )
+
+
 def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
     return CandidateApp(
         key=kiosk_page.TILE_ID,
@@ -101,6 +120,7 @@ def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
 def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
     candidates = starter_candidates(_SeedDiscovery(), str(product.root))
     candidates.append(_the_witcher_3())
+    candidates.append(_the_fake_game())
     candidates.append(_the_kiosk_page(config_dir, product))
     return candidates
 

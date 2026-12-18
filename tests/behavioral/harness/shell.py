@@ -10,7 +10,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import time
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from tests.behavioral.harness import product, timeouts
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
@@ -18,8 +18,9 @@ from tests.behavioral.harness.navigation import focus_header_action, focus_tile
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.virtual_pad import VirtualPad
 
-if TYPE_CHECKING:
-    from tests.behavioral.harness.game import SteamGame
+
+class ScreenHoldingGame(Protocol):
+    def check_still_on_screen(self, what: str) -> None: ...
 
 
 # ── bring-up ─────────────────────────────────────────────────────────────────
@@ -139,7 +140,7 @@ def expect_foreground(kd: KDClient, app: str) -> None:
 
 
 def check_home_menu_over_game(kd: KDClient, pad: VirtualPad,
-                              game: SteamGame) -> None:
+                              game: ScreenHoldingGame) -> None:
     time.sleep(5)   # let the engine settle past the launcher
     pad.hold_home(1.2)
     try:

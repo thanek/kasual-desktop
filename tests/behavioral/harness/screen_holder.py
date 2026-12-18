@@ -50,6 +50,15 @@ def _who_has_it(windows: WindowSource, app_id: str) -> str:
             f'focused={window["focused"]} minimized={window.get("minimized")}; {focus}')
 
 
+def check_app_keeps_screen(windows: WindowSource, app_id: str, under: str) -> None:
+    what = f'the game holds the screen under the {under}'
+    windows.catch_up()
+    if not _holds({'stack': windows.last_stack()}, app_id) or not _keeps_it(windows, app_id):
+        report(what, 'FAIL', _who_has_it(windows, app_id))
+        return
+    report(what, 'PASS')
+
+
 def check_app_holds_screen(windows: WindowSource, app_id: str) -> None:
     what = f'{app_id} holds the screen, so the DE panels stay hidden'
     if not _wait_for_the_app_to_take_the_screen(windows, app_id):
