@@ -4,10 +4,14 @@ import shutil
 import subprocess
 
 import pytest
+from PyQt6.QtCore import QCoreApplication, QEvent
 
 from infrastructure.common.qt.ui.video_loop import VideoLoop
 
 WAIT_MS = 10_000
+
+# pytest-qt swaps Qt's message handler around each test, racing the FFmpeg threads that log through it.
+pytestmark = pytest.mark.no_qt_log
 
 
 @pytest.fixture
@@ -22,6 +26,11 @@ def loops():
     yield build
     for loop in (loop for loop in made if not loop._closed):
         loop.close()
+    _delete_closed_players_with_their_ffmpeg_threads()
+
+
+def _delete_closed_players_with_their_ffmpeg_threads():
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
 
 
 @pytest.fixture
