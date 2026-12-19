@@ -1,11 +1,10 @@
-"""A stand-in for a game with a launcher, shared by the app and the harness reading it; the harness picks how it behaves through the mode file."""
+"""A stand-in for a game with a launcher, shared by the app and the harness reading it: one tile per way of behaving, each with an app id of its own."""
 
 import os
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
-APP_ID = 'kasual-fake-game'
-TILE_ID = 'fake-game'
 SPLASH_TITLE = 'Fake Splash'
 LAUNCHER_TITLE = 'Fake Launcher'
 GAME_TITLE = 'Fake Game'
@@ -22,28 +21,41 @@ WINDOWED_FIRST = 'windowed-first'
 SLOW_START = 'slow-start'
 LAUNCHER_STAYS = 'launcher-stays'
 SPLASH_FIRST = 'splash-first'
-MODES = (STRAIGHT_TO_FULLSCREEN, WINDOWED_FIRST, SLOW_START, LAUNCHER_STAYS, SPLASH_FIRST)
 
 APP_SCRIPT = Path(__file__).resolve().parent / 'app.py'
 TILE_ROLE = 'tile'
 LAUNCH_ROLE = 'launch'
 
 
+@dataclass(frozen=True)
+class FakeTile:
+    mode: str
+    name: str
+
+    @property
+    def tile_id(self) -> str:
+        return f'fake-game-{self.mode}'
+
+    @property
+    def app_id(self) -> str:
+        return f'kasual-fake-game-{self.mode}'
+
+    def state_file(self) -> Path:
+        return _runtime_dir() / f'{self.app_id}.json'
+
+
+TILES = (
+    FakeTile(STRAIGHT_TO_FULLSCREEN, 'Fake Game'),
+    FakeTile(WINDOWED_FIRST, 'Fake Windowed'),
+    FakeTile(SLOW_START, 'Fake Slow'),
+    FakeTile(LAUNCHER_STAYS, 'Fake Stays'),
+    FakeTile(SPLASH_FIRST, 'Fake Splash Screen'),
+)
+
+
+def tile_for(mode: str) -> FakeTile:
+    return next(tile for tile in TILES if tile.mode == mode)
+
+
 def _runtime_dir() -> Path:
     return Path(os.environ.get('XDG_RUNTIME_DIR') or tempfile.gettempdir())
-
-
-def state_file() -> Path:
-    return _runtime_dir() / f'{APP_ID}.json'
-
-
-def mode_file() -> Path:
-    return _runtime_dir() / f'{APP_ID}.mode'
-
-
-def chosen_mode() -> str:
-    try:
-        mode = mode_file().read_text().strip()
-    except OSError:
-        return STRAIGHT_TO_FULLSCREEN
-    return mode if mode in MODES else STRAIGHT_TO_FULLSCREEN

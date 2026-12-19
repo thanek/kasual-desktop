@@ -85,20 +85,20 @@ def _game_tile(game: TestGame, order: int) -> CandidateApp:
     )
 
 
-def _the_fake_game() -> CandidateApp:
+def _fake_game(tile: fake_game.FakeTile, order: int) -> CandidateApp:
     return CandidateApp(
-        key=fake_game.TILE_ID,
+        key=tile.tile_id,
         app=App(
-            name='Fake Game',
+            name=tile.name,
             command=sys.executable,
-            args=(str(fake_game.APP_SCRIPT), fake_game.TILE_ROLE),
-            wm_class=fake_game.APP_ID,
+            args=(str(fake_game.APP_SCRIPT), fake_game.TILE_ROLE, tile.mode),
+            wm_class=tile.app_id,
             icon='fa5s.gamepad',
             color='#7c2d12',
             recall_menu_trigger=Trigger.HOLD_1S,
             categories=('Game',),
         ),
-        order=30,
+        order=order,
         default_selected=True,
     )
 
@@ -129,7 +129,8 @@ def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
     candidates.extend(_game_tile(game, order)
                       for order, game in enumerate(steam_games.GAMES.values(), start=20)
                       if game is steam_games.SHEEPY or _installed(game))
-    candidates.append(_the_fake_game())
+    candidates.extend(_fake_game(tile, order)
+                      for order, tile in enumerate(fake_game.TILES, start=30))
     candidates.append(_the_kiosk_page(config_dir, product))
     return candidates
 

@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
 from tests.behavioral.fake_game import (
-    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER_TITLE, LOADING, SPLASH_TITLE,
-    STRAIGHT_TO_FULLSCREEN, TILE_ID, TILE_ROLE, WINDOWED_GAME, mode_file, state_file,
+    APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER_TITLE, LOADING, SPLASH_TITLE, TILE_ROLE,
+    WINDOWED_GAME, FakeTile,
 )
 from tests.behavioral.harness import shell, timeouts
 from tests.behavioral.harness.kd_client import running_pid
@@ -30,9 +30,9 @@ _KD_WATCHED_EVERY_S = 0.1
 _IGNORES_THE_MENU_S = 1.0
 
 
-def _read_state() -> dict:
+def _read_state(tile: FakeTile) -> dict:
     try:
-        return json.loads(state_file().read_text())
+        return json.loads(tile.state_file().read_text())
     except (OSError, ValueError):
         return {}
 
@@ -79,17 +79,18 @@ def _terminate(pids: list[int]) -> None:
 
 
 class FakeGame:
-    def __init__(self, session: Session, mode: str = STRAIGHT_TO_FULLSCREEN) -> None:
+    def __init__(self, session: Session, tile: FakeTile) -> None:
+        self._tile = tile
+        self._app_id = tile.app_id
         self._session = session
         self._source = session.windows
         self._pad = session.pad
-        self.name = session.kd.tile_name(TILE_ID)
+        self.name = session.kd.tile_name(tile.tile_id)
         self.states: list[dict] = []
         self._last_recorded: dict = {}
         self._end_a_leftover_launch()
-        state_file().unlink(missing_ok=True)
-        mode_file().write_text(mode)
-        session.record('fake_game_states', self.states)
+        tile.state_file().unlink(missing_ok=True)
+        session.record(f'fake_game_states_{tile.mode}', self.states)
         session.add_cleanup(self.shut_down)
 
     def _end_a_leftover_launch(self) -> None:
@@ -100,7 +101,7 @@ class FakeGame:
                    f'{len(leftover)} process(es) of an earlier run — closed')
 
     def state(self) -> dict:
-        state = _read_state()
+        state = _read_state(self._tile)
         if state != self._last_recorded:
             self.states.append({'at': time.time(), **state})
             self._last_recorded = state
@@ -117,7 +118,7 @@ class FakeGame:
 
     def _wait_plain_window(self, title: str, what: str) -> dict:
         def titled(stack: list[dict]) -> list[dict]:
-            return [w for w in find(stack, app_id=APP_ID, fullscreen=False) if w['title'] == title]
+            return [w for w in find(stack, app_id=self._app_id, fullscreen=False) if w['title'] == title]
 
         try:
             event = self._source.wait_for(lambda e: bool(titled(e['stack'])),
@@ -141,7 +142,7 @@ class FakeGame:
                                  'would not prove that KD finds the window by its app id')
             return
         report(what, 'PASS', f'pid {pid}, parent {_parent_of(pid)} — KD has to know it by '
-                             f'its app id {APP_ID!r}')
+                             f'its app id {self._app_id!r}')
 
     def get_past_the_launcher(self) -> None:
         launcher = self.wait_launcher()
@@ -215,7 +216,7 @@ class FakeGame:
         try:
             self._source.wait_for(
                 lambda e: any(w['title'] == title and w['focused']
-                              for w in find(e['stack'], app_id=APP_ID, fullscreen=False)),
+                              for w in find(e['stack'], app_id=self._app_id, fullscreen=False)),
                 timeouts.CEDE, f'{which} focused')
         except TimeoutError:
             report(what, 'FAIL', self._who_has_the_focus())
@@ -247,8 +248,8 @@ class FakeGame:
         what = f'the game window gone, the {LAUNCHER_TITLE} still there'
         try:
             self._source.wait_for(
-                lambda e: not find(e['stack'], app_id=APP_ID, fullscreen=True)
-                and any(w['title'] == LAUNCHER_TITLE for w in find(e['stack'], app_id=APP_ID)),
+                lambda e: not find(e['stack'], app_id=self._app_id, fullscreen=True)
+                and any(w['title'] == LAUNCHER_TITLE for w in find(e['stack'], app_id=self._app_id)),
                 timeouts.EXIT, what)
         except TimeoutError as exc:
             report(what, 'FAIL', str(exc))
@@ -258,20 +259,20 @@ class FakeGame:
     def wait_fullscreen(self) -> dict:
         try:
             event = self._source.wait_for(
-                lambda e: bool(find(e['stack'], app_id=APP_ID, fullscreen=True)),
+                lambda e: bool(find(e['stack'], app_id=self._app_id, fullscreen=True)),
                 timeouts.APP_START, 'the fake game fullscreen')
         except TimeoutError as exc:
             report('game window fullscreen', 'FAIL', str(exc))
             raise ScenarioAborted('the fake game never took the screen') from exc
-        window = find(event['stack'], app_id=APP_ID, fullscreen=True)[0]
+        window = find(event['stack'], app_id=self._app_id, fullscreen=True)[0]
         report('game window fullscreen', 'PASS', f'"{window["title"]}" pid={window["pid"]}')
         return window
 
     def wait_until_settled(self) -> None:
-        wait_until_settled(self._source, APP_ID)
+        wait_until_settled(self._source, self._app_id)
 
     def check_still_on_screen(self, what: str) -> None:
-        check_app_keeps_screen(self._source, APP_ID, under=what, watched_s=_IGNORES_THE_MENU_S)
+        check_app_keeps_screen(self._source, self._app_id, under=what, watched_s=_IGNORES_THE_MENU_S)
 
     def close_from_the_home_menu(self) -> None:
         kd = self._session.kd
@@ -281,10 +282,10 @@ class FakeGame:
 
     def expect_gone(self) -> None:
         self._source.catch_up()
-        still_up = bool(find(self._source.last_stack(), app_id=APP_ID))
+        still_up = bool(find(self._source.last_stack(), app_id=self._app_id))
         try:
             if still_up:
-                self._source.wait_for(lambda e: not find(e['stack'], app_id=APP_ID),
+                self._source.wait_for(lambda e: not find(e['stack'], app_id=self._app_id),
                                       timeouts.EXIT, 'the fake game windows to go')
         except TimeoutError as exc:
             report('the game closed when asked', 'FAIL', str(exc))
@@ -294,7 +295,6 @@ class FakeGame:
     def shut_down(self) -> None:
         left = _pids_running(LAUNCH_ROLE) + _pids_running(TILE_ROLE)
         _terminate(left)
-        state_file().unlink(missing_ok=True)
-        mode_file().unlink(missing_ok=True)
+        self._tile.state_file().unlink(missing_ok=True)
         print(f'  fake game: {len(left)} process(es) closed' if left
               else '  fake game: nothing left running', flush=True)

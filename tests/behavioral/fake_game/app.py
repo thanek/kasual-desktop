@@ -19,8 +19,9 @@ from PyQt6.QtGui import QFont  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from fake_game import (  # noqa: E402
-    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_STAYS, LAUNCHER_TITLE,
-    LOADING, SLOW_START, SPLASH, SPLASH_FIRST, SPLASH_TITLE, STARTING, TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
+    APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_STAYS, LAUNCHER_TITLE, LOADING,
+    SLOW_START, SPLASH, SPLASH_FIRST, SPLASH_TITLE, STARTING, WINDOWED_FIRST,
+    WINDOWED_GAME, FakeTile, tile_for,
 )
 
 KD_REEMITTED_PAD = 'kasual-vpad'
@@ -46,7 +47,7 @@ def _alive(pid: int) -> bool:
     return True
 
 
-def _start_detached_launch() -> int:
+def _start_detached_launch(mode: str) -> int:
     read_end, write_end = os.pipe()
     if os.fork() == 0:
         os.close(read_end)
@@ -56,7 +57,7 @@ def _start_detached_launch() -> int:
             os.write(write_end, str(launch_pid).encode())
             os._exit(0)
         os.close(write_end)
-        os.execv(sys.executable, [sys.executable, str(APP_SCRIPT), LAUNCH_ROLE])
+        os.execv(sys.executable, [sys.executable, str(APP_SCRIPT), LAUNCH_ROLE, mode])
     os.close(write_end)
     launch_pid = int(os.read(read_end, 32))
     os.close(read_end)
@@ -73,8 +74,8 @@ def _end_launch(launch_pid: int) -> None:
     sys.exit(0)
 
 
-def run_as_tile() -> int:
-    launch_pid = _start_detached_launch()
+def run_as_tile(mode: str) -> int:
+    launch_pid = _start_detached_launch(mode)
     signal.signal(signal.SIGTERM, lambda *_: _end_launch(launch_pid))
     while _alive(launch_pid):
         time.sleep(_LAUNCH_WATCH_INTERVAL_S)
@@ -178,8 +179,9 @@ def _game_window() -> _Screen:
 
 
 class FakeLaunch:
-    def __init__(self) -> None:
-        self._mode = chosen_mode()
+    def __init__(self, tile: FakeTile) -> None:
+        self._tile = tile
+        self._mode = tile.mode
         self._state = {'stage': STARTING, 'mode': self._mode, 'pid': os.getpid(),
                        'platform': QApplication.platformName(),
                        'presses_with_focus': 0, 'presses_without_focus': 0,
@@ -267,29 +269,29 @@ class FakeLaunch:
         self._game.showFullScreen()
 
     def _publish(self) -> None:
-        target = state_file()
+        target = self._tile.state_file()
         partial = target.with_suffix('.tmp')
         partial.write_text(json.dumps(self._state))
         partial.replace(target)
 
 
-def run_launch() -> int:
-    app = QApplication([APP_ID])
-    app.setApplicationName(APP_ID)
-    app.setDesktopFileName(APP_ID)
+def run_launch(tile: FakeTile) -> int:
+    app = QApplication([tile.app_id])
+    app.setApplicationName(tile.app_id)
+    app.setDesktopFileName(tile.app_id)
     app.setQuitOnLastWindowClosed(False)
     signal.signal(signal.SIGTERM, lambda *_: app.quit())
     lets_python_handle_signals = QTimer()
     lets_python_handle_signals.start(_PYTHON_SIGNAL_HANDLERS_RUN_EVERY_MS)
-    launch = FakeLaunch()
+    launch = FakeLaunch(tile)
     code = app.exec()
     del launch
     return code
 
 
 def main() -> int:
-    role = sys.argv[1] if len(sys.argv) > 1 else TILE_ROLE
-    return run_launch() if role == LAUNCH_ROLE else run_as_tile()
+    role, mode = sys.argv[1], sys.argv[2]
+    return run_launch(tile_for(mode)) if role == LAUNCH_ROLE else run_as_tile(mode)
 
 
 if __name__ == '__main__':
