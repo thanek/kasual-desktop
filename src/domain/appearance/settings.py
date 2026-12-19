@@ -1,4 +1,4 @@
-"""Kasual Desktop's look as the user sets it: the theme, the font, the accent colour, the corners and the interface size, worn after one restart the user agrees to, and the wallpaper and the button effect, worn at once."""
+"""Kasual Desktop's look as the user sets it: the theme, the accent colour, the corners and the interface size, worn after one restart the user agrees to, and the wallpaper, the button effect and the font, worn at once."""
 
 from typing import Protocol
 
@@ -36,7 +36,7 @@ class AppearanceSettings:
         self.interface_size = interface_size
 
     def _parts(self) -> list[_Worn]:
-        parts = (self.theme, self.font, self.accent, self.roundness, self.interface_size)
+        parts = (self.theme, self.accent, self.roundness, self.interface_size)
         return [part for part in parts if part is not None]
 
     def offer_restart(self) -> None:

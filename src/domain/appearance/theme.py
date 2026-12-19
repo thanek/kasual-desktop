@@ -3,7 +3,8 @@
 from collections.abc import Callable
 from typing import Protocol
 
-from domain.appearance.worn_after_restart import LookPreference, WornAfterRestart
+from domain.appearance.look_choices import LookPreference
+from domain.appearance.worn_after_restart import WornAfterRestart
 from domain.shared.i18n import translate
 
 SIMPLE = "simple"

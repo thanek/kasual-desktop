@@ -2,8 +2,8 @@
 
 from collections.abc import Callable
 
-from domain.appearance.worn_after_restart import LookPreference
-from domain.shared.choice import Choice
+from domain.appearance.look_choices import LookPreference
+from domain.appearance.worn_at_once import WornAtOnce
 from domain.shared.i18n import translate
 
 NO_EFFECT = "none"
@@ -23,17 +23,6 @@ def interface_effect_label(effect: str) -> str:
     }[effect]
 
 
-class InterfaceEffectSelection:
+class InterfaceEffectSelection(WornAtOnce):
     def __init__(self, preference: InterfaceEffectPreference, wear: Callable[[str], None]) -> None:
-        self._preference = preference
-        self._wear = wear
-        wear(preference.chosen())
-
-    def choices(self) -> list[Choice[str]]:
-        chosen = self._preference.chosen()
-        return [Choice(interface_effect_label(effect), effect, pickable=True, chosen=effect == chosen)
-                for effect in INTERFACE_EFFECTS]
-
-    def choose(self, effect: str) -> None:
-        self._preference.set_chosen(effect)
-        self._wear(effect)
+        super().__init__(preference, INTERFACE_EFFECTS, interface_effect_label, wear)

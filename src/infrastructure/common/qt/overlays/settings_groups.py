@@ -9,11 +9,10 @@ from typing import Protocol
 from PyQt6.QtWidgets import QLabel, QWidget
 
 from domain.appearance.accent import NAMED_ACCENTS, AccentSelection, accent_color, accent_label
-from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.roundness import Roundness, RoundnessSelection
 from domain.appearance.settings import AppearanceSettings
 from domain.appearance.wallpaper import Animation, WallpaperChoice, WallpaperSelection, WallpaperSource
-from domain.appearance.worn_after_restart import WornAfterRestart
+from domain.appearance.look_choices import LookChoices
 from domain.audio.background_sound import (
     FULL_VOLUME, SILENT, VOLUME_STEP, BackgroundSoundChoice, BackgroundSoundSelection, LibrarySound,
     SoundSource, volume_label,
@@ -122,6 +121,8 @@ def personalization_groups(appearance: AppearanceSettings | None) -> Offered:
          WallpaperGroup(look.wallpaper) if look.wallpaper is not None else None),
         (Heading(translate("Kasual Desktop", "Interface effect")),
          InterfaceEffectGroup(look.interface_effect) if look.interface_effect is not None else None),
+        (Heading(translate("Kasual Desktop", "Fonts")),
+         WornAtOnceGroup(look.font) if look.font is not None else None),
     ])
     worn_after_restart = _offered_only([
         (Heading(translate("Kasual Desktop", "Theme")),
@@ -130,7 +131,6 @@ def personalization_groups(appearance: AppearanceSettings | None) -> Offered:
          RoundnessGroup(look.roundness) if look.roundness is not None else None),
         (Heading(translate("Kasual Desktop", "Accent colour")),
          AccentGroup(look.accent) if look.accent is not None else None),
-        (Heading(translate("Kasual Desktop", "Fonts")), LookGroup(look.font) if look.font is not None else None),
     ])
     return worn_at_once + _worn_after_restart(worn_after_restart)
 
@@ -165,7 +165,7 @@ class ChoicesGroup:
 
 
 class _WornChoicesGroup:
-    def __init__(self, selection: WornAfterRestart | InterfaceEffectSelection) -> None:
+    def __init__(self, selection: LookChoices) -> None:
         self._selection = selection
 
     def fill(self, host: SettingsHost, section: object) -> None:
@@ -186,6 +186,12 @@ class LookGroup(_WornChoicesGroup):
         self._selection.choose(look)
         _show_rechosen(host, self._selection.choices(), rows)
         host.look_changed()
+
+
+class WornAtOnceGroup(_WornChoicesGroup):
+    def _wear(self, host: SettingsHost, look: str, rows: list[ChoiceWidgets]) -> None:
+        self._selection.choose(look)
+        _show_rechosen(host, self._selection.choices(), rows)
 
 
 class InterfaceEffectGroup(_WornChoicesGroup):

@@ -13,7 +13,7 @@ from typing import Protocol
 
 import qtawesome as qta
 from PyQt6.QtCore import (
-    Qt, QSize, QSignalBlocker, QRunnable, QThreadPool, pyqtSignal,
+    QEvent, Qt, QSize, QSignalBlocker, QRunnable, QThreadPool, pyqtSignal,
 )
 from PyQt6.QtGui import QPainterPath, QRegion
 from PyQt6.QtWidgets import (
@@ -73,6 +73,21 @@ class _SliderFrame(HoverReporting, QFrame):
 
     def _radius(self) -> int:
         return styles.shapes().control(self.height())
+
+
+class _ValueLabel(QLabel):
+    def __init__(self, text: str, widest: list[str]) -> None:
+        super().__init__(text)
+        self._widest = widest
+
+    def fit_the_widest(self) -> None:
+        metrics = self.fontMetrics()
+        self.setFixedWidth(max(metrics.horizontalAdvance(sample) for sample in self._widest))
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.FontChange:
+            self.fit_the_widest()
 
 
 class _MenuCard(HoverReporting, QPushButton):
@@ -361,12 +376,11 @@ class HomeMenuContent(QWidget):
 
     @staticmethod
     def _value_label(text: str, *, widest: list[str]) -> QLabel:
-        vlabel = QLabel(text)
+        vlabel = _ValueLabel(text, widest)
         vlabel.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         vlabel.setStyleSheet(styles.label(18))
         vlabel.ensurePolished()
-        metrics = vlabel.fontMetrics()
-        vlabel.setFixedWidth(max(metrics.horizontalAdvance(sample) for sample in widest))
+        vlabel.fit_the_widest()
         return vlabel
 
     def _slider_row(self, zone_index: int, row_i: int, icon_name: str,

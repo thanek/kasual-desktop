@@ -691,8 +691,8 @@ class TestAppearance:
                            interface_effect_selection=effect, theme_selection=FakeThemeSelection(),
                            roundness_selection=FakeRoundnessSelection(),
                            accent_selection=FakeAccentSelection(),
-                           font_selection=FontSelection(FakeFontPreference()))
-        headings = ["Wallpaper", "Interface effect", "Theme", "Rounded corners", "Accent colour", "Fonts"]
+                           font_selection=FontSelection(FakeFontPreference(), lambda _font: None))
+        headings = ["Wallpaper", "Interface effect", "Fonts", "Theme", "Rounded corners", "Accent colour"]
         labels = _labels(overlay)
         assert sorted(headings, key=labels.index) == headings
 
@@ -784,20 +784,20 @@ class TestAppearance:
         marks = [row.frame.findChildren(QLabel)[0] for row in overlay._section.content]
         assert [not mark.pixmap().isNull() for mark in marks] == [True, False]
 
-    def test_offers_the_fonts_after_the_theme(self, mock_gamepad):
+    def test_offers_the_fonts_before_what_waits_for_a_restart(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(), theme_selection=FakeThemeSelection(),
-                           font_selection=FontSelection(FakeFontPreference()))
+                           font_selection=FontSelection(FakeFontPreference(), lambda _font: None))
         labels = _labels(overlay)
-        assert labels.index("Theme") < labels.index("Fonts")
+        assert labels.index("Fonts") < labels.index(self.RESTART_NOTICE)
         assert {"Inter", "Outfit", "Plus Jakarta Sans"} <= set(labels)
 
-    def test_picking_a_font_asks_to_restart_on_leaving(self, mock_gamepad):
-        user, preference = FakeUser(), FakeFontPreference()
+    def test_a_font_is_worn_at_once_without_a_restart(self, mock_gamepad):
+        worn, user, preference = [], FakeUser(), FakeFontPreference()
         overlay = _overlay(mock_gamepad, FakeDisplays(),
-                           font_selection=FontSelection(preference), user=user)
+                           font_selection=FontSelection(preference, worn.append), user=user)
         _open(overlay, "Personalization")
         _press(overlay, Event.DOWN, Event.DOWN, Event.DOWN, Event.SELECT, Event.CANCEL)
-        assert (preference.stored, len(user.questions)) == (PLUS_JAKARTA_SANS, 1)
+        assert (preference.stored, worn[-1], user.questions) == (PLUS_JAKARTA_SANS, PLUS_JAKARTA_SANS, [])
 
     def _changed_corners(self, mock_gamepad, user):
         overlay = self._overlay(mock_gamepad, user=user)

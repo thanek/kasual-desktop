@@ -2,7 +2,8 @@
 
 from fractions import Fraction
 
-from domain.appearance.worn_after_restart import LookPreference, WornAfterRestart
+from domain.appearance.look_choices import LookPreference
+from domain.appearance.worn_after_restart import WornAfterRestart
 from domain.shared.i18n import translate
 
 LARGE = "large"

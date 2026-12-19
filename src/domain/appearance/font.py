@@ -1,6 +1,9 @@
-"""The typeface Kasual Desktop writes with, and the one it will write with after a restart."""
+"""The typeface Kasual Desktop writes with, worn the moment it is chosen."""
 
-from domain.appearance.worn_after_restart import LookPreference, WornAfterRestart
+from collections.abc import Callable
+
+from domain.appearance.look_choices import LookPreference
+from domain.appearance.worn_at_once import WornAtOnce
 from domain.shared.i18n import translate
 
 SYSTEM_FONT = "system"
@@ -22,6 +25,6 @@ def font_label(font: str) -> str:
     }[font]
 
 
-class FontSelection(WornAfterRestart):
-    def __init__(self, preference: FontPreference) -> None:
-        super().__init__(preference, FONTS, font_label)
+class FontSelection(WornAtOnce):
+    def __init__(self, preference: FontPreference, wear: Callable[[str], None]) -> None:
+        super().__init__(preference, FONTS, font_label, wear)

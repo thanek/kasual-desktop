@@ -139,7 +139,7 @@ from infrastructure.common.qt.ui import effects, glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.theme import theme_named, with_roundness
-from infrastructure.common.qt.ui.typeface import write_with
+from infrastructure.common.qt.ui.typeface import Typeface
 from infrastructure.common.qt.ui.tv_scaling import (
     kasual_desktop_scale_is_stale, scale_to_the_screens, scaled_by_the_user,
 )
@@ -236,7 +236,7 @@ class _ChosenLook:
     theme: DesktopThemePreference
     accent: DesktopAccentPreference
     roundness: DesktopRoundnessPreference
-    font: DesktopFontPreference
+    font: FontSelection
     portal: PortalAppearance
     interface_effect: InterfaceEffectSelection
 
@@ -270,12 +270,11 @@ def _wear_the_chosen_look(app: QApplication) -> _ChosenLook:
         theme=DesktopThemePreference(),
         accent=DesktopAccentPreference(),
         roundness=DesktopRoundnessPreference(),
-        font=DesktopFontPreference(),
+        font=FontSelection(DesktopFontPreference(), Typeface(app).wear),
         portal=PortalAppearance(parent=app),
         interface_effect=InterfaceEffectSelection(DesktopInterfaceEffectPreference(), effects.wear),
     )
     _wear_the_chosen_theme(look.theme, look.accent, look.roundness, look.portal)
-    write_with(app, look.font.chosen())
     return look
 
 
@@ -336,7 +335,7 @@ def _appearance_settings(look: _ChosenLook, interface_size: InterfaceSizeSelecti
         picture_pixels)
     return AppearanceSettings(
         session_restart, ask_to_restart,
-        theme=ThemeSelection(look.theme), font=FontSelection(look.font),
+        theme=ThemeSelection(look.theme), font=look.font,
         accent=accent, roundness=RoundnessSelection(look.roundness), wallpaper=wallpaper,
         interface_effect=look.interface_effect,
         interface_size=None if scaled_by_the_user() else interface_size)
