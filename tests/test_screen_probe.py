@@ -1,7 +1,12 @@
+import threading
+
+import pytest
 from PyQt6.QtCore import QRect
 from PyQt6.QtGui import QColor, QImage, QPainter
 
-from tests.behavioral.harness.screen_probe import _cells_off_colour, _kd_screen, _regions
+from tests.behavioral.harness.screen_capture import _run
+from tests.behavioral.harness.screen_probe import (_cells_off_colour, _image_once_written,
+                                                   _kd_screen, _regions)
 
 FLOOD = QColor(255, 0, 255)
 
@@ -52,3 +57,17 @@ class TestKdScreen:
     def test_a_capture_smaller_than_the_screen_is_taken_whole(self):
         capture = QImage(200, 100, QImage.Format.Format_RGB32)
         assert _kd_screen(capture, [0, 0, 400, 200]).size() == capture.size()
+
+
+class TestCaptureFile:
+    def test_an_image_written_after_the_tool_returned_is_still_read(self, tmp_path):
+        path = str(tmp_path / 'late.png')
+        writer = threading.Timer(0.3, lambda: _screen().save(path))
+        writer.start()
+        image = _image_once_written(path)
+        writer.join()
+        assert not image.isNull()
+
+    def test_a_failing_tool_reports_what_it_printed(self):
+        with pytest.raises(RuntimeError, match='exited with 3: compositor said no'):
+            _run(['sh', '-c', 'echo "compositor said no" >&2; exit 3'])

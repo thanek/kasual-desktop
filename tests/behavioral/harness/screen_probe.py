@@ -16,6 +16,8 @@ _TOLERANCE = 40
 _FLOOD_SETTLE_S = 0.6
 _REGIONS_LISTED = 6
 _ATTEMPTS = 3
+_IMAGE_WAIT_S = 5.0
+_IMAGE_POLL_S = 0.1
 
 
 def _cells_off_colour(image: QImage, color: QColor) -> tuple[set[tuple[int, int]], int, int]:
@@ -54,6 +56,15 @@ def _regions(off: set[tuple[int, int]]) -> list[QRect]:
         regions.append(QRect(left * _CELL_PX, top * _CELL_PX,
                              (right - left + 1) * _CELL_PX, (bottom - top + 1) * _CELL_PX))
     return sorted(regions, key=lambda r: r.width() * r.height(), reverse=True)
+
+
+def _image_once_written(path: str) -> QImage:
+    deadline = time.monotonic() + _IMAGE_WAIT_S
+    image = QImage(path)
+    while image.isNull() and time.monotonic() < deadline:
+        time.sleep(_IMAGE_POLL_S)
+        image = QImage(path)
+    return image
 
 
 def _kd_screen(capture: QImage, screen: list[int]) -> QImage:
@@ -107,12 +118,14 @@ class ScreenProbe:
             self.recede()
 
     def _regions_in_a_capture(self, path: str, flood: dict) -> list[QRect]:
+        if os.path.exists(path):
+            os.remove(path)
         try:
             self._capture(path)
         except Exception as exc:
             report('screen captured', 'FAIL', str(exc))
             raise ScenarioAborted('the screen could not be captured') from exc
-        image = QImage(path)
+        image = _image_once_written(path)
         if image.isNull():
             report('screen captured', 'FAIL', f'no image in {path}')
             raise ScenarioAborted('the screen capture is empty')

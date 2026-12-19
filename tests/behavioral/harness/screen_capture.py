@@ -14,13 +14,19 @@ _GNOME_HELPER = ('org.consoledesktop.GnomeHelper', '/org/consoledesktop/GnomeHel
 _INTROSPECTABLE = 'org.freedesktop.DBus.Introspectable'
 
 
+def _run(command: list[str]) -> None:
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f'{command[0]} exited with {result.returncode}: '
+                           f'{result.stderr.strip() or result.stdout.strip() or "no output"}')
+
+
 def _spectacle(path: str) -> None:
-    subprocess.run(['spectacle', '--background', '--nonotify', '--fullscreen', '--output', path],
-                   capture_output=True, check=True)
+    _run(['spectacle', '--background', '--nonotify', '--fullscreen', '--output', path])
 
 
 def _grim(path: str) -> None:
-    subprocess.run(['grim', path], capture_output=True, check=True)
+    _run(['grim', path])
 
 
 def _call(service: str, path: str, interface: str, method: str, *args) -> QDBusMessage:
