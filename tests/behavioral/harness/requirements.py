@@ -39,11 +39,15 @@ def command(name: str, description: str | None = None) -> Requirement:
     )
 
 
-def writable(path: str, description: str | None = None) -> Requirement:
-    return Requirement(
-        description or f'{path} is writable',
-        lambda _kd: os.access(path, os.W_OK),
-    )
+def opens_for_writing(path: str, description: str, remedy: str) -> Requirement:
+    def opens(_kd: KDClient | None) -> bool:
+        try:
+            os.close(os.open(path, os.O_WRONLY | os.O_NONBLOCK))
+        except OSError:
+            return False
+        return True
+
+    return Requirement(description, opens, remedy=remedy)
 
 
 def tile(tile_id: str, description: str | None = None) -> Requirement:
@@ -450,8 +454,12 @@ BASE: tuple[Requirement, ...] = (
     kd_test_api(),
     compositor_ready(),
     gnome_helper_under_test(),
-    writable('/dev/uinput',
-             '/dev/uinput is writable (the `input` group, or a udev rule)'),
+    opens_for_writing(
+        '/dev/uinput',
+        '/dev/uinput opens for writing',
+        remedy='permission: the `input` group, or a udev rule; no such device: the uinput '
+               'module is missing, usually a kernel upgrade without a reboot',
+    ),
     no_physical_gamepad(),
     kd_idle(),
 )
