@@ -18,7 +18,8 @@ GAME = 'game'
 STRAIGHT_TO_FULLSCREEN = 'straight-to-fullscreen'
 WINDOWED_FIRST = 'windowed-first'
 SLOW_START = 'slow-start'
-MODES = (STRAIGHT_TO_FULLSCREEN, WINDOWED_FIRST, SLOW_START)
+LAUNCHER_STAYS = 'launcher-stays'
+MODES = (STRAIGHT_TO_FULLSCREEN, WINDOWED_FIRST, SLOW_START, LAUNCHER_STAYS)
 
 APP_SCRIPT = Path(__file__).resolve().parent / 'app.py'
 TILE_ROLE = 'tile'

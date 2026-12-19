@@ -208,15 +208,54 @@ class FakeGame:
         return window
 
     def check_windowed_game_focused(self) -> None:
-        what = 'the plain game window got the keyboard focus'
+        self._check_plain_window_focused(GAME_TITLE, 'the plain game window')
+
+    def check_launcher_focused_again(self) -> None:
+        self._check_plain_window_focused(LAUNCHER_TITLE, f'the {LAUNCHER_TITLE} left behind')
+
+    def _check_plain_window_focused(self, title: str, which: str) -> None:
+        what = f'{which} got the keyboard focus'
         try:
             self._source.wait_for(
-                lambda e: any(w['title'] == GAME_TITLE and w['focused']
+                lambda e: any(w['title'] == title and w['focused']
                               for w in find(e['stack'], app_id=APP_ID, fullscreen=False)),
-                timeouts.CEDE, 'the plain game window focused')
+                timeouts.CEDE, f'{which} focused')
         except TimeoutError:
             report(what, 'FAIL', self._who_has_the_focus())
             return
+        report(what, 'PASS')
+
+    def quit_the_game_to_the_launcher(self) -> None:
+        what = f'B in the game quit it back to the {LAUNCHER_TITLE}'
+        for presses in range(1, MAX_PLAY_PRESSES + 1):
+            self._pad.back()
+            if self._wait_until_games_quit(1, timeouts.TILE_FOCUS):
+                report(what, 'PASS', f'{presses} press(es)')
+                return
+        unfocused = self.state().get('backs_without_focus', 0)
+        report(what, 'FAIL', f'{MAX_PLAY_PRESSES} press(es): {unfocused} reached the game '
+                             f'without the keyboard focus — {self._who_has_the_focus()}')
+        raise ScenarioAborted('the game never quit to its launcher')
+
+    def _wait_until_games_quit(self, count: int, timeout_s: float) -> bool:
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            if self.state().get('games_quit', 0) >= count:
+                return True
+            QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
+            time.sleep(0.1)
+        return False
+
+    def wait_game_gone_launcher_left(self) -> None:
+        what = f'the game window gone, the {LAUNCHER_TITLE} still there'
+        try:
+            self._source.wait_for(
+                lambda e: not find(e['stack'], app_id=APP_ID, fullscreen=True)
+                and any(w['title'] == LAUNCHER_TITLE for w in find(e['stack'], app_id=APP_ID)),
+                timeouts.EXIT, what)
+        except TimeoutError as exc:
+            report(what, 'FAIL', str(exc))
+            raise ScenarioAborted('the game window never went, or took the launcher along') from exc
         report(what, 'PASS')
 
     def wait_fullscreen(self) -> dict:

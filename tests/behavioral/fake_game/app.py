@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fake game a tile launches: a launcher window outside the tile's process tree, then a title screen that is fullscreen at once or after a while in a plain window; in the slow mode the launcher comes late and the game after a gap with no window."""
+"""The fake game a tile launches: a launcher window outside the tile's process tree, then a title screen that is fullscreen at once or after a while in a plain window; in the slow mode the launcher comes late and the game after a gap with no window, and where the launcher stays, B in the game quits back to it."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ from PyQt6.QtGui import QFont  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from fake_game import (  # noqa: E402
-    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_TITLE, LOADING,
-    SLOW_START, STARTING, TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
+    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_STAYS, LAUNCHER_TITLE,
+    LOADING, SLOW_START, STARTING, TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
 )
 
 KD_REEMITTED_PAD = 'kasual-vpad'
@@ -92,8 +92,9 @@ def _find_reemitted_pad() -> InputDevice | None:
 
 
 class PadReader:
-    def __init__(self, on_confirm: Callable[[], None]) -> None:
+    def __init__(self, on_confirm: Callable[[], None], on_back: Callable[[], None]) -> None:
         self._on_confirm = on_confirm
+        self._on_back = on_back
         self._device: InputDevice | None = None
         self._notifier: QSocketNotifier | None = None
         self._search = QTimer()
@@ -120,10 +121,12 @@ class PadReader:
             self._detach()
             return
         for event in events:
-            confirm_pressed = (event.type == ecodes.EV_KEY and event.code == ecodes.BTN_SOUTH
-                               and event.value == _PRESSED)
-            if confirm_pressed:
+            if event.type != ecodes.EV_KEY or event.value != _PRESSED:
+                continue
+            if event.code == ecodes.BTN_SOUTH:
                 self._on_confirm()
+            elif event.code == ecodes.BTN_EAST:
+                self._on_back()
 
     def _detach(self) -> None:
         self._notifier.setEnabled(False)
@@ -170,10 +173,11 @@ class FakeLaunch:
         self._mode = chosen_mode()
         self._state = {'stage': STARTING, 'mode': self._mode, 'pid': os.getpid(),
                        'platform': QApplication.platformName(),
-                       'presses_with_focus': 0, 'presses_without_focus': 0}
+                       'presses_with_focus': 0, 'presses_without_focus': 0,
+                       'games_quit': 0, 'backs_without_focus': 0}
         self._launcher = _launcher_window()
         self._game = _game_window()
-        self._pad = PadReader(self._on_confirm)
+        self._pad = PadReader(self._on_confirm, self._on_back)
         self._launcher.closed.connect(self._quit_unless_playing)
         self._game.closed.connect(QApplication.quit)
         self._publish()
@@ -201,7 +205,22 @@ class FakeLaunch:
             self._load_then_go_fullscreen()
         else:
             self._show_fullscreen()
-        self._launcher.close()
+        if self._mode != LAUNCHER_STAYS:
+            self._launcher.close()
+        self._publish()
+
+    def _on_back(self) -> None:
+        if self._mode != LAUNCHER_STAYS or self._state['stage'] != GAME:
+            return
+        if not self._game.isActiveWindow():
+            self._state['backs_without_focus'] += 1
+            self._publish()
+            return
+        self._game.hide()
+        self._state['stage'] = LAUNCHER
+        self._state['games_quit'] += 1
+        self._launcher.raise_()
+        self._launcher.activateWindow()
         self._publish()
 
     def _quit_unless_playing(self) -> None:
