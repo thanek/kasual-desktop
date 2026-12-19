@@ -28,7 +28,7 @@ class ScreenCover(QObject):
         self._window.show()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.Resize and self._narrower_than_target_screen():
+        if event.type() == QEvent.Type.Resize and self._smaller_than_target_screen():
             self._fill_soon()
         return False
 
@@ -36,9 +36,10 @@ class ScreenCover(QObject):
         if fullscreen_loses_translucency():
             QTimer.singleShot(0, self._fill_target_screen)
 
-    def _narrower_than_target_screen(self) -> bool:
+    def _smaller_than_target_screen(self) -> bool:
         size = self._covering_size()
-        return size is not None and self._window.width() < size.width()
+        return size is not None and (
+            self._window.width() < size.width() or self._window.height() < size.height())
 
     def _covering_size(self) -> QSize | None:
         return target_size_at_scale(self._window.devicePixelRatioF())

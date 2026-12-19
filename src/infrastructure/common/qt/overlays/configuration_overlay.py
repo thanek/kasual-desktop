@@ -5,13 +5,13 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 
 import qtawesome as qta
-from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
+from PyQt6.QtCore import QSignalBlocker, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QShowEvent
 from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QScrollArea, QSlider, QStackedWidget, QVBoxLayout, QWidget,
 )
 
-from domain.appearance.settings import AppearanceSettings
+from domain.appearance.settings import AppearanceSettings, SettingsPlace
 from domain.audio.background_sound import BackgroundSoundSelection
 from domain.audio.kasual_output import OutputPicker
 from domain.display.selection import DisplaySelection
@@ -49,6 +49,7 @@ _ROW_SPACING = 8
 _GAP_BEFORE_SCROLLBAR = 8
 _SIDE_BUTTON_WIDTH = 56
 _SLIDER_VALUE_WIDTH = 150
+_LOOK_SETTLES_AFTER_MS = 1000
 
 _SCREEN_ICON = "fa5s.desktop"
 _AUDIO_ICON = "fa5s.volume-up"
@@ -93,6 +94,7 @@ class ConfigurationOverlay(BaseOverlay):
         libraries: LibraryArrangement | None = None,
         hud_setup: SetupReadiness | None = None,
         clock: ClockDisplay | None = None,
+        return_to: SettingsPlace | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
     ) -> None:
@@ -103,7 +105,9 @@ class ConfigurationOverlay(BaseOverlay):
         self._hover_gate = ParkedCursorGate()
         self._hover_gate.park_here()
         self._appearance = appearance
-        self._look_changed = False
+        self._adjusted_look_place: SettingsPlace | None = None
+        self._look_settles = QTimer(self, singleShot=True, interval=_LOOK_SETTLES_AFTER_MS)
+        self._look_settles.timeout.connect(self._settle_the_look)
         self._hints = home_hints.CONFIGURATION_SECTIONS
         self._tab_cursor = MenuCursor(
             count=lambda: len(self._sections),
@@ -151,6 +155,8 @@ class ConfigurationOverlay(BaseOverlay):
         self._tabs.addStretch()
 
         self._tab_cursor.reset(0)
+        if return_to is not None:
+            self._come_back_to(return_to)
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()
 
@@ -379,7 +385,25 @@ class ConfigurationOverlay(BaseOverlay):
         self.show_hints(hints)
 
     def look_changed(self) -> None:
-        self._look_changed = True
+        self._adjusted_look_place = None
+        self._look_settles.stop()
+        self._appearance.wear_by_restarting_back_to(self._place())
+
+    def look_adjusted(self) -> None:
+        self._adjusted_look_place = self._place()
+        self._look_settles.start()
+
+    def _place(self) -> SettingsPlace:
+        return SettingsPlace(self._tab_cursor.index, self._row_cursor.index)
+
+    def _come_back_to(self, place: SettingsPlace) -> None:
+        if not 0 <= place.section < len(self._sections):
+            return
+        self._tab_cursor.reset(place.section)
+        if 0 <= place.row < len(self._section.content) and self._section.content[place.row].pickable:
+            self._in_section = True
+            self._row_cursor.index = place.row
+            self._return_later_to(place.row)
 
     def press_trail(self) -> None:
         self._trail.press()
@@ -609,7 +633,8 @@ class ConfigurationOverlay(BaseOverlay):
             self._settle_the_look()
 
     def _settle_the_look(self) -> None:
-        if self._look_changed:
-            self._look_changed = False
-            self._appearance.offer_restart()
+        place, self._adjusted_look_place = self._adjusted_look_place, None
+        self._look_settles.stop()
+        if place is not None:
+            self._appearance.wear_by_restarting_back_to(place)
 

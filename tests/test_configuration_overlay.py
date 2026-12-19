@@ -12,7 +12,7 @@ from domain.appearance.font import PLUS_JAKARTA_SANS, FontSelection
 from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import COMPACT, STANDARD, InterfaceSizeSelection
 from domain.appearance.roundness import Roundness
-from domain.appearance.settings import AppearanceSettings
+from domain.appearance.settings import AppearanceSettings, SettingsPlace
 from domain.appearance.palette import NIGHT_SKY, from_hex, palette_of
 from domain.menu.palette import TILE_COLORS
 from domain.appearance.wallpaper import (
@@ -150,28 +150,37 @@ class FakeFontPreference:
         self.stored = font
 
 
-class FakeUser:
+class RestartsBackTo:
     def __init__(self):
-        self.questions = []
+        self.places = []
+        self._kept = None
 
-    def ask(self, question, on_agreed):
-        self.questions.append(question)
+    def keep(self, place):
+        self._kept = place
+
+    def take(self):
+        place, self._kept = self._kept, None
+        return place
+
+    def restart(self):
+        self.places.append(self.take())
 
 
 def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
-             accent_selection=None, roundness_selection=None, theme_selection=None, user=None,
+             accent_selection=None, roundness_selection=None, theme_selection=None, restarts=None,
              wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
              interface_effect_selection=None, hud_setup=None, interface_size_selection=None,
-             clock=None):
+             clock=None, return_to=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
+    restarts = restarts or RestartsBackTo()
     appearance = AppearanceSettings(
-        MagicMock(), (user or FakeUser()).ask, theme=theme_selection, font=font_selection,
+        restarts, restarts, theme=theme_selection, font=font_selection,
         accent=accent_selection, roundness=roundness_selection, wallpaper=wallpaper_selection,
         interface_effect=interface_effect_selection, interface_size=interface_size_selection)
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
-        libraries=libraries, hud_setup=hud_setup, clock=clock)
+        libraries=libraries, hud_setup=hud_setup, clock=clock, return_to=return_to)
 
 
 def _labels(overlay):
@@ -300,26 +309,25 @@ class TestConfigurationOverlay:
 
 
 class TestInterfaceSize:
-    def _open_sizes(self, mock_gamepad, preference, user):
-        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), user=user,
+    def _open_sizes(self, mock_gamepad, preference, restarts):
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), restarts=restarts,
                            interface_size_selection=InterfaceSizeSelection(preference))
         _open(overlay, "Screen")
         _press(overlay, Event.SECTION_NEXT)
         return overlay
 
     def test_stands_below_the_screens_on_the_size_in_use(self, qapp, mock_gamepad):
-        overlay = self._open_sizes(mock_gamepad, FakeFontPreference(STANDARD), FakeUser())
+        overlay = self._open_sizes(mock_gamepad, FakeFontPreference(STANDARD), RestartsBackTo())
         assert [text for text in _labels(overlay) if text in ("Large", "Standard", "Compact")] == [
             "Large", "Standard", "Compact"]
         assert overlay._row.chosen
 
-    def test_picking_another_size_keeps_it_and_offers_a_restart(self, qapp, mock_gamepad):
-        preference, user = FakeFontPreference(STANDARD), FakeUser()
-        overlay = self._open_sizes(mock_gamepad, preference, user)
+    def test_picking_another_size_restarts_back_to_it(self, qapp, mock_gamepad):
+        preference, restarts = FakeFontPreference(STANDARD), RestartsBackTo()
+        overlay = self._open_sizes(mock_gamepad, preference, restarts)
         _press(overlay, Event.DOWN, Event.SELECT)
-        assert (preference.stored, user.questions) == (COMPACT, [])
-        _press(overlay, Event.CANCEL)
-        assert len(user.questions) == 1
+        assert (preference.stored, restarts.places) == (
+            COMPACT, [SettingsPlace(0, overlay._row_cursor.index)])
 
     def test_is_left_out_when_kasual_desktop_does_not_set_the_scale(self, qapp, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS))
@@ -672,11 +680,11 @@ class TestSectionSwitching:
 class TestAppearance:
     SIMPLE, CORNERS, ACCENT = 1, 2, 3
 
-    def _overlay(self, mock_gamepad, theme=True, user=None):
+    def _overlay(self, mock_gamepad, theme=True, restarts=None):
         return _overlay(mock_gamepad, FakeDisplays(), autostart=FakeAutostart(),
                         theme_selection=FakeThemeSelection() if theme else None,
                         accent_selection=FakeAccentSelection(),
-                        roundness_selection=FakeRoundnessSelection(), user=user)
+                        roundness_selection=FakeRoundnessSelection(), restarts=restarts)
 
     def test_gathers_the_theme_the_accent_and_the_corners_under_one_tab(self, mock_gamepad):
         overlay = self._overlay(mock_gamepad)
@@ -696,7 +704,7 @@ class TestAppearance:
         labels = _labels(overlay)
         assert sorted(headings, key=labels.index) == headings
 
-    RESTART_NOTICE = "Changes to the settings below take effect after Kasual Desktop restarts."
+    RESTART_NOTICE = "Changing the settings below restarts Kasual Desktop and brings you back here."
 
     def test_warns_of_the_restart_just_above_the_theme(self, mock_gamepad):
         effect = InterfaceEffectSelection(FakeFontPreference(stored="none"), lambda _effect: None)
@@ -718,16 +726,16 @@ class TestAppearance:
         assert self.RESTART_NOTICE not in _labels(overlay)
 
     def test_a_interface_effect_is_worn_at_once_without_a_restart(self, mock_gamepad):
-        worn, user = [], FakeUser()
+        worn, restarts = [], RestartsBackTo()
         selection = InterfaceEffectSelection(FakeFontPreference(stored="none"), worn.append)
-        overlay = _overlay(mock_gamepad, FakeDisplays(), interface_effect_selection=selection, user=user)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), interface_effect_selection=selection, restarts=restarts)
         assert {"Interface effect", "No effect", "Smooth", "Gel"} <= set(_labels(overlay))
         _open(overlay, "Personalization")
         overlay._handle_pad(Event.DOWN)
         overlay._handle_pad(Event.SELECT)
         assert worn == ["none", "smooth"]
         overlay._handle_pad(Event.CANCEL)
-        assert user.questions == []
+        assert restarts.places == []
 
     def test_is_left_out_without_anything_to_change(self, mock_gamepad):
         overlay = _overlay(mock_gamepad, FakeDisplays())
@@ -792,71 +800,104 @@ class TestAppearance:
         assert {"Inter", "Outfit", "Plus Jakarta Sans"} <= set(labels)
 
     def test_a_font_is_worn_at_once_without_a_restart(self, mock_gamepad):
-        worn, user, preference = [], FakeUser(), FakeFontPreference()
+        worn, restarts, preference = [], RestartsBackTo(), FakeFontPreference()
         overlay = _overlay(mock_gamepad, FakeDisplays(),
-                           font_selection=FontSelection(preference, worn.append), user=user)
+                           font_selection=FontSelection(preference, worn.append), restarts=restarts)
         _open(overlay, "Personalization")
         _press(overlay, Event.DOWN, Event.DOWN, Event.DOWN, Event.SELECT, Event.CANCEL)
-        assert (preference.stored, worn[-1], user.questions) == (PLUS_JAKARTA_SANS, PLUS_JAKARTA_SANS, [])
+        assert (preference.stored, worn[-1], restarts.places) == (PLUS_JAKARTA_SANS, PLUS_JAKARTA_SANS, [])
 
-    def _changed_corners(self, mock_gamepad, user):
-        overlay = self._overlay(mock_gamepad, user=user)
+    PERSONALIZATION = 1
+
+    def _changed_corners(self, mock_gamepad, restarts):
+        overlay = self._overlay(mock_gamepad, restarts=restarts)
         _open(overlay, "Personalization")
         _press(overlay, Event.DOWN, Event.LEFT)
         return overlay
 
-    def test_leaving_it_after_a_change_asks_to_restart(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._changed_corners(mock_gamepad, user)
-        assert user.questions == []
+    def _corners_place(self):
+        return SettingsPlace(self.PERSONALIZATION, self.CORNERS)
+
+    def test_picking_a_theme_restarts_back_to_its_row(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._overlay(mock_gamepad, restarts=restarts)
+        _open(overlay, "Personalization")
+        _press(overlay, Event.UP, Event.SELECT)
+        assert restarts.places == [SettingsPlace(self.PERSONALIZATION, 0)]
+
+    def test_the_corners_restart_once_the_slider_rests(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._changed_corners(mock_gamepad, restarts)
+        assert (restarts.places, overlay._look_settles.isActive()) == ([], True)
+        overlay._look_settles.timeout.emit()
+        assert restarts.places == [self._corners_place()]
+
+    def test_leaving_the_section_before_the_slider_rests_restarts_at_once(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._changed_corners(mock_gamepad, restarts)
         _press(overlay, Event.CANCEL)
-        assert len(user.questions) == 1
-        assert overlay._handle_pad in mock_gamepad._stack
+        assert restarts.places == [self._corners_place()]
+        assert not overlay._look_settles.isActive()
 
-    def test_moving_to_another_tab_after_a_change_asks_to_restart(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._changed_corners(mock_gamepad, user)
+    def test_moving_to_another_tab_before_the_slider_rests_restarts_back_to_the_corners(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._changed_corners(mock_gamepad, restarts)
         _press(overlay, Event.SECTION_NEXT)
-        assert user.questions == []
+        assert restarts.places == []
         _press(overlay, Event.SECTION_NEXT)
-        assert len(user.questions) == 1
+        assert restarts.places == [self._corners_place()]
 
-    def test_several_changes_ask_once(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._changed_corners(mock_gamepad, user)
+    def test_picking_a_theme_after_moving_the_slider_restarts_once(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._changed_corners(mock_gamepad, restarts)
         _press(overlay, Event.UP, Event.UP, Event.UP, Event.SELECT, Event.CANCEL)
-        assert len(user.questions) == 1
+        assert len(restarts.places) == 1
 
-    def test_leaving_it_untouched_asks_nothing(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._overlay(mock_gamepad, user=user)
+    def test_leaving_it_untouched_restarts_nothing(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._overlay(mock_gamepad, restarts=restarts)
         _open(overlay, "Personalization")
         _press(overlay, Event.CANCEL, Event.CANCEL)
-        assert user.questions == []
+        assert restarts.places == []
 
-    def test_coming_back_to_the_worn_look_asks_nothing(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._changed_corners(mock_gamepad, user)
+    def test_coming_back_to_the_worn_corners_restarts_nothing(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._changed_corners(mock_gamepad, restarts)
         _press(overlay, Event.RIGHT, Event.CANCEL)
-        assert user.questions == []
+        assert restarts.places == []
 
-    def test_once_asked_closing_asks_no_more(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._changed_corners(mock_gamepad, user)
-        _press(overlay, Event.CANCEL, Event.CANCEL)
-        assert len(user.questions) == 1
-
-    def test_closing_from_inside_after_a_change_asks_to_restart(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._changed_corners(mock_gamepad, user)
+    def test_closing_from_inside_before_the_slider_rests_restarts(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._changed_corners(mock_gamepad, restarts)
         overlay._on_outside_click()
-        assert len(user.questions) == 1
+        assert restarts.places == [self._corners_place()]
 
-    def test_other_sections_never_ask(self, mock_gamepad):
-        user = FakeUser()
-        overlay = self._overlay(mock_gamepad, user=user)
+    def test_other_sections_never_restart(self, mock_gamepad):
+        restarts = RestartsBackTo()
+        overlay = self._overlay(mock_gamepad, restarts=restarts)
         _press(overlay, Event.SELECT, Event.CANCEL, Event.CANCEL)
-        assert user.questions == []
+        assert restarts.places == []
+
+
+class TestComingBackAfterARestart:
+    def _overlay(self, mock_gamepad, place):
+        return _overlay(mock_gamepad, FakeDisplays(), autostart=FakeAutostart(),
+                        theme_selection=FakeThemeSelection(),
+                        accent_selection=FakeAccentSelection(),
+                        roundness_selection=FakeRoundnessSelection(), return_to=place)
+
+    def test_opens_on_the_row_kept_before_the_restart(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad, SettingsPlace(1, TestAppearance.CORNERS))
+        assert (overlay._tab_cursor.index, overlay._in_section, overlay._row_cursor.index) == (
+            1, True, TestAppearance.CORNERS)
+
+    def test_a_row_no_longer_offered_leaves_the_cursor_on_the_tab(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad, SettingsPlace(1, 99))
+        assert (overlay._tab_cursor.index, overlay._in_section) == (1, False)
+
+    def test_a_section_no_longer_offered_opens_as_usual(self, mock_gamepad):
+        overlay = self._overlay(mock_gamepad, SettingsPlace(99, 0))
+        assert (overlay._tab_cursor.index, overlay._in_section) == (0, False)
 
 
 class TestAccentColour:
@@ -1410,13 +1451,13 @@ class TestWallpaper:
         assert scrollbar.value() == 0
 
     def test_never_asks_to_restart(self, mock_gamepad):
-        user = FakeUser()
+        restarts = RestartsBackTo()
         selection = WallpaperSelection(FakeWallpaperPreference("/a/b.png"), FakeSystemWallpaper(),
                                        lambda _path: True, lambda _path: [])
-        overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection, user=user)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), wallpaper_selection=selection, restarts=restarts)
         _open(overlay, "Personalization")
         _press(overlay, Event.UP, Event.SELECT, Event.CANCEL, Event.CANCEL)
-        assert user.questions == []
+        assert restarts.places == []
 
 
 class TestHovering:

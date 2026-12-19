@@ -43,6 +43,14 @@ class TestScreenCover:
                 overlay.windowHandle().screenChanged.emit(overlay.screen())
                 qtbot.waitUntil(lambda: overlay.size() == QSize(640, 360))
 
+    def test_grows_back_to_the_full_height_when_squeezed_into_the_work_area(self, overlay, qtbot):
+        from PyQt6.QtCore import QSize
+        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=True):
+            overlay._show()
+            full = overlay.size()
+            overlay.setFixedSize(QSize(full.width(), full.height() - 120))
+            qtbot.waitUntil(lambda: overlay.size() == full)
+
     def test_stays_fullscreen_on_another_screen_where_fullscreen_keeps_its_alpha(self, overlay, qtbot):
         with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=False):
             overlay._show()

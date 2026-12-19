@@ -1,6 +1,8 @@
-"""Tests for wearing the look the user set after one restart they agree to."""
+"""Tests for wearing the look the user set by restarting back to the same place in the settings."""
 
-from domain.appearance.settings import AppearanceSettings
+from domain.appearance.settings import AppearanceSettings, SettingsPlace
+
+PLACE = SettingsPlace(section=2, row=5)
 
 
 class FakePart:
@@ -19,34 +21,37 @@ class FakeRestart:
         self.restarts += 1
 
 
-class FakeUser:
+class FakeBookmark:
     def __init__(self):
-        self.questions = []
+        self.kept = None
 
-    def ask(self, question, on_agreed):
-        self.questions.append(on_agreed)
+    def keep(self, place):
+        self.kept = place
+
+    def take(self):
+        place, self.kept = self.kept, None
+        return place
 
 
 def build(**parts):
-    restart, user = FakeRestart(), FakeUser()
-    return AppearanceSettings(restart, user.ask, **parts), restart, user
+    restart, bookmark = FakeRestart(), FakeBookmark()
+    return AppearanceSettings(restart, bookmark, **parts), restart, bookmark
 
 
-def test_asks_once_however_many_parts_changed():
-    settings, _restart, user = build(theme=FakePart(True), accent=FakePart(True),
-                                     roundness=FakePart(True))
-    settings.offer_restart()
-    assert len(user.questions) == 1
-
-
-def test_agreeing_restarts():
-    settings, restart, user = build(roundness=FakePart(True))
-    settings.offer_restart()
-    user.questions.pop()()
+def test_restarts_once_however_many_parts_changed():
+    settings, restart, _bookmark = build(theme=FakePart(True), accent=FakePart(True),
+                                         roundness=FakePart(True))
+    settings.wear_by_restarting_back_to(PLACE)
     assert restart.restarts == 1
 
 
-def test_a_look_already_worn_asks_nothing():
-    settings, restart, user = build(theme=FakePart(), accent=FakePart())
-    settings.offer_restart()
-    assert (user.questions, restart.restarts) == ([], 0)
+def test_keeps_the_place_to_come_back_to():
+    settings, _restart, bookmark = build(roundness=FakePart(True))
+    settings.wear_by_restarting_back_to(PLACE)
+    assert bookmark.kept == PLACE
+
+
+def test_a_look_already_worn_neither_restarts_nor_keeps_a_place():
+    settings, restart, bookmark = build(theme=FakePart(), accent=FakePart())
+    settings.wear_by_restarting_back_to(PLACE)
+    assert (restart.restarts, bookmark.kept) == (0, None)

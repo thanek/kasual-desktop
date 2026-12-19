@@ -117,6 +117,9 @@ from infrastructure.common.catalog.preferences import (
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
 from infrastructure.common.qt.i18n import install_translations
+from infrastructure.common.lifecycle.settings_bookmark import EnvironmentSettingsBookmark
+from infrastructure.common.qt.ui.target_screen import target_screen
+from infrastructure.linux.restart_curtain import RestartCurtain, StillFrame
 from infrastructure.linux.session_restart import ExecSessionRestart, replace_this_process
 from infrastructure.linux.desktop_remote import DesktopRemote
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
@@ -327,6 +330,7 @@ def _notification_popups(app: QApplication, gamepad: GamepadWatcher) -> Notifica
 def _appearance_settings(look: _ChosenLook, interface_size: InterfaceSizeSelection,
                          session_restart: ExecSessionRestart,
                          ask_to_restart: Callable[[str, Callable[[], None]], None],
+                         settings_bookmark: EnvironmentSettingsBookmark,
                          ) -> AppearanceSettings:
     accent = AccentSelection(look.accent, TILE_COLORS, session_restart, ask=ask_to_restart)
     look.portal.on_change(accent.system_accent_changed)
@@ -334,7 +338,7 @@ def _appearance_settings(look: _ChosenLook, interface_size: InterfaceSizeSelecti
         DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile,
         picture_pixels)
     return AppearanceSettings(
-        session_restart, ask_to_restart,
+        session_restart, settings_bookmark,
         theme=ThemeSelection(look.theme), font=look.font,
         accent=accent, roundness=RoundnessSelection(look.roundness), wallpaper=wallpaper,
         interface_effect=look.interface_effect,
@@ -382,6 +386,13 @@ def _show_network_status(app: QApplication, desktop: Desktop) -> None:
     desktop.update_network_status(network_monitor.current())
 
 
+def _still_frame(desktop: Desktop) -> StillFrame | None:
+    if not desktop.is_visible():
+        return None
+    screen = target_screen()
+    return StillFrame(desktop.wallpaper_in_sight(), screen.name() if screen is not None else "")
+
+
 def _pass_gates_then(gates: list[Callable[[], SetupGate | None]], start: Callable[[], None]) -> None:
     if not gates:
         start()
@@ -409,7 +420,10 @@ def main() -> None:
     single_instance_lock_held_while_running = _quit_if_already_running(app, log_file)  # noqa: F841
     look = _wear_the_chosen_look(app)
 
-    session_restart = ExecSessionRestart(app)
+    restart_curtain = RestartCurtain(Path(__file__).parent / "restart_curtain_main.py")
+    session_restart = ExecSessionRestart(app, restart_curtain.draw)
+    settings_bookmark = EnvironmentSettingsBookmark()
+    settings_place_before_restart = settings_bookmark.take()
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
     display_selection = follow_chosen_display(app, build_display_placement(relaunch, COMPOSITOR))
 
@@ -450,7 +464,7 @@ def main() -> None:
             desktop.show_confirm(question, agreed)
 
         appearance_settings = _appearance_settings(
-            look, interface_size, session_restart, ask_to_restart)
+            look, interface_size, session_restart, ask_to_restart, settings_bookmark)
         wallpaper = appearance_settings.wallpaper
         background_sound = _background_sound()
         desktop = build_desktop(
@@ -481,6 +495,7 @@ def main() -> None:
             clock=ClockDisplay(DesktopClockPreference()),
             transition_factories=_transition_factories(),
         )
+        restart_curtain.draw_from(lambda: _still_frame(desktop))
         wallpaper.on_change(desktop.wear_wallpaper)
         background_sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
@@ -520,6 +535,9 @@ def main() -> None:
             from infrastructure.linux.introspection import ShellIntrospectionService
             ShellIntrospectionService(desktop, hud, parent=app)
 
+        if settings_place_before_restart is not None:
+            desktop.return_to_settings(settings_place_before_restart)
+        restart_curtain.lift_once_drawn(desktop)
         wm.start_periodic_refresh(3000)
         start_once_running_stop_on_quit(app, notification_monitor)
         app.aboutToQuit.connect(desktop.leave_for_good)

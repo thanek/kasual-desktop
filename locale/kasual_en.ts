@@ -43,7 +43,7 @@
 </context><context>
     <name>ConfigurationOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="150" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="154" />
         <source>System</source>
         <translation>System</translation>
     </message>
@@ -85,9 +85,9 @@
     <message>
         <location filename="../src/domain/lifecycle/prompts.py" line="38" />
         <source>Web apps need Firefox built by your distribution.
-A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</source>
+A snap or Mozilla's own build does not load the Kasual Desktop extension.</source>
         <translation>Web apps need Firefox built by your distribution.
-A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</translation>
+A snap or Mozilla's own build does not load the Kasual Desktop extension.</translation>
     </message>
     <message>
         <location filename="../src/domain/menu/tile.py" line="20" />
@@ -175,7 +175,7 @@ A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</
         <translation>Minimize the home screen when launching this app</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="288" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="289" />
         <source>Tile color</source>
         <translation>Tile color</translation>
     </message>
@@ -320,8 +320,8 @@ A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</
 </context><context>
     <name>Kasual Desktop</name>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="27" />
-        <location filename="../src/domain/appearance/font.py" line="18" />
+        <location filename="../src/domain/appearance/theme.py" line="28" />
+        <location filename="../src/domain/appearance/font.py" line="21" />
         <location filename="../src/domain/appearance/accent.py" line="27" />
         <source>System</source>
         <translation>System</translation>
@@ -352,32 +352,27 @@ A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</
         <translation>Gel</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/interface_size.py" line="25" />
+        <location filename="../src/domain/appearance/interface_size.py" line="26" />
         <source>Large</source>
         <translation>Large</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/interface_size.py" line="26" />
+        <location filename="../src/domain/appearance/interface_size.py" line="27" />
         <source>Standard</source>
         <translation>Standard</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/interface_size.py" line="27" />
+        <location filename="../src/domain/appearance/interface_size.py" line="28" />
         <source>Compact</source>
         <translation>Compact</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/settings.py" line="44" />
-        <source>The new look will be worn after a restart. Restart Kasual Desktop now?</source>
-        <translation>The new look will be worn after a restart. Restart Kasual Desktop now?</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/appearance/theme.py" line="25" />
+        <location filename="../src/domain/appearance/theme.py" line="26" />
         <source>Simple</source>
         <translation>Simple</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/theme.py" line="26" />
+        <location filename="../src/domain/appearance/theme.py" line="27" />
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
@@ -1023,22 +1018,22 @@ A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="137" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="141" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="140" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="144" />
         <source>Sound</source>
         <translation>Sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="142" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="146" />
         <source>Personalization</source>
         <translation>Personalization</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="145" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="149" />
         <source>Libraries</source>
         <translation>Libraries</translation>
     </message>
@@ -1109,48 +1104,48 @@ A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</
         <translation>Interface effect</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="127" />
-        <source>Theme</source>
-        <translation>Theme</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="129" />
-        <source>Rounded corners</source>
-        <translation>Rounded corners</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="400" />
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="131" />
-        <source>Accent colour</source>
-        <translation>Accent colour</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="133" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="125" />
         <source>Fonts</source>
         <translation>Fonts</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="141" />
-        <source>Changes to the settings below take effect after Kasual Desktop restarts.</source>
-        <translation>Changes to the settings below take effect after Kasual Desktop restarts.</translation>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="129" />
+        <source>Theme</source>
+        <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="233" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="131" />
+        <source>Rounded corners</source>
+        <translation>Rounded corners</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="407" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="133" />
+        <source>Accent colour</source>
+        <translation>Accent colour</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="142" />
+        <source>Changing the settings below restarts Kasual Desktop and brings you back here.</source>
+        <translation>Changing the settings below restarts Kasual Desktop and brings you back here.</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="240" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="241" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="248" />
         <source>Own video</source>
         <translation>Own video</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="289" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="296" />
         <source>Own sound</source>
         <translation>Own sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="379" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="386" />
         <source>Show library labels</source>
         <translation>Show library labels</translation>
     </message>
@@ -1255,6 +1250,14 @@ A snap or Mozilla&apos;s own build does not load the Kasual Desktop extension.</
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop did not start</translation>
+    </message>
+    <message>
+        <source>The new look will be worn after a restart. Restart Kasual Desktop now?</source>
+        <translation type="vanished">The new look will be worn after a restart. Restart Kasual Desktop now?</translation>
+    </message>
+    <message>
+        <source>Changes to the settings below take effect after Kasual Desktop restarts.</source>
+        <translation type="vanished">Changes to the settings below take effect after Kasual Desktop restarts.</translation>
     </message>
     <message>
         <source>Build LayerShellQt against Qt 6</source>

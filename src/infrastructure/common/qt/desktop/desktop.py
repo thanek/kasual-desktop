@@ -42,7 +42,7 @@ from domain.shell.home_actions import HomeActions
 from domain.shell.home_chrome import HomeChrome
 from domain.shell.introspection import ShellSnapshot
 from domain.shell.open_overlays import OpenOverlays
-from domain.appearance.settings import AppearanceSettings
+from domain.appearance.settings import AppearanceSettings, SettingsPlace
 from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
 from domain.system.clock_display import ClockDisplay
@@ -53,6 +53,7 @@ from infrastructure.common.audio.background_sound_player import BackgroundSoundP
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
 from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
+from infrastructure.common.qt.ui.first_paint import after_first_paint
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
@@ -621,17 +622,24 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def update_network_status(self, status: NetworkStatus) -> None:
         self._chrome.update_network_status(status)
 
-    def open_configuration_overlay(self) -> None:
+    def open_configuration_overlay(self, return_to: SettingsPlace | None = None) -> None:
         overlay = ConfigurationOverlay(
             self._gamepad, self._displays, self._audio_output, self._feedback,
             autostart=self._autostart, appearance=self._appearance_settings,
             background_sound=self._background_sound,
             libraries=self._app_adder.arrangement if self._app_adder is not None else None,
-            hud_setup=self._hud_setup, clock=self._clock, parent=self, dim=False,
+            hud_setup=self._hud_setup, clock=self._clock, return_to=return_to, parent=self, dim=False,
         )
         overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
         overlay.libraries_changed.connect(self._refresh_libraries)
         self._dialogs.present(overlay, overlay.hints)
+
+    def return_to_settings(self, place: SettingsPlace) -> None:
+        self.show_desktop()
+        if self.isVisible():
+            after_first_paint(self, lambda: self.open_configuration_overlay(return_to=place))
+        else:
+            self.open_configuration_overlay(return_to=place)
 
     def open_network_overlay(self) -> None:
         overlay = NetworkOverlay(

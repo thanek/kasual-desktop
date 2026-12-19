@@ -7,8 +7,11 @@ page covers three of its settings:
 - the **accent colour**: System, Default, or one of the tile colours;
 - the **rounded corners**: Off, Minimal, Medium or Maximal.
 
-Each change is saved at once but worn from the next start. Kasual Desktop asks
-whether to restart now; answering *No* keeps the choice for the next start. On
+Picking a theme or an accent colour restarts Kasual Desktop at once and brings it
+back to the same row of the settings, now in the new look. The corners slider waits
+until it has rested for a second, or until the settings are left. While Kasual
+Desktop restarts, a curtain with its wallpaper covers the screen, so the desktop
+environment underneath stays hidden. On
 Windows there is no Personalization section: Kasual Desktop wears the theme saved in
 its preferences, which is Simple unless set by hand.
 

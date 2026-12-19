@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from PyQt6.QtGui import QColor, QImage
 
+from domain.appearance.settings import SettingsPlace
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.target import AppTarget
@@ -372,6 +373,16 @@ class TestTileSettings:
         assert not desktop.snapshot().tile_settings.open
         desktop._tile_menu.dispatch(_first_tile_item(SETTINGS))
         assert desktop.snapshot().tile_settings.open
+
+
+class TestReturningToTheSettingsAfterARestart:
+    def test_opens_them_only_once_the_desktop_is_drawn(self, mock_gamepad, qtbot):
+        desktop = _make_desktop(mock_gamepad)
+        opened = []
+        desktop.open_configuration_overlay = lambda return_to=None: opened.append(return_to)
+        desktop.return_to_settings(SettingsPlace(2, 5))
+        assert opened == []
+        qtbot.waitUntil(lambda: opened == [SettingsPlace(2, 5)])
 
 
 class TestQuestionOverTheConfiguration:

@@ -63,6 +63,7 @@ class SettingsHost(Protocol):
     def show_hints(self, hints: Hints) -> None: ...
     def close_and(self, pick: Callable[[], None]) -> None: ...
     def look_changed(self) -> None: ...
+    def look_adjusted(self) -> None: ...
     def press_trail(self) -> None: ...
     def move_row_cursor(self, step: int) -> None: ...
     def announce_libraries_changed(self) -> None: ...
@@ -139,7 +140,7 @@ def _worn_after_restart(offered: list[tuple[Heading, SettingsGroup]]) -> Offered
     if not offered:
         return []
     notice = translate(
-        "Kasual Desktop", "Changes to the settings below take effect after Kasual Desktop restarts.")
+        "Kasual Desktop", "Changing the settings below restarts Kasual Desktop and brings you back here.")
     (heading, group), *rest = offered
     return [(replace(heading, notice=notice), group), *rest]
 
@@ -427,5 +428,5 @@ class RoundnessGroup:
     def _choose(self, host: SettingsHost, raw: int) -> bool:
         chosen = self._selection.choose(Roundness(raw))
         if chosen:
-            host.look_changed()
+            host.look_adjusted()
         return chosen
