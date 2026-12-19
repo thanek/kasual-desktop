@@ -69,6 +69,7 @@ class ShellSnapshots:
             focus=self._focus(tiles),
             tiles=tiles,
             foreground=current.name if (current := self._lifecycle.current_app()) else None,
+            shelves=self._shelves.count,
         )
 
     def _tiles(self) -> tuple[TileSnapshot, ...]:

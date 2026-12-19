@@ -9,10 +9,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest
 from dataclasses import replace
-from unittest.mock import MagicMock, patch
-from PyQt6.QtCore import QPoint
+from unittest.mock import MagicMock
+from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.desktop.tile_bar import TileBar
+from tests.pointer import pointer_at
 from infrastructure.common.qt.desktop.app_tile import AddTile, AppTile
 from domain.catalog.app import App
 from domain.catalog.app_status import AppStatus
@@ -168,37 +169,37 @@ class TestDynamicTileOrder:
 # ── Hover suppression on Desktop reappearance ───────────────────────────────────
 
 @pytest.fixture
+def parked_window(qapp):
+    window = QWidget()
+    window.resize(400, 300)
+    window.show()
+    yield window
+    window.close()
+
+
+@pytest.fixture
 def bar_with_tiles(qapp, app_manager):
     apps = LiveCatalog(AppCatalog(tuple(App(name=f"App {i}", command="x") for i in range(3))))
     return TileBar(apps=apps, app_manager=app_manager)
 
 
 class TestHoverSuppression:
-    def test_first_synthetic_hover_ignored(self, bar_with_tiles):
+    def test_hover_under_a_parked_cursor_ignored(self, bar_with_tiles, parked_window):
         bar = bar_with_tiles
         bar.move(1)
-        assert bar._tile_index == 1
-        bar.suppress_hover_until_move()       # Desktop appeared
-        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(100, 100)):
-            bar._on_tile_hovered(2)           # synthetic enter latches the anchor
-        assert bar._tile_index == 1           # selection untouched
-
-    def test_scroll_under_parked_cursor_stays_ignored(self, bar_with_tiles):
-        bar = bar_with_tiles
-        bar.move(1)
+        pointer_at(parked_window, 100, 100)
         bar.suppress_hover_until_move()
-        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(100, 100)):
-            bar._on_tile_hovered(2)           # latch + ignore
-            bar._on_tile_hovered(0)           # bar scrolled, same cursor → ignore
+        pointer_at(parked_window, 100, 100)
+        bar._on_tile_hovered(2)
+        bar._on_tile_hovered(0)
         assert bar._tile_index == 1
 
-    def test_hover_honoured_after_cursor_moves(self, bar_with_tiles):
+    def test_hover_honoured_after_cursor_moves(self, bar_with_tiles, parked_window):
         bar = bar_with_tiles
         bar.suppress_hover_until_move()
-        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(100, 100)):
-            bar._on_tile_hovered(2)           # synthetic, latched at (100,100)
-        with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(140, 100)):
-            bar._on_tile_hovered(2)           # cursor genuinely moved → honoured
+        pointer_at(parked_window, 100, 100)
+        pointer_at(parked_window, 140, 100)
+        bar._on_tile_hovered(2)
         assert bar._tile_index == 2
         assert bar.hover_gate.lets_through()
 

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell, timeouts
 from tests.behavioral.harness.kd_client import KDClient
+from tests.behavioral.harness.navigation import focus_the_tiles
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
 from tests.behavioral.harness.virtual_pad import (
@@ -28,20 +29,11 @@ def _swap_in(session: Session, profile: PadProfile) -> VirtualPad:
     return session.pad
 
 
-def _focus_the_tiles(kd: KDClient, pad: VirtualPad) -> dict:
-    snapshot = kd.snapshot()
-    if snapshot['focus']['zone'] == 'tiles':
-        return snapshot
-    pad.down()
-    return kd.wait_until(lambda s: s['focus']['zone'] == 'tiles',
-                         timeouts.TILE_FOCUS, 'the pad putting the focus on the tiles')
-
-
 def _expect_the_cursor_moves(kd: KDClient, pad: VirtualPad, control: str,
                              left: Callable[[], None], right: Callable[[], None]) -> None:
     what = f'{pad.profile.name}: the {control} moves the tile cursor'
     try:
-        snapshot = _focus_the_tiles(kd, pad)
+        snapshot = focus_the_tiles(kd, pad)
     except TimeoutError:
         report(what, 'FAIL', 'the d-pad never put the focus on the tiles')
         return

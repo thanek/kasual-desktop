@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
-from PyQt6.QtGui import QEnterEvent, QImage, QResizeEvent
+from PyQt6.QtGui import QImage, QResizeEvent
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from domain.audio.output import AudioOutput
@@ -24,6 +24,7 @@ from domain.system.hud import HUD_OFF, HudLevel
 from domain.system.volume import Volume
 from infrastructure.common.qt.desktop.home_surface import CONTENT_H, MORPH_MS, HomeSurface
 from infrastructure.common.qt.ui import styles
+from tests.pointer import enter
 
 
 _HOME_SURFACE = "infrastructure.common.qt.desktop.home_surface"
@@ -189,19 +190,15 @@ class AvailableHud:
 
 class TestMenuOpeningUnderAParkedMouse:
     @pytest.fixture
-    def mouse(self, monkeypatch):
-        from infrastructure.common.qt.ui import hover
-
+    def mouse(self):
         class Mouse:
-            at = QPoint(960, 540)
+            rested_at = at = QPoint(960, 540)
 
             def enters(self, widget):
-                where = QPointF(self.at)
-                widget.enterEvent(QEnterEvent(where, where, where))
+                enter(widget, at=self.at, resting_at=self.rested_at)
+                self.rested_at = self.at
 
-        mouse = Mouse()
-        monkeypatch.setattr(hover.QCursor, "pos", lambda: mouse.at)
-        return mouse
+        return Mouse()
 
     def _open_over_steam(self, surface):
         surface.show_for_context(

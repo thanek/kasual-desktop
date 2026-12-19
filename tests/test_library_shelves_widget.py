@@ -1,13 +1,10 @@
-from unittest.mock import patch
-
-from PyQt6.QtCore import QPoint
-
 from domain.catalog.app_status import AppStatus
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf
 from infrastructure.common.qt.desktop.library_shelves import LibraryShelves
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
+from tests.pointer import pointer_at
 
 
 def _shelf(launcher, *names):
@@ -75,9 +72,11 @@ def test_a_hover_under_a_parked_cursor_is_ignored(qapp):
     gate = ParkedCursorGate()
     widget = LibraryShelves(None, gate)
     widget.show_shelves([_shelf("Steam", "Portal", "Doom")])
+    widget.show()
+    pointer_at(widget, 5, 5)
     gate.block_until_moved()
-    with patch("infrastructure.common.qt.ui.hover.QCursor.pos", return_value=QPoint(5, 5)):
-        widget._shelves[0].tiles[1].hovered.emit()
+    pointer_at(widget, 5, 5)
+    widget._shelves[0].tiles[1].hovered.emit()
     assert widget.cursor(0) == 0
 
 

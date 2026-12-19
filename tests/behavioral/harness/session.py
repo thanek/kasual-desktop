@@ -121,6 +121,8 @@ class Session:
             self.scenario.body(self)
         except ScenarioAborted as abort:
             report('scenario abandoned', 'INFO', str(abort))
+        except TimeoutError as exc:
+            report('scenario abandoned', 'FAIL', f'a step gave up waiting: {exc}')
         finally:
             self._tear_down()
         return summary()

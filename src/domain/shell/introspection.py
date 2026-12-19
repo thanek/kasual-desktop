@@ -134,6 +134,7 @@ class ShellSnapshot:
     focus:              FocusSnapshot
     tiles:              tuple[TileSnapshot, ...]
     foreground:         str | None = None
+    shelves:            int = 0
 
 
 class ShellIntrospection(Protocol):

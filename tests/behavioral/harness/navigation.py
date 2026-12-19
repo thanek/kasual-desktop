@@ -9,15 +9,27 @@ from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.virtual_pad import VirtualPad
 
 
+_MAX_STEPS_TO_THE_TILES = 8
+
+
+def focus_the_tiles(kd: KDClient, pad: VirtualPad) -> dict:
+    """The header is above the tiles and the library shelves below them."""
+    snap = kd.snapshot()
+    for _ in range(_MAX_STEPS_TO_THE_TILES):
+        if snap['focus']['zone'] == 'tiles':
+            return snap
+        before = snap['focus']
+        pad.down() if before['zone'] == 'header' else pad.up()
+        snap = kd.wait_until(lambda s, b=before: s['focus'] != b, timeouts.TILE_FOCUS,
+                             f'focus to move off the {before["zone"]} towards the tile bar')
+    raise TimeoutError(f'{_MAX_STEPS_TO_THE_TILES} steps and the focus is still in '
+                       f'the {snap["focus"]["zone"]}')
+
+
 def focus_tile(kd: KDClient, pad: VirtualPad, app_id: str) -> dict:
     """Bring the pad focus onto the tile for *app_id* and return the snapshot."""
     target = kd.tile_index(app_id)
-
-    snap = kd.snapshot()
-    if snap['focus']['zone'] != 'tiles':
-        pad.down()
-        snap = kd.wait_until(lambda s: s['focus']['zone'] == 'tiles',
-                             timeouts.TILE_FOCUS, 'focus back on the tile bar')
+    snap = focus_the_tiles(kd, pad)
 
     # Steered by the cursor: tile_index is None outside the app section, which is
     # the leftmost one, so a window tile would send the walk rightwards instead.
