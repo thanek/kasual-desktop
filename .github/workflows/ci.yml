@@ -40,6 +40,7 @@ jobs:
             python3-pytest \
             python3-pytestqt \
             python3-pytest-subtests \
+            python3-websocket \
             layer-shell-qt \
             qt6-wayland
 
