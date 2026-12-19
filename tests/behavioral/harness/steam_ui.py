@@ -171,6 +171,7 @@ class SteamUI:
         self._connections: dict[str, websocket.WebSocket] = {}
         self._next_id = 0
         self._unreachable: Exception | None = None
+        self.intro_ends_at = 0.0
 
     # ── the pages ────────────────────────────────────────────────────────────
 
@@ -227,6 +228,7 @@ class SteamUI:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
             if any(_is_up(self._probe(page)) for page in self._big_picture_pages()):
+                self.intro_ends_at = time.monotonic() + timeouts.STEAM_INTRO
                 return
             _pump(1.0)
         raise SteamUnavailable(
@@ -323,6 +325,17 @@ class SteamUI:
         _pump(0.4)   # the focus ring animates; read it once it has landed
         return self.focused()
 
+    def step_past_the_intro(self, move: Callable[[], None]) -> Focus:
+        """One press that lands, and the focus it left behind. The UI answers before
+        its intro animation has played out, and a press during the animation only
+        skips it, so a press that moved nothing is pressed again while it may still
+        be playing."""
+        before = self.focused()
+        landed = self.step(move)
+        while landed == before and time.monotonic() < self.intro_ends_at:
+            landed = self.step(move)
+        return landed
+
     def wait_focus_in(self, wanted: frozenset[str], timeout_s: float) -> str | None:
         """Wait for the focus to land on one of *wanted*. Steam's pages animate in, so
         the first thing focused after a press is not always the last."""
@@ -364,10 +377,7 @@ def expect_big_picture(steam: SteamUI) -> None:
     except SteamUnavailable as unavailable:
         report('Big Picture up', 'FAIL', str(unavailable))
         raise ScenarioAborted('Steam never showed its Big Picture UI') from unavailable
-    # The UI answers before its intro animation has finished playing, and a press that
-    # lands during the animation only skips it — it never reaches what is underneath.
-    _pump(timeouts.STEAM_INTRO)
-    report('Big Picture up', 'PASS', 'its UI answers, and the intro has played out')
+    report('Big Picture up', 'PASS', 'its UI answers')
 
 
 def _where_the_focus_is(steam: SteamUI, kd: KDClient) -> str:
@@ -441,7 +451,7 @@ def focus_game(steam: SteamUI, pad: VirtualPad, appid: str, name: str) -> None:
     the row opens on whichever game was played last, so the target can lie either
     side of the start, and a failed rightward scan ends at the far end of the row.
     """
-    steam.step(pad.down)
+    steam.step_past_the_intro(pad.down)
     steam.step(pad.up)
     if (steam.seek_app(appid, pad.right, MAX_HOME_ROW)
             or steam.seek_app(appid, pad.left, 2 * MAX_HOME_ROW)):
@@ -454,7 +464,7 @@ def focus_game(steam: SteamUI, pad: VirtualPad, appid: str, name: str) -> None:
 
 
 def expect_pad_moves_the_focus(steam: SteamUI, pad: VirtualPad) -> None:
-    start = steam.step(pad.down)
+    start = steam.step_past_the_intro(pad.down)
     for move in (pad.right, pad.right, pad.left, pad.left, pad.left, pad.up):
         landed = steam.step(move)
         if landed.label and landed != start:

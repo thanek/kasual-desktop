@@ -1,0 +1,99 @@
+import time
+
+import pytest
+from PyQt6.QtCore import QTimer
+
+from tests.behavioral.harness import steam_ui, timeouts
+from tests.behavioral.harness.screen_holder import wait_until_settled
+from tests.behavioral.harness.steam_ui import Focus, SteamUI
+from tests.behavioral.harness.window_source import EventLog
+
+APP = 'steam_app_1'
+QUIET_S = 0.1
+SETTLES_S = 1.2
+CATCH_UP_S = 0.4
+
+
+def _game(*, focused: bool = True) -> dict:
+    return {'id': 'w1', 'app_id': APP, 'title': 'Game', 'pid': 1, 'focused': focused,
+            'fullscreen': True, 'covers_screen': True, 'minimized': False}
+
+
+def _timed(windows: EventLog) -> float:
+    started = time.monotonic()
+    wait_until_settled(windows, APP)
+    return time.monotonic() - started
+
+
+@pytest.fixture
+def windows(qapp, monkeypatch):
+    monkeypatch.setattr(timeouts, 'GAME_QUIET', QUIET_S)
+    monkeypatch.setattr(timeouts, 'GAME_SETTLES', SETTLES_S)
+    log = EventLog()
+    log.append('init', '', [_game()])
+    return log
+
+
+class TestWaitUntilSettled:
+    def test_a_game_that_stays_put_is_settled_after_the_quiet_spell(self, windows):
+        assert _timed(windows) < CATCH_UP_S + QUIET_S + 0.2
+
+    def test_a_change_to_the_game_window_starts_the_quiet_spell_over(self, windows,
+                                                                    monkeypatch):
+        quiet_s = 0.3
+        monkeypatch.setattr(timeouts, 'GAME_QUIET', quiet_s)
+        QTimer.singleShot(550, lambda: windows.append('focus', 'w1', [_game(focused=False)]))
+        QTimer.singleShot(650, lambda: windows.append('focus', 'w1', [_game()]))
+        assert 0.65 + quiet_s <= _timed(windows) < SETTLES_S
+
+    def test_other_windows_coming_and_going_do_not_unsettle_the_game(self, windows):
+        other = {**_game(), 'id': 'w2', 'app_id': 'steam', 'focused': False}
+        QTimer.singleShot(450, lambda: windows.append('map', 'w2', [_game(), other]))
+        assert _timed(windows) < CATCH_UP_S + QUIET_S + 0.2
+
+    def test_a_game_without_the_screen_is_waited_for_only_as_long_as_the_budget(self, qapp,
+                                                                               monkeypatch):
+        monkeypatch.setattr(timeouts, 'GAME_QUIET', QUIET_S)
+        monkeypatch.setattr(timeouts, 'GAME_SETTLES', SETTLES_S)
+        windows = EventLog()
+        windows.append('init', '', [_game(focused=False)])
+        assert SETTLES_S <= _timed(windows) < SETTLES_S + 0.3
+
+
+class _ScriptedSteam(SteamUI):
+    def __init__(self, focus_after_presses: list[str]) -> None:
+        super().__init__()
+        self._script = focus_after_presses
+        self.presses = 0
+
+    def press(self) -> None:
+        self.presses += 1
+
+    def focused(self) -> Focus:
+        return Focus(self._script[min(self.presses, len(self._script) - 1)], '')
+
+
+@pytest.fixture
+def no_pumping(monkeypatch):
+    monkeypatch.setattr(steam_ui, '_pump', lambda seconds: None)
+
+
+class TestStepPastTheIntro:
+    def test_presses_swallowed_by_the_intro_are_pressed_again(self, no_pumping):
+        steam = _ScriptedSteam(['Library', 'Library', 'Library', 'Store'])
+        steam.intro_ends_at = time.monotonic() + 5
+        assert steam.step_past_the_intro(steam.press) == Focus('Store', '')
+        assert steam.presses == 3
+
+    def test_a_press_that_lands_at_once_is_pressed_once(self, no_pumping):
+        steam = _ScriptedSteam(['Library', 'Store'])
+        steam.intro_ends_at = time.monotonic() + 5
+        steam.step_past_the_intro(steam.press)
+        assert steam.presses == 1
+
+    def test_once_the_intro_is_over_a_press_that_moved_nothing_is_not_repeated(self,
+                                                                              no_pumping):
+        steam = _ScriptedSteam(['Library'])
+        steam.intro_ends_at = time.monotonic() - 1
+        assert steam.step_past_the_intro(steam.press) == Focus('Library', '')
+        assert steam.presses == 1

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from tests.behavioral.harness import timeouts
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.window_source import WindowSource, find
@@ -26,6 +28,29 @@ def _wait_for_the_app_to_take_the_screen(windows: WindowSource, app_id: str) -> 
     except TimeoutError:
         return False
     return True
+
+
+def _window_state(stack: list[dict], app_id: str) -> tuple:
+    return tuple(sorted((w['id'], w['focused'], bool(w['fullscreen'] or w['covers_screen']),
+                         w.get('minimized', False))
+                        for w in find(stack, app_id=app_id)))
+
+
+def wait_until_settled(windows: WindowSource, app_id: str) -> None:
+    """Hand the game the Home hold only once its windows stay put: an engine still
+    switching modes takes a menu opening over it as a reason to drop the screen."""
+    deadline = time.monotonic() + timeouts.GAME_SETTLES
+    windows.catch_up()
+    while (remaining := deadline - time.monotonic()) > 0:
+        stack = windows.last_stack()
+        state = _window_state(stack, app_id)
+        holding = _holds({'stack': stack}, app_id)
+        try:
+            windows.wait_for(lambda e: _window_state(e['stack'], app_id) != state,
+                             min(timeouts.GAME_QUIET, remaining) if holding else remaining,
+                             f'{app_id} to settle on the screen')
+        except TimeoutError:
+            return
 
 
 def _keeps_it(windows: WindowSource, app_id: str) -> bool:

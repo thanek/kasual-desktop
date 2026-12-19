@@ -16,7 +16,7 @@ from tests.behavioral.fake_game import (
 from tests.behavioral.harness import timeouts
 from tests.behavioral.harness.kd_client import running_pid
 from tests.behavioral.harness.report import ScenarioAborted, report
-from tests.behavioral.harness.screen_holder import check_app_keeps_screen
+from tests.behavioral.harness.screen_holder import check_app_keeps_screen, wait_until_settled
 from tests.behavioral.harness.window_source import find
 
 if TYPE_CHECKING:
@@ -165,6 +165,9 @@ class FakeGame:
         window = find(event['stack'], app_id=APP_ID, fullscreen=True)[0]
         report('game window fullscreen', 'PASS', f'"{window["title"]}" pid={window["pid"]}')
         return window
+
+    def wait_until_settled(self) -> None:
+        wait_until_settled(self._source, APP_ID)
 
     def check_still_on_screen(self, what: str) -> None:
         check_app_keeps_screen(self._source, APP_ID, under=what)

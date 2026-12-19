@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import subprocess
 import sys
-import time
 from typing import Protocol
 
 from tests.behavioral.harness import product, timeouts
@@ -20,6 +19,8 @@ from tests.behavioral.harness.virtual_pad import VirtualPad
 
 
 class ScreenHoldingGame(Protocol):
+    def wait_until_settled(self) -> None: ...
+
     def check_still_on_screen(self, what: str) -> None: ...
 
 
@@ -123,12 +124,9 @@ def expect_foreground(kd: KDClient, app: str) -> None:
     report('KD has the launched app in front', 'PASS', repr(app))
 
 
-_GAME_SETTLES_AFTER_TAKING_THE_SCREEN_S = 5
-
-
 def check_home_menu_over_game(kd: KDClient, pad: VirtualPad,
                               game: ScreenHoldingGame) -> None:
-    time.sleep(_GAME_SETTLES_AFTER_TAKING_THE_SCREEN_S)
+    game.wait_until_settled()
     pad.hold_home(1.2)
     try:
         # The Home menu is an overlay-layer surface: mapped ⇒ above the game.

@@ -23,6 +23,7 @@ from PyQt6.QtCore import QCoreApplication, QEventLoop
 
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
+from tests.behavioral.harness.screen_holder import wait_until_settled
 from tests.behavioral.harness.window_source import find
 
 if TYPE_CHECKING:
@@ -133,6 +134,9 @@ class SteamGame:
         report('game window fullscreen', 'PASS',
                f'"{window["title"]}" pid={window["pid"]}')
         return window
+
+    def wait_until_settled(self) -> None:
+        wait_until_settled(self._source, self.app_id)
 
     def check_still_on_screen(self, what: str) -> None:
         """A surface that takes the *focus* takes the game with it — a fullscreen Wine

@@ -638,7 +638,9 @@ press that vanished:
   are pages like any other, and a press that lands on them is gone. The UI proper is
   told apart by weight: a handful of `.Focusable` elements against some two hundred.
 - **The intro animation swallows the press that skips it**  -  and it plays on after the
-  UI is up and answering. Waiting it out is the only fix; there is nothing to query.
+  UI is up and answering. There is nothing to query, but the focus a press leaves behind
+  tells: the first press is repeated while it moves nothing, for as long as the intro
+  may still be playing (`SteamUI.step_past_the_intro`).
 - **Steam's menus, popups and toasts are CEF pages of their own.** Reading the focus
   from "the Big Picture page" answers for a page that merely *had* it: a closed menu
   will happily report its last focused item forever. Ask `document.hasFocus()` which

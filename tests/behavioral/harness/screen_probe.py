@@ -14,7 +14,7 @@ from tests.behavioral.harness.screen_capture import Capture
 
 _CELL_PX = 4
 _TOLERANCE = 40
-_FLOOD_SETTLE_S = 0.6
+_FLOOD_SETTLE_S = 0.3
 _REGIONS_LISTED = 6
 _ATTEMPTS = 3
 _IMAGE_WAIT_S = 5.0
