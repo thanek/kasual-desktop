@@ -405,8 +405,8 @@ first draft of this suite "passed" through.
   captures the whole screen: any other colour is a panel, dock or popup of the desktop
   environment over KD or between its surfaces, or a gap no surface covers. It lists the
   foreign regions and keeps the capture in `artifacts/`. Captures come from Spectacle
-  (KDE), grim (Sway, Hyprland), `org.cinnamon.Screenshot` (Cinnamon) and the Kasual
-  Helper extension (`Screenshot`, GNOME), all without the pointer. COSMIC has none yet.
+  (KDE), grim (Sway, Hyprland, COSMIC), `org.cinnamon.Screenshot` (Cinnamon) and the Kasual
+  Helper extension (`Screenshot`, GNOME), all without the pointer.
 - **`steam_game_via_bpm`**  -  the Steam tile → Big Picture → Steam's own UI, walked with the pad
   and read back after every press → the game → and back out through the Home Menu.
   Steam reads its gamepad only while its own window holds the focus, so the run also
@@ -446,11 +446,12 @@ A scenario that fails for a reason outside Kasual Desktop sets `ignored_because`
 A scenario whose feature Kasual Desktop does not implement on some desktops yet lists
 them in `not_implemented_on` (compositor names, as `detect_compositor()` reports them): a
 run on one of them reports it as `SKIPPED`, which fails nothing, even when it is named  - 
-work on the feature starts by taking the desktop off that list. `notification_popups`,
-`pointer_hiding` and `only_kd_on_screen` skip COSMIC. A scenario can also name a machine it does not support at all in
+work on the feature starts by taking the desktop off that list. `notification_popups`
+and `pointer_hiding` skip COSMIC. A scenario can also name a machine it does not support at all in
 `unsupported_when`, a check that returns why: `web_kiosk` skips where Firefox is a snap
 (Ubuntu's default) or Mozilla's own build (Linux Mint's), which Kasual Desktop refuses to run its web kiosk with  -  it shows the user why
-instead of launching the tile.
+instead of launching the tile. `only_kd_on_screen` skips COSMIC where grim predates
+ext-image-copy-capture (before 1.5, Ubuntu 26.04's), the only capture cosmic-comp offers.
 
 ## Preconditions
 

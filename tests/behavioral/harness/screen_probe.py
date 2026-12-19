@@ -1,6 +1,7 @@
 """Whether the screen shows Kasual Desktop alone: its surfaces flooded with one colour, any other colour in a capture is something else on top or a gap beneath."""
 
 import os
+import tempfile
 import time
 from collections import deque
 
@@ -91,43 +92,57 @@ class ScreenProbe:
 
     def expect_kd_alone(self, where: str) -> None:
         what = f'the screen shows Kasual Desktop alone {where}'
-        regions, path, flood = self._foreign_regions(where)
-        self.history.append({'at': time.time(), 'where': where, 'flood': flood,
-                             'foreign': [[r.x(), r.y(), r.width(), r.height()] for r in regions]})
-        if not regions:
-            os.remove(path)
-            report(what, 'PASS', 'every pixel of its screen is one of its surfaces')
-            return
-        report(what, 'FAIL', f'not Kasual Desktop: {_described(regions)} — the capture with '
-                             f'its surfaces flooded {flood["color"]} is {path}')
-
-    def _foreign_regions(self, where: str) -> tuple[list[QRect], str, dict]:
-        os.makedirs(self._artifacts, exist_ok=True)
-        path = os.path.join(self._artifacts, f'screen-probe-{time.strftime("%Y%m%d-%H%M%S")}-'
-                                             f'{where.replace(" ", "_")}.png')
-        flood = self._kd.flood_surfaces(True)
+        path = self._artifact_path(where)
+        entry = {'at': time.time(), 'where': where, 'flood': None, 'foreign': None}
+        self.history.append(entry)
         try:
-            regions = []
-            for _ in range(_ATTEMPTS):
-                time.sleep(_FLOOD_SETTLE_S)
-                regions = self._regions_in_a_capture(path, flood)
-                if not regions:
-                    break
-            return regions, path, flood
+            regions, image = self._foreign_regions(entry, path)
         finally:
             self.recede()
+        entry['foreign'] = [[r.x(), r.y(), r.width(), r.height()] for r in regions]
+        if not regions:
+            report(what, 'PASS', 'every pixel of its screen is one of its surfaces')
+            return
+        image.save(path)
+        report(what, 'FAIL', f'not Kasual Desktop: {_described(regions)} — the capture with '
+                             f'its surfaces flooded {entry["flood"]["color"]} is {path}')
 
-    def _regions_in_a_capture(self, path: str, flood: dict) -> list[QRect]:
-        if os.path.exists(path):
-            os.remove(path)
-        try:
-            self._capture(path)
-        except Exception as exc:
-            report('screen captured', 'FAIL', str(exc))
-            raise ScenarioAborted('the screen could not be captured') from exc
-        image = _image_once_written(path)
+    def _artifact_path(self, where: str) -> str:
+        os.makedirs(self._artifacts, exist_ok=True)
+        return os.path.join(self._artifacts, f'screen-probe-{time.strftime("%Y%m%d-%H%M%S")}-'
+                                             f'{where.replace(" ", "_")}.png')
+
+    def _foreign_regions(self, entry: dict, path: str) -> tuple[list[QRect], QImage]:
+        regions, image = [], QImage()
+        for _ in range(_ATTEMPTS):
+            flood = entry['flood'] = self._kd.flood_surfaces(True)
+            time.sleep(_FLOOD_SETTLE_S)
+            image = self._captured(path)
+            off, _, _ = _cells_off_colour(_kd_screen(image, flood['screen']),
+                                          QColor(flood['color']))
+            regions = _regions(off)
+            if not regions:
+                break
+        return regions, image
+
+    def _captured(self, path: str) -> QImage:
+        with tempfile.TemporaryDirectory(dir=os.environ.get('XDG_RUNTIME_DIR')) as scratch:
+            local = os.path.join(scratch, 'screen.png')
+            try:
+                self._capture(local)
+            except Exception as exc:
+                report('screen captured', 'FAIL', f'{exc}{_left_behind(local, path)}')
+                raise ScenarioAborted('the screen could not be captured') from exc
+            image = _image_once_written(local)
         if image.isNull():
-            report('screen captured', 'FAIL', f'no image in {path}')
+            report('screen captured', 'FAIL', 'the capture tool wrote no image')
             raise ScenarioAborted('the screen capture is empty')
-        off, _, _ = _cells_off_colour(_kd_screen(image, flood['screen']), QColor(flood['color']))
-        return _regions(off)
+        return image
+
+
+def _left_behind(local: str, path: str) -> str:
+    image = QImage(local)
+    if image.isNull():
+        return ''
+    image.save(path)
+    return f' — it still wrote an image, kept as {path}'
