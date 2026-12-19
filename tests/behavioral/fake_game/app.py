@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fake game a tile launches: a launcher window outside the tile's process tree, then a fullscreen title screen."""
+"""The fake game a tile launches: a launcher window outside the tile's process tree, then a title screen that is fullscreen at once or after a while in a plain window."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: 
 
 from fake_game import (  # noqa: E402
     APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_TITLE,
-    TILE_ROLE, state_file,
+    TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
 )
 
 KD_REEMITTED_PAD = 'kasual-vpad'
@@ -29,6 +29,8 @@ _PYTHON_SIGNAL_HANDLERS_RUN_EVERY_MS = 200
 _LAUNCH_WATCH_INTERVAL_S = 0.5
 _LAUNCH_EXIT_WAIT_S = 5.0
 _LAUNCHER_SIZE = (720, 420)
+_WINDOWED_GAME_SIZE = (960, 540)
+_WINDOWED_FOR_MS = 5000
 _PRESSED = 1
 
 
@@ -148,12 +150,15 @@ def _launcher_window() -> QWidget:
 
 
 def _game_window() -> QWidget:
-    return _screen_text(GAME_TITLE, 'Title screen', 72)
+    window = _screen_text(GAME_TITLE, 'Title screen', 72)
+    window.resize(*_WINDOWED_GAME_SIZE)
+    return window
 
 
 class FakeLaunch:
     def __init__(self) -> None:
-        self._state = {'stage': LAUNCHER, 'pid': os.getpid(),
+        self._mode = chosen_mode()
+        self._state = {'stage': LAUNCHER, 'mode': self._mode, 'pid': os.getpid(),
                        'platform': QApplication.platformName(),
                        'presses_with_focus': 0, 'presses_without_focus': 0}
         self._launcher = _launcher_window()
@@ -170,10 +175,25 @@ class FakeLaunch:
             self._publish()
             return
         self._state['presses_with_focus'] += 1
-        self._state['stage'] = GAME
-        self._game.showFullScreen()
+        if self._mode == WINDOWED_FIRST:
+            self._show_windowed_then_fullscreen()
+        else:
+            self._show_fullscreen()
         self._launcher.close()
         self._publish()
+
+    def _show_windowed_then_fullscreen(self) -> None:
+        self._state['stage'] = WINDOWED_GAME
+        self._game.show()
+        QTimer.singleShot(_WINDOWED_FOR_MS, self._go_fullscreen)
+
+    def _go_fullscreen(self) -> None:
+        self._show_fullscreen()
+        self._publish()
+
+    def _show_fullscreen(self) -> None:
+        self._state['stage'] = GAME
+        self._game.showFullScreen()
 
     def _publish(self) -> None:
         target = state_file()

@@ -1,4 +1,4 @@
-"""The fake game as the harness drives it: its windows, the state it publishes, its way out."""
+"""The fake game as the harness drives it: the mode it plays in, its windows, the state it publishes, its way out."""
 
 from __future__ import annotations
 
@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
 from tests.behavioral.fake_game import (
-    APP_ID, APP_SCRIPT, GAME, LAUNCH_ROLE, LAUNCHER_TITLE, TILE_ROLE, state_file,
+    APP_ID, APP_SCRIPT, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_TITLE,
+    STRAIGHT_TO_FULLSCREEN, TILE_ID, TILE_ROLE, mode_file, state_file,
 )
-from tests.behavioral.harness import timeouts
+from tests.behavioral.harness import shell, timeouts
 from tests.behavioral.harness.kd_client import running_pid
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.screen_holder import check_app_keeps_screen, wait_until_settled
@@ -74,13 +75,16 @@ def _terminate(pids: list[int]) -> None:
 
 
 class FakeGame:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, mode: str = STRAIGHT_TO_FULLSCREEN) -> None:
+        self._session = session
         self._source = session.windows
         self._pad = session.pad
+        self.name = session.kd.tile_name(TILE_ID)
         self.states: list[dict] = []
         self._last_recorded: dict = {}
         self._end_a_leftover_launch()
         state_file().unlink(missing_ok=True)
+        mode_file().write_text(mode)
         session.record('fake_game_states', self.states)
         session.add_cleanup(self.shut_down)
 
@@ -124,10 +128,16 @@ class FakeGame:
         report(what, 'PASS', f'pid {pid}, parent {_parent_of(pid)} — KD has to know it by '
                              f'its app id {APP_ID!r}')
 
+    def get_past_the_launcher(self) -> None:
+        launcher = self.wait_launcher()
+        self.check_outside_kd_process_tree(launcher)
+        shell.check_kd_sunk_below(self._session.kd, LAUNCHER_TITLE)
+        self.press_play()
+
     def press_play(self) -> None:
         for presses in range(1, MAX_PLAY_PRESSES + 1):
             self._pad.confirm()
-            if self._wait_stage(GAME, timeouts.TILE_FOCUS):
+            if self._wait_until_past(LAUNCHER, timeouts.TILE_FOCUS):
                 report(f'A reached the focused {LAUNCHER_TITLE}', 'PASS',
                        f'{presses} press(es)')
                 return
@@ -145,14 +155,41 @@ class FakeGame:
             return 'the compositor names no focused window'
         return f'the compositor gives the focus to "{holder["title"]}" ({holder["app_id"]})'
 
-    def _wait_stage(self, stage: str, timeout_s: float) -> bool:
+    def _wait_until_past(self, stage: str, timeout_s: float) -> bool:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
-            if self.state().get('stage') == stage:
+            if self.state().get('stage', stage) != stage:
                 return True
             QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
             time.sleep(0.1)
         return False
+
+    def wait_windowed_game(self) -> dict:
+        def windowed_game(stack: list[dict]) -> list[dict]:
+            return [w for w in find(stack, app_id=APP_ID, fullscreen=False)
+                    if w['title'] == GAME_TITLE]
+
+        try:
+            event = self._source.wait_for(lambda e: bool(windowed_game(e['stack'])),
+                                          timeouts.APP_START, 'the fake game in a plain window')
+        except TimeoutError as exc:
+            report('game window mapped plain first', 'FAIL', str(exc))
+            raise ScenarioAborted('the fake game never showed its plain window') from exc
+        window = windowed_game(event['stack'])[0]
+        report('game window mapped plain first', 'PASS', f'"{window["title"]}" pid={window["pid"]}')
+        return window
+
+    def check_windowed_game_focused(self) -> None:
+        what = 'the plain game window got the keyboard focus'
+        try:
+            self._source.wait_for(
+                lambda e: any(w['title'] == GAME_TITLE and w['focused']
+                              for w in find(e['stack'], app_id=APP_ID, fullscreen=False)),
+                timeouts.CEDE, 'the plain game window focused')
+        except TimeoutError:
+            report(what, 'FAIL', self._who_has_the_focus())
+            return
+        report(what, 'PASS')
 
     def wait_fullscreen(self) -> dict:
         try:
@@ -172,6 +209,12 @@ class FakeGame:
     def check_still_on_screen(self, what: str) -> None:
         check_app_keeps_screen(self._source, APP_ID, under=what)
 
+    def close_from_the_home_menu(self) -> None:
+        kd = self._session.kd
+        shell.close_from_open_menu(kd, self._pad, about=self.name)
+        self.expect_gone()
+        shell.expect_home_view_restored(kd)
+
     def expect_gone(self) -> None:
         self._source.catch_up()
         still_up = bool(find(self._source.last_stack(), app_id=APP_ID))
@@ -188,5 +231,6 @@ class FakeGame:
         left = _pids_running(LAUNCH_ROLE) + _pids_running(TILE_ROLE)
         _terminate(left)
         state_file().unlink(missing_ok=True)
+        mode_file().unlink(missing_ok=True)
         print(f'  fake game: {len(left)} process(es) closed' if left
               else '  fake game: nothing left running', flush=True)

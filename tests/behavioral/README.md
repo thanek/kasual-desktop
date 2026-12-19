@@ -253,9 +253,11 @@ Inside `harness/`:
   starting without its RED Launcher (`--launcher-skip`, read from Steam's
   `localconfig.vdf`). `run.py --game` picks one before the scenarios load; the seed
   brings a tile for Sheepy, the default, and for every other one Steam has installed.
-- **The fake game**  -  `fake_game.py`: `FakeGame` reads what `fake_game/app.py`
-  publishes (its stage and the presses it got, with and without the focus) and watches
-  its windows, launcher and title screen.
+- **The fake game**  -  `fake_game.py`: `FakeGame` picks the mode `fake_game/app.py`
+  plays in (straight to fullscreen, or a plain window first), written to a file next to
+  its state before the tile starts it, so one tile serves every mode. It reads what the
+  app publishes (its stage and the presses it got, with and without the focus) and
+  watches its windows, launcher and title screen.
 - **Steps against Steam's UI**  -  `steam_ui.py`: `SteamUI` reads Big Picture's focus
   over the DevTools Protocol, and `CefDebugging` puts the debug flag in place for the
   run and takes it away afterwards  -  an open debug port is not something to leave
@@ -347,6 +349,11 @@ first draft of this suite "passed" through.
   shows → A, which must reach the launcher *with* the keyboard focus → the fullscreen
   title screen, KD off the screen → the Home Menu over it → Close, which must take the
   game's windows away. Needs no Steam and no game, and runs in seconds.
+- **`fake_launcher_windowed_first`**  -  the same launcher, but its title screen opens in a
+  plain window and goes fullscreen by itself five seconds later, the way The Witcher 3
+  does under Proton. Between the launcher closing and the game taking the screen, KD must
+  stay sunk beneath the plain window, which must get the keyboard focus; only then may KD
+  cede the screen. The rest is `fake_launcher`'s.
 - **`steam_game`**  -  the game's tile → a warmed Steam → the game → the Home Menu over it, where the in-game
   HUD toggle is exercised (the one place a game is already up to test it against). The
   warm-up starts Steam with `MANGOHUD=1`, because it is the running client  -  not the
