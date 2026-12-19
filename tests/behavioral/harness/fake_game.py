@@ -27,6 +27,7 @@ MAX_PLAY_PRESSES = 5
 _PAST_THE_LAUNCHER = frozenset({LOADING, WINDOWED_GAME, GAME})
 _LOADING_AT_MOST_S = 15.0
 _KD_WATCHED_EVERY_S = 0.1
+_IGNORES_THE_MENU_S = 1.0
 
 
 def _read_state() -> dict:
@@ -270,7 +271,7 @@ class FakeGame:
         wait_until_settled(self._source, APP_ID)
 
     def check_still_on_screen(self, what: str) -> None:
-        check_app_keeps_screen(self._source, APP_ID, under=what)
+        check_app_keeps_screen(self._source, APP_ID, under=what, watched_s=_IGNORES_THE_MENU_S)
 
     def close_from_the_home_menu(self) -> None:
         kd = self._session.kd
