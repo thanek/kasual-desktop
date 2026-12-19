@@ -1,5 +1,6 @@
 """Deferred return of the Desktop once a launched app's last window unmaps."""
 
+import logging
 from collections.abc import Callable
 
 from PyQt6.QtCore import QObject, QTimer
@@ -11,10 +12,15 @@ from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
 from domain.shared.event_emitter import Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.linux.qt.desktop.app_windows import has_mapped_window
+from infrastructure.linux.qt.desktop.app_windows import (
+    has_mapped_window, windows_from_outside_the_launch,
+)
+
+logger = logging.getLogger(__name__)
 
 _POLL_INTERVAL_MS = 150
 _CONFIRM_MS = 500
+_HANDOVER_MS = 10_000
 
 
 class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
@@ -50,6 +56,7 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
         # Nothing to return from until the app has actually shown a window: a
         # launch that has not drawn yet is window-less too.
         self._seen_window = False
+        self._windows_came_from_outside = False
 
         self._poll = QTimer(self)   # refreshes the window list while confirming
         self._poll.setInterval(_POLL_INTERVAL_MS)
@@ -57,7 +64,11 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
         self._confirm = QTimer(self)
         self._confirm.setSingleShot(True)
         self._confirm.setInterval(_CONFIRM_MS)
-        self._confirm.timeout.connect(self._show_now)
+        self._confirm.timeout.connect(self._windows_gone_for_good)
+        self._handover = QTimer(self)
+        self._handover.setSingleShot(True)
+        self._handover.setInterval(_HANDOVER_MS)
+        self._handover.timeout.connect(self._show_now)
 
     # ── API ──────────────────────────────────────────────────────────────────
 
@@ -74,6 +85,7 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
         self.cancel()
         self._app = app
         self._seen_window = False
+        self._windows_came_from_outside = False
         self._unsub = self._wm.on_windows_updated(self._on_windows)
         self._on_windows(self._wm.cached_windows())
 
@@ -92,10 +104,24 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
             return
         if has_mapped_window(app, windows, self._app_manager):
             self._seen_window = True
+            self._windows_came_from_outside = windows_from_outside_the_launch(
+                app, windows, self._app_manager)
             self._stop_confirm()
-        elif self._seen_window and not self._confirm.isActive():
+        elif self._seen_window and not self._confirm.isActive() and not self._handover.isActive():
             self._confirm.start()
             self._poll.start()
+
+    def _windows_gone_for_good(self) -> None:
+        if self._launch_may_hand_over_to_another_window():
+            logger.info("%s has no window, but its launch still runs – waiting up to %d ms "
+                        "for the window it hands over to", self._app.id, _HANDOVER_MS)
+            self._handover.start()
+            return
+        self._show_now()
+
+    def _launch_may_hand_over_to_another_window(self) -> bool:
+        return (self._app is not None and self._windows_came_from_outside
+                and self._app_manager.running_pid(self._app.id) is not None)
 
     def _show_now(self) -> None:
         self._app = None
@@ -104,6 +130,7 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
 
     def _stop_confirm(self) -> None:
         self._confirm.stop()
+        self._handover.stop()
         self._poll.stop()
 
     def _stop_watch(self) -> None:

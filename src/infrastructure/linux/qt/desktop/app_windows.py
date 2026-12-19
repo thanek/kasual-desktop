@@ -28,6 +28,14 @@ def launch_has_a_window(
     return any(_owns(w, app, owned) for w in windows)
 
 
+def windows_from_outside_the_launch(
+    app: App, windows: Sequence[Window], app_manager: ProcessManager,
+) -> bool:
+    owned = _owned_pids(app, app_manager)
+    mine = [w for w in windows if _owns(w, app, owned)]
+    return bool(mine) and not any(w.pid in owned for w in mine)
+
+
 def app_window_fullscreen(
     app: App, windows: Sequence[Window], app_manager: ProcessManager,
 ) -> bool:
