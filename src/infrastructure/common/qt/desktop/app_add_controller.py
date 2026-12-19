@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from domain.catalog.library_games import seat_among_favorites
 from domain.catalog.live_catalog import LiveCatalog
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
@@ -64,7 +65,7 @@ class AppAddController:
         else:
             app = self._app_adder.pin(candidate)
             if app is not None:
-                self._tilebar.add_app(app)
+                seat_among_favorites(self._tilebar, self._apps, candidate, app)
 
     def _forget(self) -> None:
         self._overlays.forget(self._picker)

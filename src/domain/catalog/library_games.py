@@ -13,10 +13,13 @@ from domain.provisioning.catalog import pinned_index
 from domain.shared.feedback import Cue, Feedback
 
 
-class FavoritesView(Protocol):
-    def show_launched(self, app: App) -> int: ...
+class FavoriteSeats(Protocol):
     def pin_launched(self, index: int, app: App) -> None: ...
     def add_app(self, app: App) -> None: ...
+
+
+class FavoritesView(FavoriteSeats, Protocol):
+    def show_launched(self, app: App) -> int: ...
     def is_running(self, index: int) -> bool: ...
     def status(self, index: int) -> AppStatus: ...
 
@@ -66,13 +69,18 @@ class LibraryGames:
         if app is None:
             self._feedback.play(Cue.EXIT)
             return
-        launched = pinned_index(game, self._apps)
-        if launched is None:
-            self._favorites.add_app(app)
-        else:
-            self._favorites.pin_launched(launched, app)
+        seat_among_favorites(self._favorites, self._apps, game, app)
         self._feedback.play(Cue.SELECT)
 
     def keep_launched(self, target: AppTarget) -> None:
         app = self._apps[target.index]
         self.add_to_favorites(CandidateApp(key=app.id, app=app, order=ORDER_DEFAULT, default_selected=False))
+
+
+def seat_among_favorites(favorites: FavoriteSeats, apps: LiveCatalog, candidate: CandidateApp,
+                         app: App) -> None:
+    launched = pinned_index(candidate, apps)
+    if launched is None:
+        favorites.add_app(app)
+    else:
+        favorites.pin_launched(launched, app)

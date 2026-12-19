@@ -47,6 +47,9 @@ class FakeTileBar:
     def add_app(self, app):
         self._apps.append(app)
 
+    def pin_launched(self, index, app):
+        self._apps.pin_launched(index, app)
+
     def unpin_app(self, index):
         self._apps.remove(index)
 
@@ -70,6 +73,14 @@ class TestAppAddController:
         controller._picker._handle_pad("select")
         assert [app.id for app in apps] == ["steam"]
         assert controller._picker._closed is False
+
+    def test_switching_on_a_running_game_keeps_its_one_tile(self, mock_gamepad):
+        controller, apps, _, _ = _controller(mock_gamepad)
+        apps.launch(App(name="Steam", command="steam", args=("steam://open/bigpicture",), id="launched"))
+        controller.show()
+        controller._picker._handle_pad("select")
+        assert [app.id for app in apps] == ["steam"]
+        assert apps.pinned_count == 1
 
     def test_switching_a_pinned_app_off_removes_its_tile(self, mock_gamepad):
         files = App(name="Files", command="files", id="files")
