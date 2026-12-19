@@ -6,10 +6,12 @@ from pathlib import Path
 
 APP_ID = 'kasual-fake-game'
 TILE_ID = 'fake-game'
+SPLASH_TITLE = 'Fake Splash'
 LAUNCHER_TITLE = 'Fake Launcher'
 GAME_TITLE = 'Fake Game'
 
 STARTING = 'starting'
+SPLASH = 'splash'
 LAUNCHER = 'launcher'
 LOADING = 'loading'
 WINDOWED_GAME = 'windowed_game'
@@ -19,7 +21,8 @@ STRAIGHT_TO_FULLSCREEN = 'straight-to-fullscreen'
 WINDOWED_FIRST = 'windowed-first'
 SLOW_START = 'slow-start'
 LAUNCHER_STAYS = 'launcher-stays'
-MODES = (STRAIGHT_TO_FULLSCREEN, WINDOWED_FIRST, SLOW_START, LAUNCHER_STAYS)
+SPLASH_FIRST = 'splash-first'
+MODES = (STRAIGHT_TO_FULLSCREEN, WINDOWED_FIRST, SLOW_START, LAUNCHER_STAYS, SPLASH_FIRST)
 
 APP_SCRIPT = Path(__file__).resolve().parent / 'app.py'
 TILE_ROLE = 'tile'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fake game a tile launches: a launcher window outside the tile's process tree, then a title screen that is fullscreen at once or after a while in a plain window; in the slow mode the launcher comes late and the game after a gap with no window, and where the launcher stays, B in the game quits back to it."""
+"""The fake game a tile launches: a launcher window outside the tile's process tree, then a title screen that is fullscreen at once or after a while in a plain window; in the slow mode the launcher comes late and the game after a gap with no window, where the launcher stays, B in the game quits back to it, and a splash may come before the launcher."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: 
 
 from fake_game import (  # noqa: E402
     APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_STAYS, LAUNCHER_TITLE,
-    LOADING, SLOW_START, STARTING, TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
+    LOADING, SLOW_START, SPLASH, SPLASH_FIRST, SPLASH_TITLE, STARTING, TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
 )
 
 KD_REEMITTED_PAD = 'kasual-vpad'
@@ -33,6 +33,8 @@ _WINDOWED_GAME_SIZE = (960, 540)
 _WINDOWED_FOR_MS = 5000
 _LAUNCHER_LATE_BY_MS = 8000
 _GAME_LATE_BY_MS = 3000
+_SPLASH_SIZE = (480, 270)
+_SPLASH_FOR_MS = 3000
 _PRESSED = 1
 
 
@@ -162,6 +164,13 @@ def _launcher_window() -> _Screen:
     return window
 
 
+def _splash_window() -> _Screen:
+    window = _screen_text(SPLASH_TITLE, 'Loading…', 24)
+    window.setWindowFlag(Qt.WindowType.FramelessWindowHint)
+    window.resize(*_SPLASH_SIZE)
+    return window
+
+
 def _game_window() -> _Screen:
     window = _screen_text(GAME_TITLE, 'Title screen', 72)
     window.resize(*_WINDOWED_GAME_SIZE)
@@ -175,6 +184,7 @@ class FakeLaunch:
                        'platform': QApplication.platformName(),
                        'presses_with_focus': 0, 'presses_without_focus': 0,
                        'games_quit': 0, 'backs_without_focus': 0}
+        self._splash = _splash_window()
         self._launcher = _launcher_window()
         self._game = _game_window()
         self._pad = PadReader(self._on_confirm, self._on_back)
@@ -183,8 +193,20 @@ class FakeLaunch:
         self._publish()
         if self._mode == SLOW_START:
             QTimer.singleShot(_LAUNCHER_LATE_BY_MS, self._show_launcher)
+        elif self._mode == SPLASH_FIRST:
+            self._show_splash()
         else:
             self._show_launcher()
+
+    def _show_splash(self) -> None:
+        self._state['stage'] = SPLASH
+        self._splash.show()
+        self._publish()
+        QTimer.singleShot(_SPLASH_FOR_MS, self._replace_the_splash_with_the_launcher)
+
+    def _replace_the_splash_with_the_launcher(self) -> None:
+        self._show_launcher()
+        self._splash.close()
 
     def _show_launcher(self) -> None:
         self._state['stage'] = LAUNCHER

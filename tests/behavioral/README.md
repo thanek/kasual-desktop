@@ -254,7 +254,7 @@ Inside `harness/`:
   `localconfig.vdf`). `run.py --game` picks one before the scenarios load; the seed
   brings a tile for Sheepy, the default, and for every other one Steam has installed.
 - **The fake game**  -  `fake_game.py`: `FakeGame` picks the mode `fake_game/app.py`
-  plays in (straight to fullscreen, a plain window first, a slow start, or a launcher that stays), written to a file next to
+  plays in (straight to fullscreen, a plain window first, a slow start, a launcher that stays, or a splash first), written to a file next to
   its state before the tile starts it, so one tile serves every mode. It reads what the
   app publishes (its stage and the presses it got, with and without the focus) and
   watches its windows, launcher and title screen.
@@ -365,6 +365,11 @@ first draft of this suite "passed" through.
   gone, KD must still be sunk beneath the launcher rather than back over the screen, the
   launcher must get the keyboard focus, and KD must still take the app for the one in
   front; then the Home Menu's Close must take the launcher away with everything else.
+- **`fake_launcher_splash`**  -  a borderless splash for three seconds before the launcher,
+  which then replaces it: the launcher is a window KD did not see when the app first
+  showed up, so it is the one most likely to be left without the focus. KD must be sunk
+  under the splash and then under the launcher, and A must reach the launcher with the
+  focus. The rest is `fake_launcher`'s.
 - **`steam_game`**  -  the game's tile → a warmed Steam → the game → the Home Menu over it, where the in-game
   HUD toggle is exercised (the one place a game is already up to test it against). The
   warm-up starts Steam with `MANGOHUD=1`, because it is the running client  -  not the

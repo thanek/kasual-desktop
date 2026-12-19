@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
 from tests.behavioral.fake_game import (
-    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER_TITLE, LOADING,
+    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER_TITLE, LOADING, SPLASH_TITLE,
     STRAIGHT_TO_FULLSCREEN, TILE_ID, TILE_ROLE, WINDOWED_GAME, mode_file, state_file,
 )
 from tests.behavioral.harness import shell, timeouts
@@ -106,15 +106,26 @@ class FakeGame:
         return state
 
     def wait_launcher(self) -> dict:
+        return self._wait_plain_window(LAUNCHER_TITLE, f'{LAUNCHER_TITLE} mapped')
+
+    def wait_splash(self) -> dict:
+        return self._wait_plain_window(SPLASH_TITLE, f'{SPLASH_TITLE} mapped before the launcher')
+
+    def wait_windowed_game(self) -> dict:
+        return self._wait_plain_window(GAME_TITLE, 'game window mapped plain first')
+
+    def _wait_plain_window(self, title: str, what: str) -> dict:
+        def titled(stack: list[dict]) -> list[dict]:
+            return [w for w in find(stack, app_id=APP_ID, fullscreen=False) if w['title'] == title]
+
         try:
-            event = self._source.wait_for(
-                lambda e: bool(find(e['stack'], app_id=APP_ID, fullscreen=False)),
-                timeouts.APP_START, f'the {LAUNCHER_TITLE} window')
+            event = self._source.wait_for(lambda e: bool(titled(e['stack'])),
+                                          timeouts.APP_START, f'the {title} window')
         except TimeoutError as exc:
-            report(f'{LAUNCHER_TITLE} mapped', 'FAIL', str(exc))
-            raise ScenarioAborted(f'the {LAUNCHER_TITLE} never mapped') from exc
-        window = find(event['stack'], app_id=APP_ID, fullscreen=False)[0]
-        report(f'{LAUNCHER_TITLE} mapped', 'PASS', f'"{window["title"]}" pid={window["pid"]}')
+            report(what, 'FAIL', str(exc))
+            raise ScenarioAborted(f'the {title} never mapped') from exc
+        window = titled(event['stack'])[0]
+        report(what, 'PASS', f'"{window["title"]}" pid={window["pid"]}')
         return window
 
     def check_outside_kd_process_tree(self, launcher: dict) -> None:
@@ -191,21 +202,6 @@ class FakeGame:
             report(what, 'FAIL', f'the game still loading after {_LOADING_AT_MOST_S}s')
             return
         report(what, 'PASS')
-
-    def wait_windowed_game(self) -> dict:
-        def windowed_game(stack: list[dict]) -> list[dict]:
-            return [w for w in find(stack, app_id=APP_ID, fullscreen=False)
-                    if w['title'] == GAME_TITLE]
-
-        try:
-            event = self._source.wait_for(lambda e: bool(windowed_game(e['stack'])),
-                                          timeouts.APP_START, 'the fake game in a plain window')
-        except TimeoutError as exc:
-            report('game window mapped plain first', 'FAIL', str(exc))
-            raise ScenarioAborted('the fake game never showed its plain window') from exc
-        window = windowed_game(event['stack'])[0]
-        report('game window mapped plain first', 'PASS', f'"{window["title"]}" pid={window["pid"]}')
-        return window
 
     def check_windowed_game_focused(self) -> None:
         self._check_plain_window_focused(GAME_TITLE, 'the plain game window')
