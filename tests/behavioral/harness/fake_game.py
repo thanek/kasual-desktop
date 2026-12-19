@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
 from tests.behavioral.fake_game import (
-    APP_ID, APP_SCRIPT, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_TITLE,
-    STRAIGHT_TO_FULLSCREEN, TILE_ID, TILE_ROLE, mode_file, state_file,
+    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER_TITLE, LOADING,
+    STRAIGHT_TO_FULLSCREEN, TILE_ID, TILE_ROLE, WINDOWED_GAME, mode_file, state_file,
 )
 from tests.behavioral.harness import shell, timeouts
 from tests.behavioral.harness.kd_client import running_pid
@@ -24,6 +24,9 @@ if TYPE_CHECKING:
     from tests.behavioral.harness.session import Session
 
 MAX_PLAY_PRESSES = 5
+_PAST_THE_LAUNCHER = frozenset({LOADING, WINDOWED_GAME, GAME})
+_LOADING_AT_MOST_S = 15.0
+_KD_WATCHED_EVERY_S = 0.1
 
 
 def _read_state() -> dict:
@@ -137,7 +140,7 @@ class FakeGame:
     def press_play(self) -> None:
         for presses in range(1, MAX_PLAY_PRESSES + 1):
             self._pad.confirm()
-            if self._wait_until_past(LAUNCHER, timeouts.TILE_FOCUS):
+            if self._wait_until_past_the_launcher(timeouts.TILE_FOCUS):
                 report(f'A reached the focused {LAUNCHER_TITLE}', 'PASS',
                        f'{presses} press(es)')
                 return
@@ -155,14 +158,39 @@ class FakeGame:
             return 'the compositor names no focused window'
         return f'the compositor gives the focus to "{holder["title"]}" ({holder["app_id"]})'
 
-    def _wait_until_past(self, stage: str, timeout_s: float) -> bool:
+    def _wait_until_past_the_launcher(self, timeout_s: float) -> bool:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
-            if self.state().get('stage', stage) != stage:
+            if self.state().get('stage') in _PAST_THE_LAUNCHER:
                 return True
             QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
             time.sleep(0.1)
         return False
+
+    def check_kd_stays_away_while_loading(self) -> None:
+        what = 'KD stays off the screen while the game loads with no window of its own'
+        kd = self._session.kd
+        deadline = time.monotonic() + _LOADING_AT_MOST_S
+        loading_seen = False
+        while time.monotonic() < deadline:
+            stage = self.state().get('stage')
+            if stage != LOADING:
+                break
+            loading_seen = True
+            s = kd.snapshot()
+            if s['desktop_visible'] or s['home_header_mapped']:
+                report(what, 'FAIL', f'KD came back over the screen: visible={s["desktop_visible"]} '
+                                     f'header={s["home_header_mapped"]}')
+                return
+            QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
+            time.sleep(_KD_WATCHED_EVERY_S)
+        if not loading_seen:
+            report(what, 'WARN', 'the game was past loading before the run looked')
+            return
+        if self.state().get('stage') == LOADING:
+            report(what, 'FAIL', f'the game still loading after {_LOADING_AT_MOST_S}s')
+            return
+        report(what, 'PASS')
 
     def wait_windowed_game(self) -> dict:
         def windowed_game(stack: list[dict]) -> list[dict]:

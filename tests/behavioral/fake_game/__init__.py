@@ -9,13 +9,16 @@ TILE_ID = 'fake-game'
 LAUNCHER_TITLE = 'Fake Launcher'
 GAME_TITLE = 'Fake Game'
 
+STARTING = 'starting'
 LAUNCHER = 'launcher'
+LOADING = 'loading'
 WINDOWED_GAME = 'windowed_game'
 GAME = 'game'
 
 STRAIGHT_TO_FULLSCREEN = 'straight-to-fullscreen'
 WINDOWED_FIRST = 'windowed-first'
-MODES = (STRAIGHT_TO_FULLSCREEN, WINDOWED_FIRST)
+SLOW_START = 'slow-start'
+MODES = (STRAIGHT_TO_FULLSCREEN, WINDOWED_FIRST, SLOW_START)
 
 APP_SCRIPT = Path(__file__).resolve().parent / 'app.py'
 TILE_ROLE = 'tile'

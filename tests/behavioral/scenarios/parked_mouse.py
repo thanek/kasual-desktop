@@ -92,17 +92,21 @@ def _body(session: Session) -> None:
     _park_over_a_shelf(kd, mouse)
     _pad_back_to_the_tiles(kd, session.pad)
 
+    _unplug_and_plug_the_pad_back(session)
+    _expect_focus_stays_on_the_tiles(kd, 'KD came back with the pad')
+
     _open_and_close_the_tile_menu(kd, session.pad)
     _expect_focus_stays_on_the_tiles(kd, 'the tile menu closed')
 
     _unplug_and_plug_the_pad_back(session)
-    _expect_focus_stays_on_the_tiles(kd, 'KD came back with the pad')
+    _expect_focus_stays_on_the_tiles(kd, 'KD came back with the pad again')
 
 
 SCENARIO = Scenario(
     name='parked_mouse',
-    title='a mouse resting over a library shelf leaves the pad focus on the tiles while '
-          'the tile menu closes, KD hides with its pad gone and comes back with it',
+    title='a mouse resting over a library shelf leaves the pad focus on the tiles while KD '
+          'hides with its pad gone and comes back with it, and while the tile menu of the '
+          'shown-again Desktop opens and closes',
     body=_body,
     unsupported_when=_no_shelf_to_park_over,
     requires=(

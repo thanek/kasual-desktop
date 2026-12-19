@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fake game a tile launches: a launcher window outside the tile's process tree, then a title screen that is fullscreen at once or after a while in a plain window."""
+"""The fake game a tile launches: a launcher window outside the tile's process tree, then a title screen that is fullscreen at once or after a while in a plain window; in the slow mode the launcher comes late and the game after a gap with no window."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from evdev import InputDevice, ecodes, list_devices  # noqa: E402
-from PyQt6.QtCore import QSocketNotifier, Qt, QTimer  # noqa: E402
+from PyQt6.QtCore import QSocketNotifier, Qt, QTimer, pyqtSignal  # noqa: E402
 from PyQt6.QtGui import QFont  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from fake_game import (  # noqa: E402
-    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_TITLE,
-    TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
+    APP_ID, APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER, LAUNCHER_TITLE, LOADING,
+    SLOW_START, STARTING, TILE_ROLE, WINDOWED_FIRST, WINDOWED_GAME, chosen_mode, state_file,
 )
 
 KD_REEMITTED_PAD = 'kasual-vpad'
@@ -31,6 +31,8 @@ _LAUNCH_EXIT_WAIT_S = 5.0
 _LAUNCHER_SIZE = (720, 420)
 _WINDOWED_GAME_SIZE = (960, 540)
 _WINDOWED_FOR_MS = 5000
+_LAUNCHER_LATE_BY_MS = 8000
+_GAME_LATE_BY_MS = 3000
 _PRESSED = 1
 
 
@@ -130,8 +132,16 @@ class PadReader:
         self._device = None
 
 
-def _screen_text(title: str, subtitle: str, point_size: int) -> QWidget:
-    window = QWidget()
+class _Screen(QWidget):
+    closed = pyqtSignal()
+
+    def closeEvent(self, event) -> None:
+        super().closeEvent(event)
+        self.closed.emit()
+
+
+def _screen_text(title: str, subtitle: str, point_size: int) -> _Screen:
+    window = _Screen()
     window.setWindowTitle(title)
     window.setStyleSheet('background: #101820; color: #f2aa4c;')
     layout = QVBoxLayout(window)
@@ -143,13 +153,13 @@ def _screen_text(title: str, subtitle: str, point_size: int) -> QWidget:
     return window
 
 
-def _launcher_window() -> QWidget:
+def _launcher_window() -> _Screen:
     window = _screen_text(LAUNCHER_TITLE, 'Press A to play', 32)
     window.resize(*_LAUNCHER_SIZE)
     return window
 
 
-def _game_window() -> QWidget:
+def _game_window() -> _Screen:
     window = _screen_text(GAME_TITLE, 'Title screen', 72)
     window.resize(*_WINDOWED_GAME_SIZE)
     return window
@@ -158,12 +168,22 @@ def _game_window() -> QWidget:
 class FakeLaunch:
     def __init__(self) -> None:
         self._mode = chosen_mode()
-        self._state = {'stage': LAUNCHER, 'mode': self._mode, 'pid': os.getpid(),
+        self._state = {'stage': STARTING, 'mode': self._mode, 'pid': os.getpid(),
                        'platform': QApplication.platformName(),
                        'presses_with_focus': 0, 'presses_without_focus': 0}
         self._launcher = _launcher_window()
         self._game = _game_window()
         self._pad = PadReader(self._on_confirm)
+        self._launcher.closed.connect(self._quit_unless_playing)
+        self._game.closed.connect(QApplication.quit)
+        self._publish()
+        if self._mode == SLOW_START:
+            QTimer.singleShot(_LAUNCHER_LATE_BY_MS, self._show_launcher)
+        else:
+            self._show_launcher()
+
+    def _show_launcher(self) -> None:
+        self._state['stage'] = LAUNCHER
         self._launcher.show()
         self._publish()
 
@@ -177,10 +197,20 @@ class FakeLaunch:
         self._state['presses_with_focus'] += 1
         if self._mode == WINDOWED_FIRST:
             self._show_windowed_then_fullscreen()
+        elif self._mode == SLOW_START:
+            self._load_then_go_fullscreen()
         else:
             self._show_fullscreen()
         self._launcher.close()
         self._publish()
+
+    def _quit_unless_playing(self) -> None:
+        if self._state['stage'] == LAUNCHER:
+            QApplication.quit()
+
+    def _load_then_go_fullscreen(self) -> None:
+        self._state['stage'] = LOADING
+        QTimer.singleShot(_GAME_LATE_BY_MS, self._go_fullscreen)
 
     def _show_windowed_then_fullscreen(self) -> None:
         self._state['stage'] = WINDOWED_GAME
@@ -206,6 +236,7 @@ def run_launch() -> int:
     app = QApplication([APP_ID])
     app.setApplicationName(APP_ID)
     app.setDesktopFileName(APP_ID)
+    app.setQuitOnLastWindowClosed(False)
     signal.signal(signal.SIGTERM, lambda *_: app.quit())
     lets_python_handle_signals = QTimer()
     lets_python_handle_signals.start(_PYTHON_SIGNAL_HANDLERS_RUN_EVERY_MS)
