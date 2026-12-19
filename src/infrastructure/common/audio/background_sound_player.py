@@ -1,19 +1,20 @@
-"""Kasual Desktop's background sound: looped, and faded in and out as the desktop comes to the front and leaves it."""
+"""Kasual Desktop's background sound: looped, faded in and out as the desktop comes to the front and leaves it, and picked up where it was left after a restart."""
 
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 
-from PyQt6.QtCore import QEasingCurve, QObject, QUrl, QVariantAnimation
+from PyQt6.QtCore import QEasingCurve, QObject, QTimer, QUrl, QVariantAnimation
 from PyQt6.QtMultimedia import QAudio, QAudioOutput, QMediaDevices, QMediaPlayer
 
-from domain.audio.background_sound import FULL_VOLUME, HeardSound
+from domain.audio.background_sound import FULL_VOLUME, HeardSound, PlaybackPoint
 
 logger = logging.getLogger(__name__)
 
 _MUTE = 0.0
 _LOUD = 1.0
+_REMEMBER_EVERY_MS = 15_000
 
 
 @dataclass(frozen=True)
@@ -27,8 +28,10 @@ _GENTLE = _Fade(4000, QEasingCurve.Type.InQuad)
 
 
 class BackgroundSoundPlayer(QObject):
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(self, parent: QObject | None = None,
+                 remember: Callable[[PlaybackPoint], None] = lambda _point: None) -> None:
         super().__init__(parent)
+        self._remember = remember
         self._output = QAudioOutput(self)
         self._devices = QMediaDevices(self)
         self._devices.audioOutputsChanged.connect(self._follow_system_output)
@@ -36,6 +39,7 @@ class BackgroundSoundPlayer(QObject):
         self._player.setAudioOutput(self._output)
         self._player.setLoops(QMediaPlayer.Loops.Infinite)
         self._player.errorOccurred.connect(self._log_error)
+        self._player.mediaStatusChanged.connect(self._resume_once_loaded)
         self._fade = QVariantAnimation(self)
         self._fade.valueChanged.connect(self._set_level)
         self._fade.finished.connect(self._after_fade)
@@ -44,7 +48,13 @@ class BackgroundSoundPlayer(QObject):
         self._loudness = _MUTE
         self._loaded: str | None = None
         self._wanted: str | None = None
+        self._wanted_from_ms = 0
+        self._resume_at_ms: int | None = None
         self._in_front = False
+        self._remembering = QTimer(self)
+        self._remembering.setInterval(_REMEMBER_EVERY_MS)
+        self._remembering.timeout.connect(self._remember_while_playing)
+        self._remembering.start()
 
     def hear(self, sound: HeardSound) -> None:
         self._loudness = QAudio.convertVolume(
@@ -52,6 +62,7 @@ class BackgroundSoundPlayer(QObject):
             QAudio.VolumeScale.LinearVolumeScale)
         self._apply_level()
         self._wanted = sound.path
+        self._wanted_from_ms = sound.resume_at_ms
         self._settle()
 
     def play(self) -> None:
@@ -64,6 +75,12 @@ class BackgroundSoundPlayer(QObject):
         self._in_front = False
         self._settle()
 
+    def remember_where_it_plays(self) -> None:
+        if self._loaded is None:
+            return
+        position = self._resume_at_ms if self._resume_at_ms is not None else self._player.position()
+        self._remember(PlaybackPoint(self._loaded, position))
+
     def _settle(self, rise: _Fade = _BRISK) -> None:
         if self._loaded != self._wanted:
             if self._player.isPlaying() and self._level > _MUTE:
@@ -74,12 +91,28 @@ class BackgroundSoundPlayer(QObject):
             self._player.play()
             self._fade_to(_LOUD, rise)
         else:
-            self._fade_to(_MUTE, _BRISK, then=self._player.pause)
+            self._fade_to(_MUTE, _BRISK, then=self._go_quiet)
+
+    def _go_quiet(self) -> None:
+        self._player.pause()
+        self.remember_where_it_plays()
+
+    def _remember_while_playing(self) -> None:
+        if self._player.isPlaying():
+            self.remember_where_it_plays()
 
     def _load(self, path: str | None) -> None:
         self._player.stop()
         self._player.setSource(QUrl.fromLocalFile(path) if path is not None else QUrl())
         self._loaded = path
+        self._resume_at_ms = self._wanted_from_ms if path is not None and self._wanted_from_ms else None
+
+    def _resume_once_loaded(self, status: QMediaPlayer.MediaStatus) -> None:
+        if self._resume_at_ms is None or status not in (QMediaPlayer.MediaStatus.LoadedMedia,
+                                                        QMediaPlayer.MediaStatus.BufferedMedia):
+            return
+        position, self._resume_at_ms = self._resume_at_ms, None
+        self._player.setPosition(position)
 
     def _fade_to(self, level: float, fade: _Fade,
                  then: Callable[[], None] | None = None) -> None:

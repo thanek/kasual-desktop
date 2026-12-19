@@ -67,6 +67,13 @@ BackgroundSoundChoice = SoundSource | LibrarySound
 class HeardSound:
     path: str | None
     volume: int
+    resume_at_ms: int = 0
+
+
+@dataclass(frozen=True)
+class PlaybackPoint:
+    path: str
+    position_ms: int
 
 
 class BackgroundSoundPreference(Protocol):
@@ -78,6 +85,8 @@ class BackgroundSoundPreference(Protocol):
     def set_own_sound(self, path: str) -> None: ...
     def volume(self) -> int: ...
     def set_volume(self, volume: int) -> None: ...
+    def playback_point(self) -> PlaybackPoint | None: ...
+    def set_playback_point(self, point: PlaybackPoint) -> None: ...
 
 
 class BackgroundSoundSelection:
@@ -93,7 +102,12 @@ class BackgroundSoundSelection:
         self._listeners: list[Callable[[], None]] = []
 
     def heard(self) -> HeardSound:
-        return HeardSound(self._auditioned or self._worn_path(), self.volume())
+        path = self._auditioned or self._worn_path()
+        return HeardSound(path, self.volume(), self._resume_point_in(path))
+
+    def remember_playback(self, point: PlaybackPoint) -> None:
+        if point != self._preference.playback_point():
+            self._preference.set_playback_point(point)
 
     def choices(self) -> list[Choice[BackgroundSoundChoice]]:
         worn = self._worn_choice()
@@ -149,6 +163,10 @@ class BackgroundSoundSelection:
 
     def on_change(self, listener: Callable[[], None]) -> None:
         self._listeners.append(listener)
+
+    def _resume_point_in(self, path: str | None) -> int:
+        point = self._preference.playback_point()
+        return point.position_ms if point is not None and point.path == path else 0
 
     def _worn_choice(self) -> BackgroundSoundChoice:
         source = self._preference.source()

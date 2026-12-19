@@ -6,7 +6,8 @@ import pytest
 
 from domain.audio import background_sound
 from domain.audio.background_sound import (
-    DEFAULT_VOLUME, BackgroundSoundSelection, HeardSound, LibrarySound, License, SoundSource,
+    DEFAULT_VOLUME, BackgroundSoundSelection, HeardSound, LibrarySound, License, PlaybackPoint,
+    SoundSource,
 )
 
 FREE = License("Free License", "https://example.org/free")
@@ -23,6 +24,8 @@ class FakePreference:
         self._library_sound = None
         self._own_sound = None
         self._volume = DEFAULT_VOLUME
+        self._playback_point = None
+        self.playback_points_stored = 0
 
     def source(self):
         return self._source
@@ -47,6 +50,13 @@ class FakePreference:
 
     def set_volume(self, volume):
         self._volume = volume
+
+    def playback_point(self):
+        return self._playback_point
+
+    def set_playback_point(self, point):
+        self._playback_point = point
+        self.playback_points_stored += 1
 
 
 def _in_library(file):
@@ -184,3 +194,25 @@ class TestVolume:
     def test_the_same_volume_again_changes_nothing(self, selection):
         assert not selection.set_volume(DEFAULT_VOLUME)
         assert selection.changes == []
+
+
+class TestPlaybackPoint:
+    def test_the_sound_heard_resumes_where_it_was_left(self, selection):
+        selection.play_from_library(DROPS)
+        selection.remember_playback(PlaybackPoint(_in_library(DROPS.file), 61_000))
+        assert selection.heard().resume_at_ms == 61_000
+
+    def test_another_sound_starts_from_the_beginning(self, selection):
+        selection.play_from_library(DROPS)
+        selection.remember_playback(PlaybackPoint(_in_library(DROPS.file), 61_000))
+        selection.play_from_library(PULSE)
+        assert selection.heard().resume_at_ms == 0
+
+    def test_silence_has_nothing_to_resume(self, selection):
+        assert selection.heard() == HeardSound(None, DEFAULT_VOLUME, 0)
+
+    def test_the_same_point_again_is_not_stored_twice(self, selection, preference):
+        point = PlaybackPoint(_in_library(DROPS.file), 61_000)
+        selection.remember_playback(point)
+        selection.remember_playback(point)
+        assert preference.playback_points_stored == 1

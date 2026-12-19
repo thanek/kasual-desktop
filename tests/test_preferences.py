@@ -20,7 +20,7 @@ from domain.appearance.roundness import Roundness
 from domain.appearance.theme import GLASS, SIMPLE
 from domain.appearance.palette import NIGHT_SKY
 from domain.appearance.wallpaper import Animation, WallpaperSource
-from domain.audio.background_sound import DEFAULT_VOLUME, THE_LONG_PAUSE, SoundSource
+from domain.audio.background_sound import DEFAULT_VOLUME, THE_LONG_PAUSE, PlaybackPoint, SoundSource
 from domain.menu.palette import TILE_COLORS
 
 
@@ -350,3 +350,19 @@ class TestBackgroundSoundPreference:
             {"own_background_sound": stored, "library_background_sound": stored}))
         assert DesktopBackgroundSoundPreference().own_sound() is None
         assert DesktopBackgroundSoundPreference().library_sound() == THE_LONG_PAUSE.file
+
+    def test_remembers_where_the_sound_was_left(self, cfg):
+        DesktopBackgroundSoundPreference().set_playback_point(PlaybackPoint("/home/user/rain.ogg", 61_000))
+        assert DesktopBackgroundSoundPreference().playback_point() == PlaybackPoint(
+            "/home/user/rain.ogg", 61_000)
+
+    def test_knows_no_playback_point_until_one_is_kept(self, cfg):
+        assert DesktopBackgroundSoundPreference().playback_point() is None
+
+    @pytest.mark.parametrize("stored", [
+        "/a.ogg", {"path": "", "position_ms": 5}, {"path": "/a.ogg", "position_ms": -1},
+        {"path": "/a.ogg", "position_ms": 5.5}, {"path": "/a.ogg", "position_ms": True},
+        {"path": 3, "position_ms": 5}, {"path": "/a.ogg"}])
+    def test_an_unusable_playback_point_is_forgotten(self, cfg, stored):
+        (cfg / "preferences.json").write_text(json.dumps({"background_sound_playback": stored}))
+        assert DesktopBackgroundSoundPreference().playback_point() is None

@@ -19,7 +19,7 @@ from domain.appearance.theme import GLASS, SIMPLE, THEMES, ThemePreference
 from domain.appearance.wallpaper import DEFAULT_WALLPAPER_SOURCE, Animation, WallpaperPreference, WallpaperSource
 from domain.audio.background_sound import (
     DEFAULT_LIBRARY_SOUND, DEFAULT_SOURCE, DEFAULT_VOLUME, FULL_VOLUME, SILENT,
-    BackgroundSoundPreference, SoundSource,
+    BackgroundSoundPreference, PlaybackPoint, SoundSource,
 )
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
@@ -61,6 +61,7 @@ _BACKGROUND_SOUND_SOURCE_KEY = "background_sound"
 _LIBRARY_BACKGROUND_SOUND_KEY = "library_background_sound"
 _OWN_BACKGROUND_SOUND_KEY = "own_background_sound"
 _BACKGROUND_SOUND_VOLUME_KEY = "background_sound_volume"
+_BACKGROUND_SOUND_PLAYBACK_KEY = "background_sound_playback"
 
 
 def _preferences_file() -> Path:
@@ -355,6 +356,20 @@ class DesktopBackgroundSoundPreference(BackgroundSoundPreference):
 
     def set_volume(self, volume: int) -> None:
         _store(_BACKGROUND_SOUND_VOLUME_KEY, volume)
+
+    def playback_point(self) -> PlaybackPoint | None:
+        stored = _read().get(_BACKGROUND_SOUND_PLAYBACK_KEY)
+        if not isinstance(stored, dict):
+            return None
+        path, position = stored.get("path"), stored.get("position_ms")
+        if not (isinstance(path, str) and path and type(position) is int and position >= 0):
+            return None
+        return PlaybackPoint(path, position)
+
+    def set_playback_point(self, point: PlaybackPoint) -> None:
+        data = _read()
+        data[_BACKGROUND_SOUND_PLAYBACK_KEY] = {"path": point.path, "position_ms": point.position_ms}
+        _write(data)
 
 
 def _stored_text(key: str) -> str | None:

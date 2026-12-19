@@ -1,23 +1,31 @@
-"""The background sound comes in gently as the desktop returns to the front, and gives way briskly."""
+"""The background sound comes in gently as the desktop returns to the front, gives way briskly, and picks up where it was left."""
 
 from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QVariantAnimation
+from PyQt6.QtMultimedia import QMediaPlayer
 
-from domain.audio.background_sound import FULL_VOLUME, HeardSound
+from domain.audio.background_sound import FULL_VOLUME, HeardSound, PlaybackPoint
 from infrastructure.common.audio import background_sound_player
 from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
 
 DROPS = HeardSound("/sounds/Drops.mp3", FULL_VOLUME)
 PULSE = HeardSound("/sounds/Pulse.mp3", FULL_VOLUME)
+LEFT_MIDWAY = HeardSound("/sounds/Pulse.mp3", FULL_VOLUME, 61_000)
 
 
 @pytest.fixture
-def player(qapp, monkeypatch):
-    for backend in ("QAudioOutput", "QMediaDevices", "QMediaPlayer"):
+def remembered():
+    return []
+
+
+@pytest.fixture
+def player(qapp, monkeypatch, remembered):
+    for backend in ("QAudioOutput", "QMediaDevices"):
         monkeypatch.setattr(background_sound_player, backend, MagicMock())
-    player = BackgroundSoundPlayer()
+    monkeypatch.setattr(background_sound_player, "QMediaPlayer", MagicMock(MediaStatus=QMediaPlayer.MediaStatus))
+    player = BackgroundSoundPlayer(remember=remembered.append)
     player.hear(DROPS)
     yield player
     _fade(player).stop()
@@ -29,6 +37,14 @@ def _fade(player):
 
 def _finish_fade(player):
     _fade(player).setCurrentTime(_fade(player).duration())
+
+
+def _media():
+    return background_sound_player.QMediaPlayer.return_value
+
+
+def _loaded(status=QMediaPlayer.MediaStatus.LoadedMedia):
+    _media().mediaStatusChanged.connect.call_args.args[0](status)
 
 
 def _volume(player):
@@ -66,3 +82,57 @@ def test_another_sound_picked_in_front_comes_in_briskly(player):
     _finish_fade(player)
     assert _fade(player).endValue() == 1.0
     assert _fade(player).duration() < coming_in
+
+
+def test_a_sound_left_midway_resumes_there_once_loaded(player):
+    player.hear(LEFT_MIDWAY)
+    _finish_fade(player)
+    _loaded()
+    _media().setPosition.assert_called_once_with(61_000)
+
+
+def test_does_not_seek_before_the_sound_is_loaded(player):
+    player.hear(LEFT_MIDWAY)
+    _finish_fade(player)
+    _loaded(QMediaPlayer.MediaStatus.LoadingMedia)
+    _media().setPosition.assert_not_called()
+
+
+def test_resumes_only_once(player):
+    player.hear(LEFT_MIDWAY)
+    _finish_fade(player)
+    _loaded()
+    _loaded(QMediaPlayer.MediaStatus.BufferedMedia)
+    _media().setPosition.assert_called_once()
+
+
+def test_remembers_where_the_sound_plays(player, remembered):
+    _media().position.return_value = 42_000
+    player.remember_where_it_plays()
+    assert remembered[-1] == PlaybackPoint(DROPS.path, 42_000)
+
+
+def test_remembers_the_resume_point_while_the_sound_still_loads(player, remembered):
+    _media().position.return_value = 0
+    player.hear(LEFT_MIDWAY)
+    _finish_fade(player)
+    player.remember_where_it_plays()
+    assert remembered[-1] == PlaybackPoint(LEFT_MIDWAY.path, 61_000)
+
+
+def test_remembers_where_it_stopped_once_it_gives_way(player, remembered):
+    player.play()
+    _finish_fade(player)
+    remembered.clear()
+    _media().position.return_value = 42_000
+    player.pause()
+    _finish_fade(player)
+    assert remembered == [PlaybackPoint(DROPS.path, 42_000)]
+
+
+def test_remembers_nothing_in_silence(player, remembered):
+    player.hear(HeardSound(None, FULL_VOLUME))
+    _finish_fade(player)
+    remembered.clear()
+    player.remember_where_it_plays()
+    assert remembered == []

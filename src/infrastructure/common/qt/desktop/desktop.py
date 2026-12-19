@@ -116,7 +116,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._hud_setup = hud_setup
         self._clock = clock
         self._background_sound_player = (
-            BackgroundSoundPlayer(self) if background_sound is not None else None)
+            BackgroundSoundPlayer(self, remember=background_sound.remember_playback)
+            if background_sound is not None else None)
         # System-action overlays (volume/brightness/…) and the dialog/popover
         # handles (confirm, tile settings, tile popover) are tracked as a group
         # in this shared registry.
@@ -351,6 +352,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def leave_for_good(self) -> None:
         self._desktop.leave_for_good()
+        if self._background_sound_player is not None:
+            self._background_sound_player.remember_where_it_plays()
 
     # ── Hint bar / Home chrome (decisions live in the HomeChrome coordinator) ─
 
