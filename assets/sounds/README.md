@@ -5,7 +5,10 @@
 Dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
 
-- [`cursor.wav`](cursor.wav), [`select.wav`](select.wav), [`popup_close.wav`](popup_close.wav),
+- [`cursor.wav`](cursor.wav): synthesized for Kasual Desktop by
+  [`tools/sound/make_c.py`](../../tools/sound/make_c.py), with no recorded samples;
+  running the script recreates the file exactly
+- [`select.wav`](select.wav), [`popup_close.wav`](popup_close.wav),
   [`start.wav`](start.wav), [`exit.wav`](exit.wav): synthesized for Kasual Desktop
 - [`popup_open.wav`](popup_open.wav): "UI Sounds" by HaelDB
   (<https://opengameart.org/content/ui-sounds-0>); trimmed and levelled

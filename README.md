@@ -349,8 +349,8 @@ the files in [assets/fonts/](assets/fonts/README.md#licenses) and
 
 ## Credits
 
-Interface sounds synthesized for Kasual Desktop, plus one by **HaelDB**, all released
-under CC0.
+Interface sounds synthesized for Kasual Desktop (the cursor sound by the generator in
+[tools/sound/](tools/sound/make_c.py)), plus one by **HaelDB**, all released under CC0.
 
 Background music by **Kevin MacLeod** ([incompetech.com](https://incompetech.com)),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and by
