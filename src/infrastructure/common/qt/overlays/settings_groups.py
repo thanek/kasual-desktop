@@ -34,7 +34,7 @@ from infrastructure.common.qt.ui.sound_preview import SoundPreview
 from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from infrastructure.common.qt.ui.video_preview import VideoPreview
 from kasual_kit.hints import Hints
-from .animation_colors import AnimationColors
+from .animation_settings import AnimationSettings
 from .base_overlay import BaseOverlay
 from .color_picker import ColorExtra, ColorPicker
 from .file_picker import PICTURES, SOUNDS, VIDEOS, FilePicker, folder_or_home
@@ -218,18 +218,18 @@ class WallpaperGroup:
         for choice in selection.choices():
             widgets = choice_frame(choice)
             rows.append(widgets)
-            options = (partial(self._open_animation_colors, host, choice.value, choice.label)
+            options = (partial(self._open_animation_settings, host, choice.value, choice.label)
                        if isinstance(choice.value, Animation) else None)
             sides = (Side(_OPTIONS_GLYPH, options),) if options is not None else ()
             host.add_row(section, Row(widgets.frame, activate=wear[choice.value],
                                       pickable=choice.pickable, chosen=choice.chosen,
                                       options=options, sides=sides))
 
-    def _open_animation_colors(self, host: SettingsHost, animation: Animation, title: str) -> None:
-        colors = AnimationColors(title, self._selection, animation, host.gamepad, host.feedback,
-                                 dim=False)
-        colors.hints_changed.connect(host.show_hints)
-        host.open_above_with_hints(colors, home_hints.ANIMATION_COLORS)
+    def _open_animation_settings(self, host: SettingsHost, animation: Animation, title: str) -> None:
+        settings = AnimationSettings(title, self._selection, animation, host.gamepad, host.feedback,
+                                     dim=False)
+        settings.hints_changed.connect(host.show_hints)
+        host.open_above_with_hints(settings, home_hints.ANIMATION_SETTINGS)
 
     def _wear(self, host: SettingsHost, wear: Callable[[], None], rows: list[ChoiceWidgets]) -> None:
         wear()

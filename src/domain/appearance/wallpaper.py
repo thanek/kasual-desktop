@@ -1,4 +1,4 @@
-"""The wallpaper Kasual Desktop shows: the system's own, a picture or a video the user picked or one of its animations in colours the user can change, worn at once."""
+"""The wallpaper Kasual Desktop shows: the system's own, a picture or a video the user picked or one of its animations in colours and at a pace the user can change, worn at once."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -6,6 +6,7 @@ from enum import StrEnum
 from pathlib import PurePath
 from typing import Protocol
 
+from domain.appearance.animation_tuning import Setting, Tuning
 from domain.appearance.palette import Palette, Rgb, palette_of
 from domain.shared.choice import Choice
 from domain.shared.i18n import translate
@@ -27,6 +28,11 @@ class Animation(StrEnum):
 
 WallpaperChoice = WallpaperSource | Animation
 
+SETTINGS: dict[Animation, tuple[Setting, ...]] = {
+    Animation.DRIFTING_LIGHTS: (Setting.SPEED, Setting.SIZE, Setting.GLOW),
+    Animation.LIGHT_WAVES: (Setting.SPEED, Setting.WAVES, Setting.GLOW, Setting.SPARKLES),
+    Animation.NEBULA: (Setting.SPEED, Setting.SIZE, Setting.SWIRL, Setting.CONTRAST)}
+
 DEFAULT_WALLPAPER_SOURCE = WallpaperSource.ANIMATED
 
 
@@ -35,6 +41,7 @@ class AnimatedWallpaper:
     animation: Animation
     palette: Palette
     still: Wallpaper | None
+    tuning: Tuning = Tuning()
 
 
 @dataclass(frozen=True)
@@ -63,6 +70,8 @@ class WallpaperPreference(Protocol):
     def set_animation_palette(self, animation: Animation, palette: Palette | None) -> None: ...
     def palette_folder(self, animation: Animation) -> str | None: ...
     def set_palette_folder(self, animation: Animation, folder: str) -> None: ...
+    def animation_tuning(self, animation: Animation) -> Tuning: ...
+    def set_animation_tuning(self, animation: Animation, tuning: Tuning) -> None: ...
 
 
 class WallpaperSelection:
@@ -143,6 +152,17 @@ class WallpaperSelection:
         self._preference.set_palette_folder(animation, str(PurePath(path).parent))
         self._paint(animation, palette_of(self._pixels_of(path)))
 
+    def tuning_of(self, animation: Animation) -> Tuning:
+        return self._preference.animation_tuning(animation)
+
+    def tune(self, animation: Animation, setting: Setting, level: int) -> None:
+        tuning = self.tuning_of(animation).with_level(setting, level)
+        if tuning == self.tuning_of(animation):
+            return
+        self._preference.set_animation_tuning(animation, tuning)
+        if self._worn_choice() is animation:
+            self._announce()
+
     def on_change(self, listener: Callable[[], None]) -> None:
         self._listeners.append(listener)
 
@@ -173,7 +193,8 @@ class WallpaperSelection:
 
     def _animated(self) -> AnimatedWallpaper:
         animation = self._preference.animation()
-        return AnimatedWallpaper(animation, self.colors_of(animation), self._system.current())
+        return AnimatedWallpaper(animation, self.colors_of(animation), self._system.current(),
+                                 self.tuning_of(animation))
 
     def _system_palette(self) -> Palette:
         still = self._system.current()

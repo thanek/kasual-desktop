@@ -179,13 +179,24 @@ CONFIGURATION_WITH_BUTTONS = Hints(
     bumpers=_SECTION,
 )
 
-ANIMATION_COLORS = Hints(
+ANIMATION_SETTINGS = Hints(
     directions=(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
     overlay=_HOME_MENU,
     actions=(
         ButtonHint(Button.A, translate("HintBar", "Select")),
         ButtonHint(Button.B, translate("HintBar", "Back")),
     ),
+)
+
+ANIMATION_SLIDER = Hints(
+    directions=(Direction.UP, Direction.DOWN),
+    overlay=_HOME_MENU,
+    actions=(
+        ButtonHint(Button.B, translate("HintBar", "Back")),
+    ),
+    nav_label=_NAVIGATE,
+    adjust=(Direction.LEFT, Direction.RIGHT),
+    adjust_label=_ADJUST,
 )
 
 CONFIGURATION_SLIDER = Hints(

@@ -1,9 +1,11 @@
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtGui import QColor, QImage
 
 from domain.appearance.settings import SettingsPlace
+from domain.appearance.wallpaper import Animation
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.target import AppTarget
@@ -165,6 +167,28 @@ class TestAnimatedWallpaper:
         in_sight = desktop.wallpaper_in_sight().toImage()
         assert in_sight.size() == desktop.size()
         assert in_sight.pixelColor(5, 5).name() == "#336699"
+
+    def test_the_same_animation_in_new_colours_keeps_playing(self, mock_gamepad, monkeypatch):
+        from domain.appearance.animation_tuning import Setting, Tuning
+        from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop
+        playing = MagicMock(spec=AnimatedBackdrop, animation=Animation.DRIFTING_LIGHTS)
+        built = MagicMock(return_value=playing)
+        monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.animated_backdrop", built)
+        wallpaper = _SwitchableWallpaper()
+        desktop = _make_desktop(mock_gamepad, wallpaper=wallpaper)
+        wallpaper.worn = replace(wallpaper.worn, tuning=Tuning().with_level(Setting.SPEED, 50))
+        desktop.wear_wallpaper()
+        playing.restyle.assert_called_once_with(wallpaper.worn)
+        assert built.call_count == 1
+        playing.close.assert_not_called()
+
+    def test_another_animation_starts_afresh(self, mock_gamepad, backdrops):
+        wallpaper = _SwitchableWallpaper()
+        desktop = _make_desktop(mock_gamepad, wallpaper=wallpaper)
+        wallpaper.worn = replace(wallpaper.worn, animation=Animation.NEBULA)
+        desktop.wear_wallpaper()
+        assert backdrops[0].closed
+        assert len(backdrops) == 2
 
     def test_a_still_wallpaper_puts_the_animation_away(self, mock_gamepad, backdrops):
         wallpaper = _SwitchableWallpaper()

@@ -4,13 +4,15 @@ import pytest
 from PyQt6.QtCore import QSize
 from PyQt6.QtGui import QColor, QImage
 
-from domain.appearance.palette import NIGHT_SKY
+from domain.appearance.animation_tuning import Setting, Tuning
+from domain.appearance.palette import NIGHT_SKY, Palette
 from domain.appearance.wallpaper import Animation, AnimatedWallpaper
 from infrastructure.common.qt.ui.animated_backdrop import animated_backdrop
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.scenery import Scenery
 
 SIZE = QSize(320, 180)
+EMBERS = Palette(ground=(60, 8, 4), lights=((200, 60, 10),) * 5)
 
 
 @pytest.fixture(params=list(Animation))
@@ -49,6 +51,55 @@ class TestAnimatedBackdrop:
         qtbot.wait(100)
         assert len(shown) == 1
         assert not backdrop.playing
+
+
+class TestRestyle:
+    @pytest.fixture
+    def nebula(self):
+        shown = []
+        backdrop = animated_backdrop(AnimatedWallpaper(Animation.NEBULA, NIGHT_SKY, None),
+                                     lambda: SIZE, shown.append)
+        if backdrop is None:
+            pytest.skip("no desktop OpenGL on this platform")
+        yield backdrop, shown
+        backdrop.close()
+
+    def test_new_colours_show_at_once_while_playing(self, nebula):
+        backdrop, shown = nebula
+        backdrop.play()
+        backdrop.restyle(AnimatedWallpaper(Animation.NEBULA, EMBERS, None))
+        corner = shown[-1].pixelColor(0, 0)
+        assert len(shown) == 2
+        assert corner.red() > corner.blue()
+
+    def test_a_paused_animation_stays_still_when_restyled(self, nebula):
+        backdrop, shown = nebula
+        backdrop.restyle(AnimatedWallpaper(Animation.NEBULA, EMBERS, None))
+        assert shown == []
+
+    @pytest.mark.parametrize("setting", [Setting.SIZE, Setting.SWIRL, Setting.CONTRAST])
+    def test_each_setting_changes_the_picture(self, nebula, setting):
+        backdrop, shown = nebula
+        backdrop.play()
+        backdrop.pause()
+        backdrop.play()
+        backdrop.restyle(AnimatedWallpaper(Animation.NEBULA, NIGHT_SKY, None,
+                                           Tuning().with_level(setting, 200)))
+        assert shown[-1] != shown[-2]
+
+    def test_a_slower_animation_moves_less_in_the_same_time(self, qtbot):
+        def moved_after(tuning):
+            shown = []
+            backdrop = animated_backdrop(AnimatedWallpaper(Animation.DRIFTING_LIGHTS, NIGHT_SKY, None, tuning),
+                                         lambda: SIZE, shown.append)
+            if backdrop is None:
+                pytest.skip("no desktop OpenGL on this platform")
+            backdrop.play()
+            qtbot.wait(300)
+            backdrop.pause()
+            backdrop.close()
+            return backdrop._seconds
+        assert moved_after(Tuning().with_level(Setting.SPEED, 25)) < moved_after(Tuning()) / 2
 
 
 class TestScenery:

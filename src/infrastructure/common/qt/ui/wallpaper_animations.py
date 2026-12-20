@@ -1,4 +1,4 @@
-"""The library of animated wallpapers: each a fragment shader lit by a palette of five lights over a dark ground."""
+"""The library of animated wallpapers: each a fragment shader lit by a palette of five lights over a dark ground, with its settings as shares of the animation as made."""
 
 from domain.appearance.wallpaper import Animation
 
@@ -7,6 +7,8 @@ uniform float time;
 uniform vec2 size;
 uniform vec3 ground;
 uniform vec3 lights[5];
+uniform float tuned_size;
+uniform float tuned_glow;
 
 float dither(vec2 pixel) {
   return fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -22,14 +24,14 @@ void main() {
     vec2 drift = vec2(sin(time * (0.031 + 0.009 * k) + k * 1.9),
                       cos(time * (0.023 + 0.007 * k) + k * 2.7));
     vec2 centre = vec2(aspect * (0.5 + 0.42 * drift.x), 0.5 + 0.40 * drift.y);
-    float radius = (0.20 + 0.03 * k) * (1.0 + 0.12 * sin(time * 0.05 + k * 4.1));
+    float radius = tuned_size * (0.20 + 0.03 * k) * (1.0 + 0.12 * sin(time * 0.05 + k * 4.1));
     vec2 away = here - centre;
     float glow = exp(-dot(away, away) / (2.0 * radius * radius));
     tint += lights[i] * glow;
     field += glow;
   }
   vec3 light = tint / max(field, 0.0001);
-  vec3 color = mix(ground, light, 1.0 - exp(-1.8 * field));
+  vec3 color = mix(ground, light, 1.0 - exp(-1.8 * tuned_glow * field));
   gl_FragColor = vec4(color + dither(gl_FragCoord.xy) / 255.0, 1.0);
 }
 """
@@ -39,6 +41,9 @@ uniform float time;
 uniform vec2 size;
 uniform vec3 ground;
 uniform vec3 lights[5];
+uniform float tuned_waves;
+uniform float tuned_glow;
+uniform float tuned_sparkles;
 
 const int RIBBONS = 4;
 const int STRANDS = 14;
@@ -73,7 +78,7 @@ vec3 sparkle(vec2 here, float t, float nearness) {
   vec2 drifting = here + vec2(t * 0.015, 0.008 * sin(t * 0.2 + here.x * 3.0));
   vec2 cell = floor(drifting * SPARKLE_CELLS);
   float chance = hash(cell);
-  if (chance > SPARKLES * 0.35) return vec3(0.0);
+  if (chance > SPARKLES * tuned_sparkles * 0.35) return vec3(0.0);
   vec2 spot = (cell + 0.2 + 0.6 * vec2(hash(cell + 7.1), hash(cell + 3.7))) / SPARKLE_CELLS;
   vec2 away = (drifting - spot) / SPARKLE_SIZE;
   float twinkle = 0.5 + 0.5 * sin(t * (1.0 + 2.0 * hash(cell + 1.3)) + chance * 60.0);
@@ -94,14 +99,14 @@ void main() {
   float nearness = 0.0;
   for (int i = 0; i < RIBBONS; i++) {
     float k = float(i);
-    float centre = HEIGHT + (k - 0.5 * float(RIBBONS - 1)) * 0.05 + AMPLITUDE * course(x, k, t);
+    float centre = HEIGHT + (k - 0.5 * float(RIBBONS - 1)) * 0.05 + AMPLITUDE * tuned_waves * course(x, k, t);
     float opening = FAN * sin(x * 0.9 + t * 0.13 + k * 2.4);
     float travel = 0.55 + 0.45 * sin(x * 1.4 - t * 0.35 + k * 3.1);
     float across = here.y - centre;
     float reach = abs(opening) * 0.5 + 0.02;
 
     nearness = max(nearness, exp(-across * across / (reach * reach * 4.0)));
-    light += mix(palette[i], palette[i + 1], 0.5) * HALO * exp(-across * across / (reach * reach * 2.0));
+    light += mix(palette[i], palette[i + 1], 0.5) * HALO * tuned_glow * exp(-across * across / (reach * reach * 2.0));
 
     for (int j = 0; j < STRANDS; j++) {
       float place = float(j) / float(STRANDS - 1) - 0.5;
@@ -126,6 +131,9 @@ uniform float time;
 uniform vec2 size;
 uniform vec3 ground;
 uniform vec3 lights[5];
+uniform float tuned_size;
+uniform float tuned_swirl;
+uniform float tuned_contrast;
 
 const float SPEED = 0.1;
 const float SCALE = 0.8;
@@ -162,12 +170,12 @@ float fbm(vec2 p) {
 
 float breathing_scale(float seconds) {
   float swell = 0.65 * sin(seconds * 0.21) + 0.35 * sin(seconds * 0.13 + 1.7);
-  return SCALE * (1.0 + SCALE_PULSE * swell);
+  return SCALE / tuned_size * (1.0 + SCALE_PULSE * swell);
 }
 
 float drifting_warp(float seconds) {
   float drift = 0.6 * sin(seconds * 0.031) + 0.4 * sin(seconds * 0.019 + 2.3);
-  return WARP + WARP_DRIFT * drift;
+  return WARP * tuned_swirl + WARP_DRIFT * drift;
 }
 
 vec2 warped(vec2 p, float t, float warp) {
@@ -205,9 +213,9 @@ float dither(vec2 pixel) {
 
 void main() {
   vec2 centre = 0.5 * size / size.y;
-  vec2 here = (gl_FragCoord.xy / size.y - centre) * breathing_scale(time) + centre * SCALE;
+  vec2 here = (gl_FragCoord.xy / size.y - centre) * breathing_scale(time) + centre * SCALE / tuned_size;
   float field = fbm(warped(here, time * SPEED, drifting_warp(time)));
-  field = clamp((field - 0.5) * CONTRAST + 0.5, 0.0, 1.0);
+  field = clamp((field - 0.5) * CONTRAST * tuned_contrast + 0.5, 0.0, 1.0);
   gl_FragColor = vec4(darkest_to_brightest(field) + dither(gl_FragCoord.xy) / 255.0, 1.0);
 }
 """

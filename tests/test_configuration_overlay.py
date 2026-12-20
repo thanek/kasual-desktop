@@ -8,6 +8,7 @@ from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QLabel, QScrollArea
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
+from domain.appearance.animation_tuning import Setting, Tuning
 from domain.appearance.font import PLUS_JAKARTA_SANS, FontSelection
 from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import COMPACT, STANDARD, InterfaceSizeSelection
@@ -1158,6 +1159,7 @@ class FakeWallpaperPreference:
         self._animation = Animation.DRIFTING_LIGHTS
         self._palettes = {}
         self._palette_folders = {}
+        self._tunings = {}
 
     def source(self):
         return self._source
@@ -1194,6 +1196,12 @@ class FakeWallpaperPreference:
 
     def set_palette_folder(self, animation, folder):
         self._palette_folders[animation] = folder
+
+    def animation_tuning(self, animation):
+        return self._tunings.get(animation, Tuning())
+
+    def set_animation_tuning(self, animation, tuning):
+        self._tunings[animation] = tuning
 
 
 class FakeSystemWallpaper:
@@ -1350,19 +1358,19 @@ class TestWallpaper:
         assert not overlay._in_section
 
     def test_y_opens_the_colours_of_the_animation(self, mock_gamepad):
-        from infrastructure.common.qt.overlays.animation_colors import AnimationColors
+        from infrastructure.common.qt.overlays.animation_settings import AnimationSettings
         _overlay, colors, _selection, shown = self._on_the_light_waves_colours(mock_gamepad)
-        assert isinstance(colors, AnimationColors)
+        assert isinstance(colors, AnimationSettings)
         assert mock_gamepad.top_handler() == colors._handle_pad
-        assert shown[-1] == hints.ANIMATION_COLORS
+        assert shown[-1] == hints.ANIMATION_SETTINGS
         assert [field.label for field in colors.fields] == [
             "Background", "Light 1", "Light 2", "Light 3", "Light 4", "Light 5"]
 
     def test_right_steps_onto_the_options_and_a_opens_them(self, mock_gamepad):
-        from infrastructure.common.qt.overlays.animation_colors import AnimationColors
+        from infrastructure.common.qt.overlays.animation_settings import AnimationSettings
         overlay, _selection, _shown = self._on_the_wallpaper(mock_gamepad)
         _press(overlay, *TO_THE_DRIFTING_LIGHTS, Event.RIGHT, Event.SELECT)
-        assert isinstance(overlay._above, AnimationColors)
+        assert isinstance(overlay._above, AnimationSettings)
 
     def test_left_steps_back_from_the_options_to_the_animation(self, mock_gamepad):
         overlay, selection, _shown = self._on_the_wallpaper(mock_gamepad)
@@ -1405,13 +1413,56 @@ class TestWallpaper:
         assert selection.colors_of(Animation.LIGHT_WAVES) == palette_of(sea)
         assert colors.fields[0].label == "Background"
         assert mock_gamepad.top_handler() == colors._handle_pad
-        assert shown[-1] == hints.ANIMATION_COLORS
+        assert shown[-1] == hints.ANIMATION_SETTINGS
 
     def test_the_system_wallpaper_gives_its_colours_back(self, mock_gamepad):
         overlay, colors, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
         selection.recolor(Animation.LIGHT_WAVES, 0, (200, 0, 0))
         _press(colors, Event.UP, Event.SELECT)
         assert selection.colors_of(Animation.LIGHT_WAVES) == NIGHT_SKY
+
+    TO_THE_SPEED = [Event.DOWN] * 6
+
+    def test_offers_a_few_sliders_speed_first(self, mock_gamepad):
+        _overlay, settings, _selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        assert [slider.label for slider in settings.sliders] == [
+            "Speed", "Wave height", "Glow", "Sparkles"]
+        assert [slider.level for slider in settings.sliders] == [100] * 4
+
+    def test_right_on_a_slider_speeds_the_animation_up(self, mock_gamepad):
+        _overlay, settings, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        _press(settings, *self.TO_THE_SPEED, Event.RIGHT, Event.RIGHT)
+        assert selection.tuning_of(Animation.LIGHT_WAVES).level(Setting.SPEED) == 150
+        assert settings.sliders[0].level == 150
+        assert selection.tuning_of(Animation.DRIFTING_LIGHTS) == Tuning()
+
+    def test_left_on_a_lower_slider_slows_what_it_sets(self, mock_gamepad):
+        _overlay, settings, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        _press(settings, *self.TO_THE_SPEED, Event.DOWN, Event.DOWN, Event.DOWN, Event.LEFT)
+        assert selection.tuning_of(Animation.LIGHT_WAVES).level(Setting.SPARKLES) == 75
+
+    def test_a_slider_stops_at_its_end(self, mock_gamepad):
+        _overlay, settings, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        _press(settings, *self.TO_THE_SPEED, *[Event.LEFT] * 10)
+        assert selection.tuning_of(Animation.LIGHT_WAVES).level(Setting.SPEED) == 25
+
+    def test_a_on_a_slider_opens_nothing(self, mock_gamepad):
+        _overlay, settings, _selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        _press(settings, *self.TO_THE_SPEED, Event.SELECT)
+        assert settings._above is None
+
+    def test_a_slider_hints_at_adjusting_and_the_colours_at_picking(self, mock_gamepad):
+        _overlay, settings, _selection, shown = self._on_the_light_waves_colours(mock_gamepad)
+        _press(settings, *self.TO_THE_SPEED)
+        assert shown[-1] == hints.ANIMATION_SLIDER
+        _press(settings, Event.UP)
+        assert shown[-1] == hints.ANIMATION_SETTINGS
+
+    def test_dragging_a_slider_tunes_to_the_nearest_step(self, mock_gamepad):
+        _overlay, settings, selection, _shown = self._on_the_light_waves_colours(mock_gamepad)
+        settings.sliders[2]._slider.setValue(160)
+        assert selection.tuning_of(Animation.LIGHT_WAVES).level(Setting.GLOW) == 150
+        assert settings.sliders[2].level == 150
 
     def test_closing_the_colours_goes_back_to_the_wallpaper(self, mock_gamepad):
         overlay, colors, _selection, shown = self._on_the_light_waves_colours(mock_gamepad)

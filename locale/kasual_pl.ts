@@ -221,11 +221,11 @@ Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</tr
         <translation>Pokaż/ukryj menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="274" />
+        <location filename="../src/domain/navigation/hints.py" line="285" />
+        <location filename="../src/domain/navigation/hints.py" line="272" />
         <location filename="../src/domain/navigation/hints.py" line="261" />
-        <location filename="../src/domain/navigation/hints.py" line="250" />
-        <location filename="../src/domain/navigation/hints.py" line="225" />
-        <location filename="../src/domain/navigation/hints.py" line="207" />
+        <location filename="../src/domain/navigation/hints.py" line="236" />
+        <location filename="../src/domain/navigation/hints.py" line="218" />
         <location filename="../src/domain/navigation/hints.py" line="186" />
         <location filename="../src/domain/navigation/hints.py" line="176" />
         <location filename="../src/domain/navigation/hints.py" line="165" />
@@ -267,13 +267,14 @@ Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</tr
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="275" />
+        <location filename="../src/domain/navigation/hints.py" line="286" />
         <location filename="../src/domain/navigation/hints.py" line="166" />
         <location filename="../src/domain/navigation/hints.py" line="81" />
         <source>Options</source>
         <translation>Opcje</translation>
     </message>
     <message>
+        <location filename="../src/domain/navigation/hints.py" line="206" />
         <location filename="../src/domain/navigation/hints.py" line="195" />
         <location filename="../src/domain/navigation/hints.py" line="187" />
         <location filename="../src/domain/navigation/hints.py" line="177" />
@@ -290,13 +291,13 @@ Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</tr
         <translation>Zamknij menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="276" />
+        <location filename="../src/domain/navigation/hints.py" line="287" />
+        <location filename="../src/domain/navigation/hints.py" line="273" />
         <location filename="../src/domain/navigation/hints.py" line="262" />
-        <location filename="../src/domain/navigation/hints.py" line="251" />
+        <location filename="../src/domain/navigation/hints.py" line="248" />
         <location filename="../src/domain/navigation/hints.py" line="237" />
-        <location filename="../src/domain/navigation/hints.py" line="226" />
-        <location filename="../src/domain/navigation/hints.py" line="217" />
-        <location filename="../src/domain/navigation/hints.py" line="208" />
+        <location filename="../src/domain/navigation/hints.py" line="228" />
+        <location filename="../src/domain/navigation/hints.py" line="219" />
         <location filename="../src/domain/navigation/hints.py" line="147" />
         <location filename="../src/domain/navigation/hints.py" line="138" />
         <location filename="../src/domain/navigation/hints.py" line="119" />
@@ -305,7 +306,7 @@ Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</tr
         <translation>Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="209" />
+        <location filename="../src/domain/navigation/hints.py" line="220" />
         <source>Folder up</source>
         <translation>Folder wyżej</translation>
     </message>
@@ -334,6 +335,41 @@ Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</tr
         <location filename="../src/domain/appearance/accent.py" line="60" />
         <source>The system's look has changed. Restart Kasual Desktop now to follow it?</source>
         <translation>Wygląd systemu się zmienił. Uruchomić ponownie Kasual Desktop teraz, aby go przejąć?</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="47" />
+        <source>Speed</source>
+        <translation>Prędkość</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="48" />
+        <source>Size</source>
+        <translation>Rozmiar</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="49" />
+        <source>Glow</source>
+        <translation>Poświata</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="50" />
+        <source>Wave height</source>
+        <translation>Wysokość fal</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="51" />
+        <source>Sparkles</source>
+        <translation>Iskierki</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="52" />
+        <source>Swirl</source>
+        <translation>Zawirowania</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="53" />
+        <source>Contrast</source>
+        <translation>Kontrast</translation>
     </message>
     <message>
         <location filename="../src/domain/appearance/interface_effect.py" line="20" />
@@ -376,57 +412,57 @@ Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</tr
         <translation>Szkło</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="90" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="99" />
         <source>System wallpaper</source>
         <translation>Tapeta systemowa</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="93" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="102" />
         <source>Animation: drifting lights</source>
         <translation>Animacja: dryfujące światła</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="94" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="103" />
         <source>Animation: light waves</source>
         <translation>Animacja: fale światła</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="95" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="104" />
         <source>Animation: nebula</source>
         <translation>Animacja: mgławica</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="185" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="206" />
         <source>Own picture…</source>
         <translation>Własny obraz…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="186" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="207" />
         <source>Own picture: {0}</source>
         <translation>Własny obraz: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="191" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="212" />
         <source>Own video…</source>
         <translation>Własne wideo…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="192" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="213" />
         <source>Own video: {0}</source>
         <translation>Własne wideo: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="100" />
+        <location filename="../src/domain/audio/background_sound.py" line="114" />
         <source>No background sound</source>
         <translation>Bez dźwięku tła</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="181" />
+        <location filename="../src/domain/audio/background_sound.py" line="199" />
         <source>Own sound…</source>
         <translation>Własny dźwięk…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="182" />
+        <location filename="../src/domain/audio/background_sound.py" line="200" />
         <source>Own sound: {0}</source>
         <translation>Własny dźwięk: {0}</translation>
     </message>
@@ -995,23 +1031,23 @@ Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</tr
         <translation>Tak czy inaczej HUD zostaje wczytany, a nie pokazany: to, czy jest na ekranie, pozostaje ustawieniem samego MangoHuda i przełącznika w menu głównym nad grą.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="100" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="121" />
         <source>Take colours from the system wallpaper</source>
         <translation>Pobierz kolory z tapety systemowej</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="122" />
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="102" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="146" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="123" />
         <source>Take colours from a picture</source>
         <translation>Pobierz kolory z obrazu</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="218" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="275" />
         <source>Background</source>
         <translation>Tło</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="219" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="276" />
         <source>Light {0}</source>
         <translation>Światło {0}</translation>
     </message>

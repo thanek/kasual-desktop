@@ -1,8 +1,9 @@
 """The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in the system wallpaper's colours."""
 
+from domain.appearance.animation_tuning import AS_MADE, Setting, Tuning, level_label, setting_label
 from domain.appearance.palette import NIGHT_SKY, Palette, from_hex, palette_of, to_hex
 from domain.appearance.wallpaper import (
-    Animation, AnimatedWallpaper, VideoWallpaper, WallpaperSelection, WallpaperSource,
+    SETTINGS, Animation, AnimatedWallpaper, VideoWallpaper, WallpaperSelection, WallpaperSource,
 )
 from domain.shell.wallpaper import Wallpaper
 
@@ -19,6 +20,7 @@ class FakeWallpaperPreference:
         self._animation = animation
         self._palettes = {}
         self._palette_folders = {}
+        self._tunings = {}
 
     def source(self):
         return self._source
@@ -55,6 +57,12 @@ class FakeWallpaperPreference:
 
     def set_palette_folder(self, animation, folder):
         self._palette_folders[animation] = folder
+
+    def animation_tuning(self, animation):
+        return self._tunings.get(animation, Tuning())
+
+    def set_animation_tuning(self, animation, tuning):
+        self._tunings[animation] = tuning
 
 
 class FakeSystemWallpaper:
@@ -274,6 +282,61 @@ class TestAnimationColours:
         selection.take_colors_from_picture(Animation.DRIFTING_LIGHTS, SEA_PICTURE)
         selection.take_colors_from_system(Animation.DRIFTING_LIGHTS)
         assert changes[-1].palette == palette_of(SUNSET)
+
+
+
+class TestAnimationTuning:
+    def test_every_animation_moves_as_made_at_first(self):
+        selection, _changes = _selection()
+        assert selection.tuning_of(Animation.NEBULA).level(Setting.SPEED) == AS_MADE
+
+    def test_a_tuned_setting_shows_at_once_on_the_worn_animation(self):
+        selection, changes = _selection()
+        selection.wear_animated(Animation.NEBULA)
+        selection.tune(Animation.NEBULA, Setting.SWIRL, 150)
+        assert changes[-1].tuning.level(Setting.SWIRL) == 150
+        assert changes[-1].palette == palette_of(SUNSET)
+
+    def test_each_animation_keeps_its_own_tuning(self):
+        selection, changes = _selection()
+        selection.tune(Animation.LIGHT_WAVES, Setting.SPEED, 50)
+        assert selection.tuning_of(Animation.LIGHT_WAVES).level(Setting.SPEED) == 50
+        assert selection.tuning_of(Animation.NEBULA).level(Setting.SPEED) == AS_MADE
+        assert changes == []
+
+    def test_tuning_to_the_same_level_changes_nothing(self):
+        selection, changes = _selection()
+        selection.wear_animated(Animation.NEBULA)
+        selection.tune(Animation.NEBULA, Setting.SPEED, AS_MADE)
+        assert len(changes) == 1
+
+    def test_every_animation_has_speed_first_and_at_most_four_settings(self):
+        assert all(settings[0] is Setting.SPEED and len(settings) <= 4
+                   for settings in SETTINGS.values())
+        assert set(SETTINGS) == set(Animation)
+
+
+class TestTuning:
+    def test_steps_a_quarter_at_a_time(self):
+        assert Tuning().stepped(Setting.SPEED, 1).level(Setting.SPEED) == 125
+        assert Tuning().stepped(Setting.SPEED, -2).level(Setting.SPEED) == 50
+
+    def test_stays_between_a_quarter_and_double(self):
+        assert Tuning().stepped(Setting.SPEED, -10).level(Setting.SPEED) == 25
+        assert Tuning().with_level(Setting.SPEED, 900).level(Setting.SPEED) == 200
+
+    def test_snaps_to_the_nearest_step(self):
+        assert Tuning().with_level(Setting.GLOW, 61).level(Setting.GLOW) == 50
+
+    def test_back_as_made_is_the_same_as_never_tuned(self):
+        assert Tuning().stepped(Setting.SIZE, 1).stepped(Setting.SIZE, -1) == Tuning()
+
+    def test_gives_the_share_of_the_animation_as_made(self):
+        assert Tuning().with_level(Setting.SIZE, 150).share(Setting.SIZE) == 1.5
+
+    def test_names_each_setting_and_level(self):
+        assert setting_label(Setting.SPEED) == "Speed"
+        assert level_label(75) == "75%"
 
 
 class TestPalette:

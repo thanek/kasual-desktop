@@ -222,11 +222,11 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Show/Hide menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="274" />
+        <location filename="../src/domain/navigation/hints.py" line="285" />
+        <location filename="../src/domain/navigation/hints.py" line="272" />
         <location filename="../src/domain/navigation/hints.py" line="261" />
-        <location filename="../src/domain/navigation/hints.py" line="250" />
-        <location filename="../src/domain/navigation/hints.py" line="225" />
-        <location filename="../src/domain/navigation/hints.py" line="207" />
+        <location filename="../src/domain/navigation/hints.py" line="236" />
+        <location filename="../src/domain/navigation/hints.py" line="218" />
         <location filename="../src/domain/navigation/hints.py" line="186" />
         <location filename="../src/domain/navigation/hints.py" line="176" />
         <location filename="../src/domain/navigation/hints.py" line="165" />
@@ -268,13 +268,14 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="275" />
+        <location filename="../src/domain/navigation/hints.py" line="286" />
         <location filename="../src/domain/navigation/hints.py" line="166" />
         <location filename="../src/domain/navigation/hints.py" line="81" />
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
+        <location filename="../src/domain/navigation/hints.py" line="206" />
         <location filename="../src/domain/navigation/hints.py" line="195" />
         <location filename="../src/domain/navigation/hints.py" line="187" />
         <location filename="../src/domain/navigation/hints.py" line="177" />
@@ -291,13 +292,13 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Close menu</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="276" />
+        <location filename="../src/domain/navigation/hints.py" line="287" />
+        <location filename="../src/domain/navigation/hints.py" line="273" />
         <location filename="../src/domain/navigation/hints.py" line="262" />
-        <location filename="../src/domain/navigation/hints.py" line="251" />
+        <location filename="../src/domain/navigation/hints.py" line="248" />
         <location filename="../src/domain/navigation/hints.py" line="237" />
-        <location filename="../src/domain/navigation/hints.py" line="226" />
-        <location filename="../src/domain/navigation/hints.py" line="217" />
-        <location filename="../src/domain/navigation/hints.py" line="208" />
+        <location filename="../src/domain/navigation/hints.py" line="228" />
+        <location filename="../src/domain/navigation/hints.py" line="219" />
         <location filename="../src/domain/navigation/hints.py" line="147" />
         <location filename="../src/domain/navigation/hints.py" line="138" />
         <location filename="../src/domain/navigation/hints.py" line="119" />
@@ -306,7 +307,7 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/domain/navigation/hints.py" line="209" />
+        <location filename="../src/domain/navigation/hints.py" line="220" />
         <source>Folder up</source>
         <translation>Folder up</translation>
     </message>
@@ -335,6 +336,41 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <location filename="../src/domain/appearance/accent.py" line="60" />
         <source>The system's look has changed. Restart Kasual Desktop now to follow it?</source>
         <translation>The system's look has changed. Restart Kasual Desktop now to follow it?</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="47" />
+        <source>Speed</source>
+        <translation>Speed</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="48" />
+        <source>Size</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="49" />
+        <source>Glow</source>
+        <translation>Glow</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="50" />
+        <source>Wave height</source>
+        <translation>Wave height</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="51" />
+        <source>Sparkles</source>
+        <translation>Sparkles</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="52" />
+        <source>Swirl</source>
+        <translation>Swirl</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/appearance/animation_tuning.py" line="53" />
+        <source>Contrast</source>
+        <translation>Contrast</translation>
     </message>
     <message>
         <location filename="../src/domain/appearance/interface_effect.py" line="20" />
@@ -377,57 +413,57 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="90" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="99" />
         <source>System wallpaper</source>
         <translation>System wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="93" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="102" />
         <source>Animation: drifting lights</source>
         <translation>Animation: drifting lights</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="94" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="103" />
         <source>Animation: light waves</source>
         <translation>Animation: light waves</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="95" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="104" />
         <source>Animation: nebula</source>
         <translation>Animation: nebula</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="185" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="206" />
         <source>Own picture…</source>
         <translation>Own picture…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="186" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="207" />
         <source>Own picture: {0}</source>
         <translation>Own picture: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="191" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="212" />
         <source>Own video…</source>
         <translation>Own video…</translation>
     </message>
     <message>
-        <location filename="../src/domain/appearance/wallpaper.py" line="192" />
+        <location filename="../src/domain/appearance/wallpaper.py" line="213" />
         <source>Own video: {0}</source>
         <translation>Own video: {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="100" />
+        <location filename="../src/domain/audio/background_sound.py" line="114" />
         <source>No background sound</source>
         <translation>No background sound</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="181" />
+        <location filename="../src/domain/audio/background_sound.py" line="199" />
         <source>Own sound…</source>
         <translation>Own sound…</translation>
     </message>
     <message>
-        <location filename="../src/domain/audio/background_sound.py" line="182" />
+        <location filename="../src/domain/audio/background_sound.py" line="200" />
         <source>Own sound: {0}</source>
         <translation>Own sound: {0}</translation>
     </message>
@@ -996,23 +1032,23 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Either way this leaves the HUD loaded, not shown: whether it is on screen stays MangoHud's own setting, and the Home Menu's toggle over a game.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="100" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="121" />
         <source>Take colours from the system wallpaper</source>
         <translation>Take colours from the system wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="122" />
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="102" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="146" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="123" />
         <source>Take colours from a picture</source>
         <translation>Take colours from a picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="218" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="275" />
         <source>Background</source>
         <translation>Background</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/animation_colors.py" line="219" />
+        <location filename="../src/infrastructure/common/qt/overlays/animation_settings.py" line="276" />
         <source>Light {0}</source>
         <translation>Light {0}</translation>
     </message>

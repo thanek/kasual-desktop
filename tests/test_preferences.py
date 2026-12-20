@@ -14,6 +14,7 @@ from infrastructure.common.catalog.preferences import (
     DesktopOutputPreference, DesktopPowerPreference, DesktopRoundnessPreference,
     DesktopThemePreference, DesktopWallpaperPreference,
 )
+from domain.appearance.animation_tuning import Setting, Tuning
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.font import OUTFIT, PLUS_JAKARTA_SANS
 from domain.appearance.roundness import Roundness
@@ -313,6 +314,27 @@ class TestWallpaperPreference:
         (cfg / "preferences.json").write_text(
             json.dumps({"wallpaper_palettes": {"light_waves": stored}}))
         assert DesktopWallpaperPreference().animation_palette(Animation.LIGHT_WAVES) is None
+
+    def test_each_animation_moves_as_made_until_tuned(self, cfg):
+        assert DesktopWallpaperPreference().animation_tuning(Animation.NEBULA) == Tuning()
+
+    def test_remembers_the_tuning_of_each_animation_apart(self, cfg):
+        DesktopWallpaperPreference().set_animation_tuning(
+            Animation.NEBULA, Tuning().with_level(Setting.SPEED, 50).with_level(Setting.SWIRL, 150))
+        assert DesktopWallpaperPreference().animation_tuning(Animation.NEBULA).level(Setting.SPEED) == 50
+        assert DesktopWallpaperPreference().animation_tuning(Animation.NEBULA).level(Setting.SWIRL) == 150
+        assert DesktopWallpaperPreference().animation_tuning(Animation.LIGHT_WAVES) == Tuning()
+
+    @pytest.mark.parametrize("stored", [
+        "fast", {"nebula": "fast"}, {"nebula": {"speed": "fast"}}, {"nebula": {"speed": True}}])
+    def test_an_unusable_tuning_moves_as_made(self, cfg, stored):
+        (cfg / "preferences.json").write_text(json.dumps({"wallpaper_tunings": stored}))
+        assert DesktopWallpaperPreference().animation_tuning(Animation.NEBULA) == Tuning()
+
+    def test_a_tuning_out_of_range_is_brought_back_into_it(self, cfg):
+        (cfg / "preferences.json").write_text(
+            json.dumps({"wallpaper_tunings": {"nebula": {"speed": 900}}}))
+        assert DesktopWallpaperPreference().animation_tuning(Animation.NEBULA).level(Setting.SPEED) == 200
 
 
 class TestBackgroundSoundPreference:

@@ -9,6 +9,7 @@ import json
 import logging
 from pathlib import Path
 
+from domain.appearance.animation_tuning import Setting, Tuning
 from domain.appearance.palette import COLOR_COUNT, Palette, from_hex, palette_from, to_hex
 from domain.appearance.accent import NAMED_ACCENTS, SYSTEM_ACCENT, AccentPreference
 from domain.appearance.interface_effect import DEFAULT_EFFECT, INTERFACE_EFFECTS, InterfaceEffectPreference
@@ -57,6 +58,7 @@ _OWN_VIDEO_WALLPAPER_KEY = "own_video_wallpaper"
 _WALLPAPER_ANIMATION_KEY = "wallpaper_animation"
 _WALLPAPER_PALETTES_KEY = "wallpaper_palettes"
 _WALLPAPER_PALETTE_FOLDERS_KEY = "wallpaper_palette_folders"
+_WALLPAPER_TUNINGS_KEY = "wallpaper_tunings"
 _BACKGROUND_SOUND_SOURCE_KEY = "background_sound"
 _LIBRARY_BACKGROUND_SOUND_KEY = "library_background_sound"
 _OWN_BACKGROUND_SOUND_KEY = "own_background_sound"
@@ -327,6 +329,24 @@ class DesktopWallpaperPreference(WallpaperPreference):
         folders = folders if isinstance(folders, dict) else {}
         folders[str(animation)] = folder
         data[_WALLPAPER_PALETTE_FOLDERS_KEY] = folders
+        _write(data)
+
+    def animation_tuning(self, animation: Animation) -> Tuning:
+        stored = _read().get(_WALLPAPER_TUNINGS_KEY)
+        levels = stored.get(str(animation)) if isinstance(stored, dict) else None
+        tuning = Tuning()
+        for setting in Setting:
+            level = levels.get(str(setting)) if isinstance(levels, dict) else None
+            if isinstance(level, int) and not isinstance(level, bool):
+                tuning = tuning.with_level(setting, level)
+        return tuning
+
+    def set_animation_tuning(self, animation: Animation, tuning: Tuning) -> None:
+        data = _read()
+        tunings = data.get(_WALLPAPER_TUNINGS_KEY)
+        tunings = tunings if isinstance(tunings, dict) else {}
+        tunings[str(animation)] = {str(setting): level for setting, level in tuning.levels.items()}
+        data[_WALLPAPER_TUNINGS_KEY] = tunings
         _write(data)
 
 

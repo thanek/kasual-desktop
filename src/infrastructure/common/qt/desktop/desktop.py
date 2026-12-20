@@ -47,7 +47,7 @@ from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
 from domain.system.clock_display import ClockDisplay
 from domain.system.desktop_shell import DesktopShell
-from domain.appearance.wallpaper import AnimatedWallpaper, VideoWallpaper, WornWallpaper
+from domain.appearance.wallpaper import AnimatedWallpaper, AnyWallpaper, VideoWallpaper, WornWallpaper
 from domain.shell.wallpaper import Wallpaper
 from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
 from infrastructure.common.qt._meta import ProtocolQtMeta
@@ -464,10 +464,13 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._hintbar.position_at_bottom()
 
     def wear_wallpaper(self) -> None:
+        wallpaper = self._wallpaper.current()
+        if self._plays_the_animation_of(wallpaper):
+            self._backdrop.restyle(wallpaper)
+            return
         if self._backdrop is not None:
             self._backdrop.close()
             self._backdrop = None
-        wallpaper = self._wallpaper.current()
         if isinstance(wallpaper, VideoWallpaper):
             self._backdrop = VideoLoop(wallpaper.video_path, self._show_backdrop_frame,
                                        partial(self._show_still, wallpaper.still))
@@ -477,6 +480,10 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         else:
             self._show_still(wallpaper)
         self._play_scenery_only_while_in_front()
+
+    def _plays_the_animation_of(self, wallpaper: AnyWallpaper | None) -> bool:
+        return (isinstance(wallpaper, AnimatedWallpaper) and isinstance(self._backdrop, AnimatedBackdrop)
+                and self._backdrop.animation is wallpaper.animation)
 
     def wallpaper_in_sight(self) -> QPixmap:
         self._scenery.fit(self.size())
