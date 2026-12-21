@@ -168,3 +168,40 @@ class TestHandover:
         ds._on_windows([])
         ds._confirm.timeout.emit()
         on_show.assert_called_once()
+
+
+class TestSteamGameStartingTheClient:
+    """The tile's `steam steam://rungameid/…` found Steam off, so the process it
+    tracks is the Steam client itself, alive long after the game."""
+
+    @pytest.fixture(autouse=True)
+    def client_tree(self, monkeypatch):
+        from infrastructure.linux.qt.desktop import app_windows
+        monkeypatch.setattr(app_windows, "expand_pid_tree", lambda _pids: {4242})
+
+    def _armed(self):
+        ds, wm, am, on_show, app = _make()
+        am.running_pid.return_value = 4242
+        game = App(name="Fable", command="steam", id="steam_288470",
+                   args=("steam://rungameid/288470",))
+        ds.arm(game)
+        return ds, on_show
+
+    def _client_window(self):
+        return Window(id="c", title="Steam", pid=4242, resource_class="steam", desktop_file="")
+
+    def _game_window(self):
+        return Window(id="g", title="Fable", pid=5000, resource_class="steam_app_288470",
+                      desktop_file="", fullscreen=True)
+
+    def test_the_client_window_is_not_the_game(self, qapp):
+        ds, _ = self._armed()
+        ds._on_windows([self._client_window()])
+        assert ds.has_seen_window is False
+
+    def test_the_game_leaving_the_client_behind_shows_the_desktop(self, qapp):
+        ds, on_show = self._armed()
+        ds._on_windows([self._client_window(), self._game_window()])
+        ds._on_windows([self._client_window()])
+        ds._confirm.timeout.emit()
+        on_show.assert_called_once()

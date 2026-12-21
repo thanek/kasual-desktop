@@ -146,17 +146,31 @@ class AppLifecycle(AppControl):
             app = self._apps[idx]
             self._gamepad.set_app_btn_mode_trigger(app.recall_menu_trigger)
             self._gamepad.pop_handler(self._pad_handler)
-            # launch() reports immediate failure synchronously (the Desktop is
-            # already reactivated); only arm the deferred hide on a real launch.
             env = {**self._launch_env(app), **app.env}   # app.env wins
-            if self._app_manager.launch(app.id, app.command, app.args, env):
-                # Defer the hide until the window maps, so no DE-desktop flash.
-                self._put_away_windows_around(app)
-                self._transitions.hide.arm(app)
-                self._transitions.show.arm(app)
-                self._transitions.cede_depth.arm(app)
-                self._starting = app.id
-                self._tilebar.set_static_starting(idx)
+            if not self._start(app, env):
+                self._foreground.clear_if_app(app.id)
+                self.reactivate_desktop()
+                return
+            self._cede_once_the_window_maps(app)
+            self._starting = app.id
+            self._tilebar.set_static_starting(idx)
+
+    def _cede_once_the_window_maps(self, app: App) -> None:
+        self._put_away_windows_around(app)
+        self._transitions.hide.arm(app)
+        self._transitions.show.arm(app)
+        self._transitions.cede_depth.arm(app)
+
+    def _start(self, app: App, env: dict[str, str]) -> bool:
+        if self._steam_client_runs_under_the_game_tile(app):
+            self._app_manager.hand_over(app.command, app.args, env)
+            self._scheduler.call_later(
+                _FORWARDER_CEDE_GRACE_MS, lambda: self._forwarder_cede_grace_elapsed(app.id))
+            return True
+        return self._app_manager.launch(app.id, app.command, app.args, env)
+
+    def _steam_client_runs_under_the_game_tile(self, app: App) -> bool:
+        return app.steam_app_id is not None and self._app_manager.is_running(app.id)
 
     def _steam_client_runs_without_big_picture(self, idx: int) -> bool:
         app = self._apps[idx]

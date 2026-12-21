@@ -13,7 +13,7 @@ from domain.lifecycle.window_manager import WindowManager
 from domain.shared.event_emitter import Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.linux.qt.desktop.app_windows import (
-    has_mapped_window, windows_from_outside_the_launch,
+    launch_pid, shows_its_own_window, windows_from_outside_the_launch,
 )
 
 logger = logging.getLogger(__name__)
@@ -102,7 +102,7 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
         app = self._app
         if app is None:
             return
-        if has_mapped_window(app, windows, self._app_manager):
+        if shows_its_own_window(app, windows, self._app_manager):
             self._seen_window = True
             self._windows_came_from_outside = windows_from_outside_the_launch(
                 app, windows, self._app_manager)
@@ -121,7 +121,7 @@ class DeferredShow(QObject, LaunchShow, metaclass=ProtocolQtMeta):
 
     def _launch_may_hand_over_to_another_window(self) -> bool:
         return (self._app is not None and self._windows_came_from_outside
-                and self._app_manager.running_pid(self._app.id) is not None)
+                and launch_pid(self._app, self._app_manager) is not None)
 
     def _show_now(self) -> None:
         self._app = None

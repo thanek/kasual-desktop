@@ -9,7 +9,7 @@ records deferrals without firing them, matching production's singleShot timing
 
 from types import SimpleNamespace
 from dataclasses import replace
-from unittest.mock import MagicMock
+from unittest.mock import ANY, MagicMock
 
 from domain.input.vocabulary import Trigger
 from domain.lifecycle.app_lifecycle import AppLifecycle, _FORWARDER_CEDE_GRACE_MS
@@ -297,6 +297,7 @@ class TestOnTileActivated:
 
     def test_windowed_steam_does_not_divert_a_game_tile(self):
         c = _make(apps=[_steam_game_app()])
+        c.am.is_running.return_value = False
         c.wm.cached_windows.return_value = [
             Window(id="s1", title="Steam", pid=300, resource_class="steam"),
         ]
@@ -345,6 +346,33 @@ class TestOnTileActivated:
         c.dh.arm.assert_not_called()
         c.ds.arm.assert_not_called()
         c.tilebar.set_static_starting.assert_not_called()
+
+    def test_refused_launch_gives_the_desktop_back(self):
+        c = _make()
+        c.am.is_running.return_value = False
+        c.am.launch.return_value = False
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="app0", name="App"))
+        assert c.fg.is_idle()
+        c.gamepad.push_handler.assert_called_with(c.pad)
+
+    def test_steam_game_whose_tile_started_the_client_is_handed_to_it(self):
+        c = _make(apps=[_steam_game_app()])
+        c.am.is_running.return_value = True
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="witcher3", name="Witcher 3"))
+        app = c.apps[0]
+        c.am.launch.assert_not_called()
+        c.am.hand_over.assert_called_once_with(app.command, app.args, app.env)
+        c.dh.arm.assert_called_once_with(app)
+        c.ds.arm.assert_called_once_with(app)
+        assert (_FORWARDER_CEDE_GRACE_MS, ANY) in c.scheduler.calls
+
+    def test_steam_game_without_the_client_under_its_tile_is_launched(self):
+        c = _make(apps=[_steam_game_app()])
+        c.am.is_running.return_value = False
+        c.am.launch.return_value = True
+        c.lc.on_tile_activated(AppTarget(index=0, app_id="witcher3", name="Witcher 3"))
+        c.am.launch.assert_called_once()
+        c.am.hand_over.assert_not_called()
 
     def test_closing_app_activation_is_ignored(self):
         """Activating an app tile mid-shutdown is a no-op (the relocated guard)."""

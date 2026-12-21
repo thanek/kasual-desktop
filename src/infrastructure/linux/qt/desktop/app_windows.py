@@ -16,9 +16,19 @@ from infrastructure.linux.proc import expand_pid_tree
 def has_mapped_window(
     app: App, windows: Sequence[Window], app_manager: ProcessManager,
 ) -> bool:
-    pid   = app_manager.running_pid(app.id)
-    owned = expand_pid_tree({pid}) if pid else set()
-    return app_window_present(windows, app, owned)
+    return app_window_present(windows, app, _owned_pids(app, app_manager))
+
+
+def shows_its_own_window(
+    app: App, windows: Sequence[Window], app_manager: ProcessManager,
+) -> bool:
+    return app_window_present(windows, app, _pids_under(launch_pid(app, app_manager)))
+
+
+def launch_pid(app: App, app_manager: ProcessManager) -> int | None:
+    if app.steam_app_id is not None:
+        return None
+    return app_manager.running_pid(app.id)
 
 
 def launch_has_a_window(
@@ -68,7 +78,10 @@ def app_holds_screen(
 
 
 def _owned_pids(app: App, app_manager: ProcessManager) -> set[int]:
-    pid = app_manager.running_pid(app.id)
+    return _pids_under(app_manager.running_pid(app.id))
+
+
+def _pids_under(pid: int | None) -> set[int]:
     return expand_pid_tree({pid}) if pid else set()
 
 
