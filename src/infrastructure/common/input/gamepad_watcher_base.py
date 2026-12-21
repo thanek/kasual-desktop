@@ -138,6 +138,10 @@ class BaseGamepadWatcher(
         self._stack.push(handler)
         self._announce_the_pad_holder()
 
+    def push_handler_beneath(self, handler: Callable[[str], None]) -> None:
+        self._stack.push_beneath(handler)
+        self._announce_the_pad_holder()
+
     def pop_handler(self, handler: Callable[[str], None]) -> None:
         self._stack.pop(handler)
         self._announce_the_pad_holder()

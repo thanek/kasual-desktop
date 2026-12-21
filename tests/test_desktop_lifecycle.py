@@ -409,6 +409,18 @@ class TestReturningToTheSettingsAfterARestart:
         qtbot.waitUntil(lambda: opened == [SettingsPlace(2, 5)])
 
 
+class TestPadReconnectedUnderTheConfiguration:
+    def test_the_configuration_keeps_the_pad(self, mock_gamepad):
+        desktop = _make_desktop(mock_gamepad)
+        desktop.show_desktop()
+        desktop.open_configuration_overlay()
+        configuration_holds_it = mock_gamepad.top_handler()
+
+        desktop.resume()
+
+        assert mock_gamepad.top_handler() is configuration_holds_it
+
+
 class TestQuestionOverTheConfiguration:
     @pytest.fixture
     def shown(self):

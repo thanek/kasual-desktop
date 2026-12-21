@@ -49,6 +49,21 @@ class TestOrdering:
         assert s.top() is h1
         assert s._handlers == [h2, h1]
 
+    def test_push_beneath_joins_at_the_bottom(self):
+        s = InputFocusStack()
+        h1, h2 = (lambda e: None), (lambda e: None)
+        s.push(h1)
+        s.push_beneath(h2)
+        assert s._handlers == [h2, h1]
+
+    def test_push_beneath_keeps_a_held_handler_in_its_place(self):
+        s = InputFocusStack()
+        h1, h2 = (lambda e: None), (lambda e: None)
+        s.push(h1)
+        s.push(h2)
+        s.push_beneath(h1)
+        assert s._handlers == [h1, h2]
+
     def test_top_none_when_empty(self):
         assert InputFocusStack().top() is None
 

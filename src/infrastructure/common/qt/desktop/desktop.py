@@ -412,7 +412,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._chrome.sync()
 
     def take_input(self) -> None:
-        self._gamepad.push_handler(self._handle_pad)
+        self._gamepad.push_handler_beneath(self._handle_pad)
 
     def release_input(self) -> None:
         self._gamepad.pop_handler(self._handle_pad)

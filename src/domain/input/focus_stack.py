@@ -25,6 +25,11 @@ class InputFocusStack:
                 self._handlers.remove(handler)
             self._handlers.append(handler)
 
+    def push_beneath(self, handler: Handler) -> None:
+        with self._lock:
+            if handler not in self._handlers:
+                self._handlers.insert(0, handler)
+
     def pop(self, handler: Handler) -> None:
         with self._lock:
             if handler in self._handlers:
