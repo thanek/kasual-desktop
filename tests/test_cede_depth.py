@@ -16,7 +16,19 @@ def _make():
     am.running_pid.return_value = None   # identity-matched windows, no pid subtree
     on_sink = MagicMock()
     app = App(name="Steam", command="steam", id="steam")
-    return CedeDepthWatcher(wm, am, on_sink=on_sink), wm, on_sink, app
+    return CedeDepthWatcher(wm, am, on_sink=on_sink, on_reveal=MagicMock()), wm, on_sink, app
+
+
+def _make_revealing():
+    am = MagicMock()
+    am.running_pid.return_value = None
+    on_reveal = MagicMock()
+    app = App(name="Steam", command="steam", id="steam")
+    return CedeDepthWatcher(MagicMock(), am, on_sink=MagicMock(), on_reveal=on_reveal), on_reveal, app
+
+
+def _revealed(on_reveal):
+    return [c.args[0] for c in on_reveal.call_args_list]
 
 
 def _game(active=True):
@@ -118,6 +130,53 @@ class TestDepth:
             Window(id="term", title="", pid=77, resource_class="konsole"),
         ])
         on_sink.assert_not_called()
+
+
+class TestReveal:
+    def test_a_launcher_reveals_the_desktop_around_it(self):
+        cd, on_reveal, app = _make_revealing()
+        cd.arm(app)
+        cd._on_windows([_launcher()])
+        assert _revealed(on_reveal) == [True]
+
+    def test_an_app_with_no_window_yet_reveals_the_desktop(self):
+        cd, on_reveal, app = _make_revealing()
+        cd.arm(app)
+        cd._on_windows([])
+        assert _revealed(on_reveal) == [True]
+
+    def test_a_covering_game_keeps_the_desktop_covered(self):
+        cd, on_reveal, app = _make_revealing()
+        cd.arm(app)
+        cd._on_windows([_game()])
+        on_reveal.assert_not_called()
+
+    def test_an_unfocused_covering_window_still_covers_the_sunk_desktop(self):
+        cd, on_reveal, app = _make_revealing()
+        cd.arm(app)
+        cd._on_windows([_launcher(), _game(active=False)])
+        on_reveal.assert_not_called()
+
+    def test_the_game_taking_the_screen_covers_the_desktop_again(self):
+        cd, on_reveal, app = _make_revealing()
+        cd.arm(app)
+        cd._on_windows([_launcher()])
+        cd._on_windows([_game()])
+        assert _revealed(on_reveal) == [True, False]
+
+    def test_cancel_takes_the_reveal_back(self):
+        cd, on_reveal, app = _make_revealing()
+        cd.arm(app)
+        cd._on_windows([_launcher()])
+        cd.cancel()
+        assert _revealed(on_reveal) == [True, False]
+
+    def test_cancel_of_a_covered_desktop_reports_nothing(self):
+        cd, on_reveal, app = _make_revealing()
+        cd.arm(app)
+        cd._on_windows([_game()])
+        cd.cancel()
+        on_reveal.assert_not_called()
 
 
 class TestStoreClient:

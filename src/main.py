@@ -355,7 +355,8 @@ def _transition_factories() -> TransitionFactories:
     return TransitionFactories(
         hide=lambda wm, pm, on_cede, on_hide: DeferredHide(wm, pm, on_cede=on_cede, on_hide=on_hide),
         show=lambda wm, pm, on_show: DeferredShow(wm, pm, on_show=on_show),
-        cede_depth=lambda wm, pm, on_sink: CedeDepthWatcher(wm, pm, on_sink=on_sink),
+        cede_depth=lambda wm, pm, on_sink, on_reveal: CedeDepthWatcher(
+            wm, pm, on_sink=on_sink, on_reveal=on_reveal),
     )
 
 

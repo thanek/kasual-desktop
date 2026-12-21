@@ -185,6 +185,7 @@ def build_desktop(
         on_hide=widget.withdraw_view,    # truly unmap
         on_show=lambda: lifecycle.on_app_windows_gone(),
         on_sink=widget.sink_view,
+        on_reveal=widget.reveal_view,
         hide_factory=transition_factories.hide,
         show_factory=transition_factories.show,
         cede_depth_factory=transition_factories.cede_depth,

@@ -164,6 +164,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._topbar = self._home_header
         self._backdrop: AnimatedBackdrop | VideoLoop | None = None
         self._heartbeat = Heartbeat(parent=self)
+        self._revealed_by_app = False
         self._scenery = Scenery(None, styles.colors().backdrop)
         self.wear_wallpaper()
         self.hear_background_sound()
@@ -383,7 +384,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def show_fullscreen(self) -> None:
         self._refresh_libraries()
         self._surface.show_fullscreen()
-        self._play_scenery_only_while_in_front()
+        self._play_scenery_only_while_in_sight()
         self._chrome.sync()
         # Coming back from drop_below() re-raises without remapping, so
         # showEvent never fires — apply its cursor guard here as well.
@@ -399,16 +400,20 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def hide_view(self) -> None:
         self._surface.drop_below()
-        self._play_scenery_only_while_in_front()
+        self._play_scenery_only_while_in_sight()
         self._chrome.sync()
 
     def sink_view(self, under_windows: bool) -> None:
         self._surface.sink(under_windows)
-        self._play_scenery_only_while_in_front()
+        self._play_scenery_only_while_in_sight()
+
+    def reveal_view(self, revealed: bool) -> None:
+        self._revealed_by_app = revealed
+        self._play_scenery_only_while_in_sight()
 
     def withdraw_view(self) -> None:
         self._surface.hide()
-        self._play_scenery_only_while_in_front()
+        self._play_scenery_only_while_in_sight()
         self._chrome.sync()
 
     def take_input(self) -> None:
@@ -479,7 +484,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._show_still(wallpaper.still if self._backdrop is None else None)
         else:
             self._show_still(wallpaper)
-        self._play_scenery_only_while_in_front()
+        self._play_scenery_only_while_in_sight()
 
     def _plays_the_animation_of(self, wallpaper: AnyWallpaper | None) -> bool:
         return (isinstance(wallpaper, AnimatedWallpaper) and isinstance(self._backdrop, AnimatedBackdrop)
@@ -500,15 +505,14 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def hear_background_sound(self) -> None:
         if self._background_sound_player is not None:
             self._background_sound_player.hear(self._background_sound.heard())
-            self._play_scenery_only_while_in_front()
+            self._play_scenery_only_while_in_sight()
 
-    def _play_scenery_only_while_in_front(self) -> None:
+    def _play_scenery_only_while_in_sight(self) -> None:
         in_front = self._surface.is_visible()
-        for part in (self._backdrop, self._background_sound_player, self._heartbeat):
-            if part is not None and in_front:
-                part.play()
-            elif part is not None:
-                part.pause()
+        in_sight = in_front or (self._revealed_by_app and self._surface.is_on_screen())
+        _play_only_if(in_sight, self._backdrop)
+        _play_only_if(in_sight, self._heartbeat)
+        _play_only_if(in_front, self._background_sound_player)
 
     def paintEvent(self, _) -> None:
         painter = QPainter(self)
@@ -669,3 +673,14 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._gamepad, self._notifications, self._feedback, parent=self, dim=False,
         )
         self._dialogs.present(overlay, home_hints.NOTIFICATIONS)
+
+
+def _play_only_if(
+        playing: bool, part: AnimatedBackdrop | VideoLoop | BackgroundSoundPlayer | Heartbeat | None,
+) -> None:
+    if part is None:
+        return
+    if playing:
+        part.play()
+    else:
+        part.pause()

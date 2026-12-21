@@ -7,7 +7,7 @@ from domain.lifecycle.launch_transitions import LaunchTransitions
 
 def _callbacks():
     return dict(on_cede=MagicMock(), on_hide=MagicMock(),
-                on_show=MagicMock(), on_sink=MagicMock())
+                on_show=MagicMock(), on_sink=MagicMock(), on_reveal=MagicMock())
 
 
 class TestFallbacks:
@@ -41,6 +41,6 @@ class TestInjectedFactories:
         transitions = LaunchTransitions.build(
             wm, pm, **cb, show_factory=show_factory, cede_depth_factory=cede_factory)
         show_factory.assert_called_once_with(wm, pm, cb["on_show"])
-        cede_factory.assert_called_once_with(wm, pm, cb["on_sink"])
+        cede_factory.assert_called_once_with(wm, pm, cb["on_sink"], cb["on_reveal"])
         assert transitions.show is show_factory.return_value
         assert transitions.cede_depth is cede_factory.return_value

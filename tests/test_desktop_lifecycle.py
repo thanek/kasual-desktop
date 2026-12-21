@@ -15,6 +15,7 @@ from domain.menu.item import MenuItem
 from domain.menu.palette import TILE_COLORS
 from domain.navigation import hints
 from infrastructure.linux.catalog.app_manager import AppManager
+from infrastructure.common.qt.desktop.surface import PlainSurface
 
 
 class _NoWallpaper:
@@ -92,7 +93,7 @@ class _FinishingApps(AppManager):
 
 
 def _make_desktop(mock_gamepad, apps=None, wallpaper=None, pinning=None,
-                  tile_settings=None, process_manager=None):
+                  tile_settings=None, process_manager=None, surface=None, background_sound=None):
     wm = MagicMock()
 
     from infrastructure.common.qt.desktop import TileStores, build_desktop
@@ -112,6 +113,8 @@ def _make_desktop(mock_gamepad, apps=None, wallpaper=None, pinning=None,
         audio_output=MagicMock(),
         tile_stores=TileStores(order=MagicMock(), settings=tile_settings or MagicMock(),
                                pinning=pinning or MagicMock()),
+        surface=surface,
+        background_sound=background_sound,
     )
 
 
@@ -197,6 +200,90 @@ class TestAnimatedWallpaper:
         desktop.wear_wallpaper()
         assert backdrops[0].closed
         assert len(backdrops) == 1
+
+
+class _CedingSurface(PlainSurface):
+    """Stays mapped when ceded to an app, as the layer-shell and GNOME surfaces do."""
+
+    def __init__(self):
+        super().__init__()
+        self._in_front = False
+
+    def show_fullscreen(self):
+        super().show_fullscreen()
+        self._in_front = True
+
+    def drop_below(self):
+        self._in_front = False
+
+    def is_visible(self):
+        return self._in_front and super().is_visible()
+
+    def is_on_screen(self):
+        return super().is_visible()
+
+
+class _FakeSoundPlayer(_FakeBackdrop):
+    def __init__(self, *_args, **_kwargs):
+        super().__init__()
+
+    def hear(self, _sound):
+        pass
+
+
+class TestSceneryAroundACededApp:
+    @pytest.fixture
+    def backdrops(self, monkeypatch):
+        made = []
+
+        def build(_wallpaper, _size, _show_frame):
+            made.append(_FakeBackdrop())
+            return made[-1]
+        monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.animated_backdrop", build)
+        return made
+
+    @pytest.fixture
+    def sound(self, monkeypatch):
+        made = []
+
+        def build(*args, **kwargs):
+            made.append(_FakeSoundPlayer())
+            return made[-1]
+        monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.BackgroundSoundPlayer", build)
+        return made
+
+    def _ceded(self, mock_gamepad):
+        desktop = _make_desktop(mock_gamepad, wallpaper=_SwitchableWallpaper(),
+                                surface=_CedingSurface(), background_sound=MagicMock())
+        desktop.show_fullscreen()
+        desktop.hide_view()
+        return desktop
+
+    def test_a_ceded_desktop_is_still_until_the_app_reveals_it(self, mock_gamepad, backdrops, sound):
+        self._ceded(mock_gamepad)
+        assert not backdrops[0].playing
+
+    def test_the_wallpaper_plays_around_the_apps_launcher(self, mock_gamepad, backdrops, sound):
+        desktop = self._ceded(mock_gamepad)
+        desktop.reveal_view(True)
+        assert backdrops[0].playing
+
+    def test_the_wallpaper_stops_once_the_app_covers_the_screen(self, mock_gamepad, backdrops, sound):
+        desktop = self._ceded(mock_gamepad)
+        desktop.reveal_view(True)
+        desktop.reveal_view(False)
+        assert not backdrops[0].playing
+
+    def test_the_background_sound_leaves_the_app_alone(self, mock_gamepad, backdrops, sound):
+        desktop = self._ceded(mock_gamepad)
+        desktop.reveal_view(True)
+        assert not sound[0].playing
+
+    def test_a_withdrawn_desktop_stays_still_though_revealed(self, mock_gamepad, backdrops, sound):
+        desktop = self._ceded(mock_gamepad)
+        desktop.reveal_view(True)
+        desktop.withdraw_view()
+        assert not backdrops[0].playing
 
 
 class _VideoWallpaper:
