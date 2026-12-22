@@ -171,9 +171,9 @@ Without hardware:
   files.
 - Layering check: `infrastructure/linux/wayland/` imports nothing from
   `wlroots/`, `kde/`, `gnome/`; the domain imports none of them.
-- `tools/` gets a small spike script (`tools/spike_foreign_toplevel.py`, after
-  `tools/spike_layershell.py`) that prints the toplevel list - one command to run
-  on the Pi before starting all of KD.
+- `tools/` gets a small spike script (`tools/spike_foreign_toplevel.py`) that
+  prints the toplevel list - one command to run on the Pi before starting all of
+  KD.
 
 On the Raspberry Pi (once there is access):
 1. `sudo apt install` per the README, `./kasual.sh`.
