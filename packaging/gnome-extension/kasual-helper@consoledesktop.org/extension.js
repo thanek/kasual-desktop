@@ -261,6 +261,8 @@ function lowerWindow(w) {
         w.lower();
 }
 
+const SHELL_BARS = ['panelBox', 'dashtodockContainer'];
+
 function moveActorTo(actor, group) {
     const parent = actor?.get_parent();
     if (!parent || parent === group)
@@ -1072,8 +1074,9 @@ class Helper {
                 shellInFullscreen: m.inFullscreen,
             })),
             panels: Main.uiGroup.get_children()
-                .filter(actor => actor.name === 'panelBox')
+                .filter(actor => SHELL_BARS.includes(actor.name))
                 .map(actor => ({
+                    name: actor.name,
                     visible: actor.visible,
                     mapped: actor.mapped,
                     x: actor.x, y: actor.y, width: actor.width, height: actor.height,

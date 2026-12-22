@@ -11,7 +11,7 @@ import subprocess
 import sys
 from typing import Protocol
 
-from tests.behavioral.harness import product, timeouts
+from tests.behavioral.harness import desktop_bars, product, timeouts
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
 from tests.behavioral.harness.navigation import focus_header_action, focus_tile
 from tests.behavioral.harness.report import ScenarioAborted, report
@@ -84,6 +84,7 @@ def check_kd_sunk_below(kd: KDClient, what: str) -> None:
                f'header={s["home_header_mapped"]} hintbar={s["hint_bar_mapped"]}')
         return
     report(f'KD sunk under the {what}, no DE desktop around it', 'PASS', '')
+    desktop_bars.check_none_over_kd(what)
 
 
 def _hint_bar_ceded(s: dict) -> bool:

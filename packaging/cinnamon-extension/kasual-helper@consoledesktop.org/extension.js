@@ -44,6 +44,9 @@ const IFACE = `
     <method name="Banners">
       <arg type="s" direction="out" name="json"/>
     </method>
+    <method name="Panels">
+      <arg type="s" direction="out" name="json"/>
+    </method>
     <method name="WatchWindows">
       <arg type="b" direction="in" name="enable"/>
     </method>
@@ -181,6 +184,8 @@ function coversTheMonitor(win, area) {
         && rect.y + rect.height >= area.y + area.height;
 }
 
+const LAYER_SURFACE_TYPES = [Meta.WindowType.DOCK, Meta.WindowType.DESKTOP];
+
 class PanelHider {
     constructor() {
         this._hidden = false;
@@ -244,7 +249,11 @@ class PanelHider {
             .filter(win => !this._gone.has(win) && !win.minimized
                 && win.showing_on_its_workspace() && coversTheMonitor(win, area))
             .pop();
-        return onTop !== undefined && onTop.get_window_type() === Meta.WindowType.DOCK;
+        return onTop !== undefined && LAYER_SURFACE_TYPES.includes(onTop.get_window_type());
+    }
+
+    get hidden() {
+        return this._hidden;
     }
 
     _show(shown) {
@@ -404,6 +413,10 @@ class Helper {
             stage: [stageWidth, stageHeight],
             kasual_monitor: [monitor.x, monitor.y, monitor.width, monitor.height],
         });
+    }
+
+    Panels() {
+        return JSON.stringify({hidden: this._panels.hidden});
     }
 
     Banners() {
