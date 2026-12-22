@@ -6,10 +6,20 @@ Dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
 
 - [`cursor.wav`](cursor.wav): synthesized for Kasual Desktop by
-  [`tools/sound/make_c.py`](../../tools/sound/make_c.py), with no recorded samples;
+  [`tools/sound/make_cursor.py`](../../tools/sound/make_cursor.py), with no recorded samples;
   running the script recreates the file exactly
-- [`select.wav`](select.wav), [`popup_close.wav`](popup_close.wav),
-  [`start.wav`](start.wav), [`exit.wav`](exit.wav): synthesized for Kasual Desktop
+- [`start.wav`](start.wav): synthesized for Kasual Desktop by
+  [`tools/sound/make_start.py`](../../tools/sound/make_start.py), with no recorded
+  samples; running the script recreates the file exactly
+- [`exit.wav`](exit.wav): synthesized for Kasual Desktop by
+  [`tools/sound/make_exit.py`](../../tools/sound/make_exit.py), with no recorded
+  samples; running the script recreates the file exactly
+- [`select.wav`](select.wav): synthesized for Kasual Desktop by
+  [`tools/sound/make_select.py`](../../tools/sound/make_select.py), with no recorded
+  samples; running the script recreates the file exactly
+- [`popup_close.wav`](popup_close.wav): synthesized for Kasual Desktop by
+  [`tools/sound/make_popup_close.py`](../../tools/sound/make_popup_close.py), with no
+  recorded samples; running the script recreates the file exactly
 - [`popup_open.wav`](popup_open.wav): "UI Sounds" by HaelDB
   (<https://opengameart.org/content/ui-sounds-0>); trimmed and levelled
 
