@@ -1,0 +1,16 @@
+SHARE_HOST=$HOME/vm-share/kd-autotest
+SHARE_GUEST=/mnt/vm-share/kd-autotest
+
+ADMIN=$USER
+
+VMS=(
+    fedora:vm-fedora
+    ubuntu:vm-ubuntu
+    mint:vm-mint
+)
+
+ACCOUNTS=(kde gnome sway)
+
+VM_ACCOUNTS[fedora]="${ACCOUNTS[*]} cinnamon"
+VM_ACCOUNTS[ubuntu]="gnome sway"
+VM_ACCOUNTS[mint]="cinnamon"
