@@ -134,9 +134,13 @@ function samplingMargin(look) {
     return Math.ceil(look.blur + look.refraction + look.dispersion) + SAMPLING_SLACK_PX;
 }
 
+function windowStack() {
+    return [...global.window_group.get_children(), ...global.top_window_group.get_children()];
+}
+
 function windowsBelow(actor) {
-    const siblings = global.window_group.get_children();
-    return siblings.slice(0, siblings.indexOf(actor)).filter(a => a.visible);
+    const stack = windowStack();
+    return stack.slice(0, stack.indexOf(actor)).filter(a => a.visible);
 }
 
 function frameOffset(win) {
@@ -232,7 +236,7 @@ class GlassedWindow {
             buffer: [buffer.x, buffer.y, buffer.width, buffer.height],
             actor: this._actor ? box(this._actor) : null,
             mapped: !!this._actor?.mapped,
-            depth: this._actor ? global.window_group.get_children().indexOf(this._actor) : -1,
+            depth: this._actor ? windowStack().indexOf(this._actor) : -1,
             panes: this._panes.map(pane => ({
                 box: box(pane),
                 mapped: pane.mapped,

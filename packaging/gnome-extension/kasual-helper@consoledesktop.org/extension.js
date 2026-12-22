@@ -261,6 +261,14 @@ function lowerWindow(w) {
         w.lower();
 }
 
+function moveActorTo(actor, group) {
+    const parent = actor?.get_parent();
+    if (!parent || parent === group)
+        return;
+    parent.remove_child(actor);
+    group.add_child(actor);
+}
+
 let loggedNoSetType = false;
 
 // Measured on Mutter 50: a DOCK window is not focused as it maps, a NORMAL one is.
@@ -467,6 +475,7 @@ class Helper {
         this.ReclaimPrimaryMonitor();
         this._virtualPointer = null;
         this._glass.destroy();
+        this._returnOursToWindowGroup();
         this._appClass = null;
         this._sync();
         this._dbus.unexport();
@@ -539,6 +548,7 @@ class Helper {
     _onShown(win) {
         if (this._isOurs(win)) {
             this._mapOrder.set(win, ++this._mapsSoFar);
+            this._placeAmongShellChrome(win);
             leaveOverview();
         }
         this._liftOverlayMappedWithoutFocus(win);
@@ -564,6 +574,16 @@ class Helper {
         const mapped = new Set(this._ourWindows());
         return this._overlaysThatHeldFocus.findLast(w =>
             w !== closing && mapped.has(w) && mappedAt(w) < mappedAt(closing)) ?? null;
+    }
+
+    _placeAmongShellChrome(win) {
+        const group = this._isOverlay(win) ? global.top_window_group : global.window_group;
+        moveActorTo(win.get_compositor_private(), group);
+    }
+
+    _returnOursToWindowGroup() {
+        for (const win of this._ourWindows())
+            moveActorTo(win.get_compositor_private(), global.window_group);
     }
 
     _liftOverlayMappedWithoutFocus(win) {
@@ -856,6 +876,7 @@ class Helper {
         for (const w of wanted) {
             this._applyAnchor(w);
             this._applyFocusPolicy(w);
+            this._placeAmongShellChrome(w);
         }
 
         // Desktop above ordinary windows, below every fullscreen app. make_above
