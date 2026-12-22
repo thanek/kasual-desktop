@@ -21,15 +21,13 @@ from infrastructure.common.qt.ui.target_screen import narrower_than_target_scree
 from infrastructure.common.qt.ui.translucent_surface import wipe_before_repaint
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
 from infrastructure.common.qt.ui.top_surface import (
-    GNOME_PANEL_CLEARANCE, home_chrome_edge_margin,
-    promote_overlay_surface, surface_sized_by_compositor,
+    home_chrome_edge_margin, promote_overlay_surface, surface_sized_by_compositor,
 )
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
 from kasual_kit.hint_bar import BAR_HEIGHT, BAR_RADIUS, HintBarLook, HintBarWidget
 from kasual_kit.hints import Hints
 from kasual_kit.glyph_set import GlyphSet
 
-SURFACE_H  = BAR_HEIGHT + GNOME_PANEL_CLEARANCE
 _ANCHORS   = Anchor.BOTTOM | Anchor.LEFT | Anchor.RIGHT
 _NO_ROOM_FOR_TRIGGERS_NEXT_TO_THE_HOME_MENU_HINTS = False
 
@@ -52,13 +50,12 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setStyleSheet("background: transparent;")
-        self.setFixedHeight(SURFACE_H)
         self._hiding = SurfaceHiding(self, _ANCHORS)
         self._shows_app_hints = False
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(16, 0, 16, home_chrome_edge_margin())
         outer.setSpacing(0)
+        self._keep_clear_of_desktop_bars()
 
         self._bar = HintBarWidget(
             translate=lambda label: translate("HintBar", label),
@@ -115,6 +112,7 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         Called by the Desktop *before* show(). Skipped where layer-shell anchors
         already size the surface; on GNOME the position is ignored (Mutter places
         top-levels) but the width must be ours, set before the first map."""
+        self._keep_clear_of_desktop_bars()
         if surface_sized_by_compositor():
             return
         screen = target_screen()
@@ -122,9 +120,14 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
             g = screen.geometry()
             self.setFixedWidth(g.width())
             self.setGeometry(
-                g.x(), g.bottom() - SURFACE_H + 1,
-                g.width(), SURFACE_H,
+                g.x(), g.bottom() - self.height() + 1,
+                g.width(), self.height(),
             )
+
+    def _keep_clear_of_desktop_bars(self) -> None:
+        margin = home_chrome_edge_margin()
+        self.setFixedHeight(BAR_HEIGHT + margin)
+        self.layout().setContentsMargins(16, 0, 16, margin)
 
     # ── HintBarView port ─────────────────────────────────────────────────────
 

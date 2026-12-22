@@ -14,22 +14,23 @@ the overlays themselves shared across platforms.
 """
 
 import logging
+import math
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QGuiApplication, QScreen
 from PyQt6.QtWidgets import QWidget
 
 from .layer_shell import Anchor, Keyboard, Layer
-from .target_screen import place_on_target_screen
+from .target_screen import place_on_target_screen, target_screen
+from .tv_scaling import kasual_desktop_scale_on
 
 if TYPE_CHECKING:
     from infrastructure.linux.compositor import Compositor
 
 logger = logging.getLogger(__name__)
 
-HOME_EDGE_MARGIN      = 10
-GNOME_PANEL_CLEARANCE = 32
+_TALLEST_DESKTOP_BAR = 32
 
 
 def _wayland_compositor(compositor: "Compositor | None" = None) -> "Compositor | None":
@@ -60,10 +61,9 @@ def _on_layer_shell(compositor: "Compositor | None" = None) -> bool:
     return layer_shell_available(resolved)
 
 
-def home_chrome_edge_margin(compositor: "Compositor | None" = None) -> int:
-    """The gap the Home header (top) and hint bar (bottom) keep from the screen
-    edge — widened on GNOME to clear its unstackable top panel."""
-    return GNOME_PANEL_CLEARANCE if _on_gnome(compositor) else HOME_EDGE_MARGIN
+def home_chrome_edge_margin(screen: QScreen | None = None) -> int:
+    scale = kasual_desktop_scale_on(screen or target_screen())
+    return math.ceil(_TALLEST_DESKTOP_BAR / scale)
 
 
 def surface_sized_by_compositor(compositor: "Compositor | None" = None) -> bool:

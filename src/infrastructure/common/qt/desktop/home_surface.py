@@ -46,7 +46,7 @@ from infrastructure.common.qt.ui.target_screen import narrower_than_target_scree
 from infrastructure.common.qt.ui.translucent_surface import wipe_before_repaint
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
 from infrastructure.common.qt.ui.top_surface import (
-    GNOME_PANEL_CLEARANCE, give_up_keyboard, home_chrome_edge_margin,
+    give_up_keyboard, home_chrome_edge_margin,
     promote_overlay_surface, surface_sized_by_compositor, take_keyboard,
 )
 from infrastructure.common.qt.overlays.home_header import HEADER_H, HomeHeader
@@ -59,12 +59,6 @@ logger = logging.getLogger(__name__)
 # brightness slider and the HUD slider, ~526px) — tighter clips row content.
 CONTENT_H   = 550
 MORPH_MS    = PLAIN_MS
-_TALLEST_OVERSHOOT_H = CONTENT_H + GNOME_PANEL_CLEARANCE
-# The surface is ALWAYS this tall (sized for the expanded state) and anchored to
-# the top: collapse/expand only morphs the inner content, never the surface — so
-# KWin never sees a resize/remap to animate. Budgeted with the panel clearance so
-# it never clips whatever the actual top gap turns out to be.
-SURFACE_H   = GNOME_PANEL_CLEARANCE + HEADER_H + CONTENT_H + GNOME_PANEL_CLEARANCE
 _ANCHORS    = Anchor.TOP | Anchor.LEFT | Anchor.RIGHT
 _PILL_RESHAPING_EVENTS = frozenset({
     QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Move, QEvent.Type.Resize,
@@ -121,15 +115,14 @@ class HomeSurface(QWidget):
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setStyleSheet("background: transparent;")
-        self.setFixedHeight(SURFACE_H)
         # Mouse input is scoped by mask, not WA_TransparentForMouseEvents (which
         # would empty the Wayland input region entirely) — see _refresh_input_region.
         self._hiding = SurfaceHiding(self, _ANCHORS)
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(16, home_chrome_edge_margin(), 16, GNOME_PANEL_CLEARANCE)
         outer.setSpacing(0)   # the panel sits flush on the header's bottom edge
         outer.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self._keep_clear_of_desktop_bars()
 
         # The header is created early by the Desktop (it doubles as the
         # FocusNavigator's top bar before this surface exists) and reparented here.
@@ -281,13 +274,19 @@ class HomeSurface(QWidget):
         """Size the surface to the top strip of the target screen. Skipped where
         layer-shell anchors already do it; on GNOME the position is ignored (Mutter
         places top-levels) but the width must be ours, set before the first map."""
+        self._keep_clear_of_desktop_bars()
         if surface_sized_by_compositor():
             return
         screen = target_screen()
         if screen is not None:
             g = screen.geometry()
             self.setFixedWidth(g.width())
-            self.setGeometry(g.x(), g.y(), g.width(), SURFACE_H)
+            self.setGeometry(g.x(), g.y(), g.width(), self.height())
+
+    def _keep_clear_of_desktop_bars(self) -> None:
+        self._edge_margin = home_chrome_edge_margin()
+        self.setFixedHeight(self._edge_margin + HEADER_H + CONTENT_H + self._edge_margin)
+        self.layout().setContentsMargins(16, self._edge_margin, 16, self._edge_margin)
 
     def hide(self) -> None:
         self._leaving = False
@@ -538,7 +537,7 @@ class HomeSurface(QWidget):
     def _unfold_to(self, progress: float) -> None:
         change = (self._height_unfolded() if self._unfolding else 0) - self._height_before
         height = round(self._height_before + change * self._unfolded_share(progress))
-        height = max(0, min(height, _TALLEST_OVERSHOOT_H))
+        height = max(0, min(height, CONTENT_H + self._edge_margin))
         self._panel.setMaximumHeight(height)
         self._panel.setMinimumHeight(height if self._full_motion else 0)
         self._content.setMinimumHeight(self._content.sizeHint().height() if self._full_motion else 0)

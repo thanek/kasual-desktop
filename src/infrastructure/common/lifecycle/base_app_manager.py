@@ -133,7 +133,7 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
         screen = target_screen()
         if screen is not None:
             proc_env[KASUAL_SCREEN_ENV] = screen.name()
-        proc_env[HINT_BAR_MARGIN_ENV] = str(home_chrome_edge_margin())
+        proc_env[HINT_BAR_MARGIN_ENV] = str(home_chrome_edge_margin(screen))
         proc_env[CORNERS_ENV] = styles.shapes().for_apps()
         proc_env.update(env or {})
         return proc_env

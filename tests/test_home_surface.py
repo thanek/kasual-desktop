@@ -1051,3 +1051,21 @@ class TestGelMenu:
         surface.expand()
         qtbot.waitUntil(lambda: surface._panel.maximumHeight() == CONTENT_H, timeout=3000)
         assert all(shown >= natural for shown, natural in heights[3:])
+
+
+class TestDesktopBarClearance:
+    @pytest.mark.parametrize(("scale", "margin"), [(1.0, 32), (2.0, 16), (0.8, 40)])
+    def test_the_header_sits_below_the_desktops_top_bar(self, qapp, scale, margin):
+        with patch("infrastructure.common.qt.ui.top_surface.kasual_desktop_scale_on", return_value=scale):
+            surface, _ = _surface(qapp)
+        surface.layout().activate()
+        assert surface._header.geometry().top() == margin
+
+    def test_the_surface_moved_to_a_differently_scaled_screen_rebuilds_its_clearance(self, qapp):
+        with patch("infrastructure.common.qt.ui.top_surface.kasual_desktop_scale_on", return_value=1.0):
+            surface, _ = _surface(qapp)
+        before = surface.height()
+        with patch("infrastructure.common.qt.ui.top_surface.kasual_desktop_scale_on", return_value=2.0):
+            surface.position_at_top()
+        surface.layout().activate()
+        assert (before - surface.height(), surface._header.geometry().top()) == (32, 16)
