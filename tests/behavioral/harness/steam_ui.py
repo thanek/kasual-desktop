@@ -332,6 +332,8 @@ class SteamUI:
         be playing."""
         before = self.focused()
         landed = self.step(move)
+        if not before.label:
+            before = landed
         while landed == before and time.monotonic() < self.intro_ends_at:
             landed = self.step(move)
         return landed
@@ -466,7 +468,7 @@ def focus_game(steam: SteamUI, pad: VirtualPad, appid: str, name: str) -> None:
 def expect_pad_moves_the_focus(steam: SteamUI, pad: VirtualPad) -> None:
     start = steam.step_past_the_intro(pad.down)
     for move in (pad.right, pad.right, pad.left, pad.left, pad.left, pad.up):
-        landed = steam.step(move)
+        landed = steam.step_past_the_intro(move)
         if landed.label and landed != start:
             report('the pad reaches Steam', 'PASS', f'focus moved from {start} to {landed}')
             return

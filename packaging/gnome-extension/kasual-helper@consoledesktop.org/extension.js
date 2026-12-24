@@ -104,6 +104,7 @@ const DEFAULT_LAYER = 3;
 const NO_MONITOR = -1;
 const OVERLAY_LAYER = 3;
 const KEYBOARD_NONE = 0;
+const COVERED_SHARE_MUTTER_DENIES_FOCUS_AT = 0.59;
 
 const DISPLAY_CONFIG = ['org.gnome.Mutter.DisplayConfig',
     '/org/gnome/Mutter/DisplayConfig', 'org.gnome.Mutter.DisplayConfig'];
@@ -308,6 +309,15 @@ function descendsFrom(pid, ancestor) {
         current = parentPid(current);
     }
     return false;
+}
+
+function coveredShare(win, covering) {
+    const frame = win.get_frame_rect();
+    const covered = covering.reduce((area, other) => {
+        const [overlaps, common] = frame.intersect(other.get_frame_rect());
+        return overlaps ? area + common.width * common.height : area;
+    }, 0);
+    return covered / (frame.width * frame.height);
 }
 
 function mappedWindows() {
@@ -552,14 +562,27 @@ class Helper {
             this._mapOrder.set(win, ++this._mapsSoFar);
             this._placeAmongShellChrome(win);
             leaveOverview();
+        } else if (this._deniedFocusUnderOurOverlays(win)) {
+            win.activate(activationTime());
         }
         this._liftOverlayMappedWithoutFocus(win);
         this._focusPending();
     }
 
-    _rememberOverlayHoldingFocus() {
+    _deniedFocusUnderOurOverlays(win) {
+        return this._ceded && win.demands_attention && !this._overlayHoldingFocus()
+            && coveredShare(win, this._ourWindows().filter(w => this._isOverlay(w)))
+                > COVERED_SHARE_MUTTER_DENIES_FOCUS_AT;
+    }
+
+    _overlayHoldingFocus() {
         const focus = global.display.focus_window;
-        if (!focus || !this._isOurs(focus) || !this._isOverlay(focus))
+        return focus && this._isOurs(focus) && this._isOverlay(focus) ? focus : null;
+    }
+
+    _rememberOverlayHoldingFocus() {
+        const focus = this._overlayHoldingFocus();
+        if (!focus)
             return;
         this._forgetOverlayFocus(focus);
         this._overlaysThatHeldFocus.push(focus);

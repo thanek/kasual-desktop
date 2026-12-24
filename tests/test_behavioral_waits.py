@@ -112,6 +112,12 @@ class TestStepPastTheIntro:
         steam.step_past_the_intro(steam.press)
         assert steam.presses == 1
 
+    def test_a_focus_steam_sets_by_itself_does_not_count_as_a_landed_press(self, no_pumping):
+        steam = _ScriptedSteam(['', 'Library', 'Library', 'Store'])
+        steam.intro_ends_at = time.monotonic() + 5
+        assert steam.step_past_the_intro(steam.press) == Focus('Store', '')
+        assert steam.presses == 3
+
     def test_once_the_intro_is_over_a_press_that_moved_nothing_is_not_repeated(self,
                                                                               no_pumping):
         steam = _ScriptedSteam(['Library'])
