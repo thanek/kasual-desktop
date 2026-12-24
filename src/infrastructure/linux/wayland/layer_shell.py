@@ -4,7 +4,7 @@ import os
 
 from PyQt6 import sip
 from PyQt6.QtCore import QLibraryInfo, QObject, QT_VERSION_STR
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QGuiApplication, QWindow
 from PyQt6.QtWidgets import QWidget
 
 # Enums are platform-neutral vocabulary defined in common; this is the Wayland
@@ -19,6 +19,8 @@ _LIB_NAMES = (
     "libLayerShellQtInterface.so.6",
     "libLayerShellQtInterface.so.5",
 )
+
+_KEYBOARD_ASKED_FOR = "kasual_keyboard_asked_for"
 
 _PLUGIN = os.path.join("wayland-shell-integration", "liblayer-shell.so")
 
@@ -146,8 +148,17 @@ def make_layer_surface(
     lib._ls_layer(ls_window, int(layer))
     lib._ls_anchors(ls_window, int(anchors))
     lib._ls_excl(ls_window, exclusive_zone)
-    lib._ls_kbd(ls_window, int(keyboard))
+    _ask_for_keyboard(widget, lib, ls_window, keyboard)
     return True
+
+
+def _ask_for_keyboard(widget: QWidget, lib, ls_window: int, keyboard: Keyboard) -> None:
+    lib._ls_kbd(ls_window, int(keyboard))
+    widget.windowHandle().setProperty(_KEYBOARD_ASKED_FOR, int(keyboard))
+
+
+def has_given_up_the_keyboard(window: QWindow) -> bool:
+    return window.property(_KEYBOARD_ASKED_FOR) == Keyboard.NONE
 
 
 def set_keyboard(widget: QWidget, keyboard: Keyboard) -> bool:
@@ -156,7 +167,7 @@ def set_keyboard(widget: QWidget, keyboard: Keyboard) -> bool:
     if got is None:
         return False
     lib, ls_window = got
-    lib._ls_kbd(ls_window, int(keyboard))
+    _ask_for_keyboard(widget, lib, ls_window, keyboard)
     return True
 
 

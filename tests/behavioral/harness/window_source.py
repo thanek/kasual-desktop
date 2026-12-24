@@ -31,6 +31,9 @@ class WindowSource(Protocol):
     def wait_for(self, predicate: Callable[[dict], bool], timeout_s: float,
                  description: str) -> dict: ...
 
+    def wait_until_stack(self, holds: Callable[[list[dict]], bool], timeout_s: float,
+                         description: str) -> None: ...
+
     def catch_up(self) -> None: ...
 
     def last_stack(self) -> list[dict]: ...
@@ -85,6 +88,12 @@ class EventLog:
             if len(self.events) != arrived:
                 quiet_at = time.monotonic() + quiet_s
         self._cursor = len(self.events)
+
+    def wait_until_stack(self, holds: Callable[[list[dict]], bool], timeout_s: float,
+                         description: str) -> None:
+        self.catch_up()
+        if not holds(self.last_stack()):
+            self.wait_for(lambda event: holds(event['stack']), timeout_s, description)
 
     def last_stack(self) -> list[dict]:
         return self.events[-1]['stack'] if self.events else []

@@ -1,14 +1,15 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.ui.layer_shell import Keyboard, Layer
 from infrastructure.cosmic import keyboard
 from infrastructure.cosmic.keyboard import (
-    CosmicKeyboardRecovery, focus_and_drop_a_bufferless_surface,
+    CosmicKeyboardRecovery, ceded_surface_keeps_the_keyboard, focus_and_drop_a_bufferless_surface,
 )
 from infrastructure.cosmic.wm import protocol
-from infrastructure.linux.wayland import wire
+from infrastructure.linux.wayland import layer_shell, wire
 from wayland_fake import FakeCompositor, pump
 
 _GLOBALS = {
@@ -64,6 +65,30 @@ class TestKeyboardRecovery:
         recovery.stop()
         pump(lambda: False, timeout_s=0.05)
         refocus.assert_not_called()
+
+
+class TestCededSurfaceKeepsTheKeyboard:
+    @pytest.fixture
+    def surface(self, qapp, monkeypatch):
+        widget = QWidget()
+        widget.winId()
+        monkeypatch.setattr(layer_shell, "_ls_handle", lambda _widget: (MagicMock(), 1))
+        layer_shell.make_layer_surface(widget, keyboard=Keyboard.EXCLUSIVE)
+        return widget
+
+    def test_a_surface_in_front_holds_the_keyboard_by_right(self, surface, focus_window):
+        focus_window.return_value = surface.windowHandle()
+        assert not ceded_surface_keeps_the_keyboard()
+
+    def test_a_surface_that_gave_the_keyboard_up_should_not_have_it(
+            self, surface, focus_window):
+        layer_shell.set_keyboard(surface, Keyboard.NONE)
+        focus_window.return_value = surface.windowHandle()
+        assert ceded_surface_keeps_the_keyboard()
+
+    def test_a_surface_without_the_keyboard_keeps_nothing(self, surface, focus_window):
+        layer_shell.set_keyboard(surface, Keyboard.NONE)
+        assert not ceded_surface_keeps_the_keyboard()
 
 
 class TestFocusAndDropABufferlessSurface:

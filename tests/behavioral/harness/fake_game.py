@@ -214,9 +214,9 @@ class FakeGame:
     def _check_plain_window_focused(self, title: str, which: str) -> None:
         what = f'{which} got the keyboard focus'
         try:
-            self._source.wait_for(
-                lambda e: any(w['title'] == title and w['focused']
-                              for w in find(e['stack'], app_id=self._app_id, fullscreen=False)),
+            self._source.wait_until_stack(
+                lambda stack: any(w['title'] == title and w['focused']
+                                  for w in find(stack, app_id=self._app_id, fullscreen=False)),
                 timeouts.CEDE, f'{which} focused')
         except TimeoutError:
             report(what, 'FAIL', self._who_has_the_focus())
@@ -281,12 +281,9 @@ class FakeGame:
         shell.expect_home_view_restored(kd)
 
     def expect_gone(self) -> None:
-        self._source.catch_up()
-        still_up = bool(find(self._source.last_stack(), app_id=self._app_id))
         try:
-            if still_up:
-                self._source.wait_for(lambda e: not find(e['stack'], app_id=self._app_id),
-                                      timeouts.EXIT, 'the fake game windows to go')
+            self._source.wait_until_stack(lambda stack: not find(stack, app_id=self._app_id),
+                                          timeouts.EXIT, 'the fake game windows to go')
         except TimeoutError as exc:
             report('the game closed when asked', 'FAIL', str(exc))
             return

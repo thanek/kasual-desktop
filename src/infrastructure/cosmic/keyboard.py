@@ -14,6 +14,7 @@ from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.cosmic.wm import protocol
 from infrastructure.linux.wayland import wire
 from infrastructure.linux.wayland.client import WaylandClient, WaylandError
+from infrastructure.linux.wayland.layer_shell import has_given_up_the_keyboard
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,11 @@ class CosmicKeyboardRecovery(QObject):
 
 def _kasual_desktop_has_the_keyboard() -> bool:
     return QGuiApplication.focusWindow() is not None
+
+
+def ceded_surface_keeps_the_keyboard() -> bool:
+    window = QGuiApplication.focusWindow()
+    return window is not None and has_given_up_the_keyboard(window)
 
 
 def focus_and_drop_a_bufferless_surface() -> None:

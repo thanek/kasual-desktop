@@ -19,9 +19,11 @@ _ATTEMPTS = 5
 
 class ForegroundFocus:
     def __init__(self, activate: Callable[[str], None],
-                 recheck_later: Callable[[], None]) -> None:
+                 recheck_later: Callable[[], None],
+                 ceded_surface_keeps_the_keyboard: Callable[[], bool]) -> None:
         self._activate = activate
         self._recheck_later = recheck_later
+        self._ceded_surface_keeps_the_keyboard = ceded_surface_keeps_the_keyboard
         self._in_handover = False
         self._menu_has_keyboard = False
         self._handed_over_at = 0.0
@@ -55,7 +57,8 @@ class ForegroundFocus:
         focused = _focused_toplevel(toplevels)
         if focused is not None:
             self._last_focused = focused.identifier
-            return
+            if not self._ceded_surface_keeps_the_keyboard():
+                return
         if self._menu_has_keyboard or not self._in_handover:
             return
         window = self._window_owed_focus(toplevels)

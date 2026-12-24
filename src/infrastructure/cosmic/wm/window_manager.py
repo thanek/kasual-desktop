@@ -22,6 +22,7 @@ from PyQt6.QtCore import QObject, QTimer
 from PyQt6.QtGui import QGuiApplication
 
 from domain.catalog.window import Window
+from infrastructure.cosmic.keyboard import ceded_surface_keeps_the_keyboard
 from infrastructure.cosmic.wm.follow_kasual import (
     CosmicOutputsAndWorkspaces, CosmicWindowsFollowKasual,
 )
@@ -59,7 +60,8 @@ class CosmicWindowManager(LinuxPollingWindowManager):
         self._xwayland = XWaylandWindows()
         self._pids = WindowPidResolver(self._xwayland)
         self._fullscreen = ForegroundFullscreen(self._xwayland)
-        self._focus = ForegroundFocus(self._activate_toplevel, self._recheck_focus_later)
+        self._focus = ForegroundFocus(self._activate_toplevel, self._recheck_focus_later,
+                                      ceded_surface_keeps_the_keyboard)
         self._candidate_pids: dict[str, frozenset[int]] = {}
         self._client.start(on_disconnect=self._on_disconnect)
 

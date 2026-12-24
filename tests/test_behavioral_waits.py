@@ -60,6 +60,27 @@ class TestWaitUntilSettled:
         assert SETTLES_S <= _timed(windows) < SETTLES_S + 0.3
 
 
+class TestWaitUntilStack:
+    @staticmethod
+    def _focused(stack: list[dict]) -> bool:
+        return any(w['focused'] for w in stack)
+
+    def test_a_state_an_earlier_wait_already_read_past_is_still_seen(self, windows):
+        windows.wait_for(lambda event: True, 0.1, 'the only event')
+        windows.wait_until_stack(self._focused, 0.1, 'the game focused')
+
+    def test_a_state_yet_to_come_is_waited_for(self, qapp):
+        windows = EventLog()
+        windows.append('init', '', [_game(focused=False)])
+        QTimer.singleShot(600, lambda: windows.append('focus', 'w1', [_game()]))
+        windows.wait_until_stack(self._focused, 1.0, 'the game focused')
+
+    def test_a_state_that_has_passed_does_not_count(self, windows):
+        windows.append('focus', '', [_game(focused=False)])
+        with pytest.raises(TimeoutError):
+            windows.wait_until_stack(self._focused, 0.1, 'the game focused')
+
+
 class _ScriptedSteam(SteamUI):
     def __init__(self, focus_after_presses: list[str]) -> None:
         super().__init__()

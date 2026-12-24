@@ -28,10 +28,12 @@ def clock(monkeypatch):
 class Focus:
     activated: list[str] = field(default_factory=list)
     rechecks: list[None] = field(default_factory=list)
+    kept_by_ceded_surface: bool = False
 
     def __post_init__(self):
         self.rule = ForegroundFocus(self.activated.append,
-                                    lambda: self.rechecks.append(None))
+                                    lambda: self.rechecks.append(None),
+                                    lambda: self.kept_by_ceded_surface)
 
     def screen_given_to_app(self):
         self.rule.screen_given_to_app()
@@ -95,6 +97,31 @@ def test_the_last_focused_window_wins_over_another_fullscreen_one(focus):
 def test_focus_on_a_window_is_left_alone(focus):
     focus.screen_given_to_app()
     focus.apply([_browser(), _terminal(activated=True)])
+    assert focus.activated == []
+
+
+def test_an_activated_window_gets_the_keyboard_the_ceded_surface_keeps(focus):
+    focus.kept_by_ceded_surface = True
+    focus.screen_given_to_app()
+    focus.apply([_browser(), _terminal(activated=True)])
+    assert focus.activated == ["term"]
+
+
+def test_an_activated_window_is_left_alone_once_it_has_the_keyboard(focus, clock):
+    focus.kept_by_ceded_surface = True
+    focus.screen_given_to_app()
+    focus.apply([_terminal(activated=True)])
+    focus.kept_by_ceded_surface = False
+    clock.now += foreground_focus._RETRY_S + 0.01
+    focus.apply([_terminal(activated=True)])
+    assert focus.activated == ["term"]
+
+
+def test_a_menu_over_an_activated_window_keeps_the_keyboard(focus):
+    focus.kept_by_ceded_surface = True
+    focus.screen_given_to_app()
+    focus.keyboard_lent_to_menu()
+    focus.apply([_browser(activated=True)])
     assert focus.activated == []
 
 
