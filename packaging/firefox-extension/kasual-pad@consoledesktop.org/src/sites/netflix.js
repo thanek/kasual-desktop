@@ -239,6 +239,10 @@
       return this.#isPlayerOpen() || NetflixFloors.sameFloor(a, b);
     }
 
+    cardAround(element) {
+      return NetflixFloors.cardAround(element);
+    }
+
     landingFor(from, to) {
       return this.#isPlayerOpen() ? to : NetflixFloors.landingFor(from, to);
     }

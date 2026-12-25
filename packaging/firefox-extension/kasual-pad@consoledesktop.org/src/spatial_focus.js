@@ -44,9 +44,9 @@
     return best;
   };
 
-  const nearestCenterTowards = (origin, candidates, direction) =>
+  const nearestCenterTowards = (origin, candidates, direction, positionOf) =>
     lowestScoring(candidates, (candidate) =>
-      scoreOfStep(OFFSETS_TOWARDS[direction](origin, centerOfElement(candidate))));
+      scoreOfStep(OFFSETS_TOWARDS[direction](origin, positionOf(candidate))));
 
   const nearestEdgeTowards = (origin, candidates, direction) =>
     lowestScoring(candidates, (candidate) =>
@@ -181,7 +181,7 @@
         element !== this.#current && (!keepsToSection || this.#site.sameSection(origin, element)));
       const from = this.#movesFrom(direction);
       const nearestTowards = this.#site.hasFreeFormLayout() ? nearestEdgeTowards : nearestCenterTowards;
-      const target = from ? nearestTowards(from, candidates, direction) : firstInViewport(candidates);
+      const target = from ? nearestTowards(from, candidates, direction, this.#positionOf) : firstInViewport(candidates);
       if (this.#readsOnBefore(target, direction)) this.scrollBy(READING_STEP_TOWARDS[direction] * readingStep());
       else if (target) this.#stepTo(target, from, direction);
     }
@@ -209,7 +209,7 @@
       this.#current?.removeAttribute(FOCUS_MARK);
       element.setAttribute(FOCUS_MARK, "");
       this.#current = element;
-      this.#lastKnownCenter = centerOfElement(element);
+      this.#lastKnownCenter = this.#positionOf(element);
       this.#column = null;
     }
 
@@ -219,6 +219,11 @@
       this.#feedback.play(KasualPad.Cue.SELECT);
       this.#site.activate(current);
     }
+
+    #positionOf = (element) => ({
+      x: centerOfElement(element).x,
+      y: centerOfElement(this.#site.cardAround(element) ?? element).y,
+    });
 
     #movesFrom(direction) {
       if (!this.#lastKnownCenter || !this.#keepsToColumn(direction)) return this.#lastKnownCenter;
@@ -303,7 +308,7 @@
       }
       if (!this.#current) return;
       if (this.#current.isConnected && KasualPad.isReachable(this.#current)) {
-        this.#lastKnownCenter = centerOfElement(this.#current);
+        this.#lastKnownCenter = this.#positionOf(this.#current);
         if (this.#overlayTookFocusFromItsItem()) this.#takePageFocus(this.#current);
       } else {
         this.#reanchorNear(this.#lastKnownCenter);

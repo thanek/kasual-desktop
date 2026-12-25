@@ -6,11 +6,15 @@
     BILLBOARD: '[data-uia="billboard"]',
     BILLBOARD_PLAY: '[data-uia="play-video-button"]',
     TILE: '[data-uia="standard-card"]',
+    RELATED_TITLE: '[data-uia="titleCard--container"]',
     LOGO_LINK: '[data-uia="navigation+logo"], #clcs-header a[href="/"]',
   };
 
+  const isRelatedTitle = (element) => element.matches(Selector.RELATED_TITLE);
+
   const navigableIn = (scope) =>
-    KasualPad.interactiveElementsIn(scope).filter((element) => !element.closest(Selector.LOGO_LINK));
+    KasualPad.interactiveElementsIn(scope, { actsOnItsOwn: isRelatedTitle })
+      .filter((element) => !element.closest(Selector.LOGO_LINK));
 
   const floorOf = (element) => element.closest(Selector.FLOOR) ?? NAVIGATION_BAR;
   const allFloors = () => [NAVIGATION_BAR, ...document.querySelectorAll(Selector.FLOOR)];
@@ -45,6 +49,10 @@
 
   KasualPad.NetflixFloors = Object.freeze({
     navigableIn,
+
+    cardAround(element) {
+      return element.closest(Selector.RELATED_TITLE);
+    },
 
     landingFor(from, to) {
       const floors = allFloors();

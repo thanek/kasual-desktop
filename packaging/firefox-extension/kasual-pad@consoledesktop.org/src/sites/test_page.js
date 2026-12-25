@@ -36,6 +36,10 @@
       return true;
     }
 
+    cardAround() {
+      return null;
+    }
+
     landingFor(_from, to) {
       return to;
     }

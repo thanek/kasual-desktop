@@ -41,7 +41,7 @@ Navigation plays the Kasual Desktop feedback cues. `make firefox-extension` copi
 
 Through the Gamepad API, for the 8BitDo Ultimate, Firefox on Linux reports the top face button (Y) as standard index 2 and the left one (X) as 3, the reverse of the W3C layout. The extension follows what Firefox reports: index 2 is Actions (Y), index 3 is Close (X).
 
-While browsing, Netflix's own focus styling marks the focused element. In the player the extension marks it itself (`data-kasual-pad-focus`, styled in `src/sites/netflix.css`): controls grow the way Netflix enlarges them under the mouse, everything else gets a ring.
+While browsing, Netflix's own focus styling marks the focused element, except for the cards under "More Like This", which get a ring. Such a card and the My List button inside it are separate stops: left and right move between them, up and down go to the next row. In the player the extension marks it itself (`data-kasual-pad-focus`, styled in `src/sites/netflix.css`): controls grow the way Netflix enlarges them under the mouse, everything else gets a ring.
 
 Under test (the bridge started with `KD_TEST_API=1`, which Kasual Desktop hands down to the apps it launches), the extension also takes pages on `http://127.0.0.1`: `src/background/site_registration.js` registers the manifest's content scripts there with the site adapter swapped for `src/sites/test_page.js`, a plain page of focusable elements, and reloads the open ones. The behavioral scenario `web_kiosk` drives the kiosk through it. Without the flag nothing is registered, so a local page in an ordinary Firefox stays untouched.
 

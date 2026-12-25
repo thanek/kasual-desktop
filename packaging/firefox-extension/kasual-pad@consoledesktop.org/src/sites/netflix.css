@@ -20,6 +20,10 @@
   outline-offset: -3px;
 }
 
+[data-uia="titleCard--container"][data-kasual-pad-focus] {
+  outline: 3px solid #fff !important;
+}
+
 @media (display-mode: fullscreen) {
   [data-uia^="control-fullscreen"],
   [data-uia="watch-video-volume-content"] {

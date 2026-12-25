@@ -41,13 +41,17 @@
       && getComputedStyle(element).visibility !== "hidden";
   };
 
-  const innermostOnly = (elements) =>
-    elements.filter((element) => !elements.some((other) => other !== element && element.contains(other)));
+  const isAroundAnother = (element, elements) =>
+    elements.some((other) => other !== element && element.contains(other));
+
+  const innermostOnly = (elements) => elements.filter((element) => !isAroundAnother(element, elements));
 
   KasualPad.isReachable = isReachable;
 
-  KasualPad.interactiveElementsIn = (scope) =>
-    innermostOnly(Array.from(scope.querySelectorAll(INTERACTIVE_SELECTOR)).filter(isReachable));
+  KasualPad.interactiveElementsIn = (scope, { actsOnItsOwn = () => false } = {}) => {
+    const reachable = Array.from(scope.querySelectorAll(INTERACTIVE_SELECTOR)).filter(isReachable);
+    return reachable.filter((element) => actsOnItsOwn(element) || !isAroundAnother(element, reachable));
+  };
 
   const renderedChildrenOf = (element) => {
     if (element.shadowRoot) return element.shadowRoot.children;
