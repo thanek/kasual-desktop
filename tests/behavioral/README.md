@@ -150,8 +150,8 @@ about 100 MB, Windows-only (so Steam runs it through Proton on its own), takes t
 without a launcher or a settings dialog first, and plays with a pad  -  so the suite runs
 on a Steam account of its own, with nothing bought. The Witcher 3 stays for a run on an
 account that owns it, with `--launcher-skip` in its Steam launch options so its RED
-Launcher never shows: the scenarios check that before they start, and `fake_games`
-covers what the launcher used to (see below). Two of them (`steam_game`,
+Launcher never shows: the scenarios check that before they start, and the `fake_game_*`
+scenarios cover what the launcher used to (see below). Two of them (`steam_game`,
 `steam_game_cold`) launch through the game's KD tile, whose `.desktop` runs
 `steam steam://rungameid/<appid>`  -  the shortest path, and the one a tile is for. The
 third (`steam_game_via_bpm`) goes through Steam's UI on purpose, because that is the only way to
@@ -345,27 +345,30 @@ first draft of this suite "passed" through.
   that reads *both* ends of the pad's journey: KD says the press left its hands, the
   browser's own test API says it arrived. Closing goes through the Home menu's confirm,
   so the run reads the question and which way it is aimed before answering it.
-- **`fake_games`**  -  the fake game in every way it can behave, one tile and one app id
-  each, in one run. Every mode starts from its tile, finds the launcher a plain window
+- **`fake_game_*`**  -  the fake game, one scenario for each way it can behave, with a tile
+  and an app id of its own. Each starts from its tile, finds the launcher a plain window
   from outside KD's process tree with KD's Desktop sunk beneath it, and needs A to reach
-  the launcher *with* the keyboard focus; every game ends closed from the Home Menu, its
-  windows gone and the Home view back. A mode that fails is cleaned up and the next one
-  still runs. Needs no Steam and no game.
-  - **straight to fullscreen**: the launcher, then the fullscreen title screen with KD
-    off the screen and the Home Menu over it.
-  - **a plain window first**: the title screen opens in a plain window and goes
-    fullscreen by itself five seconds later, the way The Witcher 3 does under Proton.
-    Until then KD must stay sunk beneath the plain window, which must get the focus.
-  - **a slow start**: the launcher maps eight seconds late, past the five KD waits for a
-    launched app's window before it gives the screen up blind, and after A the game
-    loads three seconds with no window at all, the way the RED Launcher hands over to
-    The Witcher 3. KD must not come back over the screen through that gap.
-  - **a launcher that stays**: the launcher stays open under the game, the way Steam and
-    publishers' launchers do, and B in the game quits back to it. KD must still be sunk
-    beneath the launcher, which must get the focus, and Close must take it away too.
-  - **a splash first**: a borderless splash for three seconds, then the launcher that
-    replaces it, a window KD did not see when the app first showed up, so the one most
-    likely to be left without the focus.
+  the launcher *with* the keyboard focus; each ends with the game closed from the Home
+  Menu, its windows gone and the Home view back. They need no Steam and no game, and
+  `./tests_behav.sh run 'fake_game_*'` runs them all.
+  - **`fake_game_fullscreen`**, straight to fullscreen: the launcher, then the
+    fullscreen title screen with KD off the screen and the Home Menu over it.
+  - **`fake_game_windowed`**, a plain window first: the title screen opens in a plain
+    window and goes fullscreen by itself five seconds later, the way The Witcher 3 does
+    under Proton. Until then KD must stay sunk beneath the plain window, which must get
+    the focus.
+  - **`fake_game_slow_start`**, a slow start: the launcher maps eight seconds late, past
+    the five KD waits for a launched app's window before it gives the screen up blind,
+    and after A the game loads three seconds with no window at all, the way the RED
+    Launcher hands over to The Witcher 3. KD must not come back over the screen through
+    that gap.
+  - **`fake_game_launcher_stays`**, a launcher that stays: the launcher stays open under
+    the game, the way Steam and publishers' launchers do, and B in the game quits back
+    to it. KD must still be sunk beneath the launcher, which must get the focus, and
+    Close must take it away too.
+  - **`fake_game_splash`**, a splash first: a borderless splash for three seconds, then
+    the launcher that replaces it, a window KD did not see when the app first showed up,
+    so the one most likely to be left without the focus.
 - **`steam_game`**  -  the game's tile → a warmed Steam → the game → the Home Menu over it, where the in-game
   HUD toggle is exercised (the one place a game is already up to test it against). The
   warm-up starts Steam with `MANGOHUD=1`, because it is the running client  -  not the
@@ -611,6 +614,7 @@ Then, in another terminal, `run`  -  its arguments pass straight to `run.py`:
 ./tests_behav.sh run steam_game     # just this one, ignored or not; a skipped one still skips
 ./tests_behav.sh run steam_game steam_game_cold
                                     # these, in this order, with a summary at the end
+./tests_behav.sh run 'fake_game_*'  # every one the pattern matches; quote it from the shell
 ./tests_behav.sh run --game w3      # the game scenarios play The Witcher 3, not Sheepy
 ./tests_behav.sh run --list         # what there is and what it needs; runs nothing
 ```

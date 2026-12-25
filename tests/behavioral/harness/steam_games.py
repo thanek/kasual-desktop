@@ -55,8 +55,8 @@ WITCHER_3 = TestGame(
         require.steam_launch_option(
             _W3_APPID, _SKIPS_THE_RED_LAUNCHER,
             f'The Witcher 3 starts without its RED Launcher ({_SKIPS_THE_RED_LAUNCHER} '
-            'in its Steam launch options) — fake_games covers what the launcher '
-            'used to'),
+            'in its Steam launch options) — the fake_game_* scenarios cover what '
+            'the launcher used to'),
     ),
 )
 

@@ -49,7 +49,7 @@ read -ra prepare_args <<< "$prepare_args_text"
 source "$here/config.sh"
 source "$here/vm.sh"
 
-SCENARIO_COLUMN=22
+SCENARIO_COLUMN=25
 SSH=(ssh -o BatchMode=yes -o ServerAliveInterval=30)
 
 vms=("${VMS[@]}")

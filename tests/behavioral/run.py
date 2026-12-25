@@ -4,6 +4,8 @@
     python3 tests/behavioral/run.py            run them all but the ignored ones
     python3 tests/behavioral/run.py steam_game steam_game_cold
                                                run these, in this order, ignored or not
+    python3 tests/behavioral/run.py 'fake_game_*'
+                                               run every one the pattern matches
     python3 tests/behavioral/run.py --game w3  the game scenarios play The Witcher 3,
                                                not Sheepy
     python3 tests/behavioral/run.py --list     what there is, and what each one needs
@@ -22,6 +24,7 @@ the run creates its virtual pad, which is what brings it up.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import importlib
 import pkgutil
 import sys
@@ -47,6 +50,16 @@ def _discover() -> dict[str, Scenario]:
         if scenario is not None:
             found[scenario.name] = scenario
     return dict(sorted(found.items()))
+
+
+def names_matching(patterns: list[str], names: list[str]) -> list[str]:
+    matched: dict[str, None] = {}
+    for pattern in patterns:
+        found = fnmatch.filter(names, pattern)
+        if not found:
+            raise ValueError(f'no scenario matches {pattern!r} (choose from {", ".join(names)})')
+        matched.update(dict.fromkeys(found))
+    return list(matched)
 
 
 def _print_list(scenarios: dict[str, Scenario]) -> None:
@@ -109,8 +122,9 @@ def main() -> int:
         description='Behavioral scenarios for Kasual Desktop, against the live Wayland '
                     'session (KDE, GNOME, Hyprland or Sway). With no arguments, runs '
                     'all but the ignored ones.')
-    parser.add_argument('scenario', nargs='*', choices=sorted(scenarios),
-                        help='run only these, in the order given')
+    parser.add_argument('scenario', nargs='*',
+                        help='run only these, in the order given; a pattern such as '
+                             "'fake_game_*' stands for every scenario it matches")
     parser.add_argument('--list', action='store_true',
                         help='list the scenarios and what each one needs, and run nothing')
     parser.add_argument('--notify', action='store_true',
@@ -125,8 +139,11 @@ def main() -> int:
         _print_list(scenarios)
         return 0
     if args.scenario:
-        return _run_without_left_out([scenarios[name] for name in dict.fromkeys(args.scenario)],
-                                     _skipped)
+        try:
+            names = names_matching(args.scenario, list(scenarios))
+        except ValueError as unknown:
+            parser.error(str(unknown))
+        return _run_without_left_out([scenarios[name] for name in names], _skipped)
     return _run_without_left_out(list(scenarios.values()), _left_out)
 
 
