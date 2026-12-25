@@ -220,6 +220,8 @@ Inside `harness/`:
   fullscreen, covers_screen}`  -  and not their z-order, which Hyprland and Sway do
   not expose and no assertion here needs: "who covers whom" is answered from KD's
   own state (`desktop_sunk`, `desktop_mapped`), the same on every compositor.
+  `kd_cover.py` adds what Hyprland knows of KD's layers (`hyprctl -j layers`); Sway
+  lists none.
   Events are pushed, never polled, so a window that lives for a moment  -  a splash  - 
   cannot be missed; `wait_for()` consumes them sequentially, which makes a chain of
   waits assert the *order* of what happened.

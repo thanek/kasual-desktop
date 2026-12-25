@@ -30,6 +30,7 @@ class Requirement:
     verify: Callable[[KDClient | None], bool] | None = None
     needs_kd: bool = False
     remedy: str = 'precondition not met'
+    applies: Callable[[], bool] = lambda: True
 
 
 def command(name: str, description: str | None = None) -> Requirement:
@@ -431,21 +432,19 @@ def compositor_ready() -> Requirement:
 
 def gnome_helper_under_test() -> Requirement:
     def loaded_with_what_is_tested(_kd: KDClient | None) -> bool:
-        from infrastructure.linux.compositor import Compositor, detect_compositor
-        if detect_compositor() is not Compositor.GNOME:
-            return True
         if _testing_the_package():
             return extensions.gnome_helper_is_the_packages()
         return extensions.gnome_helper_is_the_repos()
 
     return Requirement(
-        'GNOME only: the Kasual Helper extension GNOME Shell loaded comes with the '
+        'the Kasual Helper extension GNOME Shell loaded comes with the '
         'Kasual Desktop under test — the repo\'s, or the package\'s',
         loaded_with_what_is_tested,
         needs_kd=True,
         remedy='testing the repo: tools/reinstall_gnome_extension.sh; testing the '
                f'package: remove ~/.local/share/gnome-shell/extensions/{extensions.GNOME_UUID}, '
                f'which shadows {extensions.GNOME_IN_PACKAGE}; then log in again',
+        applies=lambda: _running('gnome'),
     )
 
 
@@ -465,11 +464,15 @@ BASE: tuple[Requirement, ...] = (
 )
 
 
+def applying_here(requirements: Sequence[Requirement]) -> list[Requirement]:
+    return [requirement for requirement in requirements if requirement.applies()]
+
+
 def check(requirements: Sequence[Requirement], kd: KDClient | None) -> None:
     """Verify what can be verified now. Without *kd*, only the requirements that do
     not need it — so a missing Steam is caught before the operator is asked to start
     Kasual Desktop."""
-    for requirement in requirements:
+    for requirement in applying_here(requirements):
         if requirement.verify is None:
             if kd is None:
                 report(requirement.description, 'INFO', 'confirm this yourself')

@@ -13,6 +13,7 @@ from typing import Protocol
 
 from tests.behavioral.harness import desktop_bars, product, timeouts
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
+from tests.behavioral.harness.kd_cover import check_kd_leaves_the_game_in_sight
 from tests.behavioral.harness.navigation import focus_header_action, focus_tile
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.virtual_pad import VirtualPad
@@ -139,6 +140,7 @@ def check_home_menu_over_game(kd: KDClient, pad: VirtualPad,
         return
     report('Home Menu above the game', 'PASS', 'overlay-layer surface mapped')
     game.check_still_on_screen('Home menu')
+    check_kd_leaves_the_game_in_sight(kd, 'Home menu')
 
 
 # ── the Home menu ────────────────────────────────────────────────────────────

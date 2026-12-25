@@ -58,7 +58,7 @@ def _print_list(scenarios: dict[str, Scenario]) -> None:
             print(f'  SKIPPED on: {", ".join(sorted(scenario.not_implemented_on))}')
         if scenario.unsupported_when is not None:
             print('  SKIPPED where this machine is unsupported')
-        for requirement in requirements.BASE + scenario.requires:
+        for requirement in requirements.applying_here(requirements.BASE + scenario.requires):
             mark = ' ' if requirement.verify else '!'
             print(f'  [{mark}] {requirement.description}')
     print('\n  [!] cannot be verified by the harness — confirm it yourself.')
