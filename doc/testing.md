@@ -24,8 +24,8 @@ it), driven through a virtual gamepad and asserted by reading window and shell
 state back, without looking at pixels. The files are deliberately **not** named
 `test_*.py`, so pytest never collects them: the suite is run by hand against a
 live session before a release, and needs a Wayland compositor, a GPU and real
-games. It runs on every supported compositor: KDE, GNOME, Hyprland, Sway and
-COSMIC.
+games. It runs on every supported compositor: KDE, GNOME, Hyprland, Sway,
+COSMIC and Cinnamon, and on labwc without Steam and the web kiosk.
 
 ```bash
 ./tests_behav.sh prepare        # one terminal: seed a throwaway catalog, launch KD
@@ -39,7 +39,9 @@ your real config; `prepare --empty` instead leaves it unprovisioned, for the
 onboarding flow. `run` passes its arguments straight through to `run.py`.
 
 The suite can also run against the installed package instead of the repository,
-logging the version under test.
+logging the version under test. `tools/autotest/autotest.sh` runs it on several
+virtual machines and desktops in turn; see
+[tools/autotest/README.md](../tools/autotest/README.md).
 
 Scenarios, the harness, per-compositor notes and the requirements of each test
 are described in [tests/behavioral/README.md](../tests/behavioral/README.md).

@@ -28,7 +28,7 @@ The File Browser keeps copies of `cursor.wav` and `select.wav` in
 
 ## Background music (`bg/`)
 
-Tracks the user can choose in Configuration → Personalization → Background sound
+Tracks the user can choose in Configuration → Sound → Background sound
 (listed in `src/domain/audio/background_sound.py`). Each one keeps its own
 license, and carries its author, license and source in its metadata too.
 

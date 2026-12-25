@@ -162,5 +162,5 @@ def build_window_source() -> WindowSource:
         return ForeignToplevelWindowSource()
     report('window source', 'INFO',
            'no window backend for this compositor — a scenario that reads windows '
-           'will not run here (see tests/behavioral/PORTING.md)')
+           'will not run here')
     return NullWindowSource()

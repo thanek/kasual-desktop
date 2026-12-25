@@ -60,9 +60,10 @@ No keyboard or mouse needed.
   lists the games installed in Steam, Heroic and Lutris, with their covers, so
   you can start any of them without opening the launcher first (see
   [Game libraries](#game-libraries-linux)).
-- **Made for the TV.** The interface scales so that a tile always fills a third
-  of the screen, whatever the resolution, and adjusts itself when you switch
-  the TV to a different mode.
+- **Made for the TV.** The interface scales so that a tile always takes the same
+  part of the screen, whatever the resolution, and adjusts itself when you switch
+  the TV to a different mode (see
+  [Screen and interface size](#screen-and-interface-size-linux)).
 - **Home menu over games.** Switch apps, close a game, change volume and
   brightness, read notifications, and set the in-game performance overlay
   ([HUD](doc/hud.md)) without leaving the game.
@@ -72,12 +73,14 @@ No keyboard or mouse needed.
   without changing your desktop's own sound settings (see
   [Audio output](#audio-output-linux)).
 - **Your look and sound.** Choose the theme, the wallpaper (including animated
-  ones and your own videos), background music, fonts and interface effects, all from the pad on
-  Linux (see [Personalization](#personalization-linux)).
+  ones and your own videos), background music, fonts and interface effects, all
+  from the pad on Linux (see [Personalization](#personalization-linux)).
 - **Steam the way you like it.** The Steam tile opens Big Picture, and switches
   a Steam that is already running on the desktop to Big Picture too.
-- **Bundled apps.** File Browser, YouTube, Netflix, Prime Video, Apple TV and
-  Firefox (your installed Firefox in a kiosk window), all made for the pad.
+- **Streaming and the web.** Netflix, Prime Video, Apple TV and any other web
+  page, driven with the pad in your installed Firefox (see
+  [Streaming and the web](#streaming-and-the-web-linux)).
+- **Bundled apps.** File Browser and YouTube, made for the pad.
 - **Stays out of your way.** The mouse pointer hides while the pad is in use,
   notification banners don't get stuck on screen, and the screen doesn't blank
   mid-session.
@@ -93,6 +96,7 @@ No keyboard or mouse needed.
 | Sway | Full | |
 | Hyprland | Full | |
 | COSMIC | Full | |
+| Cinnamon 6 | Full | In its Wayland session only, which is not the default one. No streaming and web tiles on Linux Mint. |
 | Raspberry Pi OS (labwc) | Full | See [Raspberry Pi OS](doc/raspberry-pi.md). Older releases on wayfire are untested. |
 | LXQt, other wlroots compositors | Partial | Window switching only where the compositor offers it. |
 | Windows 10 / 11 | Experimental | Run from source, no installer yet. |
@@ -141,6 +145,9 @@ access to the gamepad, so there is nothing more to configure.
 which the package installs for you. On first launch Kasual Desktop walks you
 through turning it on.
 
+**On Cinnamon** pick the Wayland session on the login screen. Kasual Desktop
+turns its extension on by itself.
+
 To run the latest code from the repository instead, see
 [doc/development.md](doc/development.md).
 
@@ -162,8 +169,8 @@ python -m venv venv
 On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 
 - **Linux**: File Browser and YouTube, plus Steam and Heroic when installed,
-  and Netflix, Prime Video, Apple TV and Firefox when Firefox is built by the distribution
-  (not a snap, and not Mozilla's own build, which Linux Mint ships).
+  and Netflix, Prime Video, Apple TV and Firefox when your Firefox can
+  [take the pad](#streaming-and-the-web-linux).
 - **Windows**: apps found in the Start Menu.
 
 There you can also choose to start Kasual Desktop at system startup; the option
@@ -249,7 +256,49 @@ with its cover; pick it to start the game through its launcher. A favourite
 tile that comes from a library carries the library's badge.
 
 In **Configuration → Libraries** you choose which libraries appear on the main
-screen and whether the games' names are shown under their covers.
+screen, in what order, and whether the games' names are shown under their covers.
+
+## Streaming and the web (Linux)
+
+The Netflix, Prime Video, Apple TV and Firefox tiles open your installed Firefox
+in full screen, with an extension that lets the pad drive the pages. Each tile
+has its own profile, so its logins and settings are separate from the other tiles
+and from your everyday Firefox.
+
+They need a Firefox built by your distribution. With a snap (Ubuntu's default) or
+with Mozilla's own build (Linux Mint's) Kasual Desktop does not offer them.
+
+> **Note:** The Netflix, Prime Video, Apple TV and YouTube tiles are not official
+> apps of these services. They open the services' public websites, so they may
+> look and behave differently from the apps released by the brands' owners. Kasual
+> Desktop is not affiliated with, endorsed by or supported by Netflix, Amazon,
+> Apple or Google; all names and trademarks belong to their respective owners.
+> Please report problems with these tiles to
+> [Kasual Desktop](https://github.com/thanek/kasual-desktop/issues), not to the
+> services.
+
+The **Firefox** tile is a web browser. It starts on your bookmarks:
+
+| Pad | Does |
+|---|---|
+| D-pad / left stick | Move between links, buttons and fields |
+| A | Select; on a text field, open the on-screen keyboard |
+| B | Close what is open |
+| X | Address bar and search |
+| LB / RB | Back / forward |
+| LT / RT | Previous / next section of the page |
+| Right stick | Scroll; with the left stick held down, zoom |
+| Start | Browser bar: reload, home, bookmarks |
+
+Any video in full screen gets player controls: A plays and pauses, left and right
+seek, LT / RT change the volume, Y skips an intro where the player offers it.
+
+To give a site of your own its own tile, [create one by hand](#by-hand) with this
+`Exec`:
+
+```ini
+Exec=/usr/share/kasual-desktop/apps/web/web.sh https://example.com
+```
 
 ## Screen and interface size (Linux)
 
@@ -264,7 +313,8 @@ a highlighted tile always takes the same part of its height:
 The bundled apps (File Browser, YouTube) follow the chosen size; other apps do
 not.
 
-A new size takes effect after a restart. If you set Qt's own scaling
+Choosing a size restarts Kasual Desktop at once and brings you back to the
+settings. If you set Qt's own scaling
 (`QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` or `QT_ENABLE_HIGHDPI_SCALING`),
 Kasual Desktop keeps to it and does not offer the sizes.
 
@@ -285,10 +335,11 @@ Kasual Desktop keeps to it and does not offer the sizes.
   video of your own (looped and silent, paused while an app or a game is in
   front), or an animation: drifting lights, light waves or nebula. An animation
   takes its colours from a palette, from the system wallpaper or from a picture
-  you pick.
+  you pick, and has sliders for its speed and look.
 
-Some of these take effect after a restart; Kasual Desktop asks whether to
-restart now.
+The wallpaper, the interface effect and the font change at once. The theme, the
+accent colour and the corners restart Kasual Desktop, which then brings you back
+to the settings.
 
 **Background sound**, in the **Sound** tab under the audio output, plays music
 quietly while you browse the desktop: one of the bundled tracks or a sound file
@@ -335,7 +386,7 @@ not touch the sound at all.
 
 ## Documentation
 
-More in [doc/](doc/README.md): the performance overlay, [themes](doc/themes.md),
+More in [doc/](doc/): the performance overlay, [themes](doc/themes.md),
 Raspberry Pi OS, details for each desktop, and documentation for developers.
 
 ## License

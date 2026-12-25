@@ -197,8 +197,7 @@ def window_source() -> Requirement:
     return Requirement(
         'the harness can read this compositor\'s windows',
         a_backend_exists,
-        remedy='no window backend for this compositor yet — see '
-               'tests/behavioral/PORTING.md',
+        remedy='no window backend for this compositor yet',
     )
 
 

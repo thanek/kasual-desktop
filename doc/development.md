@@ -5,8 +5,8 @@
 ### Dependencies
 
 - **A supported Wayland compositor**: KDE Plasma 6 / KWin, Sway, Hyprland,
-  COSMIC or labwc (via `wlr-layer-shell`), or GNOME 45+ (via the bundled Kasual Helper
-  Shell extension). See [compositors.md](compositors.md).
+  COSMIC, labwc or Cinnamon 6 in its Wayland session (via `wlr-layer-shell`), or
+  GNOME 45+ (via the bundled Kasual Helper Shell extension). See [compositors.md](compositors.md).
 - **Python 3.11+** (the codebase uses `enum.StrEnum`).
 - **System Qt + PyQt6 (not pip's bundled PyQt6).** The layer-shell integration
   plugin is version-locked to the system Qt build, so Kasual Desktop must run
@@ -121,6 +121,7 @@ Options:
 - `show` / `hide`: brings up or minimizes the Desktop of the Kasual Desktop that is
   already running (Linux only), the same as Show in the tray menu or Minimize
   Kasual Desktop in the Home menu.
+- `show-menu` / `hide-menu` / `toggle-menu`: the same for its Home menu.
 
 Running from sources enables the test API automatically (`KD_TEST_API`), which
 the behavioral suite talks to.
@@ -218,7 +219,7 @@ etc. are *runtime* deps, not required to build).
    ```
 
    `make` first stages the runnable tree under `build/stage/` (what actually
-   gets packaged, see `make stage`), including the GNOME extension, the Firefox
+   gets packaged, see `make stage`), including the GNOME and Cinnamon extensions, the Firefox
    extension and its native messaging host, then runs `nfpm` for each format.
    Output lands in `build/dist/`.
 

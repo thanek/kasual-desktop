@@ -23,7 +23,7 @@ gamepad, HUD) is DE-independent.
 The backends are exercised end-to-end on live sessions by the
 [behavioral suite](../tests/behavioral/README.md), including launching real games
 and reaching a launcher that maps behind Steam's Big Picture. KDE, GNOME, Hyprland,
-Sway and COSMIC have each been run through it in full. See [testing.md](testing.md).
+Sway, COSMIC and Cinnamon have each been run through it in full. See [testing.md](testing.md).
 
 ## Wallpaper
 
@@ -42,6 +42,7 @@ the apps it launched:
 - **KDE**: through KWin's hide-cursor effect.
 - **Sway**: `seat hide_cursor`.
 - **Hyprland**: the `cursor:inactive_timeout` setting.
+- **Cinnamon**: by its Kasual Helper extension.
 
 ## Notification popups
 

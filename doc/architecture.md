@@ -4,7 +4,7 @@ Kasual Desktop runs on two platforms from a single shared core:
 
 - **Linux / Wayland**: renders its UI as overlays above applications, including
   fullscreen games. KDE is the original target; Sway and Hyprland are driven
-  through their native IPC; GNOME is served by a bundled Shell extension; COSMIC,
+  through their native IPC; GNOME and Cinnamon are each served by a bundled extension; COSMIC,
   labwc and wayfire through the Wayland toplevel protocols their taskbars use.
   See [compositors.md](compositors.md).
 - **Windows 10/11**: runs the same UI as a desktop surface, currently a
@@ -34,6 +34,9 @@ in-game HUD, …) live behind platform adapters.
 - `src/infrastructure/gnome/`: GNOME adapters (window management, overlay
   stacking, notification popups and pointer hiding over D-Bus to the Kasual
   Helper Shell extension, gsettings wallpaper).
+- `src/infrastructure/cinnamon/`: Cinnamon adapters (window management and
+  pointer hiding over D-Bus to the Kasual Helper Cinnamon extension, gsettings
+  wallpaper).
 - `src/infrastructure/windows/`: Windows adapters (Win32 WM, Core Audio, WinRT
   notifications, RTSS HUD, autostart, …).
 - `src/main.py`: Linux entry point; `src/windows_main.py`: Windows entry point.
@@ -42,13 +45,14 @@ in-game HUD, …) live behind platform adapters.
   [its README](../lib/kasual_kit/README.md).
 - `apps/`: the bundled apps (File Browser, YouTube, web kiosk).
 - `packaging/gnome-extension/`: the Kasual Helper GNOME Shell extension.
+- `packaging/cinnamon-extension/`: the Kasual Helper Cinnamon extension.
 - `packaging/firefox-extension/`: the `kasual-pad` Firefox extension behind the
-  Netflix and Firefox tiles.
+  Netflix, Prime Video, Apple TV and Firefox tiles.
 
 ## Rules between the layers
 
 The Windows adapters and the Linux adapters (`linux/`, `kde/`, `wlroots/`,
-`cosmic/`, `gnome/`) never import from each other; the core never imports any of
+`cosmic/`, `gnome/`, `cinnamon/`) never import from each other; the core never imports any of
 them. Within Linux, the compositor-specific packages build on the DE-independent
 `linux/` package, and the backend is chosen at runtime from the session.
 
@@ -69,7 +73,7 @@ database names the buttons of each model.
 
 - **Python 3.11+** (uses `enum.StrEnum`).
 - **PyQt6** + **qtawesome**, **PyQt6-WebEngine** (bundled YouTube app).
-- **Linux**: `wlr-layer-shell` (LayerShellQt) on KWin, Sway, Hyprland and
-  cosmic-comp, a GJS Shell extension on GNOME, `evdev`, `python-xlib`.
+- **Linux**: `wlr-layer-shell` (LayerShellQt) on KWin, Sway, Hyprland,
+  cosmic-comp, labwc and Muffin, GJS extensions on GNOME and Cinnamon, `evdev`, `python-xlib`.
 - **Windows**: `pywin32` (Win32 API), `comtypes` (Core Audio), `psutil`,
   Microsoft `winrt-*` (Action Center notifications), `pygame` (gamepad).

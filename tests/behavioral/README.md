@@ -7,12 +7,11 @@ this suite is run by hand against a live session before a release, not in CI. It
 needs a Wayland session, a GPU and real games, and its scenarios may be hardcoded
 to one developer machine's library.
 
-It runs on every compositor Kasual Desktop supports. KDE, GNOME, Hyprland, Sway and
-COSMIC are each proven on a live session, the whole suite green on all five. A
+It runs on every compositor Kasual Desktop supports. KDE, GNOME, Hyprland, Sway,
+COSMIC and Cinnamon are each proven on a live session, the whole suite green on all
+six. A
 scenario names the windows it needs and the harness picks the backend for whatever
-is running; see `PORTING.md` for how that was arrived at, down to the last product
-gap it exposed (Sway would not focus a launcher behind a fullscreen window, COSMIC
-left a game in a window it had sized to the whole screen) and closed.
+is running.
 
 labwc and wayfire (Raspberry Pi OS) have a backend too  -  the same
 wlr-foreign-toplevel connection the product uses. labwc has been run on a
@@ -205,7 +204,6 @@ tests/behavioral/
   harness/       everything the scenarios are made of
   harness/sources/  one window backend per compositor
   artifacts/     one JSON per run: the steps, the window events, KD's own states
-  PORTING.md     what is left before the suite runs on every supported compositor
 ```
 
 Inside `harness/`:

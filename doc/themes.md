@@ -1,11 +1,12 @@
 # Themes and appearance
 
 Kasual Desktop's look is set in **Configuration → Personalization** (Linux). This
-page covers three of its settings:
+page covers four of its settings:
 
 - the **theme**: Simple, Glass or System;
 - the **accent colour**: System, Default, or one of the tile colours;
-- the **rounded corners**: Off, Minimal, Medium or Maximal.
+- the **rounded corners**: Off, Minimal, Medium or Maximal;
+- the **interface effect**: No effect, Smooth or Gel.
 
 Picking a theme or an accent colour restarts Kasual Desktop at once and brings it
 back to the same row of the settings, now in the new look. The corners slider waits
@@ -58,7 +59,8 @@ so there it is all down to the compositor.
 | **Hyprland** | Blurred | yes, live (layer rule Kasual Desktop adds at start) | no | yes | no | the blur's look follows Hyprland's own `decoration:blur` settings |
 | **SwayFX** | Blurred | yes, live (`layer_effects`) | no | yes | no | the blur's look follows SwayFX's own blur settings |
 | **Sway** | Frosted | no | no | yes | yes | Sway has no blur; panes are translucent, so a very bright scene behind them lowers the contrast of white text |
-| **labwc, wayfire** (Raspberry Pi OS) | Frosted | no | no | yes | yes | as Sway; not yet checked on real hardware |
+| **Cinnamon** | Frosted | no | no | yes | yes | as Sway |
+| **labwc, wayfire** (Raspberry Pi OS) | Frosted | no | no | yes | yes | as Sway |
 | **Windows** | - | - | - | - | - | themes are not offered |
 
 **Levels**, from most to least glass:
@@ -79,7 +81,7 @@ Kasual Desktop dressed as the desktop it runs under, always in dark mode:
 |---|---|
 | KDE Plasma | Breeze |
 | COSMIC | COSMIC |
-| GNOME, Sway, Hyprland and the others | Adwaita |
+| GNOME, Cinnamon, Sway, Hyprland and the others | Adwaita |
 
 Its accent colour is the desktop's own (read from the XDG desktop portal). When
 it changes in the desktop's settings while Kasual Desktop runs, Kasual Desktop
