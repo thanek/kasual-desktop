@@ -8,6 +8,7 @@ const TAG = '[kasual-helper]';
 
 const BUS_NAME = 'org.consoledesktop.CinnamonHelper';
 const OBJECT_PATH = '/org/consoledesktop/CinnamonHelper';
+const KASUAL_DESKTOP_NAME = 'org.consoledesktop.KasualDesktop';
 const NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES = 'org.consoledesktop.KasualIdlePointer';
 
 const POINTER_POLL_MS = 100;
@@ -186,8 +187,54 @@ function coversTheMonitor(win, area) {
 
 const LAYER_SURFACE_TYPES = [Meta.WindowType.DOCK, Meta.WindowType.DESKTOP];
 
+class KasualDesktopProcess {
+    constructor(onChange) {
+        this._owner = null;
+        this._pid = null;
+        this._onChange = onChange;
+        this._watchId = Gio.bus_watch_name_on_connection(
+            Gio.DBus.session, KASUAL_DESKTOP_NAME, Gio.BusNameWatcherFlags.NONE,
+            (_bus, _name, owner) => this._ask(owner),
+            () => this._settle(null, null));
+    }
+
+    destroy() {
+        Gio.bus_unwatch_name(this._watchId);
+        this._owner = null;
+        this._onChange = () => {};
+    }
+
+    owns(win) {
+        return this._pid !== null && win.get_pid() === this._pid;
+    }
+
+    _ask(owner) {
+        this._owner = owner;
+        Gio.DBus.session.call(
+            'org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+            'GetConnectionUnixProcessID', new GLib.Variant('(s)', [owner]),
+            new GLib.VariantType('(u)'), Gio.DBusCallFlags.NONE, -1, null,
+            (bus, result) => {
+                try {
+                    const [pid] = bus.call_finish(result).deep_unpack();
+                    if (this._owner === owner)
+                        this._settle(owner, pid);
+                } catch (e) {
+                    global.logError(`${TAG} no pid of ${owner}: ${e}`);
+                }
+            });
+    }
+
+    _settle(owner, pid) {
+        this._owner = owner;
+        this._pid = pid;
+        this._onChange();
+    }
+}
+
 class PanelHider {
     constructor() {
+        this._kasualDesktop = new KasualDesktopProcess(() => this._schedule());
         this._hidden = false;
         this._pendingId = 0;
         this._gone = new WeakSet();
@@ -201,6 +248,7 @@ class PanelHider {
     }
 
     destroy() {
+        this._kasualDesktop.destroy();
         global.display.disconnect(this._restackedId);
         global.display.disconnect(this._windowCreatedId);
         for (const [win, ids] of this._windowSignals)
@@ -237,19 +285,20 @@ class PanelHider {
             return;
         this._pendingId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._pendingId = 0;
-            this._show(!this._aLayerSurfaceFillsTheScreen());
+            this._show(!this._kasualDesktopFillsTheScreen());
             return GLib.SOURCE_REMOVE;
         });
     }
 
-    _aLayerSurfaceFillsTheScreen() {
+    _kasualDesktopFillsTheScreen() {
         const area = primaryMonitorArea();
         const onTop = global.get_window_actors()
             .map(actor => actor.meta_window)
             .filter(win => !this._gone.has(win) && !win.minimized
                 && win.showing_on_its_workspace() && coversTheMonitor(win, area))
             .pop();
-        return onTop !== undefined && LAYER_SURFACE_TYPES.includes(onTop.get_window_type());
+        return onTop !== undefined && this._kasualDesktop.owns(onTop)
+            && LAYER_SURFACE_TYPES.includes(onTop.get_window_type());
     }
 
     get hidden() {
