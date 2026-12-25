@@ -544,52 +544,52 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Kasual Desktop has no recipe for granting gamepad access on this system. Everything else works; only the controller stays unavailable until you grant it yourself.</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="91" />
+        <location filename="../src/domain/input_access/requirement.py" line="92" />
         <source>Kasual Desktop can read your gamepad</source>
         <translation>Kasual Desktop can read your gamepad</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="96" />
+        <location filename="../src/domain/input_access/requirement.py" line="97" />
         <source>Kasual Desktop cannot read the connected gamepad</source>
         <translation>Kasual Desktop cannot read the connected gamepad</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="100" />
+        <location filename="../src/domain/input_access/requirement.py" line="101" />
         <source>The controller is plugged in, but its device node is closed to this user. Kasual Desktop skips what it cannot open, so the controller does not show up as connected at all.</source>
         <translation>The controller is plugged in, but its device node is closed to this user. Kasual Desktop skips what it cannot open, so the controller does not show up as connected at all.</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="108" />
+        <location filename="../src/domain/input_access/requirement.py" line="109" />
         <source>Nothing here grants gamepad access</source>
         <translation>Nothing here grants gamepad access</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="110" />
+        <location filename="../src/domain/input_access/requirement.py" line="111" />
         <source>No controller is connected, so this cannot be tested directly. Neither the Kasual Desktop access rule nor membership of the input group is in place, though, so one you plug in now would stay invisible.</source>
         <translation>No controller is connected, so this cannot be tested directly. Neither the Kasual Desktop access rule nor membership of the input group is in place, though, so one you plug in now would stay invisible.</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="123" />
+        <location filename="../src/domain/input_access/requirement.py" line="124" />
         <source>Kasual Desktop can pass the gamepad on to your apps</source>
         <translation>Kasual Desktop can pass the gamepad on to your apps</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="128" />
+        <location filename="../src/domain/input_access/requirement.py" line="129" />
         <source>Kasual Desktop holds the controller exclusively and forwards it to the app you launch through a virtual gamepad. Without /dev/uinput it cannot build one, and lets the controller go instead.</source>
         <translation>Kasual Desktop holds the controller exclusively and forwards it to the app you launch through a virtual gamepad. Without /dev/uinput it cannot build one, and lets the controller go instead.</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="136" />
+        <location filename="../src/domain/input_access/requirement.py" line="137" />
         <source>/dev/uinput is not there</source>
         <translation>/dev/uinput is not there</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="138" />
+        <location filename="../src/domain/input_access/requirement.py" line="139" />
         <source>The kernel module that provides it is not loaded.</source>
         <translation>The kernel module that provides it is not loaded.</translation>
     </message>
     <message>
-        <location filename="../src/domain/input_access/requirement.py" line="144" />
+        <location filename="../src/domain/input_access/requirement.py" line="145" />
         <source>/dev/uinput is closed to this user</source>
         <translation>/dev/uinput is closed to this user</translation>
     </message>
@@ -751,90 +751,44 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Kasual Desktop on {0} needs the Kasual Helper extension running. This window walks you through installing it on your desktop, step by step.</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="56" />
+        <location filename="../src/domain/preflight/layer_shell.py" line="16" />
         <source>Kasual Desktop cannot place its own windows</source>
         <translation>Kasual Desktop cannot place its own windows</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="58" />
-        <source>Kasual Desktop has no recipe for installing LayerShellQt on this system. It will run, but its interface arrives scattered across the screen instead of anchored to it.</source>
-        <translation>Kasual Desktop has no recipe for installing LayerShellQt on this system. It will run, but its interface arrives scattered across the screen instead of anchored to it.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="79" />
+        <location filename="../src/domain/preflight/layer_shell.py" line="30" />
         <source>The compositor sizes Kasual Desktop's surfaces</source>
         <translation>The compositor sizes Kasual Desktop's surfaces</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="84" />
+        <location filename="../src/domain/preflight/layer_shell.py" line="36" />
+        <source>LayerShellQt for Qt 6 is missing or too old</source>
+        <translation>LayerShellQt for Qt 6 is missing or too old</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/preflight/layer_shell.py" line="39" />
         <source>Wayland lets no application position its own windows, so Kasual Desktop asks the compositor to anchor them through wlr-layer-shell. Without it the Desktop, the Home header and the hint bar land wherever the compositor happens to put them.</source>
         <translation>Wayland lets no application position its own windows, so Kasual Desktop asks the compositor to anchor them through wlr-layer-shell. Without it the Desktop, the Home header and the hint bar land wherever the compositor happens to put them.</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="93" />
-        <source>This Qt has no layer-shell integration</source>
-        <translation>This Qt has no layer-shell integration</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="95" />
-        <source>The integration plugin is version-locked to the Qt it was built for, and none is installed for this one.</source>
-        <translation>The integration plugin is version-locked to the Qt it was built for, and none is installed for this one.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="102" />
-        <source>LayerShellQt itself is missing</source>
-        <translation>LayerShellQt itself is missing</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell.py" line="104" />
-        <source>The Qt integration plugin is in place, but the LayerShellQt library it calls into is not.</source>
-        <translation>The Qt integration plugin is in place, but the LayerShellQt library it calls into is not.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="75" />
         <location filename="../src/domain/preflight/layer_shell_recipes.py" line="35" />
         <source>Install LayerShellQt for Qt 6</source>
         <translation>Install LayerShellQt for Qt 6</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="37" />
-        <source>From Ubuntu 25.04 and Debian 13 on, the layer-shell-qt package is the Qt 6 build, and installing it is all it takes.</source>
-        <translation>From Ubuntu 25.04 and Debian 13 on, the layer-shell-qt package is the Qt 6 build, and installing it is all it takes.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="46" />
-        <source>Or build it against Qt 6</source>
-        <translation>Or build it against Qt 6</translation>
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="36" />
+        <source>The package is called layer-shell-qt and works only with your distribution's own PyQt6. PyQt6 installed with pip cannot use it.</source>
+        <translation>The package is called layer-shell-qt and works only with your distribution's own PyQt6. PyQt6 installed with pip cannot use it.</translation>
     </message>
     <message>
         <location filename="../src/domain/preflight/layer_shell_recipes.py" line="48" />
-        <source>Releases still on Plasma 5 — Ubuntu 24.04, Debian 12 and the distributions built on them, such as Pop!_OS 24.04 and Linux Mint 22 — package layer-shell-qt for Qt 5 only, and the plugin has to match the Qt that PyQt6 runs on. Build the 5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt 6.6 or newer. The soname is no guide — it tracks LayerShellQt's own version, not Qt's.</source>
-        <translation>Releases still on Plasma 5 — Ubuntu 24.04, Debian 12 and the distributions built on them, such as Pop!_OS 24.04 and Linux Mint 22 — package layer-shell-qt for Qt 5 only, and the plugin has to match the Qt that PyQt6 runs on. Build the 5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt 6.6 or newer. The soname is no guide — it tracks LayerShellQt's own version, not Qt's.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="93" />
-        <source>The package is called layer-shell-qt. It must be the Qt 6 build: the shell-integration plugin is version-locked to the Qt that PyQt6 runs on, and a Qt 5 one is invisible to this process.</source>
-        <translation>The package is called layer-shell-qt. It must be the Qt 6 build: the shell-integration plugin is version-locked to the Qt that PyQt6 runs on, and a Qt 5 one is invisible to this process.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="102" />
-        <source>Qt's side of the integration is already installed; what is missing is libLayerShellQtInterface, which ships in the same layer-shell-qt package.</source>
-        <translation>Qt's side of the integration is already installed; what is missing is libLayerShellQtInterface, which ships in the same layer-shell-qt package.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="111" />
         <source>Restart Kasual Desktop</source>
         <translation>Restart Kasual Desktop</translation>
     </message>
     <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="112" />
+        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="49" />
         <source>Qt chooses its shell integration once, when the application starts, so this session keeps running without it however the installation goes.</source>
         <translation>Qt chooses its shell integration once, when the application starts, so this session keeps running without it however the installation goes.</translation>
-    </message>
-    <message>
-        <location filename="../src/domain/preflight/layer_shell_recipes.py" line="123" />
-        <source>This affects every layer-shell compositor Kasual Desktop supports — KWin, Sway, Hyprland, cosmic-comp, labwc and wayfire — not just this one. GNOME is the exception: there the bundled Shell extension does the same job.</source>
-        <translation>This affects every layer-shell compositor Kasual Desktop supports — KWin, Sway, Hyprland, cosmic-comp, labwc and wayfire — not just this one. GNOME is the exception: there the bundled Shell extension does the same job.</translation>
     </message>
     <message>
         <location filename="../src/domain/shared/choice.py" line="33" />
@@ -1084,7 +1038,7 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <translation>Power</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="188" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="194" />
         <location filename="../src/infrastructure/common/qt/overlays/hud_setup_group.py" line="74" />
         <source>Check again</source>
         <translation>Check again</translation>
@@ -1187,22 +1141,22 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="76" />
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="195" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="201" />
         <source>Quit</source>
         <translation>Quit</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="196" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="202" />
         <source>Continue</source>
         <translation>Continue</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="252" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="258" />
         <source>Work through these steps in a terminal, then check again.</source>
         <translation>Work through these steps in a terminal, then check again.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="256" />
+        <location filename="../src/infrastructure/common/qt/overlays/setup_overlay.py" line="262" />
         <source>Work through these steps in a terminal, then check again. You can also continue now and come back later.</source>
         <translation>Work through these steps in a terminal, then check again. You can also continue now and come back later.</translation>
     </message>
@@ -1286,6 +1240,50 @@ A snap or Mozilla's own build does not load the Kasual Desktop extension.</trans
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop did not start</translation>
+    </message>
+    <message>
+        <source>Kasual Desktop has no recipe for installing LayerShellQt on this system. It will run, but its interface arrives scattered across the screen instead of anchored to it.</source>
+        <translation type="vanished">Kasual Desktop has no recipe for installing LayerShellQt on this system. It will run, but its interface arrives scattered across the screen instead of anchored to it.</translation>
+    </message>
+    <message>
+        <source>This Qt has no layer-shell integration</source>
+        <translation type="vanished">This Qt has no layer-shell integration</translation>
+    </message>
+    <message>
+        <source>The integration plugin is version-locked to the Qt it was built for, and none is installed for this one.</source>
+        <translation type="vanished">The integration plugin is version-locked to the Qt it was built for, and none is installed for this one.</translation>
+    </message>
+    <message>
+        <source>LayerShellQt itself is missing</source>
+        <translation type="vanished">LayerShellQt itself is missing</translation>
+    </message>
+    <message>
+        <source>The Qt integration plugin is in place, but the LayerShellQt library it calls into is not.</source>
+        <translation type="vanished">The Qt integration plugin is in place, but the LayerShellQt library it calls into is not.</translation>
+    </message>
+    <message>
+        <source>From Ubuntu 25.04 and Debian 13 on, the layer-shell-qt package is the Qt 6 build, and installing it is all it takes.</source>
+        <translation type="vanished">From Ubuntu 25.04 and Debian 13 on, the layer-shell-qt package is the Qt 6 build, and installing it is all it takes.</translation>
+    </message>
+    <message>
+        <source>Or build it against Qt 6</source>
+        <translation type="vanished">Or build it against Qt 6</translation>
+    </message>
+    <message>
+        <source>Releases still on Plasma 5 — Ubuntu 24.04, Debian 12 and the distributions built on them, such as Pop!_OS 24.04 and Linux Mint 22 — package layer-shell-qt for Qt 5 only, and the plugin has to match the Qt that PyQt6 runs on. Build the 5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt 6.6 or newer. The soname is no guide — it tracks LayerShellQt's own version, not Qt's.</source>
+        <translation type="vanished">Releases still on Plasma 5 — Ubuntu 24.04, Debian 12 and the distributions built on them, such as Pop!_OS 24.04 and Linux Mint 22 — package layer-shell-qt for Qt 5 only, and the plugin has to match the Qt that PyQt6 runs on. Build the 5.27 series with -DQT_MAJOR_VERSION=6 for Qt 6.4; the 6.x series needs Qt 6.6 or newer. The soname is no guide — it tracks LayerShellQt's own version, not Qt's.</translation>
+    </message>
+    <message>
+        <source>The package is called layer-shell-qt. It must be the Qt 6 build: the shell-integration plugin is version-locked to the Qt that PyQt6 runs on, and a Qt 5 one is invisible to this process.</source>
+        <translation type="vanished">The package is called layer-shell-qt. It must be the Qt 6 build: the shell-integration plugin is version-locked to the Qt that PyQt6 runs on, and a Qt 5 one is invisible to this process.</translation>
+    </message>
+    <message>
+        <source>Qt's side of the integration is already installed; what is missing is libLayerShellQtInterface, which ships in the same layer-shell-qt package.</source>
+        <translation type="vanished">Qt's side of the integration is already installed; what is missing is libLayerShellQtInterface, which ships in the same layer-shell-qt package.</translation>
+    </message>
+    <message>
+        <source>This affects every layer-shell compositor Kasual Desktop supports — KWin, Sway, Hyprland, cosmic-comp, labwc and wayfire — not just this one. GNOME is the exception: there the bundled Shell extension does the same job.</source>
+        <translation type="vanished">This affects every layer-shell compositor Kasual Desktop supports — KWin, Sway, Hyprland, cosmic-comp, labwc and wayfire — not just this one. GNOME is the exception: there the bundled Shell extension does the same job.</translation>
     </message>
     <message>
         <source>The new look will be worn after a restart. Restart Kasual Desktop now?</source>

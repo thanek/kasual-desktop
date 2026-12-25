@@ -128,7 +128,7 @@ Download the package for your distribution from
 it:
 
 ```bash
-sudo apt install ./kasual-desktop_*_all.deb          # Debian, Ubuntu
+sudo apt install ./kasual-desktop_*_all.deb          # Debian 13+, Ubuntu 25.04+
 sudo dnf install ./kasual-desktop-*.noarch.rpm        # Fedora, openSUSE
 sudo pacman -U ./kasual-desktop-*-any.pkg.tar.zst     # Arch Linux
 ```
@@ -326,10 +326,9 @@ not touch the sound at all.
   missing (gamepad access, the GNOME extension, layer-shell support) with
   commands that fix it. The gamepad access card closes by itself as soon as
   access is there.
-- **The windows are scattered on Ubuntu 24.04, Debian 12, Pop!_OS 24.04 or Linux
-  Mint 22.** Releases still on Plasma 5 ship LayerShellQt for Qt 5 only, and
-  Kasual Desktop needs the Qt 6 build. See
-  [doc/development.md](doc/development.md#layershellqt-on-debian-and-ubuntu).
+- **`apt` refuses to install Kasual Desktop because of `layer-shell-qt`.** The
+  package needs Debian 13, Ubuntu 25.04 or newer, or a distribution based on
+  them.
 - **No performance overlay option over a game.** The **MangoHud** tab in the
   Configuration menu checks your setup and tells you what to do; more in
   [doc/hud.md](doc/hud.md).

@@ -13,12 +13,7 @@ from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
 
 logger = logging.getLogger(__name__)
 
-# The soname follows LayerShellQt's own version, not Qt's: the 5.27 series installs
-# .so.5 even when built against Qt 6, while Plasma 6's LayerShellQt is .so.6.
-_LIB_NAMES = (
-    "libLayerShellQtInterface.so.6",
-    "libLayerShellQtInterface.so.5",
-)
+_LIB_NAME = "libLayerShellQtInterface.so.6"
 
 _KEYBOARD_ASKED_FOR = "kasual_keyboard_asked_for"
 
@@ -44,12 +39,8 @@ def integration_plugin() -> "str | None":
     """The shell-integration plugin ``QT_WAYLAND_SHELL_INTEGRATION=layer-shell``
     loads, if this Qt has one.
 
-    Looked for before the interface library, and not merely for tidiness: the
-    library's soname says nothing about which Qt it was built for, so binding it
-    first could pull a Qt5 build into this Qt6 process. The plugin lives inside
-    *this* Qt's own plugin directory, which settles the question — and its absence
-    is precisely what leaves every window unmapped when the integration is named
-    anyway.
+    Its absence, as with pip's PyQt6, leaves every window unmapped when the
+    integration is named anyway.
     """
     roots = [p for p in os.environ.get("QT_PLUGIN_PATH", "").split(os.pathsep) if p]
     roots.append(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath))
@@ -97,18 +88,16 @@ def _load():
             "layer-shell surfaces unavailable", QT_VERSION_STR,
             QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath))
         return None
-    for name in _LIB_NAMES:
-        try:
-            _lib = _bind(ctypes.CDLL(name))
-            return _lib
-        except OSError:
-            continue
-        except AttributeError as exc:
-            logger.warning("%s exports no LayerShellQt::Window (%s)", name, exc)
-            return None
-    logger.warning("The layer-shell plugin is installed but none of %s is — "
-                   "layer-shell surfaces unavailable", " / ".join(_LIB_NAMES))
-    return None
+    try:
+        _lib = _bind(ctypes.CDLL(_LIB_NAME))
+    except OSError:
+        logger.warning("The layer-shell plugin is installed but %s is not — "
+                       "layer-shell surfaces unavailable", _LIB_NAME)
+        return None
+    except AttributeError as exc:
+        logger.warning("%s exports no LayerShellQt::Window (%s)", _LIB_NAME, exc)
+        return None
+    return _lib
 
 
 def is_available(*, with_sizing: bool = False) -> bool:

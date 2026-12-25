@@ -18,7 +18,7 @@ if is_remote_command(sys.argv[1:]):
     sys.exit(tell_running_desktop(sys.argv[1]))
 
 from infrastructure.linux.compositor import (
-    LAYER_SURFACES_STAY_MAPPED, Compositor, build_autostart, build_backdrop, build_desktop_surface,
+    Compositor, build_autostart, build_backdrop, build_desktop_surface,
     build_display_placement, build_notification_popups, build_pointer_hiding,
     build_primary_display, build_screensaver_waker,
     build_system_wallpaper, build_tray_icon_source, build_window_manager,
@@ -187,12 +187,10 @@ def _layer_shell_gate(view) -> SetupGate | None:
         return None
     from domain.preflight.layer_shell import LayerShellSurfaces
     from domain.preflight.layer_shell_recipes import all_recipes
-    from infrastructure.linux.wayland.layer_shell_probe import QtLayerShellProbe
 
     return SetupGate(
         SetupReadiness(
-            LayerShellSurfaces(
-                QtLayerShellProbe(with_sizing=COMPOSITOR in LAYER_SURFACES_STAY_MAPPED)),
+            LayerShellSurfaces(lambda: layer_shell_available(COMPOSITOR)),
             LinuxSystemFacts(),
             all_recipes(),
         ),

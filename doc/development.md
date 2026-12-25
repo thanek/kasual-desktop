@@ -42,29 +42,16 @@ backlight, under any DE), then Plasma's power-management D-Bus service (which al
 reaches external monitors over DDC). A desktop with neither simply has no
 brightness slider in the Home menu.
 
-### LayerShellQt on Debian and Ubuntu
+### LayerShellQt
 
-**LayerShellQt must be built against the same Qt as PyQt6.** It is recognised by
-its shell-integration plugin appearing under Qt 6's own plugin directory
-(`…/qt6/plugins/wayland-shell-integration/liblayer-shell.so`). The library's
-soname is no guide: it tracks LayerShellQt's own version, so the 5.27 series
-installs `libLayerShellQtInterface.so.5` even when built for Qt 6, while Plasma
-6's installs `.so.6`.
+LayerShellQt must be the Qt 6 build, so on the Debian side Kasual Desktop needs
+**Debian 13, Ubuntu 25.04 or newer**, or a distribution based on them; older
+releases package it for Qt 5 only. The .deb enforces this with
+`layer-shell-qt (>= 6)`.
 
-Ubuntu 25.04, Debian 13 and newer package `layer-shell-qt` as the Qt 6 build, so
-the package's dependency covers it and nothing more is needed. Releases still on
-Plasma 5 package it for Qt 5 only: **Ubuntu 24.04, Debian 12 and the
-distributions built on them**, such as Pop!_OS 24.04 and Linux Mint 22. There
-build [layer-shell-qt](https://invent.kde.org/plasma/layer-shell-qt) yourself:
-the 5.27 series with `-DQT_MAJOR_VERSION=6` for their Qt 6.4 (the 6.x series
-needs Qt 6.6+).
-
-Without it Kasual Desktop cannot place its own surfaces (Wayland lets no client
-position its windows), so it opens a setup card naming what is missing rather
-than coming up scattered without explanation. The card can be dismissed; Qt binds
-its shell integration at startup, so the fix only takes effect on the next run.
-This affects every layer-shell backend (KWin, Sway, Hyprland, COSMIC, labwc,
-wayfire) on those releases, not just one.
+Without it Kasual Desktop cannot place its own windows, so a run from source
+opens a setup card first. The card can be dismissed; Qt binds its shell
+integration at startup, so the fix only takes effect on the next run.
 
 ### Gamepad permissions
 

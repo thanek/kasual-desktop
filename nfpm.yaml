@@ -48,7 +48,7 @@ overrides:
       - python3-qtawesome
       - python3-evdev
       - python3-xlib
-      - layer-shell-qt
+      - layer-shell-qt (>= 6)
       - qt6-wayland
       - pulseaudio-utils
     recommends:

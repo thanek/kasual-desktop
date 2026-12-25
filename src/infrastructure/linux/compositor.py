@@ -146,8 +146,7 @@ def layer_shell_available(compositor: Compositor | None = None) -> bool:
 
     Two independent things must hold, and both have bitten: the compositor has to
     implement the protocol (Mutter does not), and the LayerShellQt binding for this
-    Qt has to be installed — Debian, Ubuntu and Pop!_OS still package it for Qt5
-    only. Neither half is safe to assume from "Wayland, and not GNOME": naming the
+    Qt has to be installed. Neither half is safe to assume from "Wayland, and not GNOME": naming the
     integration when it cannot load leaves every window unmapped, and an anchored
     overlay that waits for the compositor to size it never appears at all.
     """

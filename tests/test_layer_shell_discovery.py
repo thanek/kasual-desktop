@@ -1,11 +1,4 @@
-"""Tests for how LayerShellQt is found.
-
-The soname is no evidence of which Qt a build belongs to — the 5.27 series installs
-``libLayerShellQtInterface.so.5`` even when built against Qt 6 — so the deciding
-signal is the shell-integration plugin sitting inside *this* Qt's plugin directory.
-Getting that wrong is expensive: a Qt without the plugin leaves every window
-unmapped once the integration is named anyway.
-"""
+"""Tests for how LayerShellQt is found."""
 
 from pathlib import Path
 from unittest.mock import patch
@@ -74,26 +67,12 @@ class TestAvailability:
     def test_without_the_plugin_the_library_is_never_opened(self, plugin_dirs):
         with patch.object(layer_shell.ctypes, "CDLL") as cdll:
             assert layer_shell.is_available() is False
-        # Opening it regardless could pull a Qt5 build into this Qt6 process.
         cdll.assert_not_called()
 
-    def test_tries_every_known_soname(self, plugin_dirs):
+    def test_the_plugin_without_its_library_is_not_enough(self, plugin_dirs):
         _install(plugin_dirs[0])
-        with patch.object(layer_shell.ctypes, "CDLL",
-                          side_effect=OSError("nope")) as cdll:
+        with patch.object(layer_shell.ctypes, "CDLL", side_effect=OSError("nope")):
             assert layer_shell.is_available() is False
-        assert [c.args[0] for c in cdll.call_args_list] == list(layer_shell._LIB_NAMES)
-
-    def test_a_later_soname_still_counts(self, plugin_dirs):
-        _install(plugin_dirs[0])
-
-        def only_the_second(name):
-            if name != layer_shell._LIB_NAMES[1]:
-                raise OSError("nope")
-            return _FakeLib()
-
-        with patch.object(layer_shell.ctypes, "CDLL", side_effect=only_the_second):
-            assert layer_shell.is_available() is True
 
     def test_a_library_without_the_size_setter_counts_unless_sizing_is_needed(self, plugin_dirs):
         _install(plugin_dirs[0])
