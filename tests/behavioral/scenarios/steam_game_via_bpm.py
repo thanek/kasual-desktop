@@ -19,13 +19,13 @@ def _open_big_picture_from_its_tile(session: Session) -> SteamUI:
     steam = SteamUI()
     session.add_cleanup(steam.close)
     steam_ui.expect_big_picture(steam)
-    steam_ui.expect_window_focus(steam, session.kd)
+    steam_ui.expect_window_focus(steam, session)
     shell.check_kd_ceded(session.kd)
     return steam
 
 
 def _play_from_steams_own_ui(session: Session, steam: SteamUI) -> None:
-    steam_ui.focus_game(steam, session.pad, GAME.appid, GAME.name)
+    steam_ui.focus_game(steam, session, GAME.appid, GAME.name)
     steam_ui.open_game_page(steam, session.pad, GAME.name)
     steam_ui.press_play(session.pad)
 

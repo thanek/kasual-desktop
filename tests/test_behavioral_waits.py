@@ -1,9 +1,11 @@
 import time
+from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QTimer
 
 from tests.behavioral.harness import steam_ui, timeouts
+from tests.behavioral.harness.report import ScenarioAborted
 from tests.behavioral.harness.screen_holder import wait_until_settled
 from tests.behavioral.harness.steam_ui import Focus, SteamUI
 from tests.behavioral.harness.window_source import EventLog
@@ -124,3 +126,49 @@ class TestStepPastTheIntro:
         steam.intro_ends_at = time.monotonic() - 1
         assert steam.step_past_the_intro(steam.press) == Focus('Library', '')
         assert steam.presses == 1
+
+
+class _SteamHoldingFocus(_ScriptedSteam):
+    def __init__(self, holds: bool) -> None:
+        super().__init__([''])
+        self._holds = holds
+
+    def has_window_focus(self) -> bool:
+        return self._holds
+
+    def where(self) -> str:
+        return ''
+
+
+class _Presses:
+    def __getattr__(self, _direction: str):
+        return lambda: None
+
+
+_SESSION = SimpleNamespace(pad=_Presses())
+
+
+@pytest.fixture
+def searched_for_the_focus(no_pumping, monkeypatch):
+    searches = []
+    monkeypatch.setattr(steam_ui, '_where_the_focus_is', lambda steam, session: '')
+    monkeypatch.setattr(steam_ui, '_find_what_brings_the_focus_back',
+                        lambda steam, session: searches.append(steam))
+    return searches
+
+
+@pytest.mark.parametrize('press_the_pad', [
+    lambda steam: steam_ui.expect_pad_moves_the_focus(steam, _SESSION),
+    lambda steam: steam_ui.focus_game(steam, _SESSION, '10', 'Portal'),
+])
+class TestAnUnansweredPad:
+    def test_a_steam_that_lost_the_focus_is_diagnosed(self, searched_for_the_focus,
+                                                      press_the_pad):
+        with pytest.raises(ScenarioAborted):
+            press_the_pad(_SteamHoldingFocus(False))
+        assert len(searched_for_the_focus) == 1
+
+    def test_a_steam_that_still_has_it_is_not(self, searched_for_the_focus, press_the_pad):
+        with pytest.raises(ScenarioAborted):
+            press_the_pad(_SteamHoldingFocus(True))
+        assert searched_for_the_focus == []

@@ -28,10 +28,10 @@ def _open_big_picture_from_its_tile(session: Session) -> SteamUI:
 
 
 def _expect_big_picture_in_front(session: Session, steam: SteamUI) -> None:
-    steam_ui.expect_window_focus(steam, session.kd)
+    steam_ui.expect_window_focus(steam, session)
     shell.check_kd_ceded(session.kd)
     shell.expect_foreground(session.kd, session.kd.tile_name(STEAM_TILE))
-    steam_ui.expect_pad_moves_the_focus(steam, session.pad)
+    steam_ui.expect_pad_moves_the_focus(steam, session)
 
 
 def _open_the_home_menu_over_steam(session: Session) -> None:

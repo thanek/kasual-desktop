@@ -24,11 +24,12 @@ import websocket
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
 from tests.behavioral.harness import timeouts, x11_focus
-from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.game import STEAM_DIR
 from tests.behavioral.harness.report import ScenarioAborted, report
+from tests.behavioral.harness.session import Session
 from tests.behavioral.harness.virtual_mouse import VirtualMouse
 from tests.behavioral.harness.virtual_pad import VirtualPad
+from tests.behavioral.harness.window_source import WindowSource
 
 ENDPOINT = 'http://localhost:8080'
 
@@ -382,23 +383,30 @@ def expect_big_picture(steam: SteamUI) -> None:
     report('Big Picture up', 'PASS', 'its UI answers')
 
 
-def _where_the_focus_is(steam: SteamUI, kd: KDClient) -> str:
-    s = kd.snapshot()
-    return (f'Steam pages: {steam.pages_focus()} | {x11_focus.describe()} | KD: '
+def _focused_window(windows: WindowSource) -> str:
+    windows.catch_up()
+    window = next((w for w in windows.last_stack() if w['focused']), None)
+    return f'"{window["title"]}" ({window["app_id"]})' if window else 'none'
+
+
+def _where_the_focus_is(steam: SteamUI, session: Session) -> str:
+    s = session.kd.snapshot()
+    return (f'Steam pages: {steam.pages_focus()} | focused window: '
+            f'{_focused_window(session.windows)} | {x11_focus.describe()} | KD: '
             f'visible={s["desktop_visible"]} mapped={s["desktop_mapped"]} '
             f'sunk={s["desktop_sunk"]} header={s["home_header_mapped"]} '
             f'foreground={s["foreground"]!r}')
 
 
-def _watch_for_a_late_focus(steam: SteamUI, kd: KDClient) -> bool:
+def _watch_for_a_late_focus(steam: SteamUI, session: Session) -> bool:
     started = time.monotonic()
     if steam.wait_focus_gained(timeouts.LATE_FOCUS):
         report('Steam got the focus late', 'INFO',
                f'{time.monotonic() - started:.1f} s after the deadline — '
-               f'{_where_the_focus_is(steam, kd)}')
+               f'{_where_the_focus_is(steam, session)}')
         return True
     report('Steam never got the focus', 'INFO',
-           f'not within another {timeouts.LATE_FOCUS:.0f} s — {_where_the_focus_is(steam, kd)}')
+           f'not within another {timeouts.LATE_FOCUS:.0f} s — {_where_the_focus_is(steam, session)}')
     return False
 
 
@@ -422,30 +430,41 @@ _REMEDIES = (
 )
 
 
-def _try_the_remedies(steam: SteamUI, kd: KDClient) -> None:
+def _try_the_remedies(steam: SteamUI, session: Session) -> None:
     for name, remedy in _REMEDIES:
         done = remedy()
         if steam.wait_focus_gained(timeouts.REMEDY):
             report(f'remedy: {name}', 'INFO',
-                   f'gave Steam the focus — {done} — {_where_the_focus_is(steam, kd)}')
+                   f'gave Steam the focus — {done} — {_where_the_focus_is(steam, session)}')
             return
         report(f'remedy: {name}', 'INFO',
                f'no focus within {timeouts.REMEDY:.0f} s — {done}')
 
 
-def expect_window_focus(steam: SteamUI, kd: KDClient) -> None:
+def expect_window_focus(steam: SteamUI, session: Session) -> None:
     if steam.wait_focus_gained(timeouts.CEDE):
         report('Steam has the window focus', 'PASS', 'KD handed it over')
         return
     report('Steam has the window focus', 'FAIL',
            f'no Steam page holds the focus — the pad will not reach it — '
-           f'{_where_the_focus_is(steam, kd)}')
-    if not _watch_for_a_late_focus(steam, kd):
-        _try_the_remedies(steam, kd)
+           f'{_where_the_focus_is(steam, session)}')
+    _find_what_brings_the_focus_back(steam, session)
     raise ScenarioAborted('Steam never got the window focus')
 
 
-def focus_game(steam: SteamUI, pad: VirtualPad, appid: str, name: str) -> None:
+def _find_what_brings_the_focus_back(steam: SteamUI, session: Session) -> None:
+    if not _watch_for_a_late_focus(steam, session):
+        _try_the_remedies(steam, session)
+
+
+def _explain_an_unanswered_pad(steam: SteamUI, session: Session) -> None:
+    if steam.has_window_focus():
+        return
+    report('Steam lost the window focus it had', 'INFO', _where_the_focus_is(steam, session))
+    _find_what_brings_the_focus_back(steam, session)
+
+
+def focus_game(steam: SteamUI, session: Session, appid: str, name: str) -> None:
     """Walk Big Picture's home page to the game, reading the focus back each press.
 
     Down and back up first: until a direction is pressed the ring on screen is not
@@ -453,6 +472,7 @@ def focus_game(steam: SteamUI, pad: VirtualPad, appid: str, name: str) -> None:
     the row opens on whichever game was played last, so the target can lie either
     side of the start, and a failed rightward scan ends at the far end of the row.
     """
+    pad = session.pad
     steam.step_past_the_intro(pad.down)
     steam.step(pad.up)
     if (steam.seek_app(appid, pad.right, MAX_HOME_ROW)
@@ -462,10 +482,12 @@ def focus_game(steam: SteamUI, pad: VirtualPad, appid: str, name: str) -> None:
     report('the pad reaches Steam', 'FAIL',
            f'focus never reached {name} (app {appid}); it sits on {steam.focused()} — is '
            'the game among the recent games on Big Picture\'s home page?')
+    _explain_an_unanswered_pad(steam, session)
     raise ScenarioAborted(f'could not focus app {appid} ({name}) in Steam')
 
 
-def expect_pad_moves_the_focus(steam: SteamUI, pad: VirtualPad) -> None:
+def expect_pad_moves_the_focus(steam: SteamUI, session: Session) -> None:
+    pad = session.pad
     start = steam.step_past_the_intro(pad.down)
     for move in (pad.right, pad.right, pad.left, pad.left, pad.left, pad.up):
         landed = steam.step_past_the_intro(move)
@@ -474,6 +496,7 @@ def expect_pad_moves_the_focus(steam: SteamUI, pad: VirtualPad) -> None:
             return
     report('the pad reaches Steam', 'FAIL',
            f'the focus stayed on {steam.focused()} — {steam.where()!r}')
+    _explain_an_unanswered_pad(steam, session)
     raise ScenarioAborted('the pad does not move the focus in Big Picture')
 
 
