@@ -24,17 +24,22 @@ ORDER_DEFAULT = 10_000
 # game tile match its window rather than the shared `steam` client.
 _STEAM_RUNGAMEID = re.compile(r"steam://rungameid/(\d+)")
 _HEROIC_LAUNCH_URL = "heroic://launch"
-_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = (_HEROIC_LAUNCH_URL, "lutris:rungameid/")
+_LUTRIS_LAUNCH_URL = "lutris:rungameid/"
+_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = (_HEROIC_LAUNCH_URL, _LUTRIS_LAUNCH_URL)
 MINIMIZES_ON_LAUNCH_KEY = "X-Kasual-MinimizeOnLaunch"
 _STORE_CLIENT_WINDOW_KEYS = (
     ("steam://", ("steam",)),
     (_HEROIC_LAUNCH_URL, ("heroic", "com.heroicgameslauncher.hgl")),
-    ("lutris:rungameid/", ("lutris", "net.lutris.lutris")),
+    (_LUTRIS_LAUNCH_URL, ("lutris", "net.lutris.lutris")),
 )
 
 
 def heroic_game_identity(app_name: str) -> str:
     return f"heroic_app_{app_name}".lower()
+
+
+def lutris_game_identity(game_name: str) -> str:
+    return f"lutris_game_{game_name.strip()}".lower()
 
 
 @dataclass(frozen=True)
@@ -93,6 +98,10 @@ class App:
         return next(iter(parse_qs(urlsplit(url).query).get("appName", ())), None)
 
     @property
+    def launches_through_lutris(self) -> bool:
+        return any(token.startswith(_LUTRIS_LAUNCH_URL) for token in self.args)
+
+    @property
     def launch_client(self) -> str | None:
         return "heroic" if self.heroic_app_name is not None else None
 
@@ -118,6 +127,8 @@ class App:
             return (f"steam_app_{appid}",)
         if self.heroic_app_name is not None:
             return (heroic_game_identity(self.heroic_app_name),)
+        if self.launches_through_lutris:
+            return (lutris_game_identity(self.name),)
         if self.opens_a_game_without_a_known_window:
             return ()
         if self.kiosk_window_class is not None:

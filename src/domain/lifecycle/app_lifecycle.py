@@ -8,7 +8,9 @@ from collections.abc import Callable, Mapping
 from domain.catalog.app import App
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.window import Window
-from domain.catalog.window_rules import ProcessTree, belongs_to_app, is_app_running
+from domain.catalog.window_rules import (
+    ProcessTree, belongs_to_app, is_app_running, runs_outside_the_process_of,
+)
 from domain.input.vocabulary import Trigger
 from domain.shell.foreground import ForegroundState
 from domain.catalog.target import AppTarget, Target, WindowTarget
@@ -261,15 +263,19 @@ class AppLifecycle(AppControl):
                 # Terminating the tracked process would quit all of Steam, not
                 # the game; close the game's own window instead.
                 self._close_app_windows(idx)
-            elif self._app_manager.is_running(app.id):
+            elif self._app_manager.is_running(app.id) and not self._runs_in_another_client(app):
                 self._app_manager.terminate(app.id)
             else:
-                # Forwarder-launched: no live process to kill, so close windows.
                 self._close_app_windows(idx)
         else:
             self._foreground.clear()
             self._wm.close_window(target.window_id)
             self._scheduler.call_later(1000, self._wm.refresh_now)
+
+    def _runs_in_another_client(self, app: App) -> bool:
+        app_pid = self._app_manager.running_pid(app.id)
+        return any(self._owns(w, app) and runs_outside_the_process_of(w, app_pid, self._processes)
+                   for w in self._wm.cached_windows())
 
     def _close_cancelled(self, target: Target, from_desktop: bool) -> None:
         if from_desktop:

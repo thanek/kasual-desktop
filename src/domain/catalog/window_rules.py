@@ -121,6 +121,10 @@ class ProcessTree:
         return {*ancestors, *(self.group_of(ancestor) for ancestor in ancestors)}
 
 
+def runs_outside_the_process_of(window: Window, app_pid: int | None, processes: ProcessTree) -> bool:
+    return bool(window.game_identity) and app_pid not in processes.lineage(window.pid)
+
+
 def belongs_to_app(window: Window, app: App, app_pid: int | None, processes: ProcessTree) -> bool:
     if window.matches_app(app):
         return True

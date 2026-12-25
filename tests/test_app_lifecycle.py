@@ -15,7 +15,7 @@ from domain.input.vocabulary import Trigger
 from domain.lifecycle.app_lifecycle import AppLifecycle, _FORWARDER_CEDE_GRACE_MS
 from domain.lifecycle.foreground_inspector import ForegroundInspector
 from domain.lifecycle.launch_transitions import LaunchTransitions
-from domain.catalog.app import App
+from domain.catalog.app import App, lutris_game_identity
 from domain.shell.foreground import ForegroundState
 from domain.catalog.target import AppTarget, WindowTarget
 from domain.catalog.window import Window
@@ -97,6 +97,10 @@ def _steam_game_app(appid="292030", trigger=Trigger.CLICK, id="witcher3"):
 def _heroic_game_app():
     return App(name="Styx", command="heroic", id="styx",
                args=("--no-gui", "heroic://launch?appName=styx&runner=legendary"))
+
+
+def _lutris_game_app():
+    return App(name="Gothic", command="lutris", id="gothic", args=("lutris:rungameid/1",))
 
 
 def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=None,
@@ -811,6 +815,30 @@ class TestRequestCloseApp:
         c.am.terminate.assert_not_called()
         c.wm.close_window.assert_called_once_with("g1")
         c.tilebar.set_static_closing.assert_called_once_with(0)
+
+    def _close_gothic(self, game_parent):
+        c = _make(apps=[_lutris_game_app()],
+                  processes=ProcessTree(parent_of={300: game_parent}.get))
+        c.am.is_running.return_value = True
+        c.am.running_pid.return_value = 100
+        c.wm.cached_windows.return_value = [
+            Window(id="g1", title="Gothic", pid=300, game_identity=lutris_game_identity("Gothic")),
+            Window(id="l1", title="Lutris", pid=200, resource_class="net.lutris.lutris"),
+        ]
+        c.lc.request_close_app(AppTarget(index=0, app_id="gothic", name="Gothic"))
+        _, on_confirmed, _ = c.view.confirm
+        on_confirmed()
+        return c
+
+    def test_a_game_run_by_an_already_open_lutris_closes_by_its_window(self):
+        c = self._close_gothic(game_parent=200)
+        c.am.terminate.assert_not_called()
+        c.wm.close_window.assert_called_once_with("g1")
+
+    def test_a_game_run_by_our_own_lutris_closes_with_it(self):
+        c = self._close_gothic(game_parent=100)
+        c.am.terminate.assert_called_once_with("gothic")
+        c.wm.close_window.assert_not_called()
 
     def test_confirm_closes_window_target(self):
         c = _make()

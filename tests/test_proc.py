@@ -156,6 +156,12 @@ class TestGameIdentity:
     def test_names_the_game_heroic_started(self):
         assert self._of({"HEROIC_APP_NAME": "Min"}) == "heroic_app_min"
 
+    def test_names_the_game_lutris_started(self):
+        assert self._of({"GAME_NAME": "The Witcher", "LUTRIS_GAME_UUID": "1-2"}) == "lutris_game_the witcher"
+
+    def test_ignores_a_game_name_not_set_by_lutris(self):
+        assert self._of({"GAME_NAME": "The Witcher"}) == ""
+
     def test_is_empty_for_any_other_process(self):
         assert self._of({"PATH": "/usr/bin"}) == ""
 

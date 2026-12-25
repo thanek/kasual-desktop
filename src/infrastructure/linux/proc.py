@@ -24,7 +24,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 
-from domain.catalog.app import heroic_game_identity
+from domain.catalog.app import heroic_game_identity, lutris_game_identity
 from domain.catalog.window_rules import walk_parent_chain
 
 # /proc/<pid>/comm names that mark a game launcher or runtime in a process's
@@ -93,8 +93,12 @@ def process_environ(pid: int) -> dict[str, str]:
 
 
 def game_identity(pid: int) -> str:
-    heroic_app_name = process_environ(pid).get("HEROIC_APP_NAME") if pid else None
-    return heroic_game_identity(heroic_app_name) if heroic_app_name else ""
+    environ = process_environ(pid) if pid else {}
+    if heroic_app_name := environ.get("HEROIC_APP_NAME"):
+        return heroic_game_identity(heroic_app_name)
+    if "LUTRIS_GAME_UUID" in environ and (game_name := environ.get("GAME_NAME")):
+        return lutris_game_identity(game_name)
+    return ""
 
 
 def is_process_running(name: str) -> bool:

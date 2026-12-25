@@ -3,7 +3,7 @@
 Pure rules, no Qt/KWin/proc — the process-parent lookup is injected.
 """
 
-from domain.catalog.app import App, heroic_game_identity
+from domain.catalog.app import App, heroic_game_identity, lutris_game_identity
 from domain.catalog.target import AddTileTarget, AppTarget, WindowTarget, target_at_index
 from domain.catalog.window import Window
 from domain.catalog.window_rules import (
@@ -83,6 +83,12 @@ class TestMatchesApp:
         game = App(name="The Witcher", command="lutris", args=("lutris:rungameid/1",))
         assert _win(resource_class="net.lutris.lutris").matches_app(game) is False
         assert _win(resource_class="lutris").matches_app(game) is False
+
+    def test_a_lutris_game_claims_the_window_marked_with_its_name(self):
+        game = App(name="The Witcher", command="flatpak",
+                   args=("run", "net.lutris.Lutris", "lutris:rungameid/1"))
+        assert _win(game_identity=lutris_game_identity("The Witcher")).matches_app(game) is True
+        assert _win(game_identity=lutris_game_identity("Gothic")).matches_app(game) is False
 
     def test_the_heroic_tile_matches_the_heroic_window(self):
         heroic = App(name="Heroic", command="heroic", args=("--fullscreen",))
