@@ -23,7 +23,7 @@ import sys
 from dsp import SR, echo, fade_out, glockenspiel_drop, mix, reverb, write_stereo_wav
 
 LENGTH = 1.5
-PEAK_DBFS = -24.0
+PEAK_DBFS = -16.0
 FADE_OUT_S = 0.4
 SECOND_NOTE_S = 0.068
 
