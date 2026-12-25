@@ -8,7 +8,7 @@ are the exception — those are things Kasual Desktop can do on its own behalf.
 import enum
 from collections.abc import Callable
 
-from PyQt6.QtCore import QPointF, QRectF, Qt
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QFont, QFontMetrics, QPainter, QPen
 from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
@@ -29,6 +29,8 @@ from infrastructure.common.qt.ui.scroll_edges import soften_edges
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from infrastructure.common.qt.ui.target_screen import target_screen
 from .base_overlay import BaseOverlay
+
+_WATCH_INTERVAL_MS = 1000
 
 _CARD_WIDTH = 960
 _CARD_MARGIN = 40
@@ -73,6 +75,7 @@ class _SetupDialog(BaseOverlay):
         on_abort: Callable[[], None],
         on_remedy: Callable[[Remedy], None],
         probe: VerificationProbe | None,
+        leave_once_met: bool,
         gamepad: PadControl,
         feedback: Feedback,
     ) -> None:
@@ -84,6 +87,7 @@ class _SetupDialog(BaseOverlay):
         self._on_abort = on_abort
         self._on_remedy = on_remedy
         self._probe = probe
+        self._leave_once_met = leave_once_met
         self._confirmation = _Confirmation.UNKNOWN
         self._buttons: list[QPushButton] = []
         self._actions: list[Callable[[], None]] = []
@@ -127,6 +131,8 @@ class _SetupDialog(BaseOverlay):
         self._cursor.reset(0)
         self._feedback.play(Cue.POPUP_OPEN)
         self._show()
+        if report.subject.may_resolve_itself:
+            self._watch_the_requirement()
 
     # ── Building ─────────────────────────────────────────────────────────────
 
@@ -397,10 +403,19 @@ class _SetupDialog(BaseOverlay):
         self._apply(report)
         self._probe.verify(self._verified)
 
+    def _watch_the_requirement(self) -> None:
+        watch = QTimer(self, interval=_WATCH_INTERVAL_MS)
+        watch.timeout.connect(self._follow_the_requirement)
+        self.gone.connect(watch.stop)
+        watch.start()
+
+    def _follow_the_requirement(self) -> None:
+        report = self._on_recheck()
+        if report != self._report and not self._resolved(report):
+            self._apply(report)
+
     def _resolved(self, report: ReadinessReport) -> bool:
-        """A blocking requirement that has just been met has nothing left to show
-        — the card was only ever in the way of starting up."""
-        if report.state is Readiness.READY and report.subject.blocking:
+        if report.state is Readiness.READY and self._leave_once_met:
             self._finish()
             return True
         return False
@@ -604,10 +619,11 @@ class QtSetupView(SetupView):
         on_abort: Callable[[], None],
         on_remedy: Callable[[Remedy], None],
         probe: VerificationProbe | None = None,
+        leave_once_met: bool = False,
     ) -> None:
         dialog = _SetupDialog(
             report, on_recheck, on_done, on_abort, on_remedy, probe,
-            self._gamepad, self._feedback,
+            leave_once_met, self._gamepad, self._feedback,
         )
         dialog.destroyed.connect(self._forget)
         self._current = dialog

@@ -324,7 +324,8 @@ not touch the sound at all.
 
 - **Kasual Desktop opens a setup card instead of the desktop.** It lists what is
   missing (gamepad access, the GNOME extension, layer-shell support) with
-  commands that fix it.
+  commands that fix it. The gamepad access card closes by itself as soon as
+  access is there.
 - **The windows are scattered on Ubuntu 24.04, Debian 12, Pop!_OS 24.04 or Linux
   Mint 22.** Releases still on Plasma 5 ship LayerShellQt for Qt 5 only, and
   Kasual Desktop needs the Qt 6 build. See

@@ -56,6 +56,7 @@ class GamepadAccess(Requirement):
                 "system. Everything else works; only the controller stays "
                 "unavailable until you grant it yourself.",
             ),
+            may_resolve_itself=True,
         )
 
     def assess(self) -> Assessment:

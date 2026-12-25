@@ -48,7 +48,8 @@ class _View:
     def __init__(self) -> None:
         self.reports = []
 
-    def present(self, report, on_recheck, on_done, on_abort, on_remedy, probe=None):
+    def present(self, report, on_recheck, on_done, on_abort, on_remedy, probe=None,
+                leave_once_met=False):
         self.reports.append(report)
         self.on_done = on_done
         self.on_abort = on_abort

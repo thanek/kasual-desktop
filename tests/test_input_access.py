@@ -109,6 +109,11 @@ class TestForwardingToApps:
         assert "not loaded" in missing.detail
 
 
+class TestAccessThatArrivesLate:
+    def test_the_card_is_told_access_may_come_on_its_own(self):
+        assert GamepadAccess(_Access()).subject().may_resolve_itself
+
+
 class TestChecksTheRecipesAreWrittenAgainst:
     def test_the_two_facets_are_answered_apart(self):
         requirement = GamepadAccess(

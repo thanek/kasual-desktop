@@ -67,13 +67,15 @@ class _View:
     def __init__(self):
         self.report = None
 
-    def present(self, report, on_recheck, on_done, on_abort, on_remedy, probe=None):
+    def present(self, report, on_recheck, on_done, on_abort, on_remedy, probe=None,
+                leave_once_met=False):
         self.report = report
         self.recheck = on_recheck
         self.done = on_done
         self.abort = on_abort
         self.remedy = on_remedy
         self.probe = probe
+        self.leave_once_met = leave_once_met
 
 
 class TestRecipeSelection:

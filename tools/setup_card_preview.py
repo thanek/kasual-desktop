@@ -17,7 +17,7 @@ In the pretending scenarios the fault stays until the marker file exists, so
 
     touch /tmp/kd-access-fixed
 
-and press Check again.
+and press Check again. The gamepad access card notices on its own as well.
 """
 
 import sys

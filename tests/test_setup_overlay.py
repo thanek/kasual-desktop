@@ -7,6 +7,7 @@ behaviour rather than any one requirement's wording.
 
 from unittest.mock import MagicMock
 
+import pytest
 from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication, QLabel
 
@@ -17,6 +18,7 @@ from domain.setup.plan import (
     Subject, Verification,
 )
 from domain.setup.readiness import SetupReadiness
+from infrastructure.common.qt.overlays import setup_overlay
 from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 
 _WORDING = Verification(
@@ -299,6 +301,80 @@ class TestVerification:
         card._run_checks()
         card._activate(len(card._buttons) - 1)
         probe.on_result(True)
+
+
+class _LateAccess(_Requirement):
+    def __init__(self, statuses=_UNMET, *, may_resolve_itself=True):
+        super().__init__(statuses)
+        self._may_resolve_itself = may_resolve_itself
+        self.looks = 0
+
+    def subject(self):
+        return Subject(title="Something is needed", unsupported="No recipe.",
+                       may_resolve_itself=self._may_resolve_itself)
+
+    def assess(self):
+        self.looks += 1
+        return super().assess()
+
+    def becomes(self, statuses):
+        self._statuses = statuses
+
+
+class TestWatchingARequirementThatMayResolveItself:
+    @pytest.fixture(autouse=True)
+    def _watch_often(self, monkeypatch):
+        monkeypatch.setattr(setup_overlay, "_WATCH_INTERVAL_MS", 5)
+
+    @staticmethod
+    def _open(mock_gamepad, requirement, went, *, force=False):
+        view = QtSetupView(mock_gamepad, MagicMock())
+        SetupGate(SetupReadiness(requirement, _Facts(), (_recipe(),)), view).ensure(
+            lambda: went.append("on"), force=force)
+        return view.current
+
+    def test_startup_goes_on_once_access_arrives(self, mock_gamepad, qtbot):
+        went, access = [], _LateAccess()
+        self._open(mock_gamepad, access, went)
+        access.becomes(_MET)
+        qtbot.waitUntil(lambda: went == ["on"])
+
+    def test_startup_goes_on_only_once(self, mock_gamepad, qtbot):
+        went, access = [], _LateAccess()
+        self._open(mock_gamepad, access, went)
+        access.becomes(_MET)
+        qtbot.waitUntil(lambda: bool(went))
+        qtbot.wait(50)
+        assert went == ["on"]
+
+    def test_the_card_stays_while_access_is_missing(self, mock_gamepad, qtbot):
+        went, access = [], _LateAccess()
+        card = self._open(mock_gamepad, access, went)
+        qtbot.waitUntil(lambda: access.looks > 3)
+        assert went == [] and not card._closed
+
+    def test_a_card_the_user_opened_shows_the_tick_and_stays(self, mock_gamepad, qtbot):
+        went, access = [], _LateAccess()
+        card = self._open(mock_gamepad, access, went, force=True)
+        access.becomes(_MET)
+        qtbot.waitUntil(lambda: any(
+            text.startswith("✓") for text in _texts(card, card._statuses_container)))
+        assert went == [] and not card._closed
+
+    def test_nothing_is_watched_after_leaving(self, mock_gamepad, qtbot):
+        went, access = [], _LateAccess()
+        card = self._open(mock_gamepad, access, went)
+        card._leave()
+        looks = access.looks
+        qtbot.wait(50)
+        assert access.looks == looks and went == ["on"]
+
+    def test_other_requirements_are_not_polled(self, mock_gamepad, qtbot):
+        access = _LateAccess(may_resolve_itself=False)
+        self._open(mock_gamepad, access, [])
+        looks = access.looks
+        qtbot.wait(50)
+        assert access.looks == looks
 
 
 class TestLayout:

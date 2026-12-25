@@ -44,6 +44,7 @@ class SetupGate:
                 "given no on_abort, so its way out would start the session it is "
                 "there to prevent"
             )
+        user_only_waits_to_get_past = report.subject.may_resolve_itself and not force
         self._view.present(
             report,
             on_recheck=self._readiness.report,
@@ -51,6 +52,7 @@ class SetupGate:
             on_abort=self._on_abort or on_done,
             on_remedy=self._run,
             probe=self._probe,
+            leave_once_met=report.subject.blocking or user_only_waits_to_get_past,
         )
 
     def _run(self, remedy: Remedy) -> None:

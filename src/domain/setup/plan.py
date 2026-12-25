@@ -101,11 +101,13 @@ class Verification:
 class Subject:
     """What is being set up, as the card presents it. A *blocking* subject has
     no way past it: Kasual Desktop cannot run without it, so the card offers to
-    quit rather than to continue."""
+    quit rather than to continue. One that *may_resolve_itself* is worth watching
+    while the card is up."""
 
     title: str
     unsupported: str
     blocking: bool = False
+    may_resolve_itself: bool = False
     verification: Verification | None = None
 
 

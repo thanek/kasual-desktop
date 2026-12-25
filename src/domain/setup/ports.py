@@ -57,4 +57,5 @@ class SetupView(Protocol):
         on_abort: Callable[[], None],
         on_remedy: Callable[[Remedy], None],
         probe: VerificationProbe | None = None,
+        leave_once_met: bool = False,
     ) -> None: ...
