@@ -281,7 +281,7 @@ Kasual Desktop keeps to it and does not offer the sizes.
   Outfit).
 - **Interface effect**: how the focused button reacts, Smooth (the default) or
   Gel, or no effect.
-- **Wallpaper**: your desktop's wallpaper, a picture of your own, a
+- **Wallpaper**: your desktop's wallpaper (the default), a picture of your own, a
   video of your own (looped and silent, paused while an app or a game is in
   front), or an animation: drifting lights, light waves or nebula. An animation
   takes its colours from a palette, from the system wallpaper or from a picture

@@ -33,7 +33,7 @@ SETTINGS: dict[Animation, tuple[Setting, ...]] = {
     Animation.LIGHT_WAVES: (Setting.SPEED, Setting.WAVES, Setting.GLOW, Setting.SPARKLES),
     Animation.NEBULA: (Setting.SPEED, Setting.SIZE, Setting.SWIRL, Setting.CONTRAST)}
 
-DEFAULT_WALLPAPER_SOURCE = WallpaperSource.ANIMATED
+DEFAULT_WALLPAPER_SOURCE = WallpaperSource.SYSTEM
 
 
 @dataclass(frozen=True)

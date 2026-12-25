@@ -242,8 +242,8 @@ class TestRoundnessPreference:
 
 
 class TestWallpaperPreference:
-    def test_animates_until_told_otherwise(self, cfg):
-        assert DesktopWallpaperPreference().source() is WallpaperSource.ANIMATED
+    def test_follows_the_system_until_told_otherwise(self, cfg):
+        assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
         assert DesktopWallpaperPreference().own_picture() is None
 
     def test_remembers_the_source_and_the_own_picture_apart(self, cfg):
@@ -263,9 +263,9 @@ class TestWallpaperPreference:
         assert DesktopWallpaperPreference().own_picture() == "/home/user/lake.png"
 
     @pytest.mark.parametrize("stored", ["hologram", 3, None])
-    def test_an_unknown_source_animates(self, cfg, stored):
+    def test_an_unknown_source_follows_the_system(self, cfg, stored):
         (cfg / "preferences.json").write_text(json.dumps({"wallpaper": stored}))
-        assert DesktopWallpaperPreference().source() is WallpaperSource.ANIMATED
+        assert DesktopWallpaperPreference().source() is WallpaperSource.SYSTEM
 
     @pytest.mark.parametrize("stored", ["", 3, ["/a.png"]])
     def test_an_unusable_own_picture_is_none(self, cfg, stored):
