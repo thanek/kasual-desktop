@@ -49,12 +49,15 @@ class PollingWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
 
     def _do_refresh(self) -> None:
         self._refresh_pending = False
-        windows = self._enum_windows()
+        windows = [self._identified(window) for window in self._enum_windows()]
         self._cache = {w.id: w for w in windows}
         self._active_window_id = next((w.id for w in windows if w.active), None)
         self._windows_emitter.emit(windows)
         self._after_refresh()
         logger.debug("Windows list: %d, active: %s", len(self._cache), self._active_window_id)
+
+    def _identified(self, window: Window) -> Window:
+        return window
 
     def _after_refresh(self) -> None:
         pass

@@ -22,7 +22,7 @@ from domain.catalog.window import Window
 from domain.lifecycle.window_manager import WindowManager
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.linux.proc import expand_pid_tree
+from infrastructure.linux.proc import expand_pid_tree, game_identity
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ def to_window(d: dict) -> Window:
         desktop_file=d.get('desktopFile', '') or '',
         resource_class=d.get('resourceClass', '') or '',
         in_sight=d.get('minimized') is False,
+        game_identity=d.get('gameIdentity', ''),
     )
 
 _KWIN_SVC   = 'org.kde.KWin'
@@ -454,7 +455,9 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
         self._active_window_id = next(
             (w['id'] for w in windows if w.get('active')), None
         )
-        self._cache = {w['id']: w for w in windows}
+        self._cache = {
+            w['id']: {**w, 'gameIdentity': game_identity(int(w.get('pid') or 0))} for w in windows
+        }
         self._windows_emitter.emit(self.cached_windows())
         logger.debug('Windows list: %d, active: %s', len(self._cache), self._active_window_id)
 

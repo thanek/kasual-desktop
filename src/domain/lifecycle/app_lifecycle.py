@@ -359,9 +359,9 @@ class AppLifecycle(AppControl):
         return any(self._owns(w, app) for w in self._wm.cached_windows())
 
     def _forwarder_launch_in_flight(self, app_id: str) -> bool:
-        """A tile launched through `steam` whose window has not mapped yet: the forwarder
-        handed the launch — a game, or Big Picture itself — to a running Steam and exited
-        before anything was drawn, so its exit says nothing about whether it is still coming.
+        """A tile whose window has not mapped yet: the forwarder handed the launch — a game,
+        or Big Picture itself — to a running client and exited before anything was drawn,
+        so its exit says nothing about whether it is still coming.
 
         Four things have to hold, and the launch is over the moment any of them stops:
         the tile is still what is in front, the Desktop is still ceded to it, the game
@@ -372,13 +372,16 @@ class AppLifecycle(AppControl):
         a few seconds in whether or not a window ever came.
         """
         app = self._app_by_id(app_id)
-        if app is None or not app.launches_through_steam:
+        if app is None or not self._was_handed_to_a_running_client(app):
             return False
         target = self._foreground.current
         return (isinstance(target, AppTarget) and target.app_id == app_id
                 and self._transitions.show.is_armed
                 and not self._transitions.show.has_seen_window
                 and not self._still_windowed(app_id))
+
+    def _was_handed_to_a_running_client(self, app: App) -> bool:
+        return app.launches_through_steam or self._processes.runs_the_launch_client_of(app)
 
     def _forwarder_cede_grace_elapsed(self, app_id: str) -> None:
         """The game's window has not come yet — take the screen back rather than sit
@@ -433,7 +436,8 @@ class AppLifecycle(AppControl):
             return None
         app = self._app_by_id(target.app_id)
         if app is not None and (app.steam_app_id is not None
-                                or self._app_manager.is_running(app.id)):
+                                or self._app_manager.is_running(app.id)
+                                or self._processes.runs_the_launch_client_of(app)):
             return app.id
         return None
 

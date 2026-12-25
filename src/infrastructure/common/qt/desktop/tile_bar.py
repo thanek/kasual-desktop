@@ -318,8 +318,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         now = self._clock_ms()
         ended = [
             index for index in range(self._apps.pinned_count, len(self._apps))
-            if self._launches.has_ended(
-                self._apps[index].id, self.is_tile_running(index, self._last_windows), now)
+            if self._launches.has_ended(self._apps[index].id, self._is_starting_or_running(index), now)
         ]
         if not ended:
             return
@@ -332,6 +331,10 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             self._on_launch_ended(app_id)
         self._sync_separator()
         self._refocus(focused)
+
+    def _is_starting_or_running(self, index: int) -> bool:
+        return (self._is_still_starting(self._apps[index])
+                or self.is_tile_running(index, self._last_windows))
 
     def _launched_tiles(self) -> list[AppTile]:
         return self._tiles[self._apps.pinned_count:]
@@ -422,7 +425,8 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         return self._starting.still_starting(
             app.id,
             has_window=self._has_window(app),
-            may_still_come=app.launches_through_steam or self._app_manager.is_running(app.id),
+            may_still_come=(app.launches_through_steam or self._app_manager.is_running(app.id)
+                            or self._processes.runs_the_launch_client_of(app)),
             now_ms=self._clock_ms())
 
     def _has_window(self, app: App) -> bool:

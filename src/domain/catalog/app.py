@@ -6,6 +6,7 @@ import re
 import shlex
 from dataclasses import dataclass, field
 from collections.abc import Mapping
+from urllib.parse import parse_qs, urlsplit
 
 from domain.catalog.web_kiosk import kiosk_window_class
 from domain.input.vocabulary import Trigger
@@ -22,13 +23,18 @@ ORDER_DEFAULT = 10_000
 # A Steam game's own window has resourceClass `steam_app_<id>`; the id lets each
 # game tile match its window rather than the shared `steam` client.
 _STEAM_RUNGAMEID = re.compile(r"steam://rungameid/(\d+)")
-_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = ("heroic://launch", "lutris:rungameid/")
+_HEROIC_LAUNCH_URL = "heroic://launch"
+_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = (_HEROIC_LAUNCH_URL, "lutris:rungameid/")
 MINIMIZES_ON_LAUNCH_KEY = "X-Kasual-MinimizeOnLaunch"
 _STORE_CLIENT_WINDOW_KEYS = (
     ("steam://", ("steam",)),
-    ("heroic://launch", ("heroic", "com.heroicgameslauncher.hgl")),
+    (_HEROIC_LAUNCH_URL, ("heroic", "com.heroicgameslauncher.hgl")),
     ("lutris:rungameid/", ("lutris", "net.lutris.lutris")),
 )
+
+
+def heroic_game_identity(app_name: str) -> str:
+    return f"heroic_app_{app_name}".lower()
 
 
 @dataclass(frozen=True)
@@ -80,6 +86,17 @@ class App:
         return None
 
     @property
+    def heroic_app_name(self) -> str | None:
+        url = next((token for token in self.args if token.startswith(_HEROIC_LAUNCH_URL)), None)
+        if url is None:
+            return None
+        return next(iter(parse_qs(urlsplit(url).query).get("appName", ())), None)
+
+    @property
+    def launch_client(self) -> str | None:
+        return "heroic" if self.heroic_app_name is not None else None
+
+    @property
     def opens_a_game_without_a_known_window(self) -> bool:
         return any(token.startswith(_GAME_URLS_WITHOUT_A_KNOWN_WINDOW) for token in self.args)
 
@@ -99,6 +116,8 @@ class App:
         appid = self.steam_app_id
         if appid is not None:
             return (f"steam_app_{appid}",)
+        if self.heroic_app_name is not None:
+            return (heroic_game_identity(self.heroic_app_name),)
         if self.opens_a_game_without_a_known_window:
             return ()
         if self.kiosk_window_class is not None:

@@ -77,7 +77,7 @@ from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 from infrastructure.linux.input.access import RULE_FILE, LinuxDeviceAccess
 from infrastructure.linux.system_facts import LinuxSystemFacts
 from infrastructure.linux.catalog.app_manager import AppManager
-from infrastructure.linux.proc import parent_pid, is_game_pid, process_group
+from infrastructure.linux.proc import is_game_pid, is_process_running, parent_pid, process_group
 from infrastructure.linux.log.log_viewer_launcher import LogViewerLauncher
 from infrastructure.linux.power.power import SystemdPowerControl
 from infrastructure.linux.audio.qt_multimedia_env import apply_qt_multimedia_overrides
@@ -487,6 +487,7 @@ def main() -> None:
                                    pinning=DesktopAppPinning()),
             surface=build_desktop_surface(COMPOSITOR),
             process_facts=ProcessFacts(parent_of=parent_pid, group_of=process_group,
+                                       runs=is_process_running,
                                        is_game_pid=is_game_pid),
             app_adder=app_adder,
             gamepad_access=GamepadAccessCheck(gamepad_access, gamepad_access_view),

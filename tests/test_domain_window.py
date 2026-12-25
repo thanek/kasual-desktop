@@ -3,7 +3,7 @@
 Pure rules, no Qt/KWin/proc — the process-parent lookup is injected.
 """
 
-from domain.catalog.app import App
+from domain.catalog.app import App, heroic_game_identity
 from domain.catalog.target import AddTileTarget, AppTarget, WindowTarget, target_at_index
 from domain.catalog.window import Window
 from domain.catalog.window_rules import (
@@ -13,8 +13,8 @@ from domain.catalog.window_rules import (
 from domain.input.vocabulary import Trigger
 
 
-def _win(resource_class="", desktop_file="", pid=0):
-    return Window(id="w", title="t", pid=pid,
+def _win(resource_class="", desktop_file="", pid=0, game_identity=""):
+    return Window(id="w", title="t", pid=pid, game_identity=game_identity,
                   resource_class=resource_class, desktop_file=desktop_file)
 
 
@@ -72,6 +72,12 @@ class TestMatchesApp:
         game = App(name="Hades", command="heroic",
                    args=("--no-gui", "heroic://launch?appName=Min&runner=legendary"))
         assert _win(resource_class="heroic").matches_app(game) is False
+
+    def test_a_heroic_game_claims_the_window_marked_with_its_app_name(self):
+        game = App(name="Hades", command="heroic",
+                   args=("--no-gui", "heroic://launch?appName=Min&runner=legendary"))
+        assert _win(resource_class="steam_app_0", game_identity=heroic_game_identity("Min")).matches_app(game) is True
+        assert _win(resource_class="steam_app_0", game_identity=heroic_game_identity("Sugar")).matches_app(game) is False
 
     def test_a_lutris_game_does_not_claim_the_lutris_window(self):
         game = App(name="The Witcher", command="lutris", args=("lutris:rungameid/1",))

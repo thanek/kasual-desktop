@@ -8,7 +8,7 @@ open() mocked out.
 from unittest.mock import mock_open, patch
 
 from infrastructure.linux.proc import (
-    descends_from_launcher, expand_pid_tree, process_environ,
+    descends_from_launcher, expand_pid_tree, game_identity, is_process_running, process_environ,
     uses_translation_layer,
 )
 
@@ -146,3 +146,32 @@ class TestProcessEnviron:
     def test_empty_for_a_process_of_another_user(self):
         with patch("builtins.open", side_effect=PermissionError):
             assert process_environ(500) == {}
+
+
+class TestGameIdentity:
+    def _of(self, environ, pid=500):
+        with patch("infrastructure.linux.proc.process_environ", return_value=environ):
+            return game_identity(pid)
+
+    def test_names_the_game_heroic_started(self):
+        assert self._of({"HEROIC_APP_NAME": "Min"}) == "heroic_app_min"
+
+    def test_is_empty_for_any_other_process(self):
+        assert self._of({"PATH": "/usr/bin"}) == ""
+
+    def test_is_empty_for_a_window_without_a_process(self):
+        assert self._of({"HEROIC_APP_NAME": "Min"}, pid=0) == ""
+
+
+class TestIsProcessRunning:
+    def _running(self, stat):
+        with (patch("os.listdir", return_value=["self", "500"]),
+              patch("infrastructure.linux.proc.process_name", return_value="heroic"),
+              patch("builtins.open", mock_open(read_data=stat))):
+            return is_process_running("heroic"), is_process_running("steam")
+
+    def test_finds_a_live_process_by_name(self):
+        assert self._running("500 (heroic) S 1 500") == (True, False)
+
+    def test_ignores_a_zombie(self):
+        assert self._running("500 (heroic) Z 1 500") == (False, False)

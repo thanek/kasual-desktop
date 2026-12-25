@@ -24,6 +24,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 
+from domain.catalog.app import heroic_game_identity
 from domain.catalog.window_rules import walk_parent_chain
 
 # /proc/<pid>/comm names that mark a game launcher or runtime in a process's
@@ -89,6 +90,26 @@ def process_environ(pid: int) -> dict[str, str]:
         return {}
     entries = (e.decode("utf-8", "replace") for e in raw.split(b"\0") if e)
     return dict(e.split("=", 1) for e in entries if "=" in e)
+
+
+def game_identity(pid: int) -> str:
+    heroic_app_name = process_environ(pid).get("HEROIC_APP_NAME") if pid else None
+    return heroic_game_identity(heroic_app_name) if heroic_app_name else ""
+
+
+def is_process_running(name: str) -> bool:
+    return any(
+        process_name(int(entry)) == name and not _is_zombie(int(entry))
+        for entry in os.listdir("/proc") if entry.isdigit()
+    )
+
+
+def _is_zombie(pid: int) -> bool:
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
+            return f.read().rpartition(")")[2].split()[0] == "Z"
+    except (OSError, IndexError):
+        return True
 
 
 def expand_pid_tree(root_pids: set[int]) -> set[int]:

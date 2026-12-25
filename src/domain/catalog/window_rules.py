@@ -111,6 +111,10 @@ def resolve_recall_trigger(
 class ProcessTree:
     parent_of: Callable[[int], int | None] = lambda _pid: None
     group_of:  Callable[[int], int | None] = lambda _pid: None
+    runs:      Callable[[str], bool]       = lambda _process_name: False
+
+    def runs_the_launch_client_of(self, app: App) -> bool:
+        return app.launch_client is not None and self.runs(app.launch_client)
 
     def lineage(self, pid: int) -> set[int]:
         ancestors = list(walk_parent_chain(pid, self.parent_of))
@@ -120,5 +124,7 @@ class ProcessTree:
 def belongs_to_app(window: Window, app: App, app_pid: int | None, processes: ProcessTree) -> bool:
     if window.matches_app(app):
         return True
+    if window.game_identity:
+        return False
     return (app.opens_a_game_without_a_known_window and app_pid is not None and window.pid != 0
             and app_pid in processes.lineage(window.pid))

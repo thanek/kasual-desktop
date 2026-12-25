@@ -19,6 +19,7 @@ from domain.catalog.app import App
 from domain.shell.foreground import ForegroundState
 from domain.catalog.target import AppTarget, WindowTarget
 from domain.catalog.window import Window
+from domain.catalog.window_rules import ProcessTree
 
 
 class FakeScheduler:
@@ -93,8 +94,13 @@ def _steam_game_app(appid="292030", trigger=Trigger.CLICK, id="witcher3"):
                args=(f"steam://rungameid/{appid}",), recall_menu_trigger=trigger)
 
 
+def _heroic_game_app():
+    return App(name="Styx", command="heroic", id="styx",
+               args=("--no-gui", "heroic://launch?appName=styx&runner=legendary"))
+
+
 def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=None,
-          launch_refusal=None):
+          launch_refusal=None, processes=ProcessTree()):
     view = FakeView(visible=visible)
     gamepad = MagicMock()
     gamepad.top_handler.return_value = None
@@ -140,6 +146,7 @@ def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=N
         is_paused=lambda: paused,
         launch_env=launch_env if launch_env is not None else (lambda _app: {}),
         launch_refusal=launch_refusal if launch_refusal is not None else (lambda _app: None),
+        processes=processes,
     )
     return SimpleNamespace(
         lc=lc, view=view, gamepad=gamepad, wm=wm, am=app_manager,
@@ -580,6 +587,21 @@ class TestOnAppFinished:
         assert c.view.shown == 0                    # not bounced to the Home view
         assert c.fg.current == AppTarget(index=0, app_id="witcher3", name="Witcher 3")
         assert c.scheduler.calls[-1][0] == _FORWARDER_CEDE_GRACE_MS
+
+    def test_heroic_game_awaited_when_heroic_was_already_open(self):
+        c = _make(apps=[_heroic_game_app()], visible=False,
+                  processes=ProcessTree(runs=lambda name: name == "heroic"))
+        c.fg.set(AppTarget(index=0, app_id="styx", name="Styx"))
+        c.lc.on_app_finished("styx")
+        assert c.view.shown == 0
+        assert c.fg.current == AppTarget(index=0, app_id="styx", name="Styx")
+        assert c.scheduler.calls[-1][0] == _FORWARDER_CEDE_GRACE_MS
+
+    def test_heroic_that_quit_with_its_game_returns_to_the_desktop(self):
+        c = _make(apps=[_heroic_game_app()], visible=False)
+        c.fg.set(AppTarget(index=0, app_id="styx", name="Styx"))
+        c.lc.on_app_finished("styx")
+        assert c.fg.is_idle()
 
     def test_big_picture_awaited_when_steam_already_runs(self):
         """The Steam tile over a Steam sitting in the tray: `steam steam://open/bigpicture`

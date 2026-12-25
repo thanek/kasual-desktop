@@ -18,6 +18,7 @@ class Window:
     desktop_file:   str  = ""   # freedesktop desktopFileName (may include ".desktop")
     resource_class: str  = ""   # X11/Wayland app id
     in_sight:       bool = False
+    game_identity:  str  = ""
 
     @property
     def holds_screen(self) -> bool:
@@ -34,4 +35,4 @@ class Window:
     def _matches_any(self, keys: tuple[str, ...]) -> bool:
         rc = self.resource_class.lower()
         df = os.path.splitext(self.desktop_file.lower())[0]
-        return rc in keys or df in keys
+        return rc in keys or df in keys or self.game_identity in keys

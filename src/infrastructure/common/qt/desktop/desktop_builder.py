@@ -74,6 +74,7 @@ from .surface import DesktopSurface
 class ProcessFacts:
     parent_of: Callable[[int], int | None] = lambda _pid: None
     group_of: Callable[[int], int | None] = lambda _pid: None
+    runs: Callable[[str], bool] = lambda _process_name: False
     is_game_pid: Callable[[int], bool] = lambda _pid: False
 
 
@@ -129,7 +130,7 @@ def build_desktop(
     hud_setup: SetupReadiness | None = None,
     clock: ClockDisplay | None = None,
 ) -> Desktop:
-    processes = ProcessTree(process_facts.parent_of, process_facts.group_of)
+    processes = ProcessTree(process_facts.parent_of, process_facts.group_of, process_facts.runs)
     # Shared: the widget registers/forgets overlays; the coordinator pauses/
     # resumes the group as the surface hides and returns.
     overlays = OpenOverlays()
