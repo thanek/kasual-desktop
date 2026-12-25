@@ -6,6 +6,7 @@ import json
 import os
 import signal
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
@@ -172,13 +173,7 @@ class FakeGame:
         return f'the compositor gives the focus to "{holder["title"]}" ({holder["app_id"]})'
 
     def _wait_until_past_the_launcher(self, timeout_s: float) -> bool:
-        deadline = time.monotonic() + timeout_s
-        while time.monotonic() < deadline:
-            if self.state().get('stage') in _PAST_THE_LAUNCHER:
-                return True
-            QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
-            time.sleep(0.1)
-        return False
+        return self._wait_for_state(lambda state: state.get('stage') in _PAST_THE_LAUNCHER, timeout_s)
 
     def check_kd_stays_away_while_loading(self) -> None:
         what = 'KD stays off the screen while the game loads with no window of its own'
@@ -221,7 +216,11 @@ class FakeGame:
         except TimeoutError:
             report(what, 'FAIL', self._who_has_the_focus())
             return
-        report(what, 'PASS')
+        if self._wait_for_state(lambda state: state.get('focused_window') == title, timeouts.TILE_FOCUS):
+            report(what, 'PASS')
+        else:
+            report(what, 'FAIL', f'the app sees the focus on {self.state().get("focused_window")!r} — '
+                                 f'{self._who_has_the_focus()}')
 
     def quit_the_game_to_the_launcher(self) -> None:
         what = f'B in the game quit it back to the {LAUNCHER_TITLE}'
@@ -236,9 +235,12 @@ class FakeGame:
         raise ScenarioAborted('the game never quit to its launcher')
 
     def _wait_until_games_quit(self, count: int, timeout_s: float) -> bool:
+        return self._wait_for_state(lambda state: state.get('games_quit', 0) >= count, timeout_s)
+
+    def _wait_for_state(self, holds: Callable[[dict], bool], timeout_s: float) -> bool:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
-            if self.state().get('games_quit', 0) >= count:
+            if holds(self.state()):
                 return True
             QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
             time.sleep(0.1)

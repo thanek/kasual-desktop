@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from evdev import InputDevice, ecodes, list_devices  # noqa: E402
 from PyQt6.QtCore import QSocketNotifier, Qt, QTimer, pyqtSignal  # noqa: E402
-from PyQt6.QtGui import QFont  # noqa: E402
+from PyQt6.QtGui import QFont, QWindow  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from fake_game import (  # noqa: E402
@@ -185,13 +185,15 @@ class FakeLaunch:
         self._state = {'stage': STARTING, 'mode': self._mode, 'pid': os.getpid(),
                        'platform': QApplication.platformName(),
                        'presses_with_focus': 0, 'presses_without_focus': 0,
-                       'games_quit': 0, 'backs_without_focus': 0}
+                       'games_quit': 0, 'backs_without_focus': 0,
+                       'focused_window': None}
         self._splash = _splash_window()
         self._launcher = _launcher_window()
         self._game = _game_window()
         self._pad = PadReader(self._on_confirm, self._on_back)
         self._launcher.closed.connect(self._quit_unless_playing)
         self._game.closed.connect(QApplication.quit)
+        QApplication.instance().focusWindowChanged.connect(self._on_focus_window_changed)
         self._publish()
         if self._mode == SLOW_START:
             QTimer.singleShot(_LAUNCHER_LATE_BY_MS, self._show_launcher)
@@ -199,6 +201,10 @@ class FakeLaunch:
             self._show_splash()
         else:
             self._show_launcher()
+
+    def _on_focus_window_changed(self, window: QWindow | None) -> None:
+        self._state['focused_window'] = window.title() if window else None
+        self._publish()
 
     def _show_splash(self) -> None:
         self._state['stage'] = SPLASH
