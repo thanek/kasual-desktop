@@ -7,15 +7,13 @@ from PyQt6.QtWidgets import QWidget, QVBoxLayout
 
 from domain.catalog.library_games import LibraryGames
 from domain.catalog.live_catalog import LiveCatalog
-from domain.catalog.window_rules import ProcessTree
 from domain.provisioning.candidate import CandidateApp
-from domain.shell.desktop_state import DesktopState
 from kasual_kit.navigation import Event
 from kasual_kit.glyph_set import GlyphSet
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
 from infrastructure.common.qt.overlays.info_dialog import InfoDialog
-from infrastructure.common.qt.ui import glass_pane, styles
+from infrastructure.common.qt.ui import glass_pane
 from infrastructure.common.qt.overlays.notifications_overlay import NotificationsOverlay
 from infrastructure.common.qt.overlays.network_overlay import NetworkOverlay
 from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
@@ -28,7 +26,6 @@ from domain.network.status import NetworkStatus
 from domain.lifecycle.app_control import AppControl
 from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
-from .surface import DesktopSurface, PlainSurface
 from domain.shell.desktop import Desktop as DesktopCoordinator
 from domain.lifecycle.app_lifecycle import AppLifecycle
 from domain.menu.dispatcher import TileMenuDispatcher
@@ -38,7 +35,6 @@ from domain.provisioning.add_apps import AppAdder
 from domain.shared.feedback import Feedback
 from domain.shell.desktop_view import DesktopView
 from domain.shell.desktop_control import DesktopControl
-from domain.shell.home_actions import HomeActions
 from domain.shell.home_chrome import HomeChrome
 from domain.shell.introspection import ShellSnapshot
 from domain.shell.open_overlays import OpenOverlays
@@ -52,32 +48,26 @@ from domain.shell.wallpaper import Wallpaper
 from infrastructure.common.audio.background_sound_player import BackgroundSoundPlayer
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui.animated_backdrop import AnimatedBackdrop, animated_backdrop
-from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.first_paint import after_first_paint
-from infrastructure.common.qt.ui.hover import ParkedCursorGate
-from infrastructure.common.qt.ui.scenery import Scenery
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.target_screen import place_on_target_screen
 from infrastructure.common.qt.ui.video_loop import VideoLoop
 from .app_add_controller import AppAddController
+from .desktop_parts import DesktopParts
 from .dialog_host_controller import DialogHostController
 from .setup_check_controller import GamepadAccessCheck, SetupCheckController
 from .shell_snapshots import ShellSnapshots
 from .heartbeat import Heartbeat
-from .hint_bar import HintBar
 from .home_surface import HomeSurface
-from .library_shelves import LibraryShelves
-from .shelf_page import ShelfPage
 from .power_popover_controller import PowerPopoverController
-from .tile_bar import TileBar
-from infrastructure.common.qt.overlays.home_header import HomeHeader
-from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
+
 
 class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=ProtocolQtMeta):
     """Main environment window — always fullscreen."""
 
     def __init__(
         self,
+        parts: DesktopParts,
         apps: LiveCatalog,
         gamepad: PadControl,
         window_manager: WindowManager,
@@ -92,8 +82,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         autostart: Autostart | None = None,
         appearance_settings: AppearanceSettings | None = None,
         background_sound: BackgroundSoundSelection | None = None,
-        surface: DesktopSurface | None = None,
-        processes: ProcessTree = ProcessTree(),
         app_adder: AppAdder | None = None,
         gamepad_access: GamepadAccessCheck | None = None,
         hud_setup: SetupReadiness | None = None,
@@ -125,15 +113,15 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # The add-app use-case behind the [＋] tile. Optional so offscreen test
         # builds can omit it — the [＋] tile then simply does nothing.
         self._app_adder      = app_adder
-        # How this widget becomes a fullscreen, stay-on-top surface — the one
-        # OS-specific seam, injected by the composition root. Falls back to a
-        # plain frameless fullscreen window (offscreen tests).
-        self._surface        = surface or PlainSurface()
-
-        # Desktop visibility + paused + what the BTN_MODE menu targets (foreground).
-        # The foreground is shared by reference with the AppLifecycle coordinator.
-        self._state      = DesktopState()
-        self._foreground = self._state.foreground
+        self._state      = parts.state
+        self._surface    = parts.surface
+        self._scenery    = parts.scenery
+        self._heartbeat  = parts.heartbeat
+        self._topbar     = parts.header
+        self._tilebar    = parts.tilebar
+        self._shelves    = parts.shelves
+        self._shelf_page = parts.page
+        self._hintbar    = parts.hintbar
 
         self.setWindowTitle("Kasual Desktop")
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
@@ -146,45 +134,27 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         main = QVBoxLayout(self)
         main.setContentsMargins(0, 0, 0, 0)
         main.setSpacing(0)
-        # The top bar is the Home surface's collapsed header, created here (the
-        # builder later builds the surface around it) and handed to the
-        # FocusNavigator as the TopBarView.
-        trail = FocusTrail()
-        self._home_header = HomeHeader(self._open_system_action, CARD_WIDTH, trail, clock)
         # Mouse parity with the tile bar: hover moves the highlight, a click
         # activates the button — routed through the same navigator slots gamepad A
         # follows.
-        self._home_header.button_hovered.connect(self._on_topbar_hovered)
-        self._home_header.button_activated.connect(self._on_topbar_activated)
-        self._home_header.button_context_menu.connect(self._on_topbar_context_menu)
+        self._topbar.button_hovered.connect(self._on_topbar_hovered)
+        self._topbar.button_activated.connect(self._on_topbar_activated)
+        self._topbar.button_context_menu.connect(self._on_topbar_context_menu)
         # The grab handle is visible in every context the header shows, so route it
         # through BTN_MODE (not just try_toggle_home_surface, which no-ops off the
         # Desktop) — a click then closes the on-demand overlay over an app too.
-        self._home_header.toggle_requested.connect(self._gamepad.trigger_btn_mode)
-        self._topbar = self._home_header
+        self._topbar.toggle_requested.connect(self._gamepad.trigger_btn_mode)
         self._backdrop: AnimatedBackdrop | VideoLoop | None = None
-        self._heartbeat = Heartbeat(parent=self)
         self._revealed_by_app = False
-        self._scenery = Scenery(None, styles.colors().backdrop)
         self.wear_wallpaper()
         self.hear_background_sound()
         glass_pane.show_home_through(self.grab, self.is_visible)
-        hover_gate = ParkedCursorGate()
-        self._tilebar = TileBar(self._apps, self._app_manager, processes=processes, scenery=self._scenery,
-                                hover_gate=hover_gate, trail=trail, heartbeat=self._heartbeat,
-                                on_launch_ended=self._foreground.clear_if_app)
         self._tilebar.tile_hovered.connect(self._on_tile_hovered)
         self._tilebar.tile_context_menu.connect(self._on_tile_context_menu)
-        self._shelves = LibraryShelves(self._scenery, hover_gate, trail, self._heartbeat)
         self._shelves.hovered.connect(self._on_shelf_hovered)
         self._shelves.play_requested.connect(self._play_library_game)
         self._shelves.menu_requested.connect(self._on_shelf_context_menu)
-        self._shelf_page = ShelfPage(self._tilebar, self._shelves)
 
-        # Its own bottom-edge surface (not a child of this window), so it stays
-        # put and only swaps content as the Home Overlay animates in/out.
-        # Created before the add-app controller, which needs it.
-        self._hintbar = HintBar()
         self._hintbar.install_surface()
 
         self._gamepad_access = SetupCheckController(
@@ -209,7 +179,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._tile_mover:    'TileMover | None'               = None
         self._dialogs:       'DialogHostController | None'    = None
         self._chrome:        'HomeChrome | None'              = None
-        self._home_actions:  'HomeActions | None'             = None
         self._tile_menu:     'TileMenuDispatcher | None'      = None
         self._home_surface:  'HomeSurface | None'             = None
         self._power_popover: 'PowerPopoverController | None'  = None
@@ -237,7 +206,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         tile_mover: TileMover,
         dialogs: DialogHostController,
         chrome: HomeChrome,
-        home_actions: HomeActions,
         tile_menu: TileMenuDispatcher,
         library_games: LibraryGames,
         home_surface: 'HomeSurface | None' = None,
@@ -253,7 +221,6 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._tile_mover    = tile_mover
         self._dialogs       = dialogs
         self._chrome        = chrome
-        self._home_actions  = home_actions
         self._tile_menu     = tile_menu
         self._library_games = library_games
         self._home_surface  = home_surface
@@ -269,7 +236,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # same idempotent domain entry point used by changeEvent on Linux.
         self._surface.on_reactivate(self._lifecycle.reactivate_desktop)
 
-        self._tilebar.activated.connect(self._activate_tile)
+        self._tilebar.activated.connect(self.activate_tile)
         self._tilebar.windows_changed.connect(self._lifecycle.check_active_dyn_gone)
         # Not windows_changed: an app's own window is no dynamic tile, so its
         # disappearance rebuilds nothing and the deferred return would never finish.
@@ -283,7 +250,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
         self._refresh_libraries()
 
-    def _activate_tile(self, target) -> None:
+    def activate_tile(self, target) -> None:
         if self._takes_clicks():
             self._lifecycle.on_tile_activated(target)
 
@@ -417,10 +384,10 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._chrome.sync()
 
     def take_input(self) -> None:
-        self._gamepad.push_handler_beneath(self._handle_pad)
+        self._gamepad.push_handler_beneath(self._nav.handle_pad)
 
     def release_input(self) -> None:
-        self._gamepad.pop_handler(self._handle_pad)
+        self._gamepad.pop_handler(self._nav.handle_pad)
 
     def refresh_windows(self) -> None:
         self._wm.refresh_now()
@@ -530,13 +497,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     # ── Gamepad handler ────────────────────────────────────────────────────
 
     def escape_meaning(self) -> Event:
-        owns_the_pad = self._gamepad.top_handler() == self._handle_pad
+        owns_the_pad = self._gamepad.top_handler() == self._nav.handle_pad
         return Event.ESCAPE_HOME if self._nav.in_tiles and owns_the_pad else Event.CANCEL
-
-    def _handle_pad(self, event: str) -> None:
-        # Thin wrapper kept on the Desktop so its identity stays stable on the
-        # gamepad handler stack (push/pop/compare); the logic lives in the nav.
-        self._nav.handle_pad(event)
 
     # ── Tile actions ───────────────────────────────────────────────────────
 
@@ -575,13 +537,13 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._home_surface.context_header(idx)
         else:
             self._nav.hover_topbar(idx)
-            self._show_topbar_power_menu(idx)
+            self.show_topbar_power_menu(idx)
 
     def _on_tile_context_menu(self) -> None:
         self._nav.focus_tiles()
-        self._show_tile_popover()
+        self.show_tile_popover()
 
-    def _show_tile_popover(self) -> None:
+    def show_tile_popover(self) -> None:
         self._dialogs.show_tile_popover()
 
     def _on_shelf_hovered(self, shelf: int) -> None:
@@ -590,17 +552,13 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def _on_shelf_context_menu(self, shelf: int) -> None:
         self._nav.focus_shelf(shelf)
-        self._show_shelf_menu(shelf)
+        self.show_shelf_menu(shelf)
 
-    def _show_shelf_menu(self, shelf: int) -> None:
+    def show_shelf_menu(self, shelf: int) -> None:
         target = self._library_games.target(self._shelves.current_game(shelf))
         self._dialogs.show_library_popover(target, self._shelves.current_tile(shelf))
 
     # ── Top bar actions ────────────────────────────────────────────────────
-
-    def _open_system_action(self, action_type: str) -> None:
-        if self._home_actions is not None:
-            self._home_actions.open_header_action(action_type)
 
     def home_overlay_factory(self) -> 'PersistentOverlayFactory':
         """The SectionedOverlayFactory the controller uses in persistent-surface
@@ -623,10 +581,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def try_toggle_home_surface(self) -> bool:
         return self._chrome.try_toggle()
 
-    def _show_topbar_power_menu(self, index: int) -> None:
-        """Delegate the top-bar Power chooser (Y / right-click on Power) to the
-        collaborator. Wired as the FocusNavigator's on_topbar_menu; a no-op on
-        the other header buttons and in builds without a power preference."""
+    def show_topbar_power_menu(self, index: int) -> None:
         if self._power_popover is not None:
             self._power_popover.show_topbar(index)
 
@@ -668,7 +623,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def open_notifications_overlay(self) -> None:
         self._chrome.open_notifications()
 
-    def _show_notifications_view(self) -> None:
+    def show_notifications_view(self) -> None:
         overlay = NotificationsOverlay(
             self._gamepad, self._notifications, self._feedback, parent=self, dim=False,
         )

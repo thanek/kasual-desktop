@@ -1,13 +1,7 @@
 """Assembles the Desktop widget together with its domain coordinators.
 
-The Desktop QWidget (see ``desktop.py``) is a pure view — it renders, handles
-input edges, and implements the view/shell/control ports, but does not build
-the coordinators that drive it. This builder constructs the widget, then the
-coordinators (given the widget as their view/control port), then wires them
-back via ``Desktop.attach`` — widget first, coordinators next, attach last, so
-no delegating handler ever fires with a coordinator unset. Living in the same
-package, it may reach the widget's internal collaborators without widening
-its public API.
+Parts first, then the widget showing them, then the coordinators driving both;
+``Desktop.attach`` comes last, so no handler fires with a coordinator unset.
 """
 
 from domain.catalog.app import App
@@ -63,6 +57,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from .desktop import Desktop
+from .desktop_parts import make_desktop_parts
 from .dialog_host_controller import DialogHostController
 from .home_surface import HomeSurface
 from .power_popover_controller import PowerPopoverController
@@ -137,7 +132,13 @@ def build_desktop(
     # Mutable in place, so a tile reorder/recolour is seen by the lifecycle and
     # deferred hide too.
     live_apps = LiveCatalog(apps)
+    # Bound further down; the header acts only once the Desktop is attached.
+    parts = make_desktop_parts(
+        live_apps, process_manager, processes, surface, clock,
+        on_header_action=lambda action: home_actions.open_header_action(action),
+    )
     widget = Desktop(
+        parts=parts,
         apps=live_apps,
         gamepad=gamepad,
         window_manager=window_manager,
@@ -152,8 +153,6 @@ def build_desktop(
         autostart=autostart,
         appearance_settings=appearance_settings,
         background_sound=background_sound,
-        surface=surface,
-        processes=processes,
         app_adder=app_adder,
         gamepad_access=gamepad_access,
         hud_setup=hud_setup,
@@ -161,22 +160,22 @@ def build_desktop(
     )
 
     nav = FocusNavigator(
-        widget._tilebar, widget._topbar,
-        on_tile_menu=widget._show_tile_popover, feedback=feedback,
+        parts.tilebar, parts.header,
+        on_tile_menu=widget.show_tile_popover, feedback=feedback,
         gamepad=gamepad,
-        hint_bar=widget._hintbar,
-        on_topbar_menu=widget._show_topbar_power_menu,
-        shelves=widget._shelves,
-        on_shelf_menu=widget._show_shelf_menu,
-        page=widget._shelf_page,
+        hint_bar=parts.hintbar,
+        on_topbar_menu=widget.show_topbar_power_menu,
+        shelves=parts.shelves,
+        on_shelf_menu=widget.show_shelf_menu,
+        page=parts.page,
     )
     # Paint the initial hints before the Desktop is ever shown, so the bar is
     # never blank on first appearance.
     nav.render()
 
     tile_mover = TileMover(
-        view=widget._tilebar, store=tile_stores.order, gamepad=gamepad, feedback=feedback,
-        hint_bar=widget._hintbar, restore_hints=nav.render,
+        view=parts.tilebar, store=tile_stores.order, gamepad=gamepad, feedback=feedback,
+        hint_bar=parts.hintbar, restore_hints=nav.render,
     )
 
     # on_show fires long after ``lifecycle`` below is bound.
@@ -193,7 +192,7 @@ def build_desktop(
     )
     # Read-only foreground/game introspection, split off the coordinator.
     inspector = ForegroundInspector(
-        foreground=widget._foreground,
+        foreground=parts.state.foreground,
         window_manager=window_manager,
         apps=live_apps,
         app_manager=process_manager,
@@ -208,16 +207,16 @@ def build_desktop(
         window_manager=window_manager,
         app_manager=process_manager,
         apps=live_apps,
-        foreground=widget._foreground,
+        foreground=parts.state.foreground,
         transitions=transitions,
-        tilebar=widget._tilebar,
-        pad_handler=widget._handle_pad,
+        tilebar=parts.tilebar,
+        pad_handler=nav.handle_pad,
         scheduler=scheduler,
         feedback=feedback,
         prompts=LocalizedPrompts(),
         inspector=inspector,
-        is_paused=lambda: widget._state.paused,
-        is_put_away=lambda: widget._state.is_put_away,
+        is_paused=widget.is_paused,
+        is_put_away=lambda: parts.state.is_put_away,
         launch_env=launch_policy.env,
         launch_refusal=launch_policy.refusal,
         processes=processes,
@@ -225,7 +224,7 @@ def build_desktop(
     )
     # Coordinates show/pause/resume of the Desktop surface (the widget = view).
     desktop_coordinator = DesktopCoordinator(
-        state=widget._state, view=widget, feedback=feedback, overlays=overlays,
+        state=parts.state, view=widget, feedback=feedback, overlays=overlays,
         bring_back_foreign_windows=foreign_windows.bring_back,
     )
     action_runner = ActionRunner(
@@ -236,8 +235,8 @@ def build_desktop(
     # ``tile_menu`` and ``chrome`` are assigned further down; their lambdas only
     # run at runtime, long after attach.
     dialogs = DialogHostController(
-        gamepad, feedback, overlays, widget._hintbar, nav,
-        widget._surface, widget._tilebar,
+        gamepad, feedback, overlays, parts.hintbar, nav,
+        parts.surface, parts.tilebar,
         TileSettingsEditor(live_apps, tile_stores.settings), widget,
         on_tile_select=lambda item: tile_menu.dispatch(item),
         sync_hint_visibility=lambda: chrome.sync(),
@@ -256,7 +255,7 @@ def build_desktop(
     if power_menu is not None:
         home_surface = HomeSurface(
             gamepad, feedback, volume, brightness, power_menu, audio_outputs,
-            widget._home_header,
+            parts.header,
             on_action=home_actions.menu_pick,
             on_power_chooser=lambda: power_popover.open_header_chooser(),
             begin_hints=lambda: chrome.begin_overlay_hints(),
@@ -266,33 +265,33 @@ def build_desktop(
         )
         home_surface.install_surface()
         power_popover = PowerPopoverController(
-            power_menu, gamepad, feedback, widget._home_header,
-            home_surface, nav, widget._hintbar, overlays,
+            power_menu, gamepad, feedback, parts.header,
+            home_surface, nav, parts.hintbar, overlays,
         )
 
     chrome = HomeChrome(
         is_desktop_visible=widget.is_visible,
         home_surface=home_surface,
-        hintbar=widget._hintbar,
-        header=widget._home_header,
+        hintbar=parts.hintbar,
+        header=parts.header,
         notifications=notifications,
         notification_popups=notification_popups,
         render_screen_hints=nav.render,
         dismiss_overlays=widget.dismiss_overlays,
-        show_notifications_view=widget._show_notifications_view,
+        show_notifications_view=widget.show_notifications_view,
         power_preference=power_preference,
     )
     chrome.refresh_power_default()
 
     library_games = LibraryGames(
-        live_apps, widget._tilebar,
+        live_apps, parts.tilebar,
         pin=app_adder.pin if app_adder is not None else lambda _game: None,
-        activate=widget._activate_tile, close=lifecycle.request_close_app, feedback=feedback,
+        activate=widget.activate_tile, close=lifecycle.request_close_app, feedback=feedback,
     )
     tile_menu = TileMenuDispatcher(
         dispatch_lifecycle=lifecycle.dispatch_tile_action,
         mover=tile_mover,
-        pinner=AppPinner(widget._tilebar, tile_stores.pinning, feedback),
+        pinner=AppPinner(parts.tilebar, tile_stores.pinning, feedback),
         show_settings=dialogs.show_tile_settings,
         confirm=widget.show_confirm,
         prompts=LocalizedPrompts(),
@@ -306,7 +305,6 @@ def build_desktop(
         tile_mover=tile_mover,
         dialogs=dialogs,
         chrome=chrome,
-        home_actions=home_actions,
         tile_menu=tile_menu,
         library_games=library_games,
         home_surface=home_surface,

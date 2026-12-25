@@ -11,9 +11,8 @@ def _desktop(*, in_tiles=True, overlay_on_top=False):
     handle_pad = object()
     top = object() if overlay_on_top else handle_pad
     return SimpleNamespace(
-        _nav=SimpleNamespace(in_tiles=in_tiles),
+        _nav=SimpleNamespace(in_tiles=in_tiles, handle_pad=handle_pad),
         _gamepad=MagicMock(**{"top_handler.return_value": top}),
-        _handle_pad=handle_pad,
     )
 
 
