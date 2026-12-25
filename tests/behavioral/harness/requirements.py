@@ -230,7 +230,7 @@ def screen_capture() -> Requirement:
     return Requirement(
         'the harness can capture the whole screen',
         a_backend_answers,
-        remedy='KDE: install spectacle. Sway, Hyprland, COSMIC: install grim. GNOME: the running '
+        remedy='KDE: install spectacle. Sway, Hyprland, labwc, COSMIC: install grim. GNOME: the running '
                'Kasual Helper extension predates Screenshot — '
                'tools/reinstall_gnome_extension.sh, then log in again. Cinnamon: '
                'org.cinnamon.Screenshot did not answer. Elsewhere: no capture backend yet',

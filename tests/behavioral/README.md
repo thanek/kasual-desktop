@@ -15,8 +15,9 @@ gap it exposed (Sway would not focus a launcher behind a fullscreen window, COSM
 left a game in a window it had sized to the whole screen) and closed.
 
 labwc and wayfire (Raspberry Pi OS) have a backend too  -  the same
-wlr-foreign-toplevel connection the product uses  -  but no run on real hardware
-yet. It reports no geometry, so there `covers_screen` is always False and only a
+wlr-foreign-toplevel connection the product uses. labwc has been run on a
+Raspberry Pi 4, without Steam and the web kiosk; there is no backend for its
+notification popups yet, and wayfire has not been run at all. It reports no geometry, so there `covers_screen` is always False and only a
 window that declares itself fullscreen counts as holding the screen.
 
 ## Why this exists

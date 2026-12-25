@@ -4,8 +4,8 @@
 
 ### Dependencies
 
-- **A supported Wayland compositor**: KDE Plasma 6 / KWin, Sway, Hyprland or
-  COSMIC (via `wlr-layer-shell`), or GNOME 45+ (via the bundled Kasual Helper
+- **A supported Wayland compositor**: KDE Plasma 6 / KWin, Sway, Hyprland,
+  COSMIC or labwc (via `wlr-layer-shell`), or GNOME 45+ (via the bundled Kasual Helper
   Shell extension). See [compositors.md](compositors.md).
 - **Python 3.11+** (the codebase uses `enum.StrEnum`).
 - **System Qt + PyQt6 (not pip's bundled PyQt6).** The layer-shell integration

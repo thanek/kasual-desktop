@@ -63,7 +63,8 @@ def _offers(target: tuple[str, str, str], method: str) -> bool:
 def build_screen_capture() -> Capture | None:
     from infrastructure.linux.compositor import Compositor, detect_compositor
     compositor = detect_compositor()
-    grim_desktops = (Compositor.SWAY, Compositor.HYPRLAND, Compositor.COSMIC)
+    grim_desktops = (
+        Compositor.SWAY, Compositor.HYPRLAND, Compositor.LABWC, Compositor.COSMIC)
     if compositor is Compositor.KDE and shutil.which('spectacle'):
         return _spectacle
     if compositor in grim_desktops and shutil.which('grim'):

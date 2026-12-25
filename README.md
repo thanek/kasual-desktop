@@ -93,7 +93,7 @@ No keyboard or mouse needed.
 | Sway | Full | |
 | Hyprland | Full | |
 | COSMIC | Full | |
-| Raspberry Pi OS (labwc, wayfire) | Untested on hardware | See [Raspberry Pi OS](doc/raspberry-pi.md). |
+| Raspberry Pi OS (labwc) | Full | See [Raspberry Pi OS](doc/raspberry-pi.md). Older releases on wayfire are untested. |
 | LXQt, other wlroots compositors | Partial | Window switching only where the compositor offers it. |
 | Windows 10 / 11 | Experimental | Run from source, no installer yet. |
 

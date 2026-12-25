@@ -10,9 +10,12 @@ from infrastructure.linux.wayland import layer_shell
 
 
 class QtLayerShellProbe(LayerShellProbe):
+    def __init__(self, *, with_sizing: bool = False) -> None:
+        self._with_sizing = with_sizing
+
     def state(self) -> LayerShellState:
         if layer_shell.integration_plugin() is None:
             return LayerShellState.NO_PLUGIN
-        if not layer_shell.is_available():
+        if not layer_shell.is_available(with_sizing=self._with_sizing):
             return LayerShellState.NO_LIBRARY
         return LayerShellState.READY

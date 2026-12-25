@@ -69,10 +69,18 @@ def _bind(lib):
         # QFlags<Anchor> and the enums are all int-sized across the ABI.
         fn.argtypes = [ctypes.c_void_p, ctypes.c_int]
         setattr(lib, attr, fn)
-    lib._ls_size = getattr(lib, _SYM_SIZE)
-    lib._ls_size.restype = None
-    lib._ls_size.argtypes = [ctypes.c_void_p, ctypes.POINTER(_QSize)]
+    lib._ls_size = _bind_the_size_setter(lib)
     return lib
+
+
+def _bind_the_size_setter(lib):
+    """LayerShellQt 6.3.4, the one in Debian 13, has none; only a compositor
+    whose surfaces stay mapped needs it."""
+    setter = getattr(lib, _SYM_SIZE, None)
+    if setter is not None:
+        setter.restype = None
+        setter.argtypes = [ctypes.c_void_p, ctypes.POINTER(_QSize)]
+    return setter
 
 
 def _load():
@@ -103,9 +111,10 @@ def _load():
     return None
 
 
-def is_available() -> bool:
+def is_available(*, with_sizing: bool = False) -> bool:
     """True if LayerShellQt could be bound (system Qt with the lib present)."""
-    return _load() is not None
+    lib = _load()
+    return lib is not None and (not with_sizing or lib._ls_size is not None)
 
 
 def _ls_handle(widget: QWidget) -> "tuple[ctypes.CDLL, int] | None":
@@ -197,6 +206,8 @@ def set_size(widget: QWidget, width: int, height: int) -> bool:
     if got is None:
         return False
     lib, ls_window = got
+    if lib._ls_size is None:
+        return False
     lib._ls_size(ls_window, ctypes.byref(_QSize(width, height)))
     return True
 

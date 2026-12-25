@@ -63,6 +63,15 @@ class FakeSignal:
             handler(state)
 
 
+class FakeStream:
+    def __init__(self, sink):
+        self._sink = sink
+
+    def write(self, data):
+        self._sink.started_bytes = len(data)
+        return len(data)
+
+
 class FakeSink:
     instances: list['FakeSink'] = []
 
@@ -77,8 +86,8 @@ class FakeSink:
     def setBufferSize(self, size):
         self.buffer_size = size
 
-    def start(self, device):
-        self.started_bytes = device.size()
+    def start(self):
+        return FakeStream(self)
 
     def stop(self):
         self.stopped = True
@@ -112,9 +121,18 @@ class TestPlay:
         sound.play(Cue.CURSOR)
         sink, = FakeSink.instances
 
+        sink.stateChanged.emit(QAudio.State.ActiveState)
         sink.stateChanged.emit(QAudio.State.IdleState)
 
         assert sink.stopped
+
+    def test_a_stream_idle_before_its_first_sample_is_kept(self, sound):
+        sound.play(Cue.CURSOR)
+        sink, = FakeSink.instances
+
+        sink.stateChanged.emit(QAudio.State.IdleState)
+
+        assert not sink.stopped
 
     def test_a_cue_still_playing_keeps_its_stream(self, sound):
         sound.play(Cue.CURSOR)
@@ -172,4 +190,4 @@ class TestSilence:
         later = FakeSink.instances[-1]
         assert later.started_bytes > 0
         assert not later.stopped
-        assert [sink for sink, _ in sound._active] == [later]
+        assert [playback._sink for playback in sound._active] == [later]

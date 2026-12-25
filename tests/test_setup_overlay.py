@@ -7,6 +7,7 @@ behaviour rather than any one requirement's wording.
 
 from unittest.mock import MagicMock
 
+from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from domain.setup.gate import SetupGate
@@ -198,6 +199,12 @@ class TestLeaving:
         card = _card(mock_gamepad, _UNMET, on_done=lambda: went.append("on"))
         card._activate(len(card._buttons) - 1)
         assert went == ["on"]
+
+    def test_continuing_takes_the_card_off_the_screen(self, mock_gamepad, qtbot):
+        card = _card(mock_gamepad, _UNMET)
+        assert card.isVisible()
+        card._activate(len(card._buttons) - 1)
+        qtbot.waitUntil(lambda: sip.isdeleted(card) or not card.isVisible())
 
     def test_b_continues_rather_than_trapping_the_user(self, mock_gamepad):
         went = []

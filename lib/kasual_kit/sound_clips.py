@@ -3,10 +3,10 @@
 import array
 import logging
 import wave
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from PyQt6.QtCore import QByteArray, QBuffer, QIODevice, QTimer
+from PyQt6.QtCore import QTimer
 from PyQt6.QtMultimedia import QAudio, QAudioFormat, QAudioSink
 
 logger = logging.getLogger(__name__)
@@ -49,12 +49,40 @@ def read_wav(path: Path) -> tuple[QAudioFormat, bytes] | None:
     return fmt, data
 
 
+class _Playback:
+    """Hands the sink the whole clip at once: a QIODevice made in Python would have the
+    audio thread wait for the GIL while the GUI thread, holding it, waits for the audio thread."""
+
+    def __init__(self, fmt: QAudioFormat, on_played_out: Callable[["_Playback"], None]) -> None:
+        self._sink = QAudioSink(fmt)
+        self._on_played_out = on_played_out
+        self._sounded = False
+        self._sink.stateChanged.connect(self._on_state_changed)
+
+    def start(self, data: bytes) -> bool:
+        self._sink.setBufferSize(len(data))
+        stream = self._sink.start()
+        return stream is not None and stream.write(data) == len(data)
+
+    def stop(self) -> None:
+        self._sink.stop()
+
+    def discard_the_unplayed(self) -> None:
+        self._sink.reset()
+
+    def _on_state_changed(self, state: QAudio.State) -> None:
+        if state is QAudio.State.ActiveState:
+            self._sounded = True
+        elif state is QAudio.State.IdleState and self._sounded:
+            self._on_played_out(self)
+
+
 class SoundClips:
     def __init__(self, directory: Path, names: Iterable[str]) -> None:
         self._directory = directory
         self._names = tuple(names)
         self._loaded: dict[str, tuple[QAudioFormat, bytes]] = {}
-        self._active: list[tuple[QAudioSink, QBuffer]] = []
+        self._active: list[_Playback] = []
 
     def load(self) -> None:
         for name in self._names:
@@ -73,33 +101,20 @@ class SoundClips:
             logger.warning("Unknown sound or not loaded: %s", name)
             return
         fmt, data = clip
-        buf = QBuffer()
-        buf.setData(QByteArray(data))
-        buf.open(QIODevice.OpenModeFlag.ReadOnly)
-        sink = QAudioSink(fmt)
-        self._hold_the_whole_clip_against_gui_thread_stalls(sink, data)
-        sink.stateChanged.connect(
-            lambda state, played=sink: self._on_state_changed(played, state))
-        sink.start(buf)
-        self._active.append((sink, buf))
+        playback = _Playback(fmt, self._release)
+        self._active.append(playback)
+        if not playback.start(data):
+            logger.warning("The audio output did not take the whole sound: %s", name)
 
     def silence(self) -> None:
-        for sink, _ in self._active:
-            sink.reset()
-            self._release(sink)
+        for playback in self._active:
+            playback.discard_the_unplayed()
+            self._release(playback)
 
-    @staticmethod
-    def _hold_the_whole_clip_against_gui_thread_stalls(sink: QAudioSink, data: bytes) -> None:
-        sink.setBufferSize(len(data))
-
-    def _on_state_changed(self, sink: QAudioSink, state: QAudio.State) -> None:
-        if state is QAudio.State.IdleState:
-            self._release(sink)
-
-    def _release(self, sink: QAudioSink) -> None:
-        sink.stop()
+    def _release(self, playback: _Playback) -> None:
+        playback.stop()
         # Dropping the last reference inside the sink's own signal would delete it mid-emission.
-        QTimer.singleShot(0, lambda: self._forget(sink))
+        QTimer.singleShot(0, lambda: self._forget(playback))
 
-    def _forget(self, sink: QAudioSink) -> None:
-        self._active[:] = [(s, b) for s, b in self._active if s is not sink]
+    def _forget(self, playback: _Playback) -> None:
+        self._active[:] = [active for active in self._active if active is not playback]

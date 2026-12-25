@@ -18,7 +18,7 @@ if is_remote_command(sys.argv[1:]):
     sys.exit(tell_running_desktop(sys.argv[1]))
 
 from infrastructure.linux.compositor import (
-    Compositor, build_autostart, build_backdrop, build_desktop_surface,
+    LAYER_SURFACES_STAY_MAPPED, Compositor, build_autostart, build_backdrop, build_desktop_surface,
     build_display_placement, build_notification_popups, build_pointer_hiding,
     build_primary_display, build_screensaver_waker,
     build_system_wallpaper, build_tray_icon_source, build_window_manager,
@@ -191,7 +191,8 @@ def _layer_shell_gate(view) -> SetupGate | None:
 
     return SetupGate(
         SetupReadiness(
-            LayerShellSurfaces(QtLayerShellProbe()),
+            LayerShellSurfaces(
+                QtLayerShellProbe(with_sizing=COMPOSITOR in LAYER_SURFACES_STAY_MAPPED)),
             LinuxSystemFacts(),
             all_recipes(),
         ),

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Spike — does this compositor hand out its window list over
+"""Probe — does this compositor hand out its window list over
 wlr-foreign-toplevel-management, and with what app ids?
 
 The one command to run on a new target (Raspberry Pi OS / labwc, wayfire, river)
 before starting Kasual Desktop: it prints the globals the compositor advertises,
 then every toplevel it reports, with the pid Kasual Desktop would resolve for it.
 
-    python3 tools/spike_foreign_toplevel.py [seconds]
+    python3 tools/probe_foreign_toplevel.py [seconds]
 
 An app id printed with pid 0 is a window Kasual Desktop cannot attribute to a
 process — the tile bar still shows it, but "minimize when leaving the app" will

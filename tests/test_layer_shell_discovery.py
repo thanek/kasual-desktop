@@ -95,6 +95,17 @@ class TestAvailability:
         with patch.object(layer_shell.ctypes, "CDLL", side_effect=only_the_second):
             assert layer_shell.is_available() is True
 
+    def test_a_library_without_the_size_setter_counts_unless_sizing_is_needed(self, plugin_dirs):
+        _install(plugin_dirs[0])
+        with patch.object(layer_shell.ctypes, "CDLL", return_value=_FakeLibWithoutSizing()):
+            assert layer_shell.is_available() is True
+            assert layer_shell.is_available(with_sizing=True) is False
+
+    def test_a_library_with_the_size_setter_can_size(self, plugin_dirs):
+        _install(plugin_dirs[0])
+        with patch.object(layer_shell.ctypes, "CDLL", return_value=_FakeLib()):
+            assert layer_shell.is_available(with_sizing=True) is True
+
 
 class _FakeLib:
     """Answers to the mangled LayerShellQt::Window symbols the binding needs."""
@@ -103,6 +114,13 @@ class _FakeLib:
         if name.startswith("_ZN12LayerShellQt"):
             return _FakeFn()
         raise AttributeError(name)
+
+
+class _FakeLibWithoutSizing(_FakeLib):
+    def __getattr__(self, name):
+        if name == layer_shell._SYM_SIZE:
+            raise AttributeError(name)
+        return super().__getattr__(name)
 
 
 class _FakeFn:

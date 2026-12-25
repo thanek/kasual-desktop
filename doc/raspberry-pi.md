@@ -7,12 +7,12 @@ window list and the switching come from the `wlr-foreign-toplevel-management`
 protocol, which Kasual Desktop speaks over a Wayland connection of its own. That
 is the same protocol the `wf-panel-pi` taskbar is built on.
 
-**Written for the Pi but not yet run on one** - the code is complete and unit
-tested, the hardware pass is still outstanding. Start with the probe, which says
-in one command whether this compositor can be driven at all:
+Checked on a Raspberry Pi 4 (4 GB) with Raspberry Pi OS based on Debian 13 and
+labwc 0.20; wayfire has not been run on hardware yet. On another setup start with
+the probe, which says in one command whether the compositor can be driven at all:
 
 ```bash
-python3 tools/spike_foreign_toplevel.py
+python3 tools/probe_foreign_toplevel.py
 ```
 
 It prints the compositor's globals and then every window it reports, with the pid

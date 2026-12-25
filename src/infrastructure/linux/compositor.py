@@ -62,7 +62,9 @@ _UNMAP_DROPS_THE_CONNECTION = frozenset({Compositor.COSMIC})
 _LAYER_ROLE_IS_NEVER_GIVEN_TWICE = frozenset({Compositor.CINNAMON})
 LAYER_SURFACES_STAY_MAPPED = _UNMAP_DROPS_THE_CONNECTION | _LAYER_ROLE_IS_NEVER_GIVEN_TWICE
 
-FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({Compositor.COSMIC, Compositor.SWAY, Compositor.CINNAMON})
+FOCUS_ONLY_EXCLUSIVE_LAYERS = frozenset({
+    Compositor.COSMIC, Compositor.SWAY, Compositor.LABWC, Compositor.CINNAMON,
+})
 
 BLUR_BEHIND = frozenset({Compositor.KDE, Compositor.COSMIC})
 
@@ -149,10 +151,11 @@ def layer_shell_available(compositor: Compositor | None = None) -> bool:
     integration when it cannot load leaves every window unmapped, and an anchored
     overlay that waits for the compositor to size it never appears at all.
     """
-    if (compositor or detect_compositor()) is Compositor.GNOME:
+    compositor = compositor or detect_compositor()
+    if compositor is Compositor.GNOME:
         return False
     from infrastructure.linux.wayland.layer_shell import is_available
-    return is_available()
+    return is_available(with_sizing=compositor in LAYER_SURFACES_STAY_MAPPED)
 
 
 class NullWindowManager(WindowManager):

@@ -291,10 +291,11 @@ class TestFactories:
         assert recovers == {
             Compositor.COSMIC: True, Compositor.SWAY: False, Compositor.KDE: False}
 
-    def test_sway_desktop_surface_takes_the_keyboard_exclusively(self, clean_env):
+    @pytest.mark.parametrize("compositor", [Compositor.SWAY, Compositor.LABWC])
+    def test_wlroots_desktop_surface_takes_the_keyboard_exclusively(self, clean_env, compositor):
         from infrastructure.linux.wayland.layer_shell import Keyboard
         with patch("infrastructure.linux.wayland.surface.LayerShellSurface") as surface:
-            build_desktop_surface(Compositor.SWAY)
+            build_desktop_surface(compositor)
         assert surface.call_args.kwargs["keyboard_in_front"] == Keyboard.EXCLUSIVE
 
     def test_hyprland_desktop_surface_asks_for_the_keyboard_on_demand(self, clean_env):

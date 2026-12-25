@@ -171,13 +171,13 @@ Without hardware:
   files.
 - Layering check: `infrastructure/linux/wayland/` imports nothing from
   `wlroots/`, `kde/`, `gnome/`; the domain imports none of them.
-- `tools/` gets a small spike script (`tools/spike_foreign_toplevel.py`) that
+- `tools/` gets a small probe script (`tools/probe_foreign_toplevel.py`) that
   prints the toplevel list - one command to run on the Pi before starting all of
   KD.
 
 On the Raspberry Pi (once there is access):
 1. `sudo apt install` per the README, `./kasual.sh`.
-2. `python3 tools/spike_foreign_toplevel.py` - whether labwc advertises the
+2. `python3 tools/probe_foreign_toplevel.py` - whether labwc advertises the
    global at all and whether the open windows come with a sensible `app_id`.
 3. KD: the tile bar shows open windows; launching an app from a tile, returning
    to Home (the app is minimized), going back in (the app is restored and

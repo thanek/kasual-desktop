@@ -152,7 +152,7 @@ class BaseOverlay(QWidget):
     def _card_pane(self) -> glass.Pane | None:
         return pane_in_motion(glass.pane_over(self._card, self, styles.shapes().card_radius), self._card)
 
-    def _leave(self) -> None:
+    def _leave_the_screen(self) -> None:
         if self._card is None:
             self._hiding.retire()
             return
@@ -172,7 +172,7 @@ class BaseOverlay(QWidget):
         self._gamepad.pop_handler(self._handler)
         if sound is not None:
             self._feedback.play(sound)
-        self._leave()
+        self._leave_the_screen()
         self.gone.emit()
         return True
 
