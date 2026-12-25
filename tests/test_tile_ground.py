@@ -84,18 +84,11 @@ def test_the_shadow_changes_when_the_tile_is_raised(ground, wear):
 
 
 def test_no_tile_blurs_itself_while_painting(ground, wear):
-    for theme in (SIMPLE_THEME, GLASS_THEME):
+    for theme in (SIMPLE_THEME, GLASS_THEME, system_theme(Family.ADWAITA, None)):
         wear(theme)
         tile = _put_tile(ground)
         tile.set_selected(True)
         assert tile.graphicsEffect() is None
-
-
-def test_a_bare_system_icon_still_casts_a_shadow_of_its_own_shape(ground, wear, cover):
-    wear(system_theme(Family.ADWAITA, None))
-    icon, game = _put_tile(ground), _put_tile(ground, qicon=cover)
-    assert not icon.casts_shadow and icon.graphicsEffect() is not None
-    assert game.casts_shadow and game.graphicsEffect() is None
 
 
 def test_the_shadow_of_a_system_cover_hugs_it_inside_the_unseen_rim(ground, wear, cover):

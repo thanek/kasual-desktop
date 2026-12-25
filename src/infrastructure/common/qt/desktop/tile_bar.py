@@ -535,7 +535,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
             tile.set_selected(self._focused and i == self._tile_index)
         focused = self.current_tile()
         if self._focused and focused is not None:
-            self._trail.move_to(focused.pliable_part)
+            self._trail.move_to(focused)
         if self._focused and scroll:
             QTimer.singleShot(0, self.center_current)
 

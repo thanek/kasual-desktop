@@ -1,10 +1,9 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QKeyEvent
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QLabel, QPushButton, QGraphicsDropShadowEffect,
-)
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QPushButton
 
 from kasual_kit.corners import kasual_desktop_corners
+from kasual_kit.drop_shadow import DropShadow
 
 _BUTTON_HEIGHT = 80
 
@@ -60,7 +59,7 @@ class InfoDialog(QWidget):
         btn.clicked.connect(self._close)
         layout.addWidget(btn, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        shadow = QGraphicsDropShadowEffect(card)
+        shadow = DropShadow(card)
         shadow.setOffset(0, 8)
         shadow.setColor(QColor(0, 0, 0, 200))
         shadow.setBlurRadius(40)

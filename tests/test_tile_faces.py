@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest
 from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtGui import QColor, QPixmap
+from PyQt6.QtGui import QColor, QIcon, QPixmap
 
 from infrastructure.common.qt.desktop.app_tile import AppTile
 from infrastructure.common.qt.desktop.glass_tile import GlassTile
@@ -73,10 +73,26 @@ class TestOtherFaces:
         assert tile.findChild(GlassTile) is None
         assert "background-color: #b20710" in tile._btn.styleSheet()
 
-    def test_a_system_tile_shows_only_its_icon_until_chosen(self, wear, scenery):
+    def test_a_system_tile_is_a_panel_in_the_desktops_colours(self, wear, scenery):
         wear(system_theme(Family.ADWAITA, ACCENT))
         tile = _tile(scenery)
         assert tile.findChild(GlassTile) is None
+        assert "background-color: #36363a" in tile._btn.styleSheet()
+        assert "2px solid #48484c" in tile._btn.styleSheet()
+
+    @pytest.mark.parametrize("family", Family)
+    def test_nothing_shows_through_a_system_tile(self, wear, family):
+        wear(system_theme(family, None))
+        tile = _tile()
+        for selected in (False, True):
+            tile.set_selected(selected)
+            assert tile._btn.grab().toImage().pixelColor(20, 60).alpha() == 255
+
+    def test_a_system_cover_has_no_panel_around_it_until_chosen(self, wear, qapp):
+        wear(system_theme(Family.ADWAITA, ACCENT))
+        cover = QPixmap(600, 900)
+        cover.fill(QColor("#336699"))
+        tile = AppTile(name="Game", icon_name="", color="#b20710", qicon=QIcon(cover))
         assert "background-color: transparent" in tile._btn.styleSheet()
 
     def test_a_chosen_system_tile_is_framed_in_the_accent(self, wear, scenery):

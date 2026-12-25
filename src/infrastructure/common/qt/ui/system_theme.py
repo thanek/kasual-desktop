@@ -63,7 +63,7 @@ _LOOKS = {
 def system_theme(family: Family, accent: str | None) -> Theme:
     look = _LOOKS[family]
     return Theme(id=SYSTEM, colors=_colors(look, accent_of(accent or look.accent)),
-                 shapes=look.shapes, tile_face=TileFace.ICON)
+                 shapes=look.shapes, tile_face=TileFace.PANEL)
 
 
 def _colors(look: _Look, tint: Accent) -> Colors:

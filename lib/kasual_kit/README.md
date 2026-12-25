@@ -29,6 +29,8 @@ through `PYTHONPATH`, so nothing leaks into the applications Kasual Desktop laun
 | `glyphs` | `FACE_BUTTONS`, `SHOULDER_BUTTONS`, `glyph_text()`: how each family prints its buttons |
 | `hint_bar_geometry` | The hint bar's size and `kasual_desktop_bottom_margin()`, the margin from `KD_HINT_BAR_MARGIN`, without pulling in widgets |
 | `corners` | `Corners`: the radii of panes, rows and controls, and the rules they follow; `kasual_desktop_corners()` reads those of the theme Kasual Desktop wears (`KD_CORNERS`, set for every app it launches) |
+| `blur` | `blurred()`: a cheap Gaussian blur of a picture |
+| `drop_shadow` | `DropShadow`: a shadow or glow under a widget, right at every screen scale (Qt's own effect is drawn wrong below 1) |
 | `palette` | The colours Kasual Desktop's chrome shares with its apps |
 | `key_presses` | Key presses an app makes to itself, as `QKeyEvent`s to its focused widget — no virtual keyboard, so nothing for the compositor or a key remapper to replay |
 | `screen` | Full screen on Kasual Desktop's display |

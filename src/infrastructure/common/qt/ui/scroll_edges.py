@@ -5,7 +5,7 @@ from PyQt6.QtGui import QColor, QImage, QLinearGradient, QPainter, QPixmap
 from PyQt6.QtWidgets import QGraphicsEffect, QScrollArea, QScrollBar
 
 from infrastructure.common.qt.ui import styles
-from infrastructure.common.qt.ui.blur import blurred
+from kasual_kit.blur import blurred
 from infrastructure.common.qt.ui.theme import ScrollEdge
 
 _RAMP_STEPS = 8

@@ -22,7 +22,7 @@ its preferences, which is Simple unless set by hand.
 |---|---|---|---|
 | Idea | Kasual Desktop's own flat, dark look | translucent panes over whatever is behind them | the dark look of the desktop environment it runs under |
 | Panes (menus, dialogs, bars) | solid, with a drop shadow | glass; see [what each desktop gives it](#glass-on-each-desktop) | solid, in the desktop's own colours |
-| Tiles | coloured cards | glass lenses over the wallpaper, tinted with the tile's colour; the focused tile bends and blurs more | icon and caption; the focused tile is filled and outlined with the accent |
+| Tiles | coloured cards | glass lenses over the wallpaper, tinted with the tile's colour; the focused tile bends and blurs more | panels in the desktop's own colours, lit with the icon's colours; the focused tile is tinted and outlined with the accent |
 | Light from the edges | none | a rim of light around every pane, button and tile | none |
 | Own accent | Kasual Desktop's default (`#88c0d0`) | a light ice blue (`#a8dcff`) | the desktop family's (Adwaita blue, Breeze blue, COSMIC teal) |
 

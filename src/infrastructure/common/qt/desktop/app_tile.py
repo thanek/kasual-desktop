@@ -64,7 +64,7 @@ class AppTile(HoverReporting, QWidget):
         self._glass = self._pane_of_glass(scenery)
         self._name = name
         self._btn.setText(name)
-        self._btn.setStyleSheet(styles.tile_normal(color))
+        self._btn.setStyleSheet(self._resting_style())
         self._btn.tint_backdrop_like(color)
         self._btn.clicked.connect(self.clicked)
 
@@ -84,8 +84,6 @@ class AppTile(HoverReporting, QWidget):
 
         self.setFixedSize(TILE_SEL_W, TILE_SEL_H)
         self._refit(TILE_W, TILE_H, ICON_SIZE)
-        if not self.casts_shadow:
-            self._shade_the_icon()
 
     # ── Public API ──────────────────────────────────────────────────────────
 
@@ -110,16 +108,8 @@ class AppTile(HoverReporting, QWidget):
             self._animate_scale(to_selected=True)   # marquee starts once grow finishes
         else:
             self._stop_marquee()
-            self._btn.setStyleSheet(styles.tile_normal(self._color))
+            self._btn.setStyleSheet(self._resting_style())
             self._animate_scale(to_selected=False)
-
-    @property
-    def pliable_part(self) -> QWidget:
-        return self if self.casts_shadow else self._btn
-
-    @property
-    def casts_shadow(self) -> bool:
-        return styles.tile_face() is not TileFace.ICON or self._btn.has_opaque_cover
 
     def shadow(self) -> TileShadow:
         return styles.tile_shadow(raised=self._is_selected)
@@ -147,8 +137,8 @@ class AppTile(HoverReporting, QWidget):
 
     def set_color(self, color: str) -> None:
         self._color = color
-        style = styles.tile_selected if self._is_selected else styles.tile_normal
-        self._btn.setStyleSheet(style(color))
+        self._btn.setStyleSheet(
+            styles.tile_selected(color) if self._is_selected else self._resting_style())
         self._btn.tint_backdrop_like(color)
         self._show_glyph()
         if self._glass is not None:
@@ -186,17 +176,16 @@ class AppTile(HoverReporting, QWidget):
         return pane
 
     def _see_through_rim(self) -> int:
-        rim_shows = styles.tile_face() is not TileFace.ICON or self._is_selected
-        return 0 if rim_shows else styles.tile_rim_px()
+        bare_cover = (styles.tile_face() is TileFace.PANEL and self._btn.has_opaque_cover
+                      and not self._is_selected)
+        return styles.tile_rim_px() if bare_cover else 0
 
-    def _shade_the_icon(self) -> None:
-        shadow = styles.tile_shadow(raised=False)
-        styles.apply_card_shadow(self, offset_x=shadow.offset_x, offset_y=shadow.offset_y,
-                                 blur=shadow.blur, alpha=shadow.alpha)
+    def _resting_style(self) -> str:
+        return styles.tile_normal(self._color, covered=self._btn.has_opaque_cover)
 
     def _repaint_shadow(self) -> None:
         ground = self.parentWidget()
-        if ground is not None and self.casts_shadow:
+        if ground is not None:
             for raised in (False, True):
                 ground.update(styles.tile_shadow(raised=raised).area_around(self.geometry()))
 
@@ -354,10 +343,6 @@ class AddTile(HoverReporting, QWidget):
         self._btn.setStyleSheet(styles.add_tile(selected=selected))
         self._apply_icon(selected=selected)
         self._animate_scale(to_selected=selected)
-
-    @property
-    def pliable_part(self) -> QWidget:
-        return self
 
     def _apply_icon(self, selected: bool) -> None:
         color = styles.colors().accent if selected else styles.colors().outline_idle

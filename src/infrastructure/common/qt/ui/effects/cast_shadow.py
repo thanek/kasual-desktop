@@ -2,11 +2,11 @@
 
 from collections.abc import Callable
 
-from PyQt6.QtCore import QPointF, QSize, Qt
+from PyQt6.QtCore import QPointF, QSize
 from PyQt6.QtGui import QColor, QPainter, QPixmap
 from PyQt6.QtWidgets import QGraphicsDropShadowEffect
 
-from infrastructure.common.qt.ui.blur import DROP_SHADOW_RADIUS_PER_BLUR, blurred
+from kasual_kit.drop_shadow import shadow_cast_by
 
 
 class CastShadow:
@@ -25,19 +25,5 @@ class CastShadow:
         caster_key = (size, painter.device().devicePixelRatio())
         if caster_key != self._of:
             self._of = caster_key
-            self._picture = self._silhouette(caster())
+            self._picture = shadow_cast_by(caster(), self._color, self._blur)
         painter.drawPixmap(self._offset - QPointF(self._blur, self._blur), self._picture)
-
-    def _silhouette(self, caster: QPixmap) -> QPixmap:
-        ratio = caster.devicePixelRatio()
-        margin = round(self._blur * ratio)
-        canvas = QPixmap(caster.width() + 2 * margin, caster.height() + 2 * margin)
-        canvas.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(canvas)
-        painter.drawPixmap(canvas.rect().adjusted(margin, margin, -margin, -margin), caster)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        painter.fillRect(canvas.rect(), self._color)
-        painter.end()
-        soft = blurred(canvas, self._blur * ratio / DROP_SHADOW_RADIUS_PER_BLUR)
-        soft.setDevicePixelRatio(ratio)
-        return soft

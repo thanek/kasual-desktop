@@ -192,7 +192,7 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
                 tile.set_selected(focused and index == held.cursor)
         if self._focused is not None and self._focused < self.count:
             focused_tile = self.current_tile(self._focused)
-            self._trail.move_to(focused_tile.pliable_part)
+            self._trail.move_to(focused_tile)
             self.cursor_shown.emit(focused_tile)
 
     def _on_hovered(self, shelf: int, index: int) -> None:

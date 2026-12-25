@@ -6,8 +6,9 @@ from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.desktop.app_tile import AppTile
 from infrastructure.common.qt.ui import styles
-from infrastructure.common.qt.ui.blur import DROP_SHADOW_RADIUS_PER_BLUR, blurred
 from infrastructure.common.qt.ui.styles import TileShadow
+from kasual_kit.blur import blurred
+from kasual_kit.drop_shadow import DROP_SHADOW_RADIUS_PER_BLUR
 
 _EDGE_OVERLAP_PX = 1
 
@@ -26,7 +27,7 @@ class TileGround(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         for tile in self.findChildren(AppTile, options=Qt.FindChildOption.FindDirectChildrenOnly):
-            if tile.isVisible() and tile.casts_shadow and tile.shadow_area().intersects(event.rect()):
+            if tile.isVisible() and tile.shadow_area().intersects(event.rect()):
                 self._paint_shadow(painter, tile)
 
     def _paint_shadow(self, painter: QPainter, tile: AppTile) -> None:

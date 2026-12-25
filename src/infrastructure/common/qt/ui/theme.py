@@ -103,7 +103,7 @@ class ScrollEdge:
 class TileFace(enum.Enum):
     SOLID = "solid"
     GLASS = "glass"
-    ICON = "icon"
+    PANEL = "panel"
 
 
 @dataclass(frozen=True)

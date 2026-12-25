@@ -5,7 +5,7 @@ import time
 from PyQt6.QtCore import QPoint, QSize, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPixmap
 
-from infrastructure.common.qt.ui.blur import blurred
+from kasual_kit.blur import blurred
 
 _GLASS_REFRESH_S = 1 / 15
 

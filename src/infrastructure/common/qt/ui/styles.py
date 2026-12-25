@@ -14,12 +14,15 @@ _FOCUS_RING = f"{_FOCUS_RING_PX}px solid"
 _DIALOG_RIM_PX = 2
 _DIALOG_PADDING_PX = (14, 24)
 _DIALOG_BUTTON_HEIGHT_PX = 60
+_CARD_SHADOW_DROP = 8
+_CARD_SHADOW_BLUR = 40
+_CARD_SHADOW_ALPHA = 200
 _FOCUS_GLOW_BLUR = 28
 _FOCUS_GLOW_ALPHA = 180
-_ICON_FACE_FILL_ALPHA = 90
-_ICON_FACE_RIM_PX = 2
-_ICON_FACE_RIM = f"{_ICON_FACE_RIM_PX}px solid"
-_ICON_FACE_RIM_ALPHA = 220
+_PANEL_FACE_ACCENT_SHARE = 0.35
+_PANEL_FACE_RIM_PX = 2
+_PANEL_FACE_RIM = f"{_PANEL_FACE_RIM_PX}px solid"
+_PANEL_FACE_RIM_ALPHA = 220
 _SLIDER_RAIL_ALPHA = 60
 _INK_ON_LIGHT_TILE = "#0B1220"
 _LIGHT_TILE_LUMINANCE = 0.6
@@ -82,24 +85,22 @@ def label(font_px: int, color: str | None = None, *, weight: str = "normal") -> 
             f" color: {color or colors().text}; background: transparent;")
 
 
-def apply_card_shadow(
-    widget,
-    *,
-    offset_x: int = 0,
-    offset_y: int = 8,
-    blur: int = 40,
-    alpha: int = 200,
-    color: str | None = None,
-) -> None:
+def _blend(base: str, tint: str, share: float) -> str:
     from PyQt6.QtGui import QColor
-    from PyQt6.QtWidgets import QGraphicsDropShadowEffect
 
-    effect = QGraphicsDropShadowEffect(widget)
-    effect.setOffset(offset_x, offset_y)
-    c = QColor(color) if color is not None else QColor(0, 0, 0)
-    c.setAlpha(alpha)
-    effect.setColor(c)
-    effect.setBlurRadius(blur)
+    under, over = qcolor(base), qcolor(tint)
+    return QColor(*(round(low + (high - low) * share)
+                    for low, high in zip(under.getRgb()[:3], over.getRgb()[:3]))).name()
+
+
+def apply_card_shadow(widget) -> None:
+    from PyQt6.QtGui import QColor
+    from kasual_kit.drop_shadow import DropShadow
+
+    effect = DropShadow(widget)
+    effect.setOffset(0, _CARD_SHADOW_DROP)
+    effect.setColor(QColor(0, 0, 0, _CARD_SHADOW_ALPHA))
+    effect.setBlurRadius(_CARD_SHADOW_BLUR)
     widget.setGraphicsEffect(effect)
 
 
@@ -152,7 +153,9 @@ def _tile(color: str, border: str) -> str:
     """
 
 
-def tile_normal(color: str) -> str:
+def tile_normal(color: str, *, covered: bool = False) -> str:
+    if covered and tile_face() is TileFace.PANEL:
+        return _tile("transparent", f"{_PANEL_FACE_RIM} transparent")
     return _tile(_tile_fill(color, chosen=False), _tile_rim(color, chosen=False))
 
 
@@ -183,8 +186,9 @@ def _tile_fill(color: str, *, chosen: bool) -> str:
     face = tile_face()
     if face is TileFace.SOLID:
         return color
-    if face is TileFace.ICON and chosen:
-        return with_alpha(colors().accent, _ICON_FACE_FILL_ALPHA)
+    if face is TileFace.PANEL:
+        panel = colors().card_solid
+        return _blend(panel, colors().accent, _PANEL_FACE_ACCENT_SHARE) if chosen else panel
     return "transparent"
 
 
@@ -192,9 +196,9 @@ def _tile_rim(color: str, *, chosen: bool) -> str:
     face = tile_face()
     if face is TileFace.SOLID:
         return f"{_FOCUS_RING} {tile_ink(color)}" if chosen else "none"
-    if face is TileFace.ICON:
-        tone = with_alpha(colors().accent, _ICON_FACE_RIM_ALPHA) if chosen else "transparent"
-        return f"{_ICON_FACE_RIM} {tone}"
+    if face is TileFace.PANEL:
+        tone = with_alpha(colors().accent, _PANEL_FACE_RIM_ALPHA) if chosen else colors().surface_hi
+        return f"{_PANEL_FACE_RIM} {tone}"
     return "none"
 
 
@@ -202,8 +206,8 @@ def tile_rim_px() -> int:
     face = tile_face()
     if face is TileFace.SOLID:
         return _FOCUS_RING_PX
-    if face is TileFace.ICON:
-        return _ICON_FACE_RIM_PX
+    if face is TileFace.PANEL:
+        return _PANEL_FACE_RIM_PX
     return 0
 
 
@@ -221,7 +225,7 @@ class TileShadow:
 
 def tile_shadow(*, raised: bool) -> TileShadow:
     face = tile_face()
-    if face is TileFace.ICON:
+    if face is TileFace.PANEL:
         return TileShadow(offset_x=0, offset_y=2, blur=8, alpha=200)
     if face is TileFace.GLASS:
         return (TileShadow(offset_x=0, offset_y=26, blur=64, alpha=150) if raised
@@ -298,9 +302,9 @@ def apply_focus_glow(widget, on: bool) -> None:
         widget.setGraphicsEffect(None)
         return
     from PyQt6.QtGui import QColor
-    from PyQt6.QtWidgets import QGraphicsDropShadowEffect
+    from kasual_kit.drop_shadow import DropShadow
 
-    glow = QGraphicsDropShadowEffect(widget)
+    glow = DropShadow(widget)
     glow.setOffset(0, 0)
     glow.setBlurRadius(_FOCUS_GLOW_BLUR)
     color = QColor(colors().accent)
