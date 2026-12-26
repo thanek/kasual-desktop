@@ -8,7 +8,8 @@ import pytest
 
 from domain.system.autostart import AutostartChoice
 from infrastructure.linux.autostart import XdgAutostart, launcher_for
-from infrastructure.linux.compositor import Compositor, build_autostart
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import Compositor
 
 _SYSTEMD = "infrastructure.linux.autostart.systemd_runs_autostart_entries"
 _LXSESSION = "infrastructure.linux.autostart.lxsession_runs_autostart_entries"
@@ -135,17 +136,17 @@ class TestLauncher:
 
 class TestSessionSupport:
     @pytest.mark.parametrize(
-        "compositor", [Compositor.KDE, Compositor.GNOME, Compositor.COSMIC])
+        "compositor", [Compositor.KDE, Compositor.GNOME, Compositor.COSMIC, Compositor.CINNAMON])
     def test_full_desktops_always_offer_it(self, entry, compositor):
         with patch(_SYSTEMD, return_value=False):
-            assert build_autostart("kasual-desktop", compositor) is not None
+            assert backend_for(compositor).autostart("kasual-desktop") is not None
 
     @pytest.mark.parametrize("compositor", [Compositor.SWAY, Compositor.HYPRLAND])
     @pytest.mark.parametrize("run_by_systemd", [True, False])
     def test_bare_compositors_offer_it_only_when_systemd_runs_entries(
             self, entry, compositor, run_by_systemd):
         with patch(_SYSTEMD, return_value=run_by_systemd):
-            offered = build_autostart("kasual-desktop", compositor) is not None
+            offered = backend_for(compositor).autostart("kasual-desktop") is not None
         assert offered is run_by_systemd
 
     @pytest.mark.parametrize("compositor, offered", [
@@ -153,12 +154,12 @@ class TestSessionSupport:
     def test_lxsession_counts_only_where_raspberry_pi_os_uses_it(
             self, entry, compositor, offered):
         with patch(_SYSTEMD, return_value=False), patch(_LXSESSION, return_value=True):
-            assert (build_autostart("kasual-desktop", compositor) is not None) is offered
+            assert (backend_for(compositor).autostart("kasual-desktop") is not None) is offered
 
     def test_an_enabled_entry_can_be_switched_off_in_any_session(self, entry):
         _write(entry, "[Desktop Entry]", "Exec=kasual-desktop")
         with patch(_SYSTEMD, return_value=False):
-            assert build_autostart("kasual-desktop", Compositor.SWAY) is not None
+            assert backend_for(Compositor.SWAY).autostart("kasual-desktop") is not None
 
 
 class TestFirstRun:

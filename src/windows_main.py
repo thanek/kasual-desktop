@@ -50,6 +50,10 @@ def main():
     from version import get_version
     version = get_version()
 
+    from infrastructure.common.qt.ui import top_surface
+    from infrastructure.windows.qt.overlay_surfaces import TopmostOverlays
+    top_surface.use(TopmostOverlays())
+
     from infrastructure.common.qt.ui.screen_placement import RepositioningPlacement
     from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
     display_selection = follow_chosen_display(app, RepositioningPlacement())

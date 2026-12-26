@@ -8,28 +8,13 @@ import pytest
 from PyQt6.QtDBus import QDBusMessage
 from PyQt6.QtWidgets import QWidget
 
-from infrastructure.linux.compositor import build_screensaver_waker
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import Compositor
 from infrastructure.linux.display import screensaver
 from infrastructure.linux.display.screensaver import (
     ScreenSaverInhibitor, ScreenSaverWaker, VisibilityInhibitor,
     freedesktop_activity_message, inhibit_message,
 )
-
-_ENV_VARS = (
-    "KDE_FULL_SESSION",
-    "XDG_CURRENT_DESKTOP",
-    "XDG_SESSION_DESKTOP",
-    "SWAYSOCK",
-    "HYPRLAND_INSTANCE_SIGNATURE",
-)
-
-
-@pytest.fixture
-def clean_env(monkeypatch):
-    for var in _ENV_VARS:
-        monkeypatch.delenv(var, raising=False)
-    return monkeypatch
-
 
 class TestThrottle:
     def test_first_poke_sends(self):
@@ -143,14 +128,11 @@ class TestVisibilityInhibitor:
 
 
 class TestBuilder:
-    def test_gnome_uses_helper(self, clean_env):
-        clean_env.setenv("XDG_CURRENT_DESKTOP", "GNOME")
+    def test_gnome_uses_helper(self):
         from infrastructure.gnome.helper import simulate_user_activity
-        assert build_screensaver_waker()._send is simulate_user_activity
+        assert backend_for(Compositor.GNOME).screensaver_waker()._send is simulate_user_activity
 
-    def test_kde_uses_freedesktop(self, clean_env):
-        clean_env.setenv("KDE_FULL_SESSION", "true")
-        assert build_screensaver_waker()._send is screensaver.simulate_freedesktop_activity
-
-    def test_unknown_falls_back_to_freedesktop(self, clean_env):
-        assert build_screensaver_waker()._send is screensaver.simulate_freedesktop_activity
+    @pytest.mark.parametrize("compositor", [Compositor.KDE, Compositor.UNKNOWN])
+    def test_the_others_use_freedesktop(self, compositor):
+        send = backend_for(compositor).screensaver_waker()._send
+        assert send is screensaver.simulate_freedesktop_activity

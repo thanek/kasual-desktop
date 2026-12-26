@@ -16,18 +16,13 @@ from infrastructure.linux.desktop_remote import is_remote_command, tell_running_
 if is_remote_command(sys.argv[1:]):
     sys.exit(tell_running_desktop(sys.argv[1]))
 
-from infrastructure.linux.compositor import (
-    Compositor, build_autostart, build_backdrop, build_desktop_surface,
-    build_display_placement, build_notification_popups, build_pointer_hiding,
-    build_primary_display, build_screensaver_waker,
-    build_system_wallpaper, build_tray_icon_source, build_window_manager,
-    detect_compositor, layer_shell_available, let_launched_windows_follow_kasual,
-    system_look_family,
-)
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import Compositor, detect_compositor
 
 COMPOSITOR = detect_compositor()
+BACKEND = backend_for(COMPOSITOR)
 # Before QApplication; naming an integration Qt cannot load leaves every window unmapped.
-LAYER_SHELL = layer_shell_available(COMPOSITOR)
+LAYER_SHELL = BACKEND.layer_shell_available()
 if LAYER_SHELL:
     os.environ.setdefault("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell")
 
@@ -139,7 +134,7 @@ from domain.appearance.wallpaper import WallpaperSelection
 from domain.audio.background_sound import BackgroundSoundSelection
 from infrastructure.common.bundled import asset_dir
 from domain.menu.palette import TILE_COLORS
-from infrastructure.common.qt.ui import effects, glass, styles
+from infrastructure.common.qt.ui import effects, glass, styles, top_surface
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.theme import Theme, theme_named, with_roundness
@@ -191,7 +186,7 @@ def _layer_shell_gate(view) -> SetupGate | None:
 
     return SetupGate(
         SetupReadiness(
-            LayerShellSurfaces(lambda: layer_shell_available(COMPOSITOR)),
+            LayerShellSurfaces(BACKEND.layer_shell_available),
             LinuxSystemFacts(),
             all_recipes(),
         ),
@@ -212,7 +207,7 @@ def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference
     chosen = preference.chosen()
     color = accent_color(accent.chosen(), appearance.accent())
     if chosen == SYSTEM:
-        theme = system_theme(system_look_family(COMPOSITOR), color)
+        theme = system_theme(BACKEND.look_family, color)
     else:
         theme = theme_named(chosen, color)
     theme = with_roundness(theme, roundness.chosen().scale)
@@ -224,7 +219,7 @@ def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference
 
 def _frost_what_lies_behind(theme: Theme) -> None:
     if theme.glass is not None:
-        glass.use(build_backdrop(COMPOSITOR, theme.glass))
+        glass.use(BACKEND.backdrop(theme.glass))
 
 
 def _catch_up_with_the_extension(theme: Theme, displays: DisplaySelection) -> None:
@@ -265,6 +260,7 @@ def _create_application(version: str, install_root: Path,
     app.setDesktopFileName("kasual-desktop")
     app.setApplicationVersion(version)
     app.setQuitOnLastWindowClosed(False)
+    top_surface.use(BACKEND.overlay_surfaces())
     scale_to_the_screens(app, interface_size.worn_tile_share, replace_this_process)
     CursorAutoHide(app)
     install_translations(app, str(install_root / "locale"))
@@ -306,7 +302,7 @@ def _app_adder(provisioning: DesktopAppProvisioning, provisioning_uc: Provisioni
 
 
 def _keep_launched_apps_on_kasual_screen(app: QApplication, process_manager: AppManager) -> None:
-    primary = build_primary_display(COMPOSITOR)
+    primary = BACKEND.primary_display()
     if primary is None:
         return
     primary.reclaim()
@@ -337,7 +333,7 @@ def _sound_follows_kasual(app: QApplication, gamepad: GamepadWatcher,
 
 
 def _notification_popups(app: QApplication, gamepad: GamepadWatcher) -> NotificationPopups:
-    popups = build_notification_popups(COMPOSITOR)
+    popups = BACKEND.notification_popups()
     expire_popups_while_a_gamepad_drives(gamepad, popups)
     start_once_running_stop_on_quit(app, popups)
     return popups
@@ -351,7 +347,7 @@ def _appearance_settings(look: _ChosenLook, interface_size: InterfaceSizeSelecti
     accent = AccentSelection(look.accent, TILE_COLORS, session_restart, ask=ask_to_restart)
     look.portal.on_change(accent.system_accent_changed)
     wallpaper = WallpaperSelection(
-        DesktopWallpaperPreference(), build_system_wallpaper(COMPOSITOR), os.path.isfile,
+        DesktopWallpaperPreference(), BACKEND.system_wallpaper(), os.path.isfile,
         picture_pixels)
     return AppearanceSettings(
         session_restart, settings_bookmark,
@@ -440,15 +436,15 @@ def main() -> None:
     settings_bookmark = EnvironmentSettingsBookmark()
     settings_place_before_restart = settings_bookmark.take()
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
-    display_selection = follow_chosen_display(app, build_display_placement(relaunch, COMPOSITOR))
+    display_selection = follow_chosen_display(app, BACKEND.display_placement(relaunch))
 
     gamepad = GamepadWatcher()
     keyboard = KeyboardPad(gamepad, app)
-    gamepad.on_activity(build_screensaver_waker(COMPOSITOR).poke)
-    hide_idle_pointer_while_a_gamepad_drives(app, gamepad, build_pointer_hiding(COMPOSITOR))
+    gamepad.on_activity(BACKEND.screensaver_waker().poke)
+    hide_idle_pointer_while_a_gamepad_drives(app, gamepad, BACKEND.pointer_hiding())
     feedback = SoundFeedback()
 
-    autostart = build_autostart(launcher_for(install_root), COMPOSITOR)
+    autostart = BACKEND.autostart(launcher_for(install_root))
     provisioning = DesktopAppProvisioning()
     provisioning_uc = Provisioning(
         provisioning, WhichAppDiscovery(), bundled_base=str(install_root),
@@ -461,7 +457,7 @@ def main() -> None:
         apps = load_apps()
         logger.info("Loaded %d apps", len(apps))
 
-        wm = build_window_manager(COMPOSITOR)
+        wm = BACKEND.window_manager()
         power = SilencedPowerControl(SystemdPowerControl(), feedback, QtScheduler())
         notification_center = NotificationCenter()
         # Parented to app: as a local it would be collected before its deferred start.
@@ -499,7 +495,7 @@ def main() -> None:
             tile_stores=TileStores(order=DesktopTileOrderStore(),
                                    settings=DesktopTileSettingsStore(),
                                    pinning=DesktopAppPinning()),
-            surface=build_desktop_surface(COMPOSITOR),
+            surface=BACKEND.desktop_surface(),
             process_facts=ProcessFacts(parent_of=parent_pid, group_of=process_group,
                                        runs=is_process_running,
                                        is_game_pid=is_game_pid),
@@ -516,7 +512,7 @@ def main() -> None:
         background_sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
         wire_notification_badge(notification_monitor, desktop)
-        let_launched_windows_follow_kasual(COMPOSITOR, wm, desktop.is_paused, app)
+        BACKEND.let_launched_windows_follow_kasual(wm, desktop.is_paused, app)
         _no_screensaver_while_shown(app, desktop)
         _show_network_status(app, desktop)
 
@@ -527,7 +523,7 @@ def main() -> None:
         tray = build_tray(
             feedback=feedback, desktop=desktop, log_viewer=log_viewer,
             version=version, gamepad=gamepad, displays=display_selection,
-            quit_fn=app.quit, icon_for=build_tray_icon_source(),
+            quit_fn=app.quit, icon_for=BACKEND.tray_icon_source(),
         )
         controller = build_controller(
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,

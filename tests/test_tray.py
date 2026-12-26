@@ -12,6 +12,8 @@ from PyQt6.QtWidgets import QSystemTrayIcon
 
 from domain.display.display import SYSTEM_DECIDES, Display
 from infrastructure.common.qt.ui.tray import SystemTray, glyph_icon, themed_icon
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import Compositor
 
 
 class FakeDisplays:
@@ -148,19 +150,9 @@ class TestScreenMenu:
 
 
 class TestSourceSelection:
-    def _source_for(self, desktop, monkeypatch):
-        from infrastructure.linux.compositor import build_tray_icon_source
-        # XDG_SESSION_DESKTOP counts as a session name too, so a run on one of
-        # these desktops would otherwise answer for itself rather than the case.
-        for var in ("KDE_FULL_SESSION", "XDG_SESSION_DESKTOP", "SWAYSOCK",
-                    "HYPRLAND_INSTANCE_SIGNATURE"):
-            monkeypatch.delenv(var, raising=False)
-        monkeypatch.setenv("XDG_CURRENT_DESKTOP", desktop)
-        return build_tray_icon_source()
+    def test_cosmic_gets_the_themed_icon(self):
+        assert backend_for(Compositor.COSMIC).tray_icon_source() is themed_icon
 
-    def test_cosmic_gets_the_themed_icon(self, monkeypatch):
-        assert self._source_for("COSMIC", monkeypatch) is themed_icon
-
-    @pytest.mark.parametrize("desktop", ["KDE", "GNOME", "sway"])
-    def test_every_other_host_keeps_the_glyph(self, desktop, monkeypatch):
-        assert self._source_for(desktop, monkeypatch) is glyph_icon
+    @pytest.mark.parametrize("compositor", [Compositor.KDE, Compositor.GNOME, Compositor.SWAY])
+    def test_every_other_host_keeps_the_glyph(self, compositor):
+        assert backend_for(compositor).tray_icon_source() is glyph_icon

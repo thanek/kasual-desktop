@@ -9,14 +9,11 @@ again to a surface that once had it, so there the surface is parked off-screen
 instead and never unmapped — nor, therefore, deleted.
 """
 
-from PyQt6.QtCore import QCoreApplication, QSize, QTimer
-from PyQt6.QtGui import QGuiApplication, QHideEvent, QShowEvent
+from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QWidget
 
+from infrastructure.common.qt.ui import top_surface
 from infrastructure.common.qt.ui.layer_shell import Anchor
-from infrastructure.common.qt.ui.top_surface import (
-    layer_surfaces_must_stay_mapped, surface_sized_by_compositor,
-)
 
 UNMAP_DELAY_MS = 150
 
@@ -25,66 +22,14 @@ UNMAP_DELAY_MS = 150
 _kept_alive: list[QWidget] = []
 
 
-def _layer_shell():
-    """The Wayland bindings, reached on use — this package is shared with Windows."""
-    from infrastructure.linux.wayland import layer_shell
-    return layer_shell
-
-
-def _mutter_frame_callback_race() -> bool:
-    if QGuiApplication.platformName() != "wayland":
-        return False
-    return not surface_sized_by_compositor()
-
-
-class _ParkedSurface:
-    """A layer surface shrunk to a corner pixel instead of unmapped: off the screen
-    with nothing torn down. Qt still calls the widget visible, so the map-state
-    events its onlookers filter for are sent by hand."""
-
-    def __init__(self, widget: QWidget, anchors: Anchor) -> None:
-        self._widget = widget
-        self._anchors = anchors
-        self._size_before_parking: QSize | None = None
-
-    @property
-    def is_parked(self) -> bool:
-        return self._size_before_parking is not None
-
-    def park(self) -> None:
-        if self.is_parked:
-            return
-        layer_shell = _layer_shell()
-        self._size_before_parking = self._widget.size()
-        layer_shell.set_anchors(self._widget, Anchor.TOP | Anchor.LEFT)
-        layer_shell.set_size(self._widget, 1, 1)
-        self._commit_with_the_next_frame()
-        QCoreApplication.sendEvent(self._widget, QHideEvent())
-
-    def unpark(self) -> None:
-        if not self.is_parked:
-            return
-        # The compositor sizes an anchored surface, so only this undoes the park.
-        layer_shell = _layer_shell()
-        self._widget.resize(self._size_before_parking)
-        self._size_before_parking = None
-        layer_shell.set_size(self._widget, 0, 0)
-        layer_shell.set_anchors(self._widget, self._anchors)
-        self._commit_with_the_next_frame()
-        QCoreApplication.sendEvent(self._widget, QShowEvent())
-
-    def _commit_with_the_next_frame(self) -> None:
-        self._widget.update()
-
-
 class SurfaceHiding:
     """Turns a widget's ``hide()`` into whatever this compositor survives."""
 
     def __init__(self, widget: QWidget, anchors: Anchor = Anchor.ALL) -> None:
         self._widget = widget
-        self._deferred = _mutter_frame_callback_race()
-        self._parked = (_ParkedSurface(widget, anchors)
-                        if layer_surfaces_must_stay_mapped() else None)
+        surfaces = top_surface.in_use()
+        self._deferred = surfaces.unmap_waits_for_frame_callback
+        self._parked = surfaces.parking(widget, anchors)
         self._hidden = False
         self._timer = QTimer(widget)
         self._timer.setSingleShot(True)

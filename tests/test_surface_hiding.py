@@ -9,11 +9,12 @@ import pytest
 from PyQt6.QtCore import QEvent, QObject
 from PyQt6.QtWidgets import QWidget
 
-from infrastructure.common.qt.ui import surface_hiding
+from infrastructure.common.qt.ui import surface_hiding, top_surface
 from infrastructure.common.qt.ui.layer_shell import Anchor
 from infrastructure.common.qt.ui.surface_hiding import UNMAP_DELAY_MS, SurfaceHiding
+from infrastructure.common.qt.ui.top_surface import OverlaySurfaces
+from infrastructure.linux.wayland.overlay_surfaces import LayerShellOverlays, OrdinaryOverlays
 
-_MODULE = "infrastructure.common.qt.ui.surface_hiding"
 _BINDINGS = "infrastructure.linux.wayland.layer_shell"
 
 
@@ -46,8 +47,11 @@ class MapWatcher(QObject):
 
 def _hiding(widget, *, racing=False, parking=False,
             anchors=Anchor.TOP | Anchor.LEFT | Anchor.RIGHT) -> SurfaceHiding:
-    with patch(f"{_MODULE}._mutter_frame_callback_race", return_value=racing), \
-         patch(f"{_MODULE}.layer_surfaces_must_stay_mapped", return_value=parking):
+    if parking:
+        surfaces = LayerShellOverlays(stay_mapped=True)
+    else:
+        surfaces = OrdinaryOverlays() if racing else OverlaySurfaces()
+    with patch.object(top_surface, "_surfaces", surfaces):
         return SurfaceHiding(widget, anchors)
 
 

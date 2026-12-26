@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from infrastructure.common.qt.ui import screen_cover
+from infrastructure.common.qt.ui import screen_cover, top_surface
 from infrastructure.common.qt.overlays.base_overlay import BaseOverlay
 
 
@@ -13,15 +13,19 @@ def overlay(mock_gamepad, qapp):
     return BaseOverlay(mock_gamepad, lambda _: None, MagicMock())
 
 
+def _fullscreen_loses_translucency(loses):
+    return patch.object(top_surface.in_use(), "fullscreen_loses_translucency", loses)
+
+
 class TestScreenCover:
     def test_goes_fullscreen_where_fullscreen_keeps_its_alpha(self, overlay):
-        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=False), \
+        with _fullscreen_loses_translucency(False), \
              patch.object(BaseOverlay, "showFullScreen") as fullscreen:
             overlay._show()
         fullscreen.assert_called_once()
 
     def test_stays_an_ordinary_window_where_fullscreen_drops_the_alpha(self, overlay):
-        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=True), \
+        with _fullscreen_loses_translucency(True), \
              patch.object(BaseOverlay, "showFullScreen") as fullscreen:
             overlay._show()
         fullscreen.assert_not_called()
@@ -30,14 +34,14 @@ class TestScreenCover:
     def test_screen_sized_backdrop_is_fixed_so_it_is_never_maximized(self, overlay):
         from PyQt6.QtGui import QGuiApplication
         size = QGuiApplication.primaryScreen().geometry().size()
-        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=True):
+        with _fullscreen_loses_translucency(True):
             overlay._show()
         assert overlay.minimumSize() == size
         assert overlay.maximumSize() == size
 
     def test_fills_the_screen_it_is_carried_to(self, overlay, qtbot):
         from PyQt6.QtCore import QSize
-        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=True):
+        with _fullscreen_loses_translucency(True):
             overlay._show()
             with patch.object(screen_cover, "target_size_at_scale", return_value=QSize(640, 360)):
                 overlay.windowHandle().screenChanged.emit(overlay.screen())
@@ -45,14 +49,14 @@ class TestScreenCover:
 
     def test_grows_back_to_the_full_height_when_squeezed_into_the_work_area(self, overlay, qtbot):
         from PyQt6.QtCore import QSize
-        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=True):
+        with _fullscreen_loses_translucency(True):
             overlay._show()
             full = overlay.size()
             overlay.setFixedSize(QSize(full.width(), full.height() - 120))
             qtbot.waitUntil(lambda: overlay.size() == full)
 
     def test_stays_fullscreen_on_another_screen_where_fullscreen_keeps_its_alpha(self, overlay, qtbot):
-        with patch.object(screen_cover, "fullscreen_loses_translucency", return_value=False):
+        with _fullscreen_loses_translucency(False):
             overlay._show()
             overlay.windowHandle().screenChanged.emit(overlay.screen())
             qtbot.wait(20)

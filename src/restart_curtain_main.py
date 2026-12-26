@@ -12,8 +12,11 @@ from PyQt6.QtCore import QSocketNotifier, QTimer
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QApplication
 
+from infrastructure.common.qt.ui import top_surface
 from infrastructure.common.qt.ui.curtain_window import CurtainWindow
 from infrastructure.common.qt.ui.target_screen import aim_at
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import detect_compositor
 from kasual_kit.screen import kasual_screen_name
 
 _ANNOUNCEMENT = "shown"
@@ -41,6 +44,7 @@ def main() -> None:
     picture = sys.argv[1]
     app = QApplication(sys.argv)
     app.setDesktopFileName(_KASUAL_DESKTOP_APP_ID)
+    top_surface.use(backend_for(detect_compositor()).overlay_surfaces())
     aim_at(kasual_screen_name())
     curtain = CurtainWindow(QPixmap(picture))
     curtain.shown.connect(_announce_shown)

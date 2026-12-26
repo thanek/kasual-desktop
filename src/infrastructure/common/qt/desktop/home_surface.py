@@ -39,16 +39,13 @@ from domain.system.brightness import BrightnessControl
 from domain.system.hud import HUD_OFF, HudControl, HudLevel
 from domain.system.power_menu import PowerMenu
 from domain.system.volume import VolumeControl
-from infrastructure.common.qt.ui import effects, glass, styles
+from infrastructure.common.qt.ui import effects, glass, styles, top_surface
 from infrastructure.common.qt.ui.effects.effect import PLAIN_MS
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
 from infrastructure.common.qt.ui.translucent_surface import wipe_before_repaint
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
-from infrastructure.common.qt.ui.top_surface import (
-    give_up_keyboard, home_chrome_edge_margin,
-    promote_overlay_surface, surface_sized_by_compositor, take_keyboard,
-)
+from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin, promote_overlay_surface
 from infrastructure.common.qt.overlays.home_header import HEADER_H, HomeHeader
 from infrastructure.common.qt.ui.hover import ParkedCursorGate
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH, HomeMenuContent
@@ -275,7 +272,7 @@ class HomeSurface(QWidget):
         layer-shell anchors already do it; on GNOME the position is ignored (Mutter
         places top-levels) but the width must be ours, set before the first map."""
         self._keep_clear_of_desktop_bars()
-        if surface_sized_by_compositor():
+        if top_surface.in_use().sized_by_compositor:
             return
         screen = target_screen()
         if screen is not None:
@@ -430,7 +427,7 @@ class HomeSurface(QWidget):
 
     def take_keyboard(self) -> None:
         self._holds_keyboard = True
-        take_keyboard(self)
+        top_surface.in_use().take_keyboard(self)
 
     def hide_overlay(self) -> None:
         """Unmap the on-demand overlay (contexts 2/3). Idempotent."""
@@ -512,7 +509,7 @@ class HomeSurface(QWidget):
         self._gamepad.pop_handler(self._content.handle_pad)
         if self._holds_keyboard:
             self._holds_keyboard = False
-            give_up_keyboard(self)
+            top_surface.in_use().give_up_keyboard(self)
 
     def _morph(self, *, open_: bool) -> None:
         self._anim.stop()

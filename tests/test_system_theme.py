@@ -7,7 +7,8 @@ import pytest
 from domain.appearance.theme import SYSTEM
 from infrastructure.common.qt.ui.system_theme import Family, system_theme
 from infrastructure.linux.appearance_portal import PortalAppearance, accent_from
-from infrastructure.linux.compositor import Compositor, system_look_family
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import Compositor
 
 
 @pytest.mark.parametrize("family", list(Family))
@@ -42,7 +43,7 @@ def test_the_system_theme_has_no_glass():
     (Compositor.HYPRLAND, Family.ADWAITA),
 ])
 def test_each_desktop_lends_its_family(compositor, family):
-    assert system_look_family(compositor) is family
+    assert backend_for(compositor).look_family is family
 
 
 def test_the_portal_accent_becomes_a_colour_name():

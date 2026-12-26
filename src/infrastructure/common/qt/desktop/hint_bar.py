@@ -15,14 +15,12 @@ from PyQt6.QtWidgets import QVBoxLayout, QWidget
 from domain.navigation.bar_views import HintBarView
 from domain.shared.i18n import translate
 from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.common.qt.ui import glass, styles
+from infrastructure.common.qt.ui import glass, styles, top_surface
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import narrower_than_target_screen, target_screen
 from infrastructure.common.qt.ui.translucent_surface import wipe_before_repaint
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
-from infrastructure.common.qt.ui.top_surface import (
-    home_chrome_edge_margin, promote_overlay_surface, surface_sized_by_compositor,
-)
+from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin, promote_overlay_surface
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
 from kasual_kit.hint_bar import BAR_HEIGHT, BAR_RADIUS, HintBarLook, HintBarWidget
 from kasual_kit.hints import Hints
@@ -113,7 +111,7 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         already size the surface; on GNOME the position is ignored (Mutter places
         top-levels) but the width must be ours, set before the first map."""
         self._keep_clear_of_desktop_bars()
-        if surface_sized_by_compositor():
+        if top_surface.in_use().sized_by_compositor:
             return
         screen = target_screen()
         if screen is not None:

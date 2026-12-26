@@ -2,7 +2,7 @@
 
 Windows has no wlr-layer-shell, so instead of a layer-shell surface the Desktop
 widget is made its OWN frameless, always-on-top (WS_EX_TOPMOST) top-level window
-— the same mechanism the overlays use (see top_surface.promote_overlay_surface).
+— the same mechanism the overlays use (see overlay_surfaces.TopmostOverlays).
 Because the widget *is* the surface, show/hide/activate/resume all operate on it
 directly and uniformly, exactly like the Linux layer-shell path.
 

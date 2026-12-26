@@ -23,11 +23,10 @@ from domain.system.brightness import Brightness
 from domain.system.hud import HUD_OFF, HudLevel
 from domain.system.volume import Volume
 from infrastructure.common.qt.desktop.home_surface import CONTENT_H, MORPH_MS, HomeSurface
-from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui import styles, top_surface
 from tests.pointer import enter
 
 
-_HOME_SURFACE = "infrastructure.common.qt.desktop.home_surface"
 
 
 @pytest.fixture(autouse=True)
@@ -535,8 +534,8 @@ class TestOnDemand:
     def test_closing_gives_the_keyboard_up_once(self, qapp, close):
         surface, _ = _surface(qapp)
         self._show_over_app(surface)
-        with patch(f"{_HOME_SURFACE}.take_keyboard") as take, \
-             patch(f"{_HOME_SURFACE}.give_up_keyboard") as give_up:
+        with patch.object(top_surface.in_use(), "take_keyboard") as take, \
+             patch.object(top_surface.in_use(), "give_up_keyboard") as give_up:
             surface.take_keyboard()
             take.assert_called_once_with(surface)
             getattr(surface, close)()
@@ -545,7 +544,7 @@ class TestOnDemand:
     def test_a_menu_without_the_keyboard_has_none_to_give_up(self, qapp):
         surface, _ = _surface(qapp)
         self._show_over_app(surface)
-        with patch(f"{_HOME_SURFACE}.give_up_keyboard") as give_up:
+        with patch.object(top_surface.in_use(), "give_up_keyboard") as give_up:
             surface.request_close()
         give_up.assert_not_called()
 

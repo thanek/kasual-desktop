@@ -3,10 +3,10 @@
 from PyQt6.QtCore import QEvent, QObject, QSize, QTimer
 from PyQt6.QtWidgets import QWidget
 
+from infrastructure.common.qt.ui import top_surface
 from infrastructure.common.qt.ui.screen_change import ScreenChange
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import target_size_at_scale
-from infrastructure.common.qt.ui.top_surface import fullscreen_loses_translucency
 
 
 class ScreenCover(QObject):
@@ -21,7 +21,7 @@ class ScreenCover(QObject):
         """Fill the screen, staying an ordinary window where fullscreen would cost
         the window its alpha."""
         self._hiding.unhide()
-        if not fullscreen_loses_translucency():
+        if not top_surface.in_use().fullscreen_loses_translucency:
             self._window.showFullScreen()
             return
         self._fill_target_screen()
@@ -33,7 +33,7 @@ class ScreenCover(QObject):
         return False
 
     def _fill_soon(self) -> None:
-        if fullscreen_loses_translucency():
+        if top_surface.in_use().fullscreen_loses_translucency:
             QTimer.singleShot(0, self._fill_target_screen)
 
     def _smaller_than_target_screen(self) -> bool:

@@ -40,8 +40,9 @@ def cover_in_hyprland_layers(layers: dict, kd_pid: int | None) -> Cover:
 
 
 def _cover_known_to_kd(snapshot: dict) -> Cover:
-    from infrastructure.linux.compositor import CEDE_BY_SINKING, detect_compositor
-    return cover_in_kds_state(snapshot, detect_compositor() in CEDE_BY_SINKING)
+    from infrastructure.linux.backend import backend_for
+    from infrastructure.linux.compositor import detect_compositor
+    return cover_in_kds_state(snapshot, backend_for(detect_compositor()).desktop_sinks_to_cede)
 
 
 def _cover_known_to_the_compositor() -> Cover:

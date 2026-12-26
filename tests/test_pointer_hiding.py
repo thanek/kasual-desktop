@@ -15,7 +15,8 @@ from infrastructure.kde.input.pointer_hiding import (
     EFFECT_GROUP, ENABLED_BY_USER, HIDE_CURSOR_EFFECT, IDLE_SECONDS, INACTIVITY_DURATION,
     PLUGINS_GROUP, SET_BY_KASUAL_DESKTOP, KwinPointerHiding,
 )
-from infrastructure.linux.compositor import Compositor, build_pointer_hiding
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import Compositor
 from infrastructure.wlroots.input import hyprland_pointer_hiding as hyprland_pointer
 from infrastructure.wlroots.input import sway_pointer_hiding as sway_pointer
 from infrastructure.wlroots.input.hyprland_pointer_hiding import HyprlandPointerHiding
@@ -198,21 +199,21 @@ class TestKwinCleanupAfterACrash:
 class TestBuilder:
     @pytest.mark.parametrize("compositor", [Compositor.GNOME, Compositor.CINNAMON])
     def test_shells_with_a_helper_extension_hide_through_it(self, compositor):
-        assert isinstance(build_pointer_hiding(compositor), ExtensionPointerHiding)
+        assert isinstance(backend_for(compositor).pointer_hiding(), ExtensionPointerHiding)
 
     def test_kde_hides_through_kwin(self):
         with patch.object(kde_pointer, "_kwin_effects"), \
                 patch.object(kde_pointer, "KconfigKwinRc", return_value=FakeKwinRc()):
-            assert isinstance(build_pointer_hiding(Compositor.KDE), KwinPointerHiding)
+            assert isinstance(backend_for(Compositor.KDE).pointer_hiding(), KwinPointerHiding)
 
     def test_sway_hides_through_its_seat(self):
         with patch.object(sway_pointer, "SwaymsgIpc", return_value=FakeSway()):
-            assert isinstance(build_pointer_hiding(Compositor.SWAY), SwayPointerHiding)
+            assert isinstance(backend_for(Compositor.SWAY).pointer_hiding(), SwayPointerHiding)
 
     def test_hyprland_hides_through_its_cursor_timeout(self, tmp_path, monkeypatch):
         monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
         with patch.object(hyprland_pointer, "HyprctlCursor", return_value=FakeHyprlandCursor()):
-            assert isinstance(build_pointer_hiding(Compositor.HYPRLAND), HyprlandPointerHiding)
+            assert isinstance(backend_for(Compositor.HYPRLAND).pointer_hiding(), HyprlandPointerHiding)
 
     @pytest.mark.parametrize(
         "compositor",
@@ -220,7 +221,7 @@ class TestBuilder:
          if c not in (Compositor.GNOME, Compositor.CINNAMON, Compositor.KDE, Compositor.SWAY,
                        Compositor.HYPRLAND)])
     def test_the_others_leave_the_pointer_alone(self, compositor):
-        assert isinstance(build_pointer_hiding(compositor), UncontrolledPointer)
+        assert isinstance(backend_for(compositor).pointer_hiding(), UncontrolledPointer)
 
 
 class FakeSway:

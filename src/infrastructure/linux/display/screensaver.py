@@ -7,7 +7,7 @@ device exclusively), so the session keeps idling during play. Two mechanisms:
   inhibition while KD is on screen (KDE, GNOME and hypridle all honour it).
 - ``ScreenSaverWaker`` — cure: pokes user activity on pad input, waking an
   already-active screensaver. The wake call is compositor-specific and injected
-  as ``send`` — see ``build_screensaver_waker`` in ``infrastructure.linux.compositor``.
+  as ``send`` — see ``CompositorBackend.screensaver_waker``.
 """
 
 import logging

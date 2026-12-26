@@ -12,7 +12,8 @@ from infrastructure.gnome.notifications import popups as gnome_popups
 from infrastructure.gnome.notifications.popups import (
     NAME_OWNED_WHILE_A_GAMEPAD_DRIVES, GnomeNotificationPopups,
 )
-from infrastructure.linux.compositor import WLROOTS, Compositor, build_notification_popups
+from infrastructure.linux.backend import backend_for
+from infrastructure.linux.compositor import Compositor
 from infrastructure.linux.notifications import popups as freedesktop_popups
 from infrastructure.linux.notifications.popups import FreedesktopNotificationPopups, OpenPopups
 from session import expire_popups_while_a_gamepad_drives
@@ -213,19 +214,20 @@ class TestFreedesktopPopups:
 class TestBuilder:
     def test_gnome_controls_its_popups(self):
         assert isinstance(
-            build_notification_popups(Compositor.GNOME), GnomeNotificationPopups)
+            backend_for(Compositor.GNOME).notification_popups(), GnomeNotificationPopups)
 
     def test_plasma_popups_are_closed_over_freedesktop_and_expire_by_themselves(self, qapp):
-        popups = build_notification_popups(Compositor.KDE)
+        popups = backend_for(Compositor.KDE).notification_popups()
         assert isinstance(popups, FreedesktopNotificationPopups)
         assert popups._closes_ordinary_after_s is None
 
-    @pytest.mark.parametrize("compositor", sorted(WLROOTS, key=lambda c: c.value))
+    @pytest.mark.parametrize("compositor", [
+        Compositor.SWAY, Compositor.HYPRLAND, Compositor.LABWC, Compositor.WAYFIRE])
     def test_wlroots_daemons_get_their_ordinary_popups_closed(self, qapp, compositor):
-        popups = build_notification_popups(compositor)
+        popups = backend_for(compositor).notification_popups()
         assert isinstance(popups, FreedesktopNotificationPopups)
         assert popups._closes_ordinary_after_s == 5.0
 
     @pytest.mark.parametrize("compositor", [Compositor.COSMIC, Compositor.UNKNOWN])
     def test_the_others_do_not_yet(self, compositor):
-        assert isinstance(build_notification_popups(compositor), UncontrolledPopups)
+        assert isinstance(backend_for(compositor).notification_popups(), UncontrolledPopups)
