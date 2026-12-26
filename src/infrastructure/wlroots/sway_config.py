@@ -6,12 +6,13 @@ import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from infrastructure.common.xdg import config_home
+
 _INCLUDE = re.compile(r"^\s*include\s+(.+?)\s*$")
 
 
 def user_config_dir() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "sway"
+    return config_home() / "sway"
 
 
 def read_config(path: str) -> str:

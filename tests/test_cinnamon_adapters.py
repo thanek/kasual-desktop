@@ -9,6 +9,7 @@ from infrastructure.cinnamon import extension
 from infrastructure.cinnamon.display.wallpaper import CinnamonSystemWallpaper
 from infrastructure.cinnamon.helper import EXTENSION_UUID, bus
 from infrastructure.cinnamon.wm.window_manager import CinnamonWindowManager
+from infrastructure.linux import cli
 
 _BUS_CALL = "infrastructure.linux.shell_extension.ShellExtensionBus.call"
 
@@ -32,14 +33,14 @@ def no_waiting():
 class TestEnablingTheHelper:
     def test_a_running_helper_is_left_alone(self):
         with patch.object(bus, "answers", return_value=True), \
-             patch.object(extension.subprocess, "run") as run:
+             patch.object(cli.subprocess, "run") as run:
             assert extension.ensure_helper_running() is True
         run.assert_not_called()
 
     def test_the_helper_joins_the_extensions_already_enabled(self, no_waiting):
         run, calls = _gsettings_answering("['someone-else@example.org']")
         with patch.object(bus, "answers", side_effect=[False, True]), \
-             patch.object(extension.subprocess, "run", side_effect=run):
+             patch.object(cli.subprocess, "run", side_effect=run):
             assert extension.ensure_helper_running() is True
         assert calls[-1] == ["gsettings", "set", "org.cinnamon", "enabled-extensions",
                              str(["someone-else@example.org", EXTENSION_UUID])]
@@ -47,20 +48,20 @@ class TestEnablingTheHelper:
     def test_an_empty_typed_list_is_read_as_empty(self, no_waiting):
         run, calls = _gsettings_answering("@as []")
         with patch.object(bus, "answers", side_effect=[False, True]), \
-             patch.object(extension.subprocess, "run", side_effect=run):
+             patch.object(cli.subprocess, "run", side_effect=run):
             extension.ensure_helper_running()
         assert calls[-1][-1] == str([EXTENSION_UUID])
 
     def test_an_enabled_helper_that_never_answers_is_reported_missing(self, no_waiting):
         run, calls = _gsettings_answering(f"['{EXTENSION_UUID}']")
         with patch.object(bus, "answers", return_value=False), \
-             patch.object(extension.subprocess, "run", side_effect=run):
+             patch.object(cli.subprocess, "run", side_effect=run):
             assert extension.ensure_helper_running() is False
         assert [c[1] for c in calls] == ["get"]
 
     def test_without_gsettings_nothing_is_enabled(self):
         with patch.object(bus, "answers", return_value=False), \
-             patch.object(extension.subprocess, "run", side_effect=FileNotFoundError):
+             patch.object(cli.subprocess, "run", side_effect=FileNotFoundError):
             assert extension.ensure_helper_running() is False
 
 

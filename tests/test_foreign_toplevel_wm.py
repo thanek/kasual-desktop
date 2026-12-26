@@ -89,7 +89,6 @@ class TestEnumeration:
 
         window = wm.cached_windows()[0]
         assert (window.active, window.fullscreen) == (True, True)
-        assert wm.get_active_window_id() == "100"
 
     def test_a_window_with_no_matching_process_has_no_pid(self, wm, compositor):
         open_window(compositor, app_id="ghost")
@@ -102,7 +101,6 @@ class TestEnumeration:
 
         compositor.send(handle, _HANDLE_CLOSED)
         assert pump(lambda: not wm.cached_windows())
-        assert not wm.window_exists("100")
 
     def test_subscribers_hear_about_the_change(self, wm, compositor):
         seen = []
@@ -214,4 +212,3 @@ class TestForeignWindows:
         assert pump(lambda: len(compositor.requests_to(handle)) == 2)
         assert [r.opcode for r in compositor.requests_to(handle)] == [
             _SET_MINIMIZED, _UNSET_MINIMIZED]
-

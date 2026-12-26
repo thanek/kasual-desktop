@@ -371,27 +371,8 @@ class TestCacheAndEmitter:
                    resource_class="a"),
         ]):
             wm._do_refresh()
-        assert wm.get_active_window_id() == "1"
         assert wm.cached_windows()[0].title == "A"
         assert len(received) == 1 and received[0][0].title == "A"
-
-    def test_get_cached_title(self, wm):
-        with patch.object(wm, "_enum_windows", return_value=[
-            Window(id="1", title="Hello", pid=100, active=False, desktop_file="",
-                   resource_class="x"),
-        ]):
-            wm._do_refresh()
-        assert wm.get_cached_title("1") == "Hello"
-        assert wm.get_cached_title("missing") is None
-
-    def test_window_exists(self, wm):
-        with patch.object(wm, "_enum_windows", return_value=[
-            Window(id="1", title="A", pid=100, active=False, desktop_file="",
-                   resource_class="a"),
-        ]):
-            wm._do_refresh()
-        assert wm.window_exists("1") is True
-        assert wm.window_exists("2") is False
 
 
 class TestRefreshDedup:
@@ -454,8 +435,6 @@ class TestPerPidOps:
         with patch.object(wm, "activate_window") as act:
             wm.activate_windows_for_pids({999})
         act.assert_not_called()
-
-
 
 
     def test_raise_windows_for_pid_exact_breaks_after_first(self, wm):

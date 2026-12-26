@@ -200,9 +200,7 @@ class TestBaseMachinery:
         wins = [Window(id="1", title="A", pid=100, active=True, resource_class="a")]
         with patch.object(wm, "_enum_windows", return_value=wins):
             wm._do_refresh()
-        assert wm.get_active_window_id() == "1"
-        assert wm.get_cached_title("1") == "A"
-        assert wm.window_exists("1") and not wm.window_exists("2")
+        assert wm.cached_windows() == wins
         assert received == [wins]
 
     def test_refresh_dedup(self, qapp):
@@ -342,7 +340,7 @@ class TestGnomeWallpaper:
             ("org.gnome.desktop.interface", "color-scheme"): "'default'",
             ("org.gnome.desktop.background", "picture-uri"): f"'file://{img}'",
         }
-        with patch("infrastructure.gnome.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=self._gsettings(values)):
             assert GnomeSystemWallpaper().current() == Wallpaper(image_path=str(img))
 
@@ -353,12 +351,12 @@ class TestGnomeWallpaper:
             ("org.gnome.desktop.interface", "color-scheme"): "'prefer-dark'",
             ("org.gnome.desktop.background", "picture-uri-dark"): f"'file://{dark}'",
         }
-        with patch("infrastructure.gnome.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=self._gsettings(values)):
             assert GnomeSystemWallpaper().current().image_path == str(dark)
 
     def test_none_when_unset(self):
-        with patch("infrastructure.gnome.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=self._gsettings({})):
             assert GnomeSystemWallpaper().current() is None
 
@@ -367,12 +365,12 @@ class TestGnomeWallpaper:
             ("org.gnome.desktop.interface", "color-scheme"): "'default'",
             ("org.gnome.desktop.background", "picture-uri"): "'file:///nope/x.png'",
         }
-        with patch("infrastructure.gnome.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=self._gsettings(values)):
             assert GnomeSystemWallpaper().current() is None
 
     def test_none_on_gsettings_error(self):
-        with patch("infrastructure.gnome.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=FileNotFoundError):
             assert GnomeSystemWallpaper().current() is None
 

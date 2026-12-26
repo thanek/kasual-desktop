@@ -464,10 +464,7 @@ class TestBaseMachinery:
         wins = [Window(id="1", title="A", pid=100, active=True, resource_class="a")]
         with patch.object(wm, "_enum_windows", return_value=wins):
             wm._do_refresh()
-        assert wm.get_active_window_id() == "1"
-        assert wm.cached_windows()[0].title == "A"
-        assert wm.get_cached_title("1") == "A"
-        assert wm.window_exists("1") and not wm.window_exists("2")
+        assert wm.cached_windows() == wins
         assert received == [wins]
 
     def test_refresh_dedup(self, qapp):
@@ -491,14 +488,14 @@ class TestBaseMachinery:
 
     def test_run_json_degrades_to_none_on_bad_json(self, qapp):
         wm = SwayWindowManager()
-        with patch("infrastructure.wlroots.wm.base.subprocess.run") as run:
+        with patch("infrastructure.linux.cli.subprocess.run") as run:
             run.return_value.stdout = "not json"
             assert wm._run_json(["swaymsg", "-t", "get_tree"]) is None
 
     def test_run_json_degrades_to_none_on_subprocess_error(self, qapp):
         import subprocess
         wm = SwayWindowManager()
-        with patch("infrastructure.wlroots.wm.base.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=subprocess.TimeoutExpired("swaymsg", 2.0)):
             assert wm._run_json(["swaymsg", "-t", "get_tree"]) is None
 

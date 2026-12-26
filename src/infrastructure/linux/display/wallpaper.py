@@ -13,12 +13,20 @@ already set.
 import configparser
 import logging
 import os
+import urllib.parse
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from domain.shell.wallpaper import SystemWallpaper, Wallpaper
 from infrastructure.common.catalog.app_config import config_root
+from infrastructure.common.xdg import config_dirs
 
 logger = logging.getLogger(__name__)
+
+_FILE_SCHEME = "file://"
+_IMAGE_SUFFIXES = frozenset({
+    ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".jxl", ".tif", ".tiff",
+})
 
 _PCMANFM_CONFIGS = (
     "pcmanfm/*/desktop-items-*.conf",   # pcmanfm, one config per monitor
@@ -37,6 +45,41 @@ class StaticFileWallpaper(SystemWallpaper):
         return Wallpaper(image_path=str(path))
 
 
+class ImageFromSources(SystemWallpaper):
+    """The first image a session's own sources name, else the static file."""
+
+    _DESKTOP: str
+
+    def _sources(self) -> Sequence[Callable[[], str | None]]:
+        raise NotImplementedError
+
+    def current(self) -> Wallpaper | None:
+        for source in self._sources():
+            path = source()
+            if path:
+                logger.info("%s wallpaper: %s", self._DESKTOP, path)
+                return Wallpaper(image_path=path)
+        return StaticFileWallpaper().current()
+
+
+def path_from(image: str) -> str:
+    if not image.startswith(_FILE_SCHEME):
+        return image
+    path = image.removeprefix(_FILE_SCHEME)
+    return path if os.path.exists(path) else urllib.parse.unquote(path)
+
+
+def image_or_first_in_directory(path: str) -> str | None:
+    if os.path.isfile(path):
+        return path
+    try:
+        return next((str(entry) for entry in sorted(Path(path).iterdir())
+                     if entry.suffix.lower() in _IMAGE_SUFFIXES and entry.is_file()), None)
+    except OSError:
+        logger.debug("No wallpaper at %s", path)
+        return None
+
+
 def pcmanfm_image() -> str | None:
     """The image the pcmanfm desktop draws, or None where it draws none.
 
@@ -53,13 +96,10 @@ def pcmanfm_image() -> str | None:
 
 
 def _pcmanfm_configs() -> list[Path]:
-    user_config = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    system_config = os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg"
-    directories = [user_config, *system_config.split(":")]
     return [config
-            for directory in directories if directory
+            for directory in config_dirs()
             for pattern in _PCMANFM_CONFIGS
-            for config in sorted(Path(directory).glob(pattern))]
+            for config in sorted(directory.glob(pattern))]
 
 
 def _image_in(config: Path) -> str | None:
@@ -78,12 +118,8 @@ def _image_in(config: Path) -> str | None:
     return None
 
 
-class PcmanfmWallpaper(SystemWallpaper):
-    """The pcmanfm desktop's wallpaper, else the static file."""
+class PcmanfmWallpaper(ImageFromSources):
+    _DESKTOP = "pcmanfm"
 
-    def current(self) -> Wallpaper | None:
-        path = pcmanfm_image()
-        if path:
-            logger.info("pcmanfm wallpaper: %s", path)
-            return Wallpaper(image_path=path)
-        return StaticFileWallpaper().current()
+    def _sources(self) -> Sequence[Callable[[], str | None]]:
+        return (pcmanfm_image,)

@@ -24,13 +24,13 @@ def _write(path, **keys) -> None:
 def xdg(tmp_path, monkeypatch):
     """An isolated set of application dirs: a user dir and one system dir.
 
-    Patches the scanner's ``_xdg_app_dirs`` directly — env vars alone don't
+    Patches the scanner's ``application_dirs`` directly — env vars alone don't
     isolate it, since the dir list also includes hard-coded flatpak export paths
     that exist on the host."""
     user_apps = tmp_path / "home" / "applications"
     system_apps = tmp_path / "system" / "applications"
     monkeypatch.setattr(
-        "infrastructure.linux.catalog.installed_apps._xdg_app_dirs",
+        "infrastructure.linux.catalog.installed_apps.application_dirs",
         lambda: [str(user_apps), str(system_apps)],
     )
     return user_apps, system_apps
@@ -98,7 +98,7 @@ class TestScan:
 
     def test_missing_dirs_yield_empty(self, tmp_path, monkeypatch):
         monkeypatch.setattr(
-            "infrastructure.linux.catalog.installed_apps._xdg_app_dirs",
+            "infrastructure.linux.catalog.installed_apps.application_dirs",
             lambda: [str(tmp_path / "nope"), str(tmp_path / "also-nope")],
         )
         assert XdgInstalledApps().scan() == []

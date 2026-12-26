@@ -3,7 +3,7 @@
 Backs the provisioning catalog's availability filtering and its real-icon
 preference. ``shutil.which`` is enough for the system starter apps (Steam,
 Heroic) which ship CLI launchers on ``PATH``. A later enhancement could also
-scan the XDG ``applications`` dirs (as ``window_icons._xdg_app_dirs`` does) for
+scan the XDG ``applications`` dirs (as ``xdg.application_dirs`` does) for
 ``.desktop`` matches.
 """
 

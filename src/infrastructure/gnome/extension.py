@@ -19,10 +19,10 @@ from domain.preflight.extension import (
     ExtensionActivator, ExtensionProbe, ExtensionState,
 )
 from infrastructure.gnome.helper import EXTENSION_UUID, helper_present
+from infrastructure.linux import cli
 
 logger = logging.getLogger(__name__)
 
-_TIMEOUT_S = 2.0
 _EXTENSION_DIRS = (
     Path.home() / ".local" / "share" / "gnome-shell" / "extensions",
     Path("/usr/share/gnome-shell/extensions"),
@@ -31,13 +31,7 @@ _EXTENSION_DIRS = (
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str] | None:
-    try:
-        return subprocess.run(
-            args, timeout=_TIMEOUT_S, capture_output=True, text=True,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        logger.debug("%s failed: %s", args[0], exc)
-        return None
+    return cli.run(args, log_level=logging.DEBUG)
 
 
 class GnomeExtensionProbe(ExtensionProbe):

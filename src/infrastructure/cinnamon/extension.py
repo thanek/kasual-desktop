@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import ast
 import logging
-import subprocess
 import time
 
 from infrastructure.cinnamon.helper import EXTENSION_UUID, bus
+from infrastructure.linux import cli
 
 logger = logging.getLogger(__name__)
 
 _SCHEMA = "org.cinnamon"
 _KEY = "enabled-extensions"
 _TYPED_EMPTY_LIST = "@as "
-_TIMEOUT_S = 2.0
 _LOAD_POLLS = 15
 _LOAD_POLL_INTERVAL_S = 0.2
 
@@ -55,11 +54,4 @@ def _helper_answers_soon() -> bool:
 
 
 def _gsettings(*args: str) -> str | None:
-    try:
-        return subprocess.run(
-            ["gsettings", *args],
-            timeout=_TIMEOUT_S, check=True, capture_output=True, text=True,
-        ).stdout.strip()
-    except (OSError, subprocess.SubprocessError) as exc:
-        logger.warning("gsettings %s failed: %s", " ".join(args), exc)
-        return None
+    return cli.output(["gsettings", *args])

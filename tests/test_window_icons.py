@@ -11,6 +11,7 @@ import textwrap
 
 import pytest
 
+from infrastructure.common.qt.desktop import window_icons
 from infrastructure.common.qt.desktop.window_icons import WindowIconResolver, theme_icon_candidates
 
 
@@ -30,7 +31,7 @@ class TestResolveWindowName:
             Name=My Application
             Icon=myapp
         """)
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         assert WindowIconResolver().resolve_name("myapp", "myapp") == "My Application"
 
     def test_appends_desktop_extension_if_missing(self, tmp_path, monkeypatch):
@@ -38,7 +39,7 @@ class TestResolveWindowName:
             [Desktop Entry]
             Name=Cool App
         """)
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         assert WindowIconResolver().resolve_name("coolapp", "") == "Cool App"
 
     def test_does_not_double_append_extension(self, tmp_path, monkeypatch):
@@ -46,7 +47,7 @@ class TestResolveWindowName:
             [Desktop Entry]
             Name=Already Extended
         """)
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         assert WindowIconResolver().resolve_name("already.desktop", "") == "Already Extended"
 
     def test_falls_back_to_resource_class(self, tmp_path, monkeypatch):
@@ -54,11 +55,11 @@ class TestResolveWindowName:
             [Desktop Entry]
             Name=From ResourceClass
         """)
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         assert WindowIconResolver().resolve_name("", "resourceclass") == "From ResourceClass"
 
     def test_returns_none_when_not_found(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         assert WindowIconResolver().resolve_name("doesnotexist", "alsomissing") is None
 
     def test_skips_duplicate_candidate_when_desktop_file_equals_resource_class(self, tmp_path, monkeypatch):
@@ -67,7 +68,7 @@ class TestResolveWindowName:
             [Desktop Entry]
             Name=Same Name
         """)
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         assert WindowIconResolver().resolve_name("same", "same") == "Same Name"
 
     def test_matches_by_startupwmclass(self, tmp_path, monkeypatch):
@@ -78,7 +79,7 @@ class TestResolveWindowName:
             Icon=signal-desktop
             StartupWMClass=signal
         """)
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         # desktopFileName="signal" nie pasuje do nazwy pliku signal-desktop.desktop,
         # ale StartupWMClass=signal owszem.
         assert WindowIconResolver().resolve_name("signal", "signal") == "Signal"
@@ -93,7 +94,7 @@ class TestResolveWindowName:
             Name=Via WMClass
             StartupWMClass=exact
         """)
-        monkeypatch.setattr(WindowIconResolver, '_xdg_app_dirs', staticmethod(lambda: [str(tmp_path)]))
+        monkeypatch.setattr(window_icons, 'application_dirs', lambda: [str(tmp_path)])
         assert WindowIconResolver().resolve_name("exact", "exact") == "Exact File"
 
 

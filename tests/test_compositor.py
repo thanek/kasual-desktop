@@ -518,8 +518,7 @@ class TestNullWindowManager:
         wm.start_periodic_refresh()
         wm.activate_window("w")
         wm.minimize_windows_for_pids({1, 2})
-        assert wm.get_active_window_id() is None
-        assert wm.window_exists("w") is False
+        wm.close()
 
     def test_on_windows_updated_returns_unsubscribe(self):
         unsub = NullWindowManager().on_windows_updated(lambda _: None)

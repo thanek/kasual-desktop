@@ -41,7 +41,6 @@ _HANDLE_EVENT_STATE = 4
 _HANDLE_EVENT_DONE = 5
 _HANDLE_EVENT_CLOSED = 6
 
-_STATE_MAXIMIZED = 0
 _STATE_MINIMIZED = 1
 _STATE_ACTIVATED = 2
 _STATE_FULLSCREEN = 3
@@ -52,7 +51,6 @@ class ToplevelInfo:
     handle: int
     title: str = ""
     app_id: str = ""
-    maximized: bool = False
     minimized: bool = False
     activated: bool = False
     fullscreen: bool = False
@@ -61,7 +59,6 @@ class ToplevelInfo:
 def _with_states(info: ToplevelInfo, states: list[int]) -> ToplevelInfo:
     return replace(
         info,
-        maximized=_STATE_MAXIMIZED in states,
         minimized=_STATE_MINIMIZED in states,
         activated=_STATE_ACTIVATED in states,
         fullscreen=_STATE_FULLSCREEN in states,

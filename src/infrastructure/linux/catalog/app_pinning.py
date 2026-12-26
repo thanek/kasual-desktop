@@ -19,6 +19,7 @@ from domain.catalog.app import App
 from domain.catalog.window import Window
 
 from infrastructure.common.catalog.pinning_base import AppPinningBase, _strip_desktop_suffix
+from infrastructure.common.xdg import application_dirs
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ class DesktopAppPinning(AppPinningBase):
     def _source_path(self, desktop_file: str, resource_class: str) -> Path | None:
         # 1. Direct filename match: <desktop_file>.desktop or <resource_class>.desktop.
         for name in self._filename_candidates(desktop_file, resource_class):
-            for app_dir in _xdg_app_dirs():
+            for app_dir in application_dirs():
                 candidate = Path(app_dir) / name
                 if candidate.is_file():
                     return candidate
@@ -91,7 +92,7 @@ class DesktopAppPinning(AppPinningBase):
 
     def _by_startupwmclass(self, resource_class: str) -> Path | None:
         want = resource_class.lower()
-        for app_dir in _xdg_app_dirs():
+        for app_dir in application_dirs():
             try:
                 names = os.listdir(app_dir)
             except OSError:
@@ -104,15 +105,3 @@ class DesktopAppPinning(AppPinningBase):
                 if entry and (entry.get("StartupWMClass") or "").lower() == want:
                     return path
         return None
-
-
-def _xdg_app_dirs() -> list[str]:
-    """The freedesktop ``applications`` directories, user-first (mirrors
-    :meth:`window_icons.WindowIconResolver._xdg_app_dirs`)."""
-    home   = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
-    system = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
-    extra  = [
-        "/var/lib/flatpak/exports/share",
-        os.path.expanduser("~/.local/share/flatpak/exports/share"),
-    ]
-    return [os.path.join(d, "applications") for d in [home, *system, *extra]]

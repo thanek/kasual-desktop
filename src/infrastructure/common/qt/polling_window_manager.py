@@ -22,7 +22,6 @@ class PollingWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
         super().__init__(parent)
         self._windows_emitter: EventEmitter[list[Window]] = EventEmitter()
         self._cache: dict[str, Window] = {}
-        self._active_window_id: str | None = None
         self._our_pid = os.getpid()
         self._refresh_timer = QTimer(self)
         self._refresh_timer.timeout.connect(self._do_refresh)
@@ -51,26 +50,16 @@ class PollingWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
         self._refresh_pending = False
         windows = [self._identified(window) for window in self._enum_windows()]
         self._cache = {w.id: w for w in windows}
-        self._active_window_id = next((w.id for w in windows if w.active), None)
         self._windows_emitter.emit(windows)
         self._after_refresh()
-        logger.debug("Windows list: %d, active: %s", len(self._cache), self._active_window_id)
+        logger.debug("Windows list: %d, active: %s", len(windows),
+                     next((w.id for w in windows if w.active), None))
 
     def _identified(self, window: Window) -> Window:
         return window
 
     def _after_refresh(self) -> None:
         pass
-
-    def get_active_window_id(self) -> str | None:
-        return self._active_window_id
-
-    def get_cached_title(self, window_id: str) -> str | None:
-        w = self._cache.get(window_id)
-        return w.title if w else None
-
-    def window_exists(self, window_id: str) -> bool:
-        return window_id in self._cache
 
     def cached_windows(self) -> list[Window]:
         return list(self._cache.values())

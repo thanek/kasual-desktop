@@ -2,13 +2,13 @@
 
 import configparser
 import logging
-import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
 from domain.system.autostart import Autostart
+from infrastructure.common.xdg import config_home
 
 logger = logging.getLogger(__name__)
 
@@ -86,8 +86,7 @@ def lxsession_runs_autostart_entries() -> bool:
 
 
 def _entry_path() -> Path:
-    config_home = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(config_home) / "autostart" / _ENTRY_NAME
+    return config_home() / "autostart" / _ENTRY_NAME
 
 
 def _as_exec_argument(path: str) -> str:

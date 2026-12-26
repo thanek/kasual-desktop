@@ -23,6 +23,7 @@ from domain.menu.ports import TileSettingsStore, TileOrderStore
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import with_bundled_identity
 from domain.provisioning.ports import AppProvisioning, PinnedApps
+from infrastructure.common.xdg import config_home
 
 logger = logging.getLogger(__name__)
 
@@ -38,10 +39,10 @@ def config_root() -> Path:
     if override:
         return Path(override)
     if os.name == "nt":
-        base = os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
     else:
-        base = os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")
-    return Path(base) / "kasual-desktop"
+        base = config_home()
+    return base / "kasual-desktop"
 
 
 def apps_dir() -> Path:

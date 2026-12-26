@@ -1,10 +1,10 @@
 import logging
-import subprocess
 from typing import Protocol
 
 from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
 from domain.input.pointer_hiding import PointerHiding
+from infrastructure.linux import cli
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ class KwinRc(Protocol):
 
 class KconfigKwinRc(KwinRc):
     def read(self, group: str, key: str) -> str:
-        return self._run("kreadconfig6", group, key).stdout.strip()
+        return self._run("kreadconfig6", group, key)
 
     def write(self, group: str, key: str, value: str) -> None:
         self._run("kwriteconfig6", group, key, value)
@@ -42,10 +42,8 @@ class KconfigKwinRc(KwinRc):
         self._run("kwriteconfig6", group, key, "--delete")
 
     @staticmethod
-    def _run(tool: str, group: str, key: str, *rest: str) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [tool, "--file", "kwinrc", "--group", group, "--key", key, *rest],
-            capture_output=True, text=True)
+    def _run(tool: str, group: str, key: str, *rest: str) -> str:
+        return cli.reply([tool, "--file", "kwinrc", "--group", group, "--key", key, *rest])
 
 
 def _answer(reply: QDBusMessage) -> bool:

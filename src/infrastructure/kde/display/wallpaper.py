@@ -9,16 +9,14 @@ no Qt — it hands back a domain `Wallpaper` (a path); rendering is the view's j
 import configparser
 import logging
 import os
-import urllib.parse
 from pathlib import Path
 
 from domain.shell.wallpaper import SystemWallpaper, Wallpaper
+from infrastructure.linux.display.wallpaper import path_from
 
 logger = logging.getLogger(__name__)
 
 _CFG_PATH = Path.home() / '.config' / 'plasma-org.kde.plasma.desktop-appletsrc'
-
-_FILE_SCHEME = 'file://'
 
 # Distros rebrand by replacing this package's contents, so resolving Plasma's
 # default wallpaper by name tracks the distro default too.
@@ -28,13 +26,6 @@ _WALLPAPER_DIRS = (
     '/usr/local/share/wallpapers',
     '/usr/share/wallpapers',
 )
-
-
-def _path_from(image: str) -> str:
-    if not image.startswith(_FILE_SCHEME):
-        return image
-    path = image.removeprefix(_FILE_SCHEME)
-    return path if os.path.exists(path) else urllib.parse.unquote(path)
 
 
 class KdeSystemWallpaper(SystemWallpaper):
@@ -59,7 +50,7 @@ class KdeSystemWallpaper(SystemWallpaper):
             if not raw:
                 continue
 
-            path = _path_from(raw.strip("'\""))
+            path = path_from(raw.strip("'\""))
 
             if os.path.isdir(path):
                 resolved = self._best_package_image(path)

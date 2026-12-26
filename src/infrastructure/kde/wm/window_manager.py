@@ -44,8 +44,6 @@ def to_window(d: dict) -> Window:
     )
 
 _KWIN_SVC   = 'org.kde.KWin'
-_KWIN_PATH  = '/KWin'
-_KWIN_IFACE = 'org.kde.KWin'
 _SCRI_PATH  = '/Scripting'
 _SCRI_IFACE = 'org.kde.kwin.Scripting'
 
@@ -257,7 +255,6 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
         super().__init__(parent)
         self._windows_emitter: EventEmitter[list[Window]] = EventEmitter()
         bus = QDBusConnection.sessionBus()
-        self._kwin      = QDBusInterface(_KWIN_SVC, _KWIN_PATH, _KWIN_IFACE, bus)
         self._scripting = QDBusInterface(_KWIN_SVC, _SCRI_PATH, _SCRI_IFACE, bus)
 
         # Required in Plasma 6: start() activates the KWin scripting engine
@@ -270,7 +267,6 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
 
         self._host: _WindowListHost | None = None
         self._cache:            dict[str, dict] = {}
-        self._active_window_id: str | None      = None
         self._loading  = False
         self._counter  = 0
 
@@ -307,13 +303,6 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
         # KWin pushes every window-stack change, so the cache already follows it.
         self._request_list_refresh()
 
-    def get_active_window_id(self) -> str | None:
-        return self._active_window_id
-
-    def get_cached_title(self, window_id: str) -> str | None:
-        entry = self._cache.get(window_id)
-        return entry['title'] if entry else None
-
     def activate_window(self, window_id: str) -> None:
         script = _ACTIVATE_SCRIPT.format(uuid=window_id.replace("'", "\\'"))
         self._run_fire_and_forget(script, tag='activate')
@@ -347,26 +336,16 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
             script = _ACTIVATE_BY_PIDS_SCRIPT.format(pids=json.dumps(sorted(all_pids)))
             self._run_fire_and_forget(script, tag='activate_pids')
 
-    def activate_windows_for_pid_exact(self, pid: int) -> None:
-        """Activate windows owned by *pid* exactly (no descendant expansion) —
-        Wayland's focus-stealing prevention otherwise ignores Qt's
-        raise_/activateWindow when another app holds focus."""
-        script = _ACTIVATE_BY_PIDS_SCRIPT.format(pids=json.dumps([pid]))
-        self._run_fire_and_forget(script, tag='activate_pid_exact')
-
     def raise_self(self) -> None:
         """Bring the Kasual Desktop's own window to the front (our process pid)."""
         self.raise_windows_for_pid_exact(os.getpid())
 
     def raise_windows_for_pid_exact(self, pid: int) -> None:
-        """Like activate_windows_for_pid_exact but doesn't change focus, so KWin
-        skips its window-activation animation — fine since input goes through
+        """Raises without changing focus, so KWin skips its window-activation
+        animation — fine since input goes through
         our own gamepad handler stack, not system focus."""
         script = _RAISE_BY_PIDS_SCRIPT.format(pids=json.dumps([pid]))
         self._run_fire_and_forget(script, tag='raise_pid_exact')
-
-    def window_exists(self, window_id: str) -> bool:
-        return window_id in self._cache
 
     def cached_windows(self) -> list[Window]:
         """Last known window list as domain Windows (the KWin dict shape stays
@@ -452,14 +431,12 @@ class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
         our_pid = os.getpid()
         windows = [w for w in windows if w.get('pid') != our_pid]
 
-        self._active_window_id = next(
-            (w['id'] for w in windows if w.get('active')), None
-        )
         self._cache = {
             w['id']: {**w, 'gameIdentity': game_identity(int(w.get('pid') or 0))} for w in windows
         }
         self._windows_emitter.emit(self.cached_windows())
-        logger.debug('Windows list: %d, active: %s', len(self._cache), self._active_window_id)
+        logger.debug('Windows list: %d, active: %s', len(windows),
+                     next((w['id'] for w in windows if w.get('active')), None))
 
     def _on_script_timeout(self) -> None:
         if self._loading:

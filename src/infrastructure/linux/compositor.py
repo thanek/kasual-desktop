@@ -158,48 +158,7 @@ def layer_shell_available(compositor: Compositor | None = None) -> bool:
 
 
 class NullWindowManager(WindowManager):
-    """No-op WindowManager for unrecognised compositors: an empty window list and
-    silently ignored operations, so the app runs (without window switching) instead
-    of crashing where no supported IPC backend exists."""
-
-    def start_periodic_refresh(self, interval_ms: int = 3000) -> None:
-        pass
-
-    def stop_refresh(self) -> None:
-        pass
-
-    def refresh_now(self) -> None:
-        pass
-
-    def bring_cache_up_to_date(self) -> None:
-        pass
-
-    def get_active_window_id(self) -> str | None:
-        return None
-
-    def get_cached_title(self, window_id: str) -> str | None:
-        return None
-
-    def activate_window(self, window_id: str) -> None:
-        pass
-
-    def close_window(self, window_id: str) -> None:
-        pass
-
-    def minimize_windows_for_pids(self, pids: set[int]) -> None:
-        pass
-
-    def activate_windows_for_pids(self, pids: set[int]) -> None:
-        pass
-
-    def raise_self(self) -> None:
-        pass
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        pass
-
-    def window_exists(self, window_id: str) -> bool:
-        return False
+    """Keeps the app running, without window switching, where no supported backend exists."""
 
     def cached_windows(self) -> list[Window]:
         return []
@@ -208,9 +167,6 @@ class NullWindowManager(WindowManager):
         self, handler: Callable[[list[Window]], None]
     ) -> Callable[[], None]:
         return lambda: None
-
-    def close(self) -> None:
-        pass
 
 
 def build_window_manager(compositor: Compositor | None = None) -> WindowManager:

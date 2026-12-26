@@ -1,13 +1,12 @@
 """PointerHiding for Hyprland: cursor:inactive_timeout, unless the user already set one."""
 
-import json
 import logging
 import os
-import subprocess
 from pathlib import Path
 from typing import Protocol
 
 from domain.input.pointer_hiding import PointerHiding
+from infrastructure.wlroots import hyprctl
 
 logger = logging.getLogger(__name__)
 
@@ -15,8 +14,6 @@ IDLE_S = 1
 NEVER = 0
 
 _OPTION = "cursor:inactive_timeout"
-_LUA_ACCEPTED = "ok"
-_CLI_TIMEOUT_S = 2.0
 
 
 class HyprlandCursor(Protocol):
@@ -24,27 +21,14 @@ class HyprlandCursor(Protocol):
     def set_inactive_timeout(self, seconds: int) -> None: ...
 
 
-def _hyprctl(*args: str) -> str:
-    try:
-        return subprocess.run(["hyprctl", *args], capture_output=True, text=True,
-                              timeout=_CLI_TIMEOUT_S).stdout.strip()
-    except (OSError, subprocess.SubprocessError) as exc:
-        logger.warning("hyprctl %s failed: %s", args[0], exc)
-        return ""
-
-
 class HyprctlCursor(HyprlandCursor):
     def inactive_timeout(self) -> float | None:
-        try:
-            option = json.loads(_hyprctl("getoption", _OPTION, "-j"))
-        except ValueError:
-            return None
+        option = hyprctl.option(_OPTION)
         return option.get("float", option.get("int"))
 
     def set_inactive_timeout(self, seconds: int) -> None:
-        lua = f"hl.config({{ cursor = {{ inactive_timeout = {seconds} }} }})"
-        if _hyprctl("eval", lua) != _LUA_ACCEPTED:
-            _hyprctl("keyword", _OPTION, str(seconds))
+        hyprctl.configure(f"hl.config({{ cursor = {{ inactive_timeout = {seconds} }} }})",
+                          _OPTION, str(seconds))
 
 
 def _marker_while_kasual_desktop_holds_the_timeout() -> Path:

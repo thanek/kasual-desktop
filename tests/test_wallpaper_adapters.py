@@ -79,14 +79,14 @@ class TestHyprlandWallpaper:
 
     def test_returns_active_wallpaper(self, config_home, tmp_path):
         img = _image(tmp_path)
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run") as run:
+        with patch("infrastructure.linux.cli.subprocess.run") as run:
             run.return_value.stdout = f"eDP-1 = {img}\n"
             result = HyprlandWallpaper().current()
         assert result.image_path == str(img)
 
     def test_returns_swww_wallpaper(self, config_home, tmp_path):
         img = _image(tmp_path)
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run") as run:
+        with patch("infrastructure.linux.cli.subprocess.run") as run:
             run.return_value.stdout = (
                 f"eDP-1: 3840x2160, scale: 1, currently displaying: image: {img}\n"
             )
@@ -98,23 +98,23 @@ class TestHyprlandWallpaper:
         effects.mkdir(parents=True)
         current = effects / ".wallpaper_current"
         current.write_bytes(b"\x89PNG\r\n")
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=FileNotFoundError):
             result = HyprlandWallpaper().current()
         assert result.image_path == str(current)
 
     def test_falls_back_when_hyprpaper_absent(self, config_home):
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=FileNotFoundError):
             assert HyprlandWallpaper().current() is None   # static fallback, nothing set
 
     def test_falls_back_when_active_path_missing_file(self, config_home):
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run") as run:
+        with patch("infrastructure.linux.cli.subprocess.run") as run:
             run.return_value.stdout = "eDP-1 = /nonexistent/img.png\n"
             assert HyprlandWallpaper().current() is None
 
     def test_falls_back_on_timeout(self, config_home):
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=subprocess.TimeoutExpired("hyprctl", 2.0)):
             assert HyprlandWallpaper().current() is None
 
@@ -124,27 +124,27 @@ class TestHyprlandWallpaper:
             if argv[0] != "awww":
                 raise FileNotFoundError(argv[0])
             return subprocess.CompletedProcess(argv, 0, stdout=f"eDP-1: image: {img}\n")
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run", side_effect=run):
+        with patch("infrastructure.linux.cli.subprocess.run", side_effect=run):
             assert HyprlandWallpaper().current().image_path == str(img)
 
     def test_falls_back_to_steady_builtin_when_random(self, config_home, hypr_share):
         options = {"misc:force_default_wallpaper": {"int": -1},
                    "misc:disable_hyprland_logo": {"bool": False}}
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=_hyprctl(options)):
             result = HyprlandWallpaper().current()
         assert result.image_path == str(hypr_share / "wall0.png")
 
     def test_falls_back_to_forced_builtin(self, config_home, hypr_share):
         options = {"misc:force_default_wallpaper": {"int": 2}}
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=_hyprctl(options)):
             result = HyprlandWallpaper().current()
         assert result.image_path == str(hypr_share / "wall2.png")
 
     def test_no_builtin_when_hyprland_logo_disabled(self, config_home, hypr_share):
         options = {"misc:disable_hyprland_logo": {"bool": True}}
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=_hyprctl(options)):
             assert HyprlandWallpaper().current() is None
 
@@ -152,14 +152,14 @@ class TestHyprlandWallpaper:
         own = tmp_path / "data-home" / "hypr"
         own.mkdir(parents=True)
         img = _image(own, "wall0.png")
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=_hyprctl()):
             assert HyprlandWallpaper().current().image_path == str(img)
 
     def test_static_file_wins_over_builtin(self, config_home, hypr_share):
         (config_home / "kasual-desktop").mkdir()
         static = _image(config_home / "kasual-desktop", "wallpaper")
-        with patch("infrastructure.wlroots.display.wallpaper.subprocess.run",
+        with patch("infrastructure.linux.cli.subprocess.run",
                    side_effect=_hyprctl()):
             assert HyprlandWallpaper().current().image_path == str(static)
 

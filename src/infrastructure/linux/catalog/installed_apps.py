@@ -17,7 +17,7 @@ from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import InstalledApps
 
 from infrastructure.common.catalog.app_config import read_desktop_entry
-from infrastructure.linux.catalog.app_pinning import _xdg_app_dirs
+from infrastructure.common.xdg import application_dirs
 
 logger = logging.getLogger(__name__)
 
@@ -46,10 +46,10 @@ class XdgInstalledApps(InstalledApps):
     """Scan the XDG ``applications`` dirs for installable app tiles."""
 
     def scan(self) -> list[CandidateApp]:
-        # User dirs come first (see _xdg_app_dirs), so the first entry seen for a
+        # User dirs come first (see application_dirs), so the first entry seen for a
         # given .desktop filename wins — a user override shadows the system copy.
         by_key: dict[str, CandidateApp] = {}
-        for app_dir in _xdg_app_dirs():
+        for app_dir in application_dirs():
             for path in sorted(Path(app_dir).glob("**/*.desktop")):
                 key = path.stem
                 if key in by_key:

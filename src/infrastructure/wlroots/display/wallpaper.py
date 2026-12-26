@@ -9,67 +9,48 @@ file, and on Hyprland then to the compositor's own built-in wallpaper.
 from __future__ import annotations
 
 import configparser
-import json
 import logging
 import os
 import re
-import subprocess
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from domain.shell.wallpaper import SystemWallpaper, Wallpaper
-from infrastructure.linux.display.wallpaper import StaticFileWallpaper, pcmanfm_image
+from domain.shell.wallpaper import Wallpaper
+from infrastructure.common.xdg import config_home, data_dirs
+from infrastructure.linux import cli
+from infrastructure.linux.display.wallpaper import (
+    ImageFromSources, image_or_first_in_directory, pcmanfm_image,
+)
+from infrastructure.wlroots import hyprctl
 from infrastructure.wlroots.sway_config import config_lines, read_config, user_config_dir
 
 logger = logging.getLogger(__name__)
-
-_CLI_TIMEOUT_S = 2.0
-
 
 _HYDE_CURRENT = "hypr/wallpaper_effects/.wallpaper_current"
 _HYPRLAND_BUILTIN_WALLPAPERS = ("wall0.png", "wall1.png", "wall2.png")
 _STEADY_STAND_IN_FOR_RANDOM_BUILTIN = "wall0.png"
 
 
-class HyprlandWallpaper(SystemWallpaper):
+class HyprlandWallpaper(ImageFromSources):
+    _DESKTOP = "Hyprland"
+
     def current(self) -> Wallpaper | None:
-        for source in (self._swww_path, self._awww_path, self._hyprpaper_path, self._hyde_path):
-            path = source()
-            if path:
-                logger.info("Hyprland wallpaper: %s", path)
-                return Wallpaper(image_path=path)
-        return StaticFileWallpaper().current() or self._builtin_wallpaper()
+        return super().current() or self._builtin_wallpaper()
+
+    def _sources(self) -> Sequence[Callable[[], str | None]]:
+        return (self._swww_path, self._awww_path, self._hyprpaper_path, self._hyde_path)
 
     def _swww_path(self) -> str | None:
-        return self._daemon_query_path("swww")
+        return _first_file_after("image: ", ["swww", "query"])
 
     def _awww_path(self) -> str | None:
-        return self._daemon_query_path("awww")
-
-    def _daemon_query_path(self, daemon: str) -> str | None:
-        out = self._run([daemon, "query"])
-        if out is None:
-            return None
-        for line in out.splitlines():
-            _, sep, path = line.partition("image: ")
-            path = path.strip()
-            if sep and os.path.isfile(path):
-                return path
-        return None
+        return _first_file_after("image: ", ["awww", "query"])
 
     def _hyprpaper_path(self) -> str | None:
-        out = self._run(["hyprctl", "hyprpaper", "listactive"])
-        if out is None:
-            return None
-        for line in out.splitlines():
-            _, sep, path = line.partition("=")
-            path = path.strip()
-            if sep and os.path.isfile(path):
-                return path
-        return None
+        return _first_file_after("=", ["hyprctl", "hyprpaper", "listactive"])
 
     def _hyde_path(self) -> str | None:
-        base = os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")
-        current = Path(base) / _HYDE_CURRENT
+        current = config_home() / _HYDE_CURRENT
         return str(current) if current.is_file() else None
 
     def _builtin_wallpaper(self) -> Wallpaper | None:
@@ -88,32 +69,20 @@ class HyprlandWallpaper(SystemWallpaper):
         return _STEADY_STAND_IN_FOR_RANDOM_BUILTIN
 
     def _option(self, name: str, kind: str) -> int | bool | None:
-        out = self._run(["hyprctl", "-j", "getoption", name])
-        if out is None:
-            return None
-        try:
-            return json.loads(out).get(kind)
-        except (ValueError, AttributeError):
-            return None
+        return hyprctl.option(name, log_level=logging.DEBUG).get(kind)
 
-    def _run(self, argv: list[str]) -> str | None:
-        try:
-            return subprocess.run(
-                argv, timeout=_CLI_TIMEOUT_S, check=True, capture_output=True, text=True,
-            ).stdout
-        except (OSError, subprocess.SubprocessError) as exc:
-            logger.debug("%s failed: %s", argv[0], exc)
-            return None
+
+def _first_file_after(marker: str, query: list[str]) -> str | None:
+    for line in (cli.output(query, log_level=logging.DEBUG) or "").splitlines():
+        _, _, path = line.partition(marker)
+        if os.path.isfile(path.strip()):
+            return path.strip()
+    return None
 
 
 def _hypr_data_file(name: str) -> str | None:
-    data_home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-    for directory in (data_home, *data_dirs.split(":")):
-        candidate = Path(directory) / "hypr" / name
-        if directory and candidate.is_file():
-            return str(candidate)
-    return None
+    candidates = (directory / "hypr" / name for directory in data_dirs())
+    return next((str(candidate) for candidate in candidates if candidate.is_file()), None)
 
 
 # output <name> bg <path> <mode> — the mode keyword bounds a path that may hold spaces.
@@ -123,15 +92,13 @@ _SWAY_BG_RE = re.compile(
 )
 
 
-class SwayWallpaper(SystemWallpaper):
+class SwayWallpaper(ImageFromSources):
     """Current wallpaper parsed from the Sway config's ``output ... bg`` line."""
 
-    def current(self) -> Wallpaper | None:
-        path = self._config_bg()
-        if path:
-            logger.info("Sway wallpaper: %s", path)
-            return Wallpaper(image_path=path)
-        return StaticFileWallpaper().current()
+    _DESKTOP = "Sway"
+
+    def _sources(self) -> Sequence[Callable[[], str | None]]:
+        return (self._config_bg,)
 
     def _config_bg(self) -> str | None:
         for config in self._config_paths():
@@ -162,12 +129,9 @@ _WF_SHELL_SYSTEM_CONFIG = Path("/etc/wayfire/wf-shell-defaults.ini")
 # wf-background's own default, from wf-shell's metadata: with no ini at all, this
 # is the image on screen.
 _WF_BACKGROUND_DEFAULT_IMAGE = "/usr/share/wayfire/wallpaper.jpg"
-_IMAGE_SUFFIXES = frozenset({
-    ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".jxl", ".tif", ".tiff",
-})
 
 
-class WayfireWallpaper(SystemWallpaper):
+class WayfireWallpaper(ImageFromSources):
     """Current wallpaper of a Wayfire session.
 
     Two desktops draw one, and neither knows about the other: Raspberry Pi OS
@@ -177,17 +141,14 @@ class WayfireWallpaper(SystemWallpaper):
     and would otherwise win over the wallpaper the user actually set.
     """
 
-    def current(self) -> Wallpaper | None:
-        for source in (pcmanfm_image, self._wf_background_image):
-            path = source()
-            if path:
-                logger.info("Wayfire wallpaper: %s", path)
-                return Wallpaper(image_path=path)
-        return StaticFileWallpaper().current()
+    _DESKTOP = "Wayfire"
+
+    def _sources(self) -> Sequence[Callable[[], str | None]]:
+        return (pcmanfm_image, self._wf_background_image)
 
     def _wf_background_image(self) -> str | None:
         configured = self._configured_image() or _WF_BACKGROUND_DEFAULT_IMAGE
-        return _image_or_first_in_directory(configured)
+        return image_or_first_in_directory(configured)
 
     def _configured_image(self) -> str | None:
         for config in self._configs():
@@ -203,19 +164,4 @@ class WayfireWallpaper(SystemWallpaper):
         return None
 
     def _configs(self) -> list[Path]:
-        base = os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")
-        return [Path(base) / _WF_SHELL_USER_CONFIG, _WF_SHELL_SYSTEM_CONFIG]
-
-
-def _image_or_first_in_directory(path: str) -> str | None:
-    """wf-background takes either an image or a directory it cycles through; of a
-    directory Kasual Desktop shows the first image, since it cycles nothing."""
-    if os.path.isfile(path):
-        return path
-    if os.path.isdir(path):
-        return next(
-            (str(entry) for entry in sorted(Path(path).iterdir())
-             if entry.is_file() and entry.suffix.lower() in _IMAGE_SUFFIXES),
-            None,
-        )
-    return None
+        return [config_home() / _WF_SHELL_USER_CONFIG, _WF_SHELL_SYSTEM_CONFIG]

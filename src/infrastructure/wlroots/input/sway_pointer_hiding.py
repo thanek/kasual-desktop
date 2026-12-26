@@ -3,11 +3,11 @@
 import json
 import logging
 import re
-import subprocess
 from collections.abc import Callable
 from typing import Protocol
 
 from domain.input.pointer_hiding import PointerHiding
+from infrastructure.linux import cli
 from infrastructure.wlroots.sway_config import config_lines, read_config, user_config_dir
 
 logger = logging.getLogger(__name__)
@@ -16,7 +16,6 @@ IDLE_MS = 1000
 NEVER = 0
 
 _SEAT_HIDE_CURSOR = re.compile(r"^\s*seat\s+(\S+)\s+hide_cursor\s+(\d+)\s*$")
-_CLI_TIMEOUT_S = 2.0
 
 
 class SwayIpc(Protocol):
@@ -26,18 +25,13 @@ class SwayIpc(Protocol):
 
 class SwaymsgIpc(SwayIpc):
     def command(self, command: str) -> None:
-        try:
-            subprocess.run(["swaymsg", command], capture_output=True, timeout=_CLI_TIMEOUT_S)
-        except (OSError, subprocess.SubprocessError) as exc:
-            logger.warning("swaymsg %r failed: %s", command, exc)
+        cli.run(["swaymsg", command])
 
     def config(self) -> str:
         try:
-            reply = subprocess.run(["swaymsg", "-t", "get_config", "-r"], capture_output=True,
-                                   text=True, timeout=_CLI_TIMEOUT_S, check=True)
-            return json.loads(reply.stdout).get("config", "")
-        except (OSError, subprocess.SubprocessError, ValueError) as exc:
-            logger.warning("swaymsg get_config failed: %s", exc)
+            return json.loads(cli.output(["swaymsg", "-t", "get_config", "-r"]) or "{}").get("config", "")
+        except ValueError as exc:
+            logger.warning("swaymsg get_config: %s", exc)
             return ""
 
 

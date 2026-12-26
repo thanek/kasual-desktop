@@ -13,31 +13,26 @@ the other Wayland backends use.
 
 from __future__ import annotations
 
-import logging
 import os
 import re
 
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from domain.shell.wallpaper import SystemWallpaper, Wallpaper
-from infrastructure.linux.display.wallpaper import StaticFileWallpaper
-
-logger = logging.getLogger(__name__)
+from infrastructure.common.xdg import config_home, system_data_dirs
+from infrastructure.linux.display.wallpaper import ImageFromSources, image_or_first_in_directory
 
 _COMPONENT = "com.system76.CosmicBackground/v1"
-_IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"})
 
 _SOURCE_RE = re.compile(r'source:\s*Path\("([^"]+)"\)')
 _OUTPUT_RE = re.compile(r'Output\("([^"]+)"\)')
 
 
-class CosmicSystemWallpaper(SystemWallpaper):
-    def current(self) -> Wallpaper | None:
-        path = self._configured_image()
-        if path:
-            logger.info("COSMIC wallpaper: %s", path)
-            return Wallpaper(image_path=path)
-        return StaticFileWallpaper().current()
+class CosmicSystemWallpaper(ImageFromSources):
+    _DESKTOP = "COSMIC"
+
+    def _sources(self) -> Sequence[Callable[[], str | None]]:
+        return (self._configured_image,)
 
     def _configured_image(self) -> str | None:
         for key in self._entry_keys():
@@ -47,7 +42,7 @@ class CosmicSystemWallpaper(SystemWallpaper):
             match = _SOURCE_RE.search(entry)
             if match is None:
                 continue
-            image = self._resolve(match.group(1))
+            image = image_or_first_in_directory(os.path.expanduser(match.group(1)))
             if image:
                 return image
         return None
@@ -68,28 +63,7 @@ class CosmicSystemWallpaper(SystemWallpaper):
                 continue
         return None
 
-    def _resolve(self, source: str) -> str | None:
-        path = os.path.expanduser(source)
-        if os.path.isfile(path):
-            return path
-        if os.path.isdir(path):
-            return _first_image(Path(path))
-        logger.debug("COSMIC wallpaper source is not on disk: %s", path)
-        return None
-
 
 def _config_dirs() -> list[Path]:
     """Where cosmic-config looks: the user's own config, then the system defaults."""
-    config_home = os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")
-    data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-    return [Path(config_home) / "cosmic",
-            *(Path(d) / "cosmic" for d in data_dirs.split(":") if d)]
-
-
-def _first_image(directory: Path) -> str | None:
-    try:
-        images = sorted(entry for entry in directory.iterdir()
-                        if entry.suffix.lower() in _IMAGE_SUFFIXES and entry.is_file())
-    except OSError:
-        return None
-    return str(images[0]) if images else None
+    return [directory / "cosmic" for directory in (config_home(), *system_data_dirs())]

@@ -16,6 +16,8 @@ import configparser
 import logging
 import os
 
+from infrastructure.common.xdg import application_dirs
+
 logger = logging.getLogger(__name__)
 
 # Embedded icons (e.g. Steam's 32px) don't upscale in QIcon and render lost on
@@ -179,7 +181,7 @@ class WindowIconResolver:
         if resource_class and resource_class != desktop_file:
             candidates.append(resource_class + '.desktop')
 
-        for apps_dir in self._xdg_app_dirs():
+        for apps_dir in application_dirs():
             for filename in candidates:
                 path = os.path.join(apps_dir, filename)
                 if os.path.isfile(path):
@@ -193,7 +195,7 @@ class WindowIconResolver:
         if self._swc_index is not None:
             return self._swc_index
         index: dict[str, tuple[str | None, str | None]] = {}
-        for apps_dir in self._xdg_app_dirs():
+        for apps_dir in application_dirs():
             try:
                 names = os.listdir(apps_dir)
             except OSError:
@@ -229,16 +231,6 @@ class WindowIconResolver:
             return cp.get('Desktop Entry', 'StartupWMClass', fallback=None) or None
         except Exception:
             return None
-
-    @staticmethod
-    def _xdg_app_dirs() -> list[str]:
-        home   = os.environ.get('XDG_DATA_HOME', os.path.expanduser('~/.local/share'))
-        system = os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':')
-        extra  = [
-            '/var/lib/flatpak/exports/share',
-            os.path.expanduser('~/.local/share/flatpak/exports/share'),
-        ]
-        return [os.path.join(d, 'applications') for d in [home] + system + extra]
 
 
 def _windows_pid_icon(pid: int):

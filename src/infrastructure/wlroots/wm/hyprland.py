@@ -7,12 +7,12 @@ from __future__ import annotations
 import logging
 
 from domain.catalog.window import Window
+from infrastructure.wlroots.hyprctl import ACCEPTED
 from infrastructure.wlroots.wm.base import WlrootsWindowManager
 
 logger = logging.getLogger(__name__)
 
 _SPECIAL_WORKSPACE = "special:kasual"
-_LUA_ACCEPTED = "ok"
 _LUA_ACCEPTED_BUT_MISSED = "warning:"
 _FULLSCREEN = 2
 _NOT_FULLSCREEN = 0
@@ -154,7 +154,7 @@ class HyprlandWindowManager(WlrootsWindowManager):
         if self._speaks_lua is None and reply:
             self._speaks_lua = _lua_accepted(reply)
             logger.info("Hyprland dispatch syntax: %s", "Lua" if self._speaks_lua else "legacy")
-        if self._speaks_lua and _reply_lines(reply) != [_LUA_ACCEPTED] * len(dispatchers):
+        if self._speaks_lua and _reply_lines(reply) != [ACCEPTED] * len(dispatchers):
             logger.warning("hyprctl dispatch %s: %s", dispatchers, reply)
         return bool(self._speaks_lua)
 
@@ -216,5 +216,5 @@ def _reply_lines(reply: str) -> list[str]:
 
 
 def _lua_accepted(reply: str) -> bool:
-    return all(line == _LUA_ACCEPTED or line.startswith(_LUA_ACCEPTED_BUT_MISSED)
+    return all(line == ACCEPTED or line.startswith(_LUA_ACCEPTED_BUT_MISSED)
                for line in _reply_lines(reply))

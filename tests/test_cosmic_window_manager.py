@@ -131,10 +131,10 @@ class TestEnumWindows:
         wm._do_refresh()
         wm._focus.apply.assert_called_once_with([_toplevel("id-a", "game")])
 
-    def test_active_window_id_follows_the_activated_toplevel(self, manager_for):
+    def test_the_activated_toplevel_is_the_active_window(self, manager_for):
         wm, _, _client = manager_for([_toplevel("id-a", "firefox"),
                              _toplevel("id-b", "term", activated=True)])
-        assert wm.get_active_window_id() == "id-b"
+        assert [w.id for w in wm.cached_windows() if w.active] == ["id-b"]
 
 
 class TestOperations:
@@ -232,4 +232,3 @@ class TestForeignWindows:
         wm.put_away_window("id-a")
         wm.bring_back_window("id-a")
         assert (mirror.minimized, mirror.unminimized) == ([100], [100])
-

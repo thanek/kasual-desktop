@@ -10,15 +10,13 @@ from __future__ import annotations
 
 import logging
 import os
-import subprocess
-import urllib.parse
 import xml.etree.ElementTree as ET
 
 from domain.shell.wallpaper import SystemWallpaper, Wallpaper
+from infrastructure.linux import cli
+from infrastructure.linux.display.wallpaper import path_from
 
 logger = logging.getLogger(__name__)
-
-_TIMEOUT_S = 2.0
 
 
 class GnomeSystemWallpaper(SystemWallpaper):
@@ -31,7 +29,7 @@ class GnomeSystemWallpaper(SystemWallpaper):
         uri = self._gsettings(self._BACKGROUND_SCHEMA, key)
         if not uri:
             return None
-        path = urllib.parse.unquote(uri[7:]) if uri.startswith("file://") else uri
+        path = path_from(uri)
         if path.endswith(".xml"):
             path = self._image_from_slideshow(path)
             if path is None:
@@ -61,12 +59,5 @@ class GnomeSystemWallpaper(SystemWallpaper):
         return "dark" in scheme
 
     def _gsettings(self, schema: str, key: str) -> str | None:
-        try:
-            out = subprocess.run(
-                ["gsettings", "get", schema, key],
-                timeout=_TIMEOUT_S, check=True, capture_output=True, text=True,
-            ).stdout
-        except (OSError, subprocess.SubprocessError) as exc:
-            logger.debug("gsettings %s %s failed: %s", schema, key, exc)
-            return None
-        return out.strip().strip("'\"") or None
+        out = cli.output(["gsettings", "get", schema, key], log_level=logging.DEBUG)
+        return out.strip("'\"") or None if out is not None else None
