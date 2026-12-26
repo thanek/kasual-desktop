@@ -23,7 +23,7 @@ def _no_shelf_to_park_over() -> str:
     except KasualDesktopUnavailable:
         return ''
     if shelves == 0:
-        return 'Kasual Desktop shows no library shelf — no installed Steam, Heroic or Lutris game'
+        return 'Kasual Desktop shows no library shelf — it found no Steam, Heroic or Lutris game'
     return ''
 
 

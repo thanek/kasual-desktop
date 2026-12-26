@@ -45,7 +45,7 @@ from domain.provisioning.ports import AppDiscovery  # noqa: E402
 from infrastructure.linux.catalog.steam_library import SteamLibrary  # noqa: E402
 from tests.behavioral import fake_game  # noqa: E402
 from tests.behavioral.harness import kiosk_page, steam_games  # noqa: E402
-from tests.behavioral.harness.game import HUD_ENV  # noqa: E402
+from tests.behavioral.harness.game import HUD_ENV, claim_shared_steam  # noqa: E402
 from tests.behavioral.harness.product import INSTALLED, REPO, Product  # noqa: E402
 from tests.behavioral.harness.steam_games import TestGame  # noqa: E402
 
@@ -178,6 +178,7 @@ def main() -> int:
     target.mkdir(parents=True, exist_ok=True)
 
     os.environ['KD_CONFIG_DIR'] = str(target)
+    claim_shared_steam()
 
     if args.mode == 'seed':
         from infrastructure.common.catalog.app_config import DesktopAppProvisioning
