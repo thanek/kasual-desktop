@@ -177,13 +177,6 @@ class TestOps:
         call.assert_called_once_with("ActivateWindow", "100")
         patch.stopall()
 
-    def test_raise_for_pid_exact_no_expansion(self, qapp):
-        wm = GnomeWindowManager()
-        self._seed(wm, [("100", 1000), ("101", 1000), ("102", 2000)])
-        with patch(_BUS_CALL) as call:
-            wm.raise_windows_for_pid_exact(1000)
-        activated = {c.args[1] for c in call.call_args_list}
-        assert activated == {"100", "101"}
 
     def test_raise_self_is_noop(self, qapp):
         wm = GnomeWindowManager()

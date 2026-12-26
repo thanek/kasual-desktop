@@ -19,3 +19,14 @@ class LinuxPollingWindowManager(PollingWindowManager):
 
     def _owned_pids(self, pids: set[int]) -> set[int]:
         return expand_pid_tree(pids)
+
+    def activate_windows_for_pids(self, pids: set[int]) -> None:
+        for window in self._windows_for_pids(pids):
+            self.activate_window(window.id)
+
+    def minimize_windows_for_pids(self, pids: set[int]) -> None:
+        for window in self._windows_for_pids(pids):
+            self._minimize(window.id)
+
+    def _minimize(self, window_id: str) -> None:
+        self.put_away_window(window_id)

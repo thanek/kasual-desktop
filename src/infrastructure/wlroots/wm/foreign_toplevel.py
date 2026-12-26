@@ -68,19 +68,6 @@ class ForeignToplevelWindowManager(LinuxPollingWindowManager):
     def bring_back_window(self, window_id: str) -> None:
         self._toplevels.unset_minimized(_handle(window_id))
 
-    def minimize_windows_for_pids(self, pids: set[int]) -> None:
-        for window in self._windows_for_pids(pids):
-            self._toplevels.set_minimized(_handle(window.id))
-
-    def activate_windows_for_pids(self, pids: set[int]) -> None:
-        for window in self._windows_for_pids(pids):
-            self.activate_window(window.id)
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        for window in self._cache.values():
-            if window.pid == pid:
-                self.activate_window(window.id)
-
     def close(self) -> None:
         super().close()
         self._client.close()

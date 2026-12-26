@@ -109,14 +109,6 @@ class TestSwayOps:
             wm.activate_windows_for_pids({1000})
         run.assert_called_once_with(["swaymsg", "[con_id=5] focus"])
 
-    def test_raise_for_pid_exact_no_expansion(self, qapp):
-        wm = SwayWindowManager()
-        self._seed(wm, [(5, 1000), (6, 1000), (7, 2000)])
-        with patch.object(wm, "_run") as run:
-            wm.raise_windows_for_pid_exact(1000)
-        focused = {c.args[0][1] for c in run.call_args_list}
-        assert focused == {"[con_id=5] focus", "[con_id=6] focus"}
-
 
 class TestSwayLauncherFocusFollow:
     def _arm(self, wm, pids):
@@ -313,14 +305,6 @@ class TestHyprlandLuaOps:
             ["hyprctl", "dispatch",
              'hl.dsp.window.move({ window = "address:0x1", '
              'workspace = "special:kasual", follow = false })'])
-
-    def test_raise_focuses(self, qapp):
-        wm = _hyprland(speaks_lua=True)
-        _seed(wm, [("0x1", 1000)])
-        with patch.object(wm, "_run_reply", return_value="ok") as reply:
-            wm.raise_windows_for_pid_exact(1000)
-        reply.assert_called_once_with(
-            ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0x1" })'])
 
 
 _MONITOR_4K_AT_2X = {"width": 3840, "height": 2160, "scale": 2, "x": 0, "y": 0,

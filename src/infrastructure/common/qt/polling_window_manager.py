@@ -24,7 +24,7 @@ class PollingWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
         self._cache: dict[str, Window] = {}
         self._our_pid = os.getpid()
         self._refresh_timer = QTimer(self)
-        self._refresh_timer.timeout.connect(self._do_refresh)
+        self._refresh_timer.timeout.connect(self._request_list_refresh)
         self._refresh_pending = False
 
     def start_periodic_refresh(self, interval_ms: int = 3000) -> None:
@@ -48,7 +48,10 @@ class PollingWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
 
     def _do_refresh(self) -> None:
         self._refresh_pending = False
-        windows = [self._identified(window) for window in self._enum_windows()]
+        self._publish(self._enum_windows())
+
+    def _publish(self, found: list[Window]) -> None:
+        windows = [self._identified(window) for window in found]
         self._cache = {w.id: w for w in windows}
         self._windows_emitter.emit(windows)
         self._after_refresh()

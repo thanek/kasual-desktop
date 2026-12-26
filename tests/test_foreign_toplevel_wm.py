@@ -161,17 +161,6 @@ class TestOperations:
             wm.minimize_windows_for_pids({321})
         assert not pump(lambda: compositor.requests_to(handle), timeout_s=0.2)
 
-    def test_raising_an_exact_pid_activates_only_its_window(self, wm, compositor, proc):
-        proc(555, "firefox")
-        proc(666, "kitty")
-        firefox = open_window(compositor, handle=100, app_id="firefox")
-        kitty = open_window(compositor, handle=101, app_id="kitty")
-        assert pump(lambda: len(wm.cached_windows()) == 2)
-
-        wm.raise_windows_for_pid_exact(555)
-        assert pump(lambda: compositor.requests_to(firefox))
-        assert compositor.requests_to(kitty) == []
-
 
 class TestBuilding:
     def test_no_backend_without_the_toplevel_manager(self, monkeypatch, qapp):

@@ -102,6 +102,9 @@ class SwayWindowManager(WlrootsWindowManager):
         place = self._places.get(window_id)
         if place is not None:
             self._put_away_from[window_id] = place
+        self._minimize(window_id)
+
+    def _minimize(self, window_id: str) -> None:
         self._run(["swaymsg", f"[con_id={window_id}] move scratchpad"])
 
     def bring_back_window(self, window_id: str) -> None:
@@ -115,18 +118,11 @@ class SwayWindowManager(WlrootsWindowManager):
 
     def minimize_windows_for_pids(self, pids: set[int]) -> None:
         self._stop_follow()
-        for w in self._windows_for_pids(pids):
-            self._run(["swaymsg", f"[con_id={w.id}] move scratchpad"])
+        super().minimize_windows_for_pids(pids)
 
     def activate_windows_for_pids(self, pids: set[int]) -> None:
-        for w in self._windows_for_pids(pids):
-            self._run(["swaymsg", f"[con_id={w.id}] focus"])
+        super().activate_windows_for_pids(pids)
         self._begin_follow(pids)
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        for w in self._cache.values():
-            if w.pid == pid:
-                self._run(["swaymsg", f"[con_id={w.id}] focus"])
 
     def close(self) -> None:
         self._stop_follow()
@@ -161,7 +157,7 @@ class SwayWindowManager(WlrootsWindowManager):
             return
         target = self._launcher_to_focus(owned)
         if target is not None:
-            self._run(["swaymsg", f"[con_id={target.id}] focus"])
+            self.activate_window(target.id)
 
     def _launcher_to_focus(self, owned: list[Window]) -> Window | None:
         candidates = [w for w in owned if not w.active and not _covers_screen(w)]

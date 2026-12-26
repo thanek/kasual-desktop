@@ -181,12 +181,6 @@ class TestOperations:
             wm.minimize_windows_for_pids({10})
         assert mirror.minimized == []
 
-    def test_raise_for_pid_exact_does_not_expand_the_tree(self, manager_for):
-        wm, mirror, _client = manager_for(
-            [_toplevel("id-a", "game"), _toplevel("id-b", "other")],
-            {"id-a": frozenset({11}), "id-b": frozenset({12})})
-        wm.raise_windows_for_pid_exact(11)
-        assert mirror.activated == [100]
 
     def test_handing_an_app_the_screen_is_told_to_the_fullscreen_rule(self, manager_for):
         wm, _, _client = manager_for([])

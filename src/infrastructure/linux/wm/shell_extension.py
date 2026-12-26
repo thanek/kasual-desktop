@@ -96,8 +96,3 @@ class ShellExtensionWindowManager(LinuxPollingWindowManager):
             return
         logger.warning("Activation ignored for pids %s; asking again", sorted(pids))
         self._activate(pids, windows, retries)
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        for w in self._cache.values():
-            if w.pid == pid:
-                self._helper.activate_window(w.id)

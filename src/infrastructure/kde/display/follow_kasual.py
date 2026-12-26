@@ -1,21 +1,17 @@
 import json
 import logging
 import os
-import tempfile
 
 from collections.abc import Callable
 
 from PyQt6.QtCore import QObject, pyqtSlot
-from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
+from PyQt6.QtDBus import QDBusConnection
 from PyQt6.QtGui import QGuiApplication
 
 from infrastructure.common.qt.ui.target_screen import target_screen
+from infrastructure.kde.kwin_scripts import KWinScripts
 
 logger = logging.getLogger(__name__)
-
-_KWIN_SVC = 'org.kde.KWin'
-_SCRI_PATH = '/Scripting'
-_SCRI_IFACE = 'org.kde.kwin.Scripting'
 
 SERVICE = 'org.consoledesktop.KasualScreen'
 PATH = '/KasualScreen'
@@ -71,9 +67,7 @@ class KdeWindowsFollowKasual(QObject):
     def __init__(self, paused: Callable[[], bool]) -> None:
         super().__init__()
         self._paused = paused
-        self._scripting = QDBusInterface(
-            _KWIN_SVC, _SCRI_PATH, _SCRI_IFACE, QDBusConnection.sessionBus())
-        self._path: str | None = None
+        self._scripts = KWinScripts()
         self._registered = False
 
     @pyqtSlot(int, result=str)
@@ -84,7 +78,6 @@ class KdeWindowsFollowKasual(QObject):
         return screen.name() if screen is not None else STAY
 
     def start(self) -> None:
-        self._unload_any_copy_left_by_a_crash()
         bus = QDBusConnection.sessionBus()
         self._registered = (
             bus.registerObject(PATH, self, QDBusConnection.RegisterOption.ExportAllSlots)
@@ -94,45 +87,14 @@ class KdeWindowsFollowKasual(QObject):
                            SERVICE)
             bus.unregisterObject(PATH)
             return
-        path = self._write(follow_script(os.getpid()))
-        if path is None:
+        if not self._scripts.replace(PLUGIN, follow_script(os.getpid())):
             return
-        reply = self._scripting.call('loadScript', path, PLUGIN)
-        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
-            logger.warning('KWin: cannot keep launched apps on Kasual screen: %s',
-                           reply.errorMessage())
-            self._unlink(path)
-            return
-        self._scripting.call('start')
-        self._path = path
         logger.info('KWin: windows follow Kasual Desktop to its screen')
 
     def stop(self) -> None:
-        self._scripting.call('unloadScript', PLUGIN)
-        if self._path is not None:
-            self._unlink(self._path)
-            self._path = None
+        self._scripts.unload(PLUGIN)
         if self._registered:
             bus = QDBusConnection.sessionBus()
             bus.unregisterService(SERVICE)
             bus.unregisterObject(PATH)
             self._registered = False
-
-    def _unload_any_copy_left_by_a_crash(self) -> None:
-        self._scripting.call('unloadScript', PLUGIN)
-
-    def _write(self, content: str) -> str | None:
-        try:
-            fd, path = tempfile.mkstemp(suffix='.js', prefix='consoled_')
-            with os.fdopen(fd, 'w') as f:
-                f.write(content)
-            return path
-        except OSError as exc:
-            logger.error('Could not save KWin script: %s', exc)
-            return None
-
-    def _unlink(self, path: str) -> None:
-        try:
-            os.unlink(path)
-        except OSError as exc:
-            logger.debug('Script cleanup failed (%s): %s', path, exc)

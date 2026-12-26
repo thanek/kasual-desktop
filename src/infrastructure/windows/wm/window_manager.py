@@ -285,15 +285,3 @@ class WindowsWindowManager(PollingWindowManager):
                 user32.ShowWindow(hwnd, 9)
         except Exception as e:
             logger.warning("Failed to raise self: %s", e)
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        try:
-            user32 = ctypes.windll.user32
-            for window_id, window in self._cache.items():
-                if window.pid == pid:
-                    hwnd = int(window_id)
-                    user32.BringWindowToTop(hwnd)
-                    user32.ShowWindow(hwnd, 9)
-                    break
-        except Exception as e:
-            logger.warning("Failed to raise windows for pid %d: %s", pid, e)

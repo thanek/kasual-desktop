@@ -8,6 +8,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="KWin adapter")
 
 from PyQt6.QtDBus import QDBusMessage  # noqa: E402
 
+from infrastructure.kde import kwin_scripts  # noqa: E402
 from infrastructure.kde.display import follow_kasual  # noqa: E402
 from infrastructure.kde.display.follow_kasual import (  # noqa: E402
     PLUGIN, SERVICE, STAY, KdeWindowsFollowKasual, follow_script,
@@ -26,7 +27,7 @@ def scripting():
     reply = MagicMock()
     reply.type.return_value = QDBusMessage.MessageType.ReplyMessage
     iface.call.return_value = reply
-    with patch.object(follow_kasual, "QDBusInterface", return_value=iface):
+    with patch.object(kwin_scripts, "QDBusInterface", return_value=iface):
         yield iface
 
 

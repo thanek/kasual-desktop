@@ -8,21 +8,15 @@ D-Bus to _WindowListHost's receive() slot.
 
 import json
 import logging
-import os
-import tempfile
 
 from collections.abc import Callable
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSlot
-from PyQt6.QtDBus import (
-    QDBusConnection, QDBusInterface, QDBusMessage,
-)
+from PyQt6.QtDBus import QDBusConnection
 
 from domain.catalog.window import Window
-from domain.lifecycle.window_manager import WindowManager
-from domain.shared.event_emitter import EventEmitter, Unsubscribe
-from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.linux.proc import expand_pid_tree, game_identity
+from infrastructure.kde.kwin_scripts import KWinScripts
+from infrastructure.linux.wm.base import LinuxPollingWindowManager
 
 logger = logging.getLogger(__name__)
 
@@ -40,19 +34,12 @@ def to_window(d: dict) -> Window:
         desktop_file=d.get('desktopFile', '') or '',
         resource_class=d.get('resourceClass', '') or '',
         in_sight=d.get('minimized') is False,
-        game_identity=d.get('gameIdentity', ''),
     )
 
-_KWIN_SVC   = 'org.kde.KWin'
-_SCRI_PATH  = '/Scripting'
-_SCRI_IFACE = 'org.kde.kwin.Scripting'
 
 _WL_SVC   = 'org.consoledesktop.WindowList'
 _WL_PATH  = '/WindowList'
-_WL_IFACE = 'org.consoledesktop.WindowList'
 
-# Window listing script. Filter: normalWindow + not desktop/dock.
-# skipTaskbar is NOT filtered — fullscreen games may have it set.
 _LIST_SCRIPT = """\
 (function () {
     var aw = workspace.activeWindow;
@@ -84,88 +71,35 @@ _LIST_SCRIPT = """\
 })();
 """
 
-# Window activation by UUID — '{uuid}' is replaced by format().
-_ACTIVATE_SCRIPT = """\
+_ACT_ON_WANTED_SCRIPT = """\
 (function () {{
-    var target = '{uuid}';
+    var wanted = {wanted};
     var ws = workspace.windowList();
     for (var i = 0; i < ws.length; i++) {{
-        if (String(ws[i].internalId) === target) {{
-            ws[i].minimized = false;
-            workspace.activeWindow = ws[i];
-            break;
+        var w = ws[i];
+        if (wanted.indexOf({key}) !== -1) {{
+            {action}
         }}
     }}
 }})();
 """
 
-_SET_MINIMIZED_SCRIPT = """\
-(function () {{
-    var target = '{uuid}';
-    var ws = workspace.windowList();
-    for (var i = 0; i < ws.length; i++) {{
-        if (String(ws[i].internalId) === target) {{
-            ws[i].minimized = {minimized};
-            break;
-        }}
-    }}
-}})();
-"""
+_ACTIVATE = 'w.minimized = false; workspace.activeWindow = w;'
+_RAISE_WITHOUT_ACTIVATION_ANIMATION = 'w.minimized = false; workspace.raiseWindow(w);'
+_MINIMIZE = 'w.minimized = true;'
+_UNMINIMIZE = 'w.minimized = false;'
+_CLOSE = 'w.closeWindow();'
 
-_CLOSE_SCRIPT = """\
-(function () {{
-    var target = '{uuid}';
-    var ws = workspace.windowList();
-    for (var i = 0; i < ws.length; i++) {{
-        if (String(ws[i].internalId) === target) {{
-            ws[i].closeWindow();
-            break;
-        }}
-    }}
-}})();
-"""
 
-# {pids}: JSON array of PIDs (incl. descendants). No skipTaskbar filter, so
-# this also reaches fullscreen/kiosk apps invisible to the normal window list.
-_MINIMIZE_BY_PIDS_SCRIPT = """\
-(function () {{
-    var pids = {pids};
-    var ws = workspace.windowList();
-    for (var i = 0; i < ws.length; i++) {{
-        if (pids.indexOf(parseInt(ws[i].pid)) !== -1) {{
-            ws[i].minimized = true;
-        }}
-    }}
-}})();
-"""
+def act_on_window(window_id: str, action: str) -> str:
+    return _ACT_ON_WANTED_SCRIPT.format(
+        wanted=json.dumps([window_id]), key='String(w.internalId)', action=action)
 
-_ACTIVATE_BY_PIDS_SCRIPT = """\
-(function () {{
-    var pids = {pids};
-    var ws = workspace.windowList();
-    for (var i = 0; i < ws.length; i++) {{
-        if (pids.indexOf(parseInt(ws[i].pid)) !== -1) {{
-            ws[i].minimized = false;
-            workspace.activeWindow = ws[i];
-        }}
-    }}
-}})();
-"""
 
-# Like _ACTIVATE_BY_PIDS_SCRIPT but raiseWindow() instead of activeWindow, so
-# it skips KWin's activation animation — use when focus isn't required.
-_RAISE_BY_PIDS_SCRIPT = """\
-(function () {{
-    var pids = {pids};
-    var ws = workspace.windowList();
-    for (var i = 0; i < ws.length; i++) {{
-        if (pids.indexOf(parseInt(ws[i].pid)) !== -1) {{
-            ws[i].minimized = false;
-            workspace.raiseWindow(ws[i]);
-        }}
-    }}
-}})();
-"""
+def act_on_processes(pids: set[int], action: str) -> str:
+    return _ACT_ON_WANTED_SCRIPT.format(
+        wanted=json.dumps(sorted(pids)), key='parseInt(w.pid)', action=action)
+
 
 # Persistent event hook: poke us over D-Bus whenever the window stack changes, so
 # the list refreshes in ~150 ms instead of waiting for the 3 s poll — returning to
@@ -190,17 +124,13 @@ _CHANGED_DEBOUNCE_MS = 150
 
 
 class _WindowListHost(QObject):
-    """Receives KWin script results via D-Bus.
+    """KWin's callDBus names no interface, so Qt routes its calls here by slot name."""
 
-    receive() is registered via ExportAllSlots (no QDBusAbstractAdaptor needed);
-    the KWin script calls callDBus with an empty interface and Qt routes by
-    method name.
-    """
-
-    def __init__(self) -> None:
+    def __init__(self, on_list: Callable[[list[dict]], None],
+                 on_changed: Callable[[], None]) -> None:
         super().__init__()
-        self._callbacks: list = []
-        self._changed_cb: Callable[[str], None] | None = None
+        self._on_list = on_list
+        self._on_changed = on_changed
 
         bus = QDBusConnection.sessionBus()
         ok_obj = bus.registerObject(
@@ -218,29 +148,14 @@ class _WindowListHost(QObject):
         logger.debug('D-Bus receive: %d chars', len(json_str))
         try:
             data = json.loads(json_str)
-        except Exception as exc:
+        except ValueError as exc:
             logger.warning('WindowList JSON error: %s', exc)
             data = []
-        self._on_receive(data)
+        self._on_list(data)
 
     @pyqtSlot(str)
-    def windowsChanged(self, pid: str) -> None:
-        if self._changed_cb is not None:
-            self._changed_cb(pid)
-
-    def set_changed_callback(self, cb: Callable[[str], None]) -> None:
-        self._changed_cb = cb
-
-    def add_callback(self, cb) -> None:
-        self._callbacks.append(cb)
-
-    def clear_callbacks(self) -> None:
-        self._callbacks.clear()
-
-    def _on_receive(self, data: list[dict]) -> None:
-        callbacks, self._callbacks = self._callbacks, []
-        for cb in callbacks:
-            cb(data)
+    def windowsChanged(self, _pid: str) -> None:
+        self._on_changed()
 
     def cleanup(self) -> None:
         bus = QDBusConnection.sessionBus()
@@ -248,249 +163,98 @@ class _WindowListHost(QObject):
         bus.unregisterObject(_WL_PATH)
 
 
-class KWinWindowManager(QObject, WindowManager, metaclass=ProtocolQtMeta):
-    """Implements the `WindowManager` port via KWin D-Bus + one-shot scripts."""
+class KWinWindowManager(LinuxPollingWindowManager):
+    """Operations on whole processes go past the window cache, which leaves out the
+    fullscreen and kiosk windows that KWin keeps off the taskbar."""
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self._windows_emitter: EventEmitter[list[Window]] = EventEmitter()
-        bus = QDBusConnection.sessionBus()
-        self._scripting = QDBusInterface(_KWIN_SVC, _SCRI_PATH, _SCRI_IFACE, bus)
-
-        # Required in Plasma 6: start() activates the KWin scripting engine
-        # before the first loadScript(). Safe to call multiple times.
-        reply = self._scripting.call('start')
-        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
-            logger.warning('KWin scripting start() failed: %s', reply.errorMessage())
-        else:
-            logger.debug('KWin scripting engine started')
-
+        self._scripts = KWinScripts()
+        self._scripts.start_engine()
         self._host: _WindowListHost | None = None
-        self._cache:            dict[str, dict] = {}
-        self._loading  = False
-        self._counter  = 0
-
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._request_list_refresh)
+        self._listing: str | None = None
 
         self._timeout_guard = QTimer(self)
         self._timeout_guard.setSingleShot(True)
-        self._timeout_guard.timeout.connect(self._on_script_timeout)
+        self._timeout_guard.setInterval(_SCRIPT_TIMEOUT_MS)
+        self._timeout_guard.timeout.connect(self._give_up_on_the_listing)
 
-        # Coalesces bursts (a closing app drops several windows; a launcher maps
-        # a window and takes focus in the same breath).
         self._changed_debounce = QTimer(self)
         self._changed_debounce.setSingleShot(True)
         self._changed_debounce.setInterval(_CHANGED_DEBOUNCE_MS)
         self._changed_debounce.timeout.connect(self._request_list_refresh)
-        self._events_path: str | None = None
-
-    # ── Public API ─────────────────────────────────────────────────────────
 
     def start_periodic_refresh(self, interval_ms: int = 3000) -> None:
         self._ensure_host()
-        self._install_event_script()
-        self._request_list_refresh()
-        self._timer.start(interval_ms)
-
-    def stop_refresh(self) -> None:
-        self._timer.stop()
-
-    def refresh_now(self) -> None:
-        self._request_list_refresh()
+        self._scripts.replace(_EVENTS_PLUGIN, _EVENTS_SCRIPT)
+        super().start_periodic_refresh(interval_ms)
 
     def bring_cache_up_to_date(self) -> None:
         # KWin pushes every window-stack change, so the cache already follows it.
         self._request_list_refresh()
 
     def activate_window(self, window_id: str) -> None:
-        script = _ACTIVATE_SCRIPT.format(uuid=window_id.replace("'", "\\'"))
-        self._run_fire_and_forget(script, tag='activate')
+        self._scripts.run_once(act_on_window(window_id, _ACTIVATE), 'activate')
 
     def put_away_window(self, window_id: str) -> None:
-        self._set_minimized(window_id, True)
+        self._scripts.run_once(act_on_window(window_id, _MINIMIZE), 'minimize')
 
     def bring_back_window(self, window_id: str) -> None:
-        self._set_minimized(window_id, False)
-
-    def _set_minimized(self, window_id: str, minimized: bool) -> None:
-        script = _SET_MINIMIZED_SCRIPT.format(
-            uuid=window_id.replace("'", "\\'"), minimized=json.dumps(minimized))
-        self._run_fire_and_forget(script, tag='minimized' if minimized else 'unminimized')
+        self._scripts.run_once(act_on_window(window_id, _UNMINIMIZE), 'unminimize')
 
     def close_window(self, window_id: str) -> None:
-        script = _CLOSE_SCRIPT.format(uuid=window_id.replace("'", "\\'"))
-        self._run_fire_and_forget(script, tag='close')
+        self._scripts.run_once(act_on_window(window_id, _CLOSE), 'close')
 
     def minimize_windows_for_pids(self, pids: set[int]) -> None:
-        """Minimize windows for *pids*/descendants, bypassing the window cache —
-        works even for fullscreen/kiosk apps invisible to the normal list."""
-        all_pids = expand_pid_tree(pids)
-        if all_pids:
-            script = _MINIMIZE_BY_PIDS_SCRIPT.format(pids=json.dumps(sorted(all_pids)))
-            self._run_fire_and_forget(script, tag='minimize')
+        self._act_on_process_trees(pids, _MINIMIZE, 'minimize_pids')
 
     def activate_windows_for_pids(self, pids: set[int]) -> None:
-        all_pids = expand_pid_tree(pids)
-        if all_pids:
-            script = _ACTIVATE_BY_PIDS_SCRIPT.format(pids=json.dumps(sorted(all_pids)))
-            self._run_fire_and_forget(script, tag='activate_pids')
+        self._act_on_process_trees(pids, _ACTIVATE, 'activate_pids')
+
+    def _act_on_process_trees(self, pids: set[int], action: str, tag: str) -> None:
+        owned = self._owned_pids(pids)
+        if owned:
+            self._scripts.run_once(act_on_processes(owned, action), tag)
 
     def raise_self(self) -> None:
-        """Bring the Kasual Desktop's own window to the front (our process pid)."""
-        self.raise_windows_for_pid_exact(os.getpid())
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        """Raises without changing focus, so KWin skips its window-activation
-        animation — fine since input goes through
-        our own gamepad handler stack, not system focus."""
-        script = _RAISE_BY_PIDS_SCRIPT.format(pids=json.dumps([pid]))
-        self._run_fire_and_forget(script, tag='raise_pid_exact')
-
-    def cached_windows(self) -> list[Window]:
-        """Last known window list as domain Windows (the KWin dict shape stays
-        internal; callers in the application layer get the domain value object)."""
-        return [to_window(w) for w in self._cache.values()]
-
-    def on_windows_updated(
-        self, handler: Callable[[list[Window]], None]
-    ) -> Unsubscribe:
-        return self._windows_emitter.subscribe(handler)
+        self._scripts.run_once(
+            act_on_processes({self._our_pid}, _RAISE_WITHOUT_ACTIVATION_ANIMATION), 'raise_self')
 
     def close(self) -> None:
-        self.stop_refresh()
-        if self._events_path is not None:
-            self._cleanup_script(self._events_path, _EVENTS_PLUGIN)
-            self._events_path = None
-        if self._host:
+        super().close()
+        self._changed_debounce.stop()
+        self._timeout_guard.stop()
+        self._scripts.unload_all()
+        if self._host is not None:
             self._host.cleanup()
             self._host = None
 
-    # ── Internal: window list ──────────────────────────────────────────────
-
     def _ensure_host(self) -> None:
         if self._host is None:
-            self._host = _WindowListHost()
-
-    def _install_event_script(self) -> None:
-        """Load the persistent window-stack hook (idempotent). A fixed plugin
-        name plus unload-before-load clears any copy left by a crashed run."""
-        if self._events_path is not None:
-            return
-        self._scripting.call('unloadScript', _EVENTS_PLUGIN)
-        path = self._write_script(_EVENTS_SCRIPT)
-        if path is None:
-            return
-        self._host.set_changed_callback(self._on_windows_changed)
-        if self._load_script(path, _EVENTS_PLUGIN):
-            self._events_path = path
-        else:
-            try:
-                os.unlink(path)
-            except Exception as exc:
-                logger.debug("Script cleanup failed (%s): %s", path, exc)
-
-    def _on_windows_changed(self, _pid: str) -> None:
-        self._changed_debounce.start()
+            self._host = _WindowListHost(self._on_list, self._changed_debounce.start)
 
     def _request_list_refresh(self) -> None:
-        if self._loading:
+        if self._listing is not None:
             return
         self._ensure_host()
+        self._listing = self._scripts.start(_LIST_SCRIPT, 'list')
+        if self._listing is not None:
+            self._timeout_guard.start()
 
-        path = self._write_script(_LIST_SCRIPT)
-        if path is None:
+    def _on_list(self, listed: list[dict]) -> None:
+        if self._listing is None:
             return
+        self._end_the_listing()
+        windows = [to_window(entry) for entry in listed]
+        self._publish([window for window in windows if window.pid != self._our_pid])
 
-        self._counter += 1
-        plugin = f'consoled_list_{os.getpid()}_{self._counter}'
+    def _give_up_on_the_listing(self) -> None:
+        logger.warning('Timeout (%dms): KWin script did not respond – resetting',
+                       _SCRIPT_TIMEOUT_MS)
+        self._end_the_listing()
 
-        self._host.add_callback(
-            lambda wins, p=path, pg=plugin: self._on_windows(wins, p, pg)
-        )
-        self._loading = True
-        self._timeout_guard.start(_SCRIPT_TIMEOUT_MS)
-
-        if not self._load_script(path, plugin):
-            self._loading = False
-            self._timeout_guard.stop()
-            self._host.clear_callbacks()
-            try:
-                os.unlink(path)
-            except Exception as exc:
-                logger.debug("Script cleanup failed (%s): %s", path, exc)
-
-    def _on_windows(self, windows: list[dict], script_path: str, plugin: str) -> None:
-        self._loading = False
+    def _end_the_listing(self) -> None:
         self._timeout_guard.stop()
-        self._cleanup_script(script_path, plugin)
-
-        # Belt-and-braces: normally redundant with _LIST_SCRIPT's normalWindow
-        # filter, but catches our own windows if make_layer_surface() ever falls
-        # back to plain xdg toplevels (pip-bundled / non-system Qt).
-        our_pid = os.getpid()
-        windows = [w for w in windows if w.get('pid') != our_pid]
-
-        self._cache = {
-            w['id']: {**w, 'gameIdentity': game_identity(int(w.get('pid') or 0))} for w in windows
-        }
-        self._windows_emitter.emit(self.cached_windows())
-        logger.debug('Windows list: %d, active: %s', len(windows),
-                     next((w['id'] for w in windows if w.get('active')), None))
-
-    def _on_script_timeout(self) -> None:
-        if self._loading:
-            logger.warning(
-                'Timeout (%dms): KWin script did not respond – resetting',
-                _SCRIPT_TIMEOUT_MS,
-            )
-            self._loading = False
-            # Drop the orphaned callback so a late reply doesn't fire it
-            # alongside the next request's callback with that request's data.
-            if self._host is not None:
-                self._host.clear_callbacks()
-
-    # ── Internal: script helpers ───────────────────────────────────────────
-
-    def _write_script(self, content: str) -> str | None:
-        try:
-            fd, path = tempfile.mkstemp(suffix='.js', prefix='consoled_')
-            with os.fdopen(fd, 'w') as f:
-                f.write(content)
-            return path
-        except Exception as exc:
-            logger.error('Could not save script: %s', exc)
-            return None
-
-    def _load_script(self, path: str, plugin: str) -> bool:
-        reply = self._scripting.call('loadScript', path, plugin)
-        if reply.type() == QDBusMessage.MessageType.ReplyMessage:
-            # In KWin 6, start() runs scripts loaded after the previous start().
-            # Without this call, the script is loaded but never executed.
-            self._scripting.call('start')
-            logger.debug('loadScript OK: %s', plugin)
-            return True
-        logger.error('loadScript failed (%s): %s', plugin, reply.errorMessage())
-        return False
-
-    def _cleanup_script(self, path: str, plugin: str) -> None:
-        try:
-            os.unlink(path)
-        except Exception as exc:
-            logger.debug("Script cleanup failed (%s): %s", path, exc)
-        self._scripting.call('unloadScript', plugin)
-
-    def _run_fire_and_forget(self, script: str, tag: str) -> None:
-        """Loads a script without waiting for a result (window activation, etc.)."""
-        path = self._write_script(script)
-        if path is None:
-            return
-        self._counter += 1
-        plugin = f'consoled_{tag}_{os.getpid()}_{self._counter}'
-        if self._load_script(path, plugin):
-            QTimer.singleShot(500, lambda: self._cleanup_script(path, plugin))
-        else:
-            try:
-                os.unlink(path)
-            except Exception as exc:
-                logger.debug("Script cleanup failed (%s): %s", path, exc)
+        listing, self._listing = self._listing, None
+        if listing is not None:
+            self._scripts.unload(listing)

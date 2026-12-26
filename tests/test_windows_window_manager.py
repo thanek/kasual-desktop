@@ -435,23 +435,3 @@ class TestPerPidOps:
         with patch.object(wm, "activate_window") as act:
             wm.activate_windows_for_pids({999})
         act.assert_not_called()
-
-
-    def test_raise_windows_for_pid_exact_breaks_after_first(self, wm):
-        self._seed_cache(wm, [(0x10, 100, "A"), (0x20, 100, "B")])
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            wm.raise_windows_for_pid_exact(100)
-            # Only the first match is raised, not both.
-            assert windll.user32.BringWindowToTop.call_count == 1
-
-    def test_raise_windows_for_pid_exact_noop_when_no_match(self, wm):
-        self._seed_cache(wm, [(0x10, 100, "A")])
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            wm.raise_windows_for_pid_exact(999)
-            windll.user32.BringWindowToTop.assert_not_called()
-
-    def test_raise_windows_for_pid_exact_swallows_exception(self, wm):
-        self._seed_cache(wm, [(0x10, 100, "A")])
-        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
-            windll.user32.BringWindowToTop.side_effect = OSError
-            wm.raise_windows_for_pid_exact(100)   # must not raise

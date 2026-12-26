@@ -85,39 +85,32 @@ class HyprlandWindowManager(WlrootsWindowManager):
         )
 
     def activate_window(self, window_id: str) -> None:
-        self._focus(window_id)
+        target = _target(window_id)
+        if not self._dispatched_in_lua(_lua_focus(target)):
+            self._dispatch_legacy(f"focuswindow {target}")
 
     def close_window(self, window_id: str) -> None:
         target = _target(window_id)
         if not self._dispatched_in_lua(f'hl.dsp.window.close({{ window = "{target}" }})'):
             self._dispatch_legacy(f"closewindow {target}")
 
-    def minimize_windows_for_pids(self, pids: set[int]) -> None:
-        for w in self._windows_for_pids(pids):
-            self._park_on_special_workspace(w.id)
-
     def activate_windows_for_pids(self, pids: set[int]) -> None:
         for w in self._windows_for_pids(pids):
             self._refullscreen_what_hyprland_mapped_unfocused(w.id)
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        for w in self._cache.values():
-            if w.pid == pid:
-                self._focus(w.id)
 
     def put_away_window(self, window_id: str) -> None:
         workspace = self._workspaces.get(window_id)
         if workspace:
             self._put_away_from[window_id] = workspace
-        self._park_on_special_workspace(window_id)
+        self._minimize(window_id)
 
     def bring_back_window(self, window_id: str) -> None:
         workspace = self._put_away_from.pop(window_id, None)
         if workspace:
             self._move_silently(window_id, workspace)
 
-    def _park_on_special_workspace(self, address: str) -> None:
-        self._move_silently(address, _SPECIAL_WORKSPACE)
+    def _minimize(self, window_id: str) -> None:
+        self._move_silently(window_id, _SPECIAL_WORKSPACE)
 
     def _move_silently(self, address: str, workspace: str) -> None:
         target = _target(address)
@@ -125,11 +118,6 @@ class HyprlandWindowManager(WlrootsWindowManager):
                 f'hl.dsp.window.move({{ window = "{target}", '
                 f'workspace = "{workspace}", follow = false }})'):
             self._dispatch_legacy(f"movetoworkspacesilent {workspace},{target}")
-
-    def _focus(self, address: str) -> None:
-        target = _target(address)
-        if not self._dispatched_in_lua(_lua_focus(target)):
-            self._dispatch_legacy(f"focuswindow {target}")
 
     def _refullscreen_what_hyprland_mapped_unfocused(self, address: str) -> None:
         target = _target(address)

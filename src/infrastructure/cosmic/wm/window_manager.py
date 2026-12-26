@@ -145,16 +145,6 @@ class CosmicWindowManager(LinuxPollingWindowManager):
         if handle is not None:
             self._toplevels.unminimize(handle)
 
-    def minimize_windows_for_pids(self, pids: set[int]) -> None:
-        for window in self._windows_for_pids(pids):
-            handle = self._toplevels.handle_for(window.id)
-            if handle is not None:
-                self._toplevels.minimize(handle)
-
-    def activate_windows_for_pids(self, pids: set[int]) -> None:
-        for window in self._windows_for_pids(pids):
-            self.activate_window(window.id)
-
     def screen_given_to_app(self) -> None:
         self._fullscreen.screen_given_to_app()
         self._focus.screen_given_to_app()
@@ -170,11 +160,6 @@ class CosmicWindowManager(LinuxPollingWindowManager):
     def keyboard_back_from_menu(self) -> None:
         self._focus.keyboard_back_from_menu()
         QTimer.singleShot(_MENU_LETS_THE_KEYBOARD_GO_MS, self._request_list_refresh)
-
-    def raise_windows_for_pid_exact(self, pid: int) -> None:
-        for window in self._cache.values():
-            if pid in self._candidate_pids.get(window.id, frozenset()):
-                self.activate_window(window.id)
 
     def close(self) -> None:
         super().close()
