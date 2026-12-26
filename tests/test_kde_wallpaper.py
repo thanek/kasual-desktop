@@ -47,6 +47,22 @@ class TestDirectFile:
         plasma_cfg(_wallpaper_section(f"file://{img}"))
         assert KdeSystemWallpaper().current().image_path == str(img)
 
+    @pytest.mark.parametrize("name, stored", [("my bg.png", "my%20bg.png"), ("50%25.png", "50%25.png")])
+    def test_reads_a_uri_encoded_or_not(self, plasma_cfg, tmp_path, name, stored):
+        (tmp_path / name).write_bytes(b"x")
+        plasma_cfg(_wallpaper_section(f"file://{tmp_path}/{stored}"))
+        assert KdeSystemWallpaper().current().image_path == str(tmp_path / name)
+
+    def test_the_last_of_duplicate_keys_wins(self, plasma_cfg, tmp_path):
+        img = tmp_path / "bg.png"
+        img.write_bytes(b"x")
+        plasma_cfg(_wallpaper_section("/gone.png") + f"Image={img}\n")
+        assert KdeSystemWallpaper().current().image_path == str(img)
+
+    def test_a_broken_config_is_no_wallpaper(self, plasma_cfg):
+        plasma_cfg("no section here\n")
+        assert KdeSystemWallpaper().current() is None
+
     def test_missing_file_is_skipped(self, plasma_cfg, tmp_path):
         plasma_cfg(_wallpaper_section(str(tmp_path / "nope.png")))
         assert KdeSystemWallpaper().current() is None

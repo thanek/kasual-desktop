@@ -203,6 +203,13 @@ class TestSwayWallpaper:
         )
         assert SwayWallpaper().current().image_path == str(second)
 
+    def test_follows_an_include_relative_to_the_config(self, config_home, tmp_path):
+        img = _image(tmp_path)
+        self._write_config(config_home, "include config.d/*\n")
+        (config_home / "sway" / "config.d").mkdir()
+        (config_home / "sway" / "config.d" / "bg").write_text(f"output * bg {img} fill\n")
+        assert SwayWallpaper().current().image_path == str(img)
+
     def test_solid_color_bg_is_not_a_file(self, config_home):
         self._write_config(config_home, "output * bg #285577 solid_color\n")
         assert SwayWallpaper().current() is None

@@ -1,16 +1,14 @@
 """PointerHiding for Sway: the seat's hide_cursor, handed back to the user's config when the gamepad leaves."""
 
-import glob
 import json
 import logging
-import os
 import re
 import subprocess
 from collections.abc import Callable
-from pathlib import Path
 from typing import Protocol
 
 from domain.input.pointer_hiding import PointerHiding
+from infrastructure.wlroots.sway_config import config_lines, read_config, user_config_dir
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +16,6 @@ IDLE_MS = 1000
 NEVER = 0
 
 _SEAT_HIDE_CURSOR = re.compile(r"^\s*seat\s+(\S+)\s+hide_cursor\s+(\d+)\s*$")
-_INCLUDE = re.compile(r"^\s*include\s+(.+?)\s*$")
 _CLI_TIMEOUT_S = 2.0
 
 
@@ -44,41 +41,16 @@ class SwaymsgIpc(SwayIpc):
             return ""
 
 
-def _read_file(path: str) -> str:
-    try:
-        return Path(path).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return ""
-
-
-def _sway_config_dir() -> str:
-    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
-                        "sway")
-
-
-def _included_paths(pattern: str) -> list[str]:
-    expanded = os.path.expanduser(pattern.strip("'\""))
-    if not os.path.isabs(expanded):
-        expanded = os.path.join(_sway_config_dir(), expanded)
-    return sorted(glob.glob(expanded))
-
-
-def users_hide_cursor(config: str, read: Callable[[str], str] = _read_file,
-                      seen: frozenset[str] = frozenset()) -> list[tuple[str, str]]:
-    settings: list[tuple[str, str]] = []
-    for line in config.splitlines():
-        if setting := _SEAT_HIDE_CURSOR.match(line):
-            settings.append((setting[1], setting[2]))
-        elif include := _INCLUDE.match(line):
-            for path in _included_paths(include[1]):
-                if path not in seen:
-                    settings += users_hide_cursor(read(path), read, seen | {path})
-    return settings
+def users_hide_cursor(config: str,
+                      read: Callable[[str], str] = read_config) -> list[tuple[str, str]]:
+    settings = (_SEAT_HIDE_CURSOR.match(line)
+                for line in config_lines(config, user_config_dir(), read))
+    return [(setting[1], setting[2]) for setting in settings if setting]
 
 
 class SwayPointerHiding(PointerHiding):
     def __init__(self, sway: SwayIpc | None = None,
-                 read: Callable[[str], str] = _read_file) -> None:
+                 read: Callable[[str], str] = read_config) -> None:
         self._sway = sway or SwaymsgIpc()
         self._read = read
         self._hiding = False

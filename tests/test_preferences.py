@@ -33,6 +33,25 @@ def cfg(tmp_path, monkeypatch):
     return tmp_path
 
 
+class TestWriting:
+    def test_an_interrupted_write_keeps_the_earlier_preferences(self, cfg, monkeypatch):
+        DesktopPowerPreference().set_default(RESTART)
+
+        def power_cut(*_args):
+            raise OSError("interrupted")
+        monkeypatch.setattr("infrastructure.common.catalog.preferences.os.replace", power_cut)
+        DesktopPowerPreference().set_default(SHUTDOWN)
+        assert DesktopPowerPreference().default() == RESTART
+
+    def test_a_symlinked_file_stays_a_symlink(self, cfg):
+        real = cfg / "dotfiles.json"
+        real.write_text("{}")
+        (cfg / "preferences.json").symlink_to(real)
+        DesktopPowerPreference().set_default(RESTART)
+        assert (cfg / "preferences.json").is_symlink()
+        assert json.loads(real.read_text()) == {"power_default": RESTART}
+
+
 class TestDefault:
     def test_falls_back_to_sleep_when_unset(self, cfg):
         assert DesktopPowerPreference().default() == SLEEP

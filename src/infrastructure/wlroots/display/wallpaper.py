@@ -18,6 +18,7 @@ from pathlib import Path
 
 from domain.shell.wallpaper import SystemWallpaper, Wallpaper
 from infrastructure.linux.display.wallpaper import StaticFileWallpaper, pcmanfm_image
+from infrastructure.wlroots.sway_config import config_lines, read_config, user_config_dir
 
 logger = logging.getLogger(__name__)
 
@@ -140,16 +141,11 @@ class SwayWallpaper(SystemWallpaper):
         return None
 
     def _config_paths(self) -> list[Path]:
-        base = os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")
-        return [Path(base) / "sway" / "config", Path("/etc/sway/config")]
+        return [user_config_dir() / "config", Path("/etc/sway/config")]
 
     def _scan(self, config: Path) -> str | None:
-        try:
-            text = config.read_text(encoding="utf-8")
-        except OSError:
-            return None
         found: str | None = None
-        for line in text.splitlines():
+        for line in config_lines(read_config(str(config)), config.parent):
             stripped = line.strip()
             if stripped.startswith("#"):
                 continue

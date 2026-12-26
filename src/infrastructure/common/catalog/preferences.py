@@ -7,6 +7,7 @@ cross-platform config root, as plain key→value JSON.
 
 import json
 import logging
+import os
 from pathlib import Path
 
 from domain.appearance.animation_tuning import Setting, Tuning
@@ -82,9 +83,15 @@ def _write(data: dict) -> None:
     path = _preferences_file()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        _replace_whole(path.resolve(), json.dumps(data, indent=2))
     except OSError as exc:
         logger.error("Cannot write preferences %s: %s", path, exc)
+
+
+def _replace_whole(path: Path, text: str) -> None:
+    unfinished = path.with_name(path.name + ".tmp")
+    unfinished.write_text(text, encoding="utf-8")
+    os.replace(unfinished, path)
 
 
 class DesktopPowerPreference(PowerPreference):

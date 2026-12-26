@@ -1,6 +1,5 @@
 import logging
 import os
-import signal
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -119,12 +118,14 @@ from domain.shell.desktop_control import DesktopControl
 from infrastructure.common.qt.i18n import install_translations
 from infrastructure.common.lifecycle.settings_bookmark import EnvironmentSettingsBookmark
 from infrastructure.common.qt.ui.target_screen import target_screen
+from infrastructure.linux.quit_signals import QuitOnSignals
 from infrastructure.linux.restart_curtain import RestartCurtain, StillFrame
 from infrastructure.linux.session_restart import ExecSessionRestart, replace_this_process
 from infrastructure.linux.desktop_remote import DesktopRemote
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.display.rescale import RescaleWhenIdle
+from domain.display.selection import DisplaySelection
 from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
 from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import InterfaceSizeSelection
@@ -141,7 +142,7 @@ from domain.menu.palette import TILE_COLORS
 from infrastructure.common.qt.ui import effects, glass, styles
 from infrastructure.common.qt.ui.picture_pixels import picture_pixels
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
-from infrastructure.common.qt.ui.theme import theme_named, with_roundness
+from infrastructure.common.qt.ui.theme import Theme, theme_named, with_roundness
 from infrastructure.common.qt.ui.typeface import Typeface
 from infrastructure.common.qt.ui.tv_scaling import (
     kasual_desktop_scale_is_stale, scale_to_the_screens, scaled_by_the_user,
@@ -207,7 +208,7 @@ def _hud_setup(hud: MangoHudControl) -> SetupReadiness:
 
 
 def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference,
-                           roundness: RoundnessPreference, appearance: PortalAppearance) -> None:
+                           roundness: RoundnessPreference, appearance: PortalAppearance) -> Theme:
     chosen = preference.chosen()
     color = accent_color(accent.chosen(), appearance.accent())
     if chosen == SYSTEM:
@@ -217,8 +218,19 @@ def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference
     theme = with_roundness(theme, roundness.chosen().scale)
     styles.use(theme)
     glass.outline_with(theme.rims.plain if theme.rims is not None else None)
+    _frost_what_lies_behind(theme)
+    return theme
+
+
+def _frost_what_lies_behind(theme: Theme) -> None:
     if theme.glass is not None:
         glass.use(build_backdrop(COMPOSITOR, theme.glass))
+
+
+def _catch_up_with_the_extension(theme: Theme, displays: DisplaySelection) -> None:
+    if COMPOSITOR is Compositor.GNOME:
+        _frost_what_lies_behind(theme)
+        displays.settle()
 
 
 def _gamepad_access_gate(view) -> SetupGate:
@@ -236,6 +248,7 @@ def _gamepad_access_gate(view) -> SetupGate:
 @dataclass(frozen=True)
 class _ChosenLook:
     theme: DesktopThemePreference
+    worn_theme: Theme
     accent: DesktopAccentPreference
     roundness: DesktopRoundnessPreference
     font: FontSelection
@@ -268,16 +281,20 @@ def _quit_if_already_running(app: QApplication, log_file: Path) -> SingleInstanc
 
 def _wear_the_chosen_look(app: QApplication) -> _ChosenLook:
     install_bundled_fontawesome5()
-    look = _ChosenLook(
-        theme=DesktopThemePreference(),
-        accent=DesktopAccentPreference(),
-        roundness=DesktopRoundnessPreference(),
-        font=FontSelection(DesktopFontPreference(), Typeface(app).wear),
-        portal=PortalAppearance(parent=app),
+    theme = DesktopThemePreference()
+    accent = DesktopAccentPreference()
+    roundness = DesktopRoundnessPreference()
+    font = FontSelection(DesktopFontPreference(), Typeface(app).wear)
+    portal = PortalAppearance(parent=app)
+    return _ChosenLook(
+        theme=theme,
+        worn_theme=_wear_the_chosen_theme(theme, accent, roundness, portal),
+        accent=accent,
+        roundness=roundness,
+        font=font,
+        portal=portal,
         interface_effect=InterfaceEffectSelection(DesktopInterfaceEffectPreference(), effects.wear),
     )
-    _wear_the_chosen_theme(look.theme, look.accent, look.roundness, look.portal)
-    return look
 
 
 def _app_adder(provisioning: DesktopAppProvisioning, provisioning_uc: Provisioning) -> AppAdder:
@@ -406,9 +423,6 @@ def _pass_gates_then(gates: list[Callable[[], SetupGate | None]], start: Callabl
 
 
 def main() -> None:
-    # Qt's Wayland event loop swallows SIGINT, so Python's handler would never run.
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
-
     log_file = setup_logging(Path.home() / ".local" / "cache" / "kasual")
     version = get_version()
     logger.info("Running Kasual Desktop %s", version)
@@ -417,6 +431,7 @@ def main() -> None:
     install_root = Path(__file__).parent.parent
     interface_size = InterfaceSizeSelection(DesktopInterfaceSizePreference())
     app = _create_application(version, install_root, interface_size)
+    QuitOnSignals(app)
     single_instance_lock_held_while_running = _quit_if_already_running(app, log_file)  # noqa: F841
     look = _wear_the_chosen_look(app)
 
@@ -543,6 +558,7 @@ def main() -> None:
         start_once_running_stop_on_quit(app, notification_monitor)
         app.aboutToQuit.connect(desktop.leave_for_good)
         app.aboutToQuit.connect(controller.shutdown)
+        app.aboutToQuit.connect(wm.close)
         app.aboutToQuit.connect(log_viewer.close)
         return desktop
 
@@ -560,11 +576,14 @@ def main() -> None:
             provisioning, provisioning_uc, gamepad, feedback,
             start_session_then_offer_background_hint, autostart)
 
-    _pass_gates_then([
-        lambda: _extension_gate(app, gamepad, feedback),
-        lambda: _layer_shell_gate(gamepad_access_view),
-        lambda: gamepad_access,
-    ], start)
+    def pass_the_other_gates() -> None:
+        _catch_up_with_the_extension(look.worn_theme, display_selection)
+        _pass_gates_then([
+            lambda: _layer_shell_gate(gamepad_access_view),
+            lambda: gamepad_access,
+        ], start)
+
+    _pass_gates_then([lambda: _extension_gate(app, gamepad, feedback)], pass_the_other_gates)
 
     QTimer.singleShot(0, feedback.init)
 

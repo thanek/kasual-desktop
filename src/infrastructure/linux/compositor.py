@@ -469,10 +469,8 @@ def build_display_placement(
     )
     compositor = compositor or detect_compositor()
     if compositor is Compositor.GNOME:
-        from infrastructure.gnome.helper import helper_present
-        if helper_present():
-            from infrastructure.gnome.qt.placement import GnomePlacement
-            return GnomePlacement()
+        from infrastructure.gnome.qt.placement import GnomePlacement
+        return GnomePlacement()
     if layer_surfaces_must_stay_mapped(compositor):
         return screen_placement.RelaunchingPlacement(relaunch)
     if surface_sized_by_compositor(compositor):
