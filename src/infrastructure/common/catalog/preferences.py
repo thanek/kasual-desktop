@@ -8,7 +8,9 @@ cross-platform config root, as plain key→value JSON.
 import json
 import logging
 import os
+from collections.abc import Iterable
 from pathlib import Path
+from typing import TypeVar
 
 from domain.appearance.animation_tuning import Setting, Tuning
 from domain.appearance.palette import COLOR_COUNT, Palette, from_hex, palette_from, to_hex
@@ -36,6 +38,8 @@ from domain.system.power_preference import PowerPreference
 from infrastructure.common.catalog.app_config import config_root
 
 logger = logging.getLogger(__name__)
+
+_Option = TypeVar("_Option")
 
 _POWER_DEFAULT_KEY = "power_default"
 _BACKGROUND_HINT_KEY = "background_hint_shown"
@@ -94,21 +98,52 @@ def _replace_whole(path: Path, text: str) -> None:
     os.replace(unfinished, path)
 
 
+def _store(key: str, value: object) -> None:
+    _write(_read() | {key: value})
+
+
+def _store_or_forget(key: str, value: object | None) -> None:
+    if value is None:
+        _forget(key)
+    else:
+        _store(key, value)
+
+
+def _forget(*keys: str) -> None:
+    _write({key: value for key, value in _read().items() if key not in keys})
+
+
+def _one_of(options: Iterable[_Option], key: str, default: _Option) -> _Option:
+    stored = _read().get(key)
+    return next((option for option in options if option == stored), default)
+
+
+def _stored_text(key: str) -> str | None:
+    stored = _read().get(key)
+    return stored if isinstance(stored, str) and stored else None
+
+
+def _stored_strings(key: str) -> list[str]:
+    stored = _read().get(key)
+    return [item for item in stored if isinstance(item, str)] if isinstance(stored, list) else []
+
+
+def _stored_mapping(key: str) -> dict:
+    stored = _read().get(key)
+    return stored if isinstance(stored, dict) else {}
+
+
 class DesktopPowerPreference(PowerPreference):
     """Persists the default power action in ``<config>/preferences.json``."""
 
     def default(self) -> str:
-        value = _read().get(_POWER_DEFAULT_KEY)
-        # Guard against a hand-edited or stale value naming a non-power action.
-        return value if value in POWER_ACTIONS else SLEEP
+        return _one_of(POWER_ACTIONS, _POWER_DEFAULT_KEY, SLEEP)
 
     def set_default(self, action_key: str) -> None:
         if action_key not in POWER_ACTIONS:
             logger.warning("Ignoring non-power default: %r", action_key)
             return
-        data = _read()
-        data[_POWER_DEFAULT_KEY] = action_key
-        _write(data)
+        _store(_POWER_DEFAULT_KEY, action_key)
 
 
 class DesktopBackgroundHintMemory(BackgroundHintMemory):
@@ -116,57 +151,37 @@ class DesktopBackgroundHintMemory(BackgroundHintMemory):
         return bool(_read().get(_BACKGROUND_HINT_KEY))
 
     def mark_shown(self) -> None:
-        data = _read()
-        data[_BACKGROUND_HINT_KEY] = True
-        _write(data)
+        _store(_BACKGROUND_HINT_KEY, True)
 
 
 class DesktopDisplayPreference(DisplayPreference):
     def preferred(self) -> str | None:
-        value = _read().get(_DISPLAY_KEY)
-        return value if isinstance(value, str) and value else None
+        return _stored_text(_DISPLAY_KEY)
 
     def set_preferred(self, display_id: str | None) -> None:
-        data = _read()
-        if display_id is None:
-            data.pop(_DISPLAY_KEY, None)
-        else:
-            data[_DISPLAY_KEY] = display_id
-        _write(data)
+        _store_or_forget(_DISPLAY_KEY, display_id)
 
 
 class DesktopOutputPreference(OutputPreference):
     def preferred(self) -> AudioOutput | None:
-        data = _read()
-        output_id = data.get(_AUDIO_OUTPUT_KEY)
-        if not isinstance(output_id, str) or not output_id:
+        output_id = _stored_text(_AUDIO_OUTPUT_KEY)
+        if output_id is None:
             return None
-        label = data.get(_AUDIO_OUTPUT_LABEL_KEY)
-        return AudioOutput(output_id, label if isinstance(label, str) and label else output_id)
+        return AudioOutput(output_id, _stored_text(_AUDIO_OUTPUT_LABEL_KEY) or output_id)
 
     def set_preferred(self, output: AudioOutput | None) -> None:
-        data = _read()
         if output is None:
-            data.pop(_AUDIO_OUTPUT_KEY, None)
-            data.pop(_AUDIO_OUTPUT_LABEL_KEY, None)
+            _forget(_AUDIO_OUTPUT_KEY, _AUDIO_OUTPUT_LABEL_KEY)
         else:
-            data[_AUDIO_OUTPUT_KEY] = output.id
-            data[_AUDIO_OUTPUT_LABEL_KEY] = output.label
-        _write(data)
+            _write(_read() | {_AUDIO_OUTPUT_KEY: output.id, _AUDIO_OUTPUT_LABEL_KEY: output.label})
 
 
 class DesktopBorrowedOutputMemory(BorrowedOutputMemory):
     def borrowed_from_system(self) -> str | None:
-        value = _read().get(_BORROWED_AUDIO_OUTPUT_KEY)
-        return value if isinstance(value, str) and value else None
+        return _stored_text(_BORROWED_AUDIO_OUTPUT_KEY)
 
     def remember_borrowed_from_system(self, output_id: str | None) -> None:
-        data = _read()
-        if output_id is None:
-            data.pop(_BORROWED_AUDIO_OUTPUT_KEY, None)
-        else:
-            data[_BORROWED_AUDIO_OUTPUT_KEY] = output_id
-        _write(data)
+        _store_or_forget(_BORROWED_AUDIO_OUTPUT_KEY, output_id)
 
 
 _RENAMED_THEMES = {"liquid_glass": GLASS}
@@ -174,25 +189,19 @@ _RENAMED_THEMES = {"liquid_glass": GLASS}
 
 class DesktopThemePreference(ThemePreference):
     def chosen(self) -> str:
-        stored = _read().get(_THEME_KEY)
-        theme = _RENAMED_THEMES.get(stored, stored)
-        return theme if theme in THEMES else SIMPLE
+        theme = _one_of((*THEMES, *_RENAMED_THEMES), _THEME_KEY, SIMPLE)
+        return _RENAMED_THEMES.get(theme, theme)
 
     def set_chosen(self, theme: str) -> None:
-        data = _read()
-        data[_THEME_KEY] = theme
-        _write(data)
+        _store(_THEME_KEY, theme)
 
 
 class DesktopAccentPreference(AccentPreference):
     def chosen(self) -> str:
-        accent = _read().get(_ACCENT_KEY)
-        return accent if accent in NAMED_ACCENTS or accent in TILE_COLORS else SYSTEM_ACCENT
+        return _one_of((*NAMED_ACCENTS, *TILE_COLORS), _ACCENT_KEY, SYSTEM_ACCENT)
 
     def set_chosen(self, accent: str) -> None:
-        data = _read()
-        data[_ACCENT_KEY] = accent
-        _write(data)
+        _store(_ACCENT_KEY, accent)
 
 
 class DesktopRoundnessPreference(RoundnessPreference):
@@ -201,37 +210,28 @@ class DesktopRoundnessPreference(RoundnessPreference):
         return Roundness(stored) if type(stored) is int and stored in tuple(Roundness) else Roundness.MAXIMAL
 
     def set_chosen(self, roundness: Roundness) -> None:
-        data = _read()
-        data[_ROUNDNESS_KEY] = int(roundness)
-        _write(data)
+        _store(_ROUNDNESS_KEY, int(roundness))
 
 
 class DesktopFontPreference(FontPreference):
     def chosen(self) -> str:
-        stored = _read().get(_FONT_KEY)
-        return stored if stored in FONTS else DEFAULT_FONT
+        return _one_of(FONTS, _FONT_KEY, DEFAULT_FONT)
 
     def set_chosen(self, font: str) -> None:
-        data = _read()
-        data[_FONT_KEY] = font
-        _write(data)
+        _store(_FONT_KEY, font)
 
 
 class DesktopInterfaceEffectPreference(InterfaceEffectPreference):
     def chosen(self) -> str:
-        stored = _read().get(_INTERFACE_EFFECT_KEY)
-        return stored if stored in INTERFACE_EFFECTS else DEFAULT_EFFECT
+        return _one_of(INTERFACE_EFFECTS, _INTERFACE_EFFECT_KEY, DEFAULT_EFFECT)
 
     def set_chosen(self, effect: str) -> None:
-        data = _read()
-        data[_INTERFACE_EFFECT_KEY] = effect
-        _write(data)
+        _store(_INTERFACE_EFFECT_KEY, effect)
 
 
 class DesktopInterfaceSizePreference(InterfaceSizePreference):
     def chosen(self) -> str:
-        stored = _read().get(_INTERFACE_SIZE_KEY)
-        return stored if stored in INTERFACE_SIZES else DEFAULT_INTERFACE_SIZE
+        return _one_of(INTERFACE_SIZES, _INTERFACE_SIZE_KEY, DEFAULT_INTERFACE_SIZE)
 
     def set_chosen(self, size: str) -> None:
         _store(_INTERFACE_SIZE_KEY, size)
@@ -239,32 +239,22 @@ class DesktopInterfaceSizePreference(InterfaceSizePreference):
 
 class DesktopLibraryPreference(LibraryPreference):
     def order(self) -> list[str]:
-        return _strings(_read().get(_LIBRARY_ORDER_KEY))
+        return _stored_strings(_LIBRARY_ORDER_KEY)
 
     def set_order(self, order: list[str]) -> None:
-        data = _read()
-        data[_LIBRARY_ORDER_KEY] = order
-        _write(data)
+        _store(_LIBRARY_ORDER_KEY, order)
 
     def hidden(self) -> set[str]:
-        return set(_strings(_read().get(_HIDDEN_LIBRARIES_KEY)))
+        return set(_stored_strings(_HIDDEN_LIBRARIES_KEY))
 
     def set_hidden(self, hidden: set[str]) -> None:
-        data = _read()
-        data[_HIDDEN_LIBRARIES_KEY] = sorted(hidden)
-        _write(data)
+        _store(_HIDDEN_LIBRARIES_KEY, sorted(hidden))
 
     def titles_shown(self) -> bool:
         return _read().get(_LIBRARY_TITLES_KEY) is not False
 
     def set_titles_shown(self, shown: bool) -> None:
-        data = _read()
-        data[_LIBRARY_TITLES_KEY] = shown
-        _write(data)
-
-
-def _strings(stored: object) -> list[str]:
-    return [item for item in stored if isinstance(item, str)] if isinstance(stored, list) else []
+        _store(_LIBRARY_TITLES_KEY, shown)
 
 
 class DesktopClockPreference(ClockPreference):
@@ -277,13 +267,10 @@ class DesktopClockPreference(ClockPreference):
 
 class DesktopWallpaperPreference(WallpaperPreference):
     def source(self) -> WallpaperSource:
-        stored = _read().get(_WALLPAPER_SOURCE_KEY)
-        return WallpaperSource(stored) if stored in tuple(WallpaperSource) else DEFAULT_WALLPAPER_SOURCE
+        return _one_of(WallpaperSource, _WALLPAPER_SOURCE_KEY, DEFAULT_WALLPAPER_SOURCE)
 
     def set_source(self, source: WallpaperSource) -> None:
-        data = _read()
-        data[_WALLPAPER_SOURCE_KEY] = str(source)
-        _write(data)
+        _store(_WALLPAPER_SOURCE_KEY, source)
 
     def own_picture(self) -> str | None:
         return _stored_text(_OWN_WALLPAPER_KEY)
@@ -298,72 +285,54 @@ class DesktopWallpaperPreference(WallpaperPreference):
         _store(_OWN_VIDEO_WALLPAPER_KEY, path)
 
     def animation(self) -> Animation:
-        stored = _read().get(_WALLPAPER_ANIMATION_KEY)
-        return Animation(stored) if stored in tuple(Animation) else Animation.DRIFTING_LIGHTS
+        return _one_of(Animation, _WALLPAPER_ANIMATION_KEY, Animation.DRIFTING_LIGHTS)
 
     def set_animation(self, animation: Animation) -> None:
-        data = _read()
-        data[_WALLPAPER_ANIMATION_KEY] = str(animation)
-        _write(data)
+        _store(_WALLPAPER_ANIMATION_KEY, animation)
 
     def animation_palette(self, animation: Animation) -> Palette | None:
-        stored = _read().get(_WALLPAPER_PALETTES_KEY, {})
-        hexes = stored.get(str(animation)) if isinstance(stored, dict) else None
+        hexes = _stored_mapping(_WALLPAPER_PALETTES_KEY).get(animation)
         if not isinstance(hexes, list) or len(hexes) != COLOR_COUNT:
             return None
         colors = [from_hex(text) if isinstance(text, str) else None for text in hexes]
         return None if None in colors else palette_from(colors)
 
     def set_animation_palette(self, animation: Animation, palette: Palette | None) -> None:
-        data = _read()
-        palettes = data.get(_WALLPAPER_PALETTES_KEY)
-        palettes = palettes if isinstance(palettes, dict) else {}
+        palettes = _stored_mapping(_WALLPAPER_PALETTES_KEY)
         if palette is None:
-            palettes.pop(str(animation), None)
+            palettes.pop(animation, None)
         else:
-            palettes[str(animation)] = [to_hex(color) for color in palette.colors]
-        data[_WALLPAPER_PALETTES_KEY] = palettes
-        _write(data)
+            palettes[animation] = [to_hex(color) for color in palette.colors]
+        _store(_WALLPAPER_PALETTES_KEY, palettes)
 
     def palette_folder(self, animation: Animation) -> str | None:
-        stored = _read().get(_WALLPAPER_PALETTE_FOLDERS_KEY)
-        folder = stored.get(str(animation)) if isinstance(stored, dict) else None
+        folder = _stored_mapping(_WALLPAPER_PALETTE_FOLDERS_KEY).get(animation)
         return folder if isinstance(folder, str) and folder else None
 
     def set_palette_folder(self, animation: Animation, folder: str) -> None:
-        data = _read()
-        folders = data.get(_WALLPAPER_PALETTE_FOLDERS_KEY)
-        folders = folders if isinstance(folders, dict) else {}
-        folders[str(animation)] = folder
-        data[_WALLPAPER_PALETTE_FOLDERS_KEY] = folders
-        _write(data)
+        folders = _stored_mapping(_WALLPAPER_PALETTE_FOLDERS_KEY)
+        _store(_WALLPAPER_PALETTE_FOLDERS_KEY, folders | {animation: folder})
 
     def animation_tuning(self, animation: Animation) -> Tuning:
-        stored = _read().get(_WALLPAPER_TUNINGS_KEY)
-        levels = stored.get(str(animation)) if isinstance(stored, dict) else None
+        levels = _stored_mapping(_WALLPAPER_TUNINGS_KEY).get(animation)
         tuning = Tuning()
         for setting in Setting:
-            level = levels.get(str(setting)) if isinstance(levels, dict) else None
+            level = levels.get(setting) if isinstance(levels, dict) else None
             if isinstance(level, int) and not isinstance(level, bool):
                 tuning = tuning.with_level(setting, level)
         return tuning
 
     def set_animation_tuning(self, animation: Animation, tuning: Tuning) -> None:
-        data = _read()
-        tunings = data.get(_WALLPAPER_TUNINGS_KEY)
-        tunings = tunings if isinstance(tunings, dict) else {}
-        tunings[str(animation)] = {str(setting): level for setting, level in tuning.levels.items()}
-        data[_WALLPAPER_TUNINGS_KEY] = tunings
-        _write(data)
+        tunings = _stored_mapping(_WALLPAPER_TUNINGS_KEY)
+        _store(_WALLPAPER_TUNINGS_KEY, tunings | {animation: dict(tuning.levels)})
 
 
 class DesktopBackgroundSoundPreference(BackgroundSoundPreference):
     def source(self) -> SoundSource:
-        stored = _read().get(_BACKGROUND_SOUND_SOURCE_KEY)
-        return SoundSource(stored) if stored in tuple(SoundSource) else DEFAULT_SOURCE
+        return _one_of(SoundSource, _BACKGROUND_SOUND_SOURCE_KEY, DEFAULT_SOURCE)
 
     def set_source(self, source: SoundSource) -> None:
-        _store(_BACKGROUND_SOUND_SOURCE_KEY, str(source))
+        _store(_BACKGROUND_SOUND_SOURCE_KEY, source)
 
     def library_sound(self) -> str:
         return _stored_text(_LIBRARY_BACKGROUND_SOUND_KEY) or DEFAULT_LIBRARY_SOUND.file
@@ -385,26 +354,11 @@ class DesktopBackgroundSoundPreference(BackgroundSoundPreference):
         _store(_BACKGROUND_SOUND_VOLUME_KEY, volume)
 
     def playback_point(self) -> PlaybackPoint | None:
-        stored = _read().get(_BACKGROUND_SOUND_PLAYBACK_KEY)
-        if not isinstance(stored, dict):
-            return None
+        stored = _stored_mapping(_BACKGROUND_SOUND_PLAYBACK_KEY)
         path, position = stored.get("path"), stored.get("position_ms")
         if not (isinstance(path, str) and path and type(position) is int and position >= 0):
             return None
         return PlaybackPoint(path, position)
 
     def set_playback_point(self, point: PlaybackPoint) -> None:
-        data = _read()
-        data[_BACKGROUND_SOUND_PLAYBACK_KEY] = {"path": point.path, "position_ms": point.position_ms}
-        _write(data)
-
-
-def _stored_text(key: str) -> str | None:
-    stored = _read().get(key)
-    return stored if isinstance(stored, str) and stored else None
-
-
-def _store(key: str, value: str | int) -> None:
-    data = _read()
-    data[key] = value
-    _write(data)
+        _store(_BACKGROUND_SOUND_PLAYBACK_KEY, {"path": point.path, "position_ms": point.position_ms})
