@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import time
+from collections.abc import Callable
 from errno import EIO
 
 from evdev import InputDevice, InputEvent, UInput, UInputError, ecodes
@@ -13,6 +15,8 @@ logger = logging.getLogger(__name__)
 _NEW_EFFECT = -1
 _DEVICE_WIDE_SETTINGS = frozenset({ecodes.FF_GAIN, ecodes.FF_AUTOCENTER})
 _PAD_REFUSALS = (OSError, EvdevError)
+_SOLE_REQUEST = 0  # the kernel lets one vibration request per pad wait at a time
+_UNANNOUNCED_CHECK_SECONDS = 0.1
 
 
 def can_rumble(device: InputDevice) -> bool:
@@ -20,17 +24,44 @@ def can_rumble(device: InputDevice) -> bool:
 
 
 class RumbleRelay:
-    def __init__(self, uinput: UInput, physical_pad: InputDevice) -> None:
+    def __init__(
+        self, uinput: UInput, physical_pad: InputDevice, clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._uinput = uinput
         self._physical_pad = physical_pad
+        self._clock = clock
+        self._next_unannounced_check = 0.0
         self._physical_ids: dict[int, int] = {}
 
     def relay_pending(self) -> None:
         try:
-            for event in self._uinput.read():
+            events = list(self._uinput.read())
+        except _PAD_REFUSALS as exc:
+            logger.warning("Reading vibration requests failed: %s", exc)
+            return
+        for event in events:
+            try:
                 self._relay(event)
-        except (*_PAD_REFUSALS, UInputError) as exc:
-            logger.debug("Relaying a vibration failed: %s", exc)
+            except UInputError as exc:
+                logger.debug("Vibration request no longer waits: %s", exc)
+            except _PAD_REFUSALS as exc:
+                logger.warning("Relaying a vibration failed: %s", exc)
+
+    def answer_unannounced(self) -> None:
+        """Answer a request whose announcement never came.
+
+        The app asking is frozen until it gets an answer or the kernel gives up after 30 s.
+        """
+        now = self._clock()
+        if now < self._next_unannounced_check:
+            return
+        self._next_unannounced_check = now + _UNANNOUNCED_CHECK_SECONDS
+        for request, answer in (("upload", self._upload), ("erase", self._erase)):
+            try:
+                answer(_SOLE_REQUEST)
+            except UInputError:
+                continue
+            logger.warning("Answered an unannounced vibration %s", request)
 
     def _relay(self, event: InputEvent) -> None:
         if event.type == ecodes.EV_FF:
