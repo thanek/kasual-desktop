@@ -246,6 +246,32 @@ class TestLaunchShellExecute:
         assert failed == ["g"]
 
 
+class TestTerminateIfItStays:
+    def _killed_after_the_wait(self, exits_meanwhile):
+        am, proc = _make_manager(), _running_proc()
+        am._processes["a"] = proc
+        with patch("infrastructure.common.lifecycle.base_app_manager.QTimer.singleShot") as timer:
+            am.terminate_if_it_stays("a")
+        proc.terminate.assert_not_called()
+        proc.kill.assert_not_called()
+        proc.poll.return_value = 0 if exits_meanwhile else None
+        delay_ms, when_due = timer.call_args[0]
+        assert delay_ms == 3000
+        when_due()
+        return proc.kill.called
+
+    def test_a_process_still_running_after_the_wait_is_killed(self, qapp):
+        assert self._killed_after_the_wait(exits_meanwhile=False)
+
+    def test_a_process_that_exited_meanwhile_is_not(self, qapp):
+        assert not self._killed_after_the_wait(exits_meanwhile=True)
+
+    def test_nothing_is_scheduled_for_an_app_that_is_not_running(self, qapp):
+        with patch("infrastructure.common.lifecycle.base_app_manager.QTimer.singleShot") as timer:
+            _make_manager().terminate_if_it_stays("a")
+        timer.assert_not_called()
+
+
 class TestWinHandle:
     def test_pid_stored(self):
         h = _WinHandle(hProcess=0x100, pid=4321)

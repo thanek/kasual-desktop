@@ -63,6 +63,8 @@ class _WinHandle:
 class WindowsAppManager(BaseAppManager):
     """Manages running applications on Windows."""
 
+    terminates_without_warning = True
+
     def launch(
         self,
         app_id: str,

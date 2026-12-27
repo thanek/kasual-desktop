@@ -110,6 +110,7 @@ def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=N
     gamepad.top_handler.return_value = None
     wm = MagicMock()
     app_manager = MagicMock()
+    app_manager.terminates_without_warning = False
     apps = apps if apps is not None else [_app()]
     foreground = ForegroundState()
     deferred_hide = MagicMock()
@@ -785,6 +786,35 @@ class TestRequestCloseApp:
         _, on_confirmed, _ = c.view.confirm
         on_confirmed()
         c.tilebar.set_static_closing.assert_called_once_with(0)
+        c.am.terminate.assert_called_once_with("app0")
+
+    def _close_where_termination_gives_no_warning(self, *windows):
+        c = _make(apps=[_app(command="C:/launcher.exe")],
+                  processes=ProcessTree(parent_of={300: 200, 200: 100}.get))
+        c.am.terminates_without_warning = True
+        c.am.is_running.return_value = True
+        c.am.running_pid.return_value = 100
+        c.wm.cached_windows.return_value = list(windows)
+        c.lc.request_close_app(AppTarget(index=0, app_id="app0", name="App"))
+        _, on_confirmed, _ = c.view.confirm
+        on_confirmed()
+        return c
+
+    def test_an_app_that_would_get_no_warning_is_asked_through_its_windows(self):
+        c = self._close_where_termination_gives_no_warning(
+            Window(id="detached", title="", pid=900, resource_class="launcher.exe"),
+            Window(id="descendant", title="", pid=300, resource_class="game"),
+            Window(id="foreign", title="", pid=901, resource_class="other"),
+            Window(id="unknown", title="", pid=0, resource_class="other"))
+        assert [call.args[0] for call in c.wm.close_window.call_args_list] == [
+            "detached", "descendant"]
+        c.am.terminate.assert_not_called()
+        c.am.terminate_if_it_stays.assert_called_once_with("app0")
+
+    def test_an_app_with_no_window_to_ask_is_terminated_at_once(self):
+        c = self._close_where_termination_gives_no_warning(
+            Window(id="foreign", title="", pid=901, resource_class="other"))
+        c.wm.close_window.assert_not_called()
         c.am.terminate.assert_called_once_with("app0")
 
     def test_confirm_closes_windows_when_no_live_process(self):

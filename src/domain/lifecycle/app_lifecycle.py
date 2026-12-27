@@ -264,13 +264,28 @@ class AppLifecycle(AppControl):
                 # the game; close the game's own window instead.
                 self._close_app_windows(idx)
             elif self._app_manager.is_running(app.id) and not self._runs_in_another_client(app):
-                self._app_manager.terminate(app.id)
+                self._end_process_of(app)
             else:
                 self._close_app_windows(idx)
         else:
             self._foreground.clear()
             self._wm.close_window(target.window_id)
             self._scheduler.call_later(1000, self._wm.refresh_now)
+
+    def _end_process_of(self, app: App) -> None:
+        if self._app_manager.terminates_without_warning:
+            windows = self._windows_of_running(app)
+            if windows:
+                self._close_windows(app, windows)
+                self._app_manager.terminate_if_it_stays(app.id)
+                return
+        self._app_manager.terminate(app.id)
+
+    def _windows_of_running(self, app: App) -> list[Window]:
+        app_pid = self._app_manager.running_pid(app.id)
+        return [w for w in self._wm.cached_windows()
+                if self._owns(w, app)
+                or (w.pid != 0 and app_pid in self._processes.lineage(w.pid))]
 
     def _runs_in_another_client(self, app: App) -> bool:
         app_pid = self._app_manager.running_pid(app.id)
@@ -287,10 +302,13 @@ class AppLifecycle(AppControl):
         """Close a static app's windows by identity, for when no live process
         exists (forwarder-launched, so the real PID differs)."""
         app = self._apps[idx]
-        matched = [w.id for w in self._wm.cached_windows() if self._owns(w, app)]
-        logger.info("Closing app %d via windows %s (keys=%s)", idx, matched, app.window_match_keys)
-        for win_id in matched:
-            self._wm.close_window(win_id)
+        self._close_windows(app, [w for w in self._wm.cached_windows() if self._owns(w, app)])
+
+    def _close_windows(self, app: App, windows: list[Window]) -> None:
+        logger.info("Closing %s via windows %s (keys=%s)",
+                    app.id, [w.id for w in windows], app.window_match_keys)
+        for window in windows:
+            self._wm.close_window(window.id)
         self._scheduler.call_later(1500, self._wm.refresh_now)
 
     # ── Exit handling ───────────────────────────────────────────────────────

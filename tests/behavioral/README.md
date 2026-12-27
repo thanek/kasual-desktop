@@ -39,8 +39,8 @@ reported as `SKIPPED`. The differences from Linux:
 - **KD hides its Desktop** to reveal a plain window instead of sinking it under one.
 - **The fake game** runs in copies of `python.exe`, one named after each tile
   (`named_interpreter.py`), because KD knows a window's app by its executable. It reads the
-  pad through XInput. Closing a tile there kills its process without a word, so the launch,
-  which runs outside that process, is not told to quit.
+  pad through XInput. The tile's process tells the launch nothing when it ends, so the
+  windows go only if KD closes them itself.
 
 It needs ViGEmBus and the `vgamepad` package. Set the variable first: without it the
 package's setup runs, even on `pip download`, the installer of an older ViGEmBus and

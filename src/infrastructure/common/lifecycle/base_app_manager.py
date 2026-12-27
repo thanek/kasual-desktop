@@ -47,6 +47,8 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
     id-keyed queries (is_running / running_pid / ...).
     """
 
+    terminates_without_warning = False
+
     _proc_ended = pyqtSignal(object, int)   # monitor thread -> GUI thread
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -98,9 +100,13 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
             return
         try:
             self._terminate_proc(proc)
-            QTimer.singleShot(_FORCE_KILL_AFTER_MS, lambda: self._force_kill(proc))
+            self._force_kill_later(proc)
         except Exception as e:
             logger.warning("Failed to terminate app %s: %s", app_id, e)
+
+    def terminate_if_it_stays(self, app_id: str) -> None:
+        if self.is_running(app_id):
+            self._force_kill_later(self._processes[app_id])
 
     def hand_over(
         self,
@@ -152,6 +158,9 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
         return False
 
     # ── shared monitoring / cleanup ───────────────────────────────────────────
+
+    def _force_kill_later(self, proc: Proc) -> None:
+        QTimer.singleShot(_FORCE_KILL_AFTER_MS, lambda: self._force_kill(proc))
 
     def _force_kill(self, proc: Proc) -> None:
         app_id = self._app_id_of(proc)
