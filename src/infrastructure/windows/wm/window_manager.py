@@ -8,8 +8,9 @@ from dataclasses import replace
 
 from domain.catalog.app import steam_game_identity
 from domain.catalog.window import Window
+from domain.provisioning.catalog import script_wm_class
 from infrastructure.common.qt.polling_window_manager import PollingWindowManager
-from infrastructure.windows.proc import parent_pid
+from infrastructure.windows.proc import arguments, parent_pid
 from infrastructure.windows.steam import steam_app_id_of
 
 logger = logging.getLogger(__name__)
@@ -189,6 +190,7 @@ _SKIP_EXES = frozenset({
 })
 
 _STEAM_WINDOW_DRAWING_PROCESS = "steamwebhelper"
+_INTERPRETERS = frozenset({"python", "pythonw"})
 
 
 def _app_pid_and_name_behind_window_process(window_pid: int) -> tuple[int, str]:
@@ -197,6 +199,8 @@ def _app_pid_and_name_behind_window_process(window_pid: int) -> tuple[int, str]:
         steam_pid = parent_pid(window_pid)
         if steam_pid is not None and _exe_basename(steam_pid) == "steam":
             return steam_pid, "steam"
+    if name in _INTERPRETERS:
+        return window_pid, script_wm_class(arguments(window_pid)) or name
     return window_pid, name
 
 

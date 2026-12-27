@@ -504,5 +504,15 @@ class TestAppBehindAWindow:
     def test_a_helper_without_steam_above_it_counts_as_itself(self, parent):
         assert self._app_behind(self.HELPER, parent) == (self.HELPER, "steamwebhelper")
 
+    @pytest.mark.parametrize("script, name", [
+        ("file_browser.py", "kasual-file-browser"), ("yt.py", "kasual-youtube"),
+        ("someone_elses.py", "pythonw"),
+    ])
+    def test_a_window_of_our_own_app_is_known_by_the_script_it_runs(self, script, name):
+        module = "infrastructure.windows.wm.window_manager"
+        with patch(f"{module}._exe_basename", return_value="pythonw"), \
+             patch(f"{module}.arguments", return_value=[f"C:\\kasual\\apps\\{script}"]):
+            assert _app_pid_and_name_behind_window_process(self.OTHER) == (self.OTHER, name)
+
     def test_any_other_window_counts_as_its_own_process(self):
         assert self._app_behind(self.OTHER, parent=self.STEAM) == (self.OTHER, "cmd")

@@ -4,7 +4,7 @@ discovery finds their command."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from pathlib import PurePath, PurePosixPath
+from pathlib import PurePath, PurePosixPath, PureWindowsPath
 
 from domain.catalog.app import App
 from domain.catalog.web_kiosk import kiosk_window_class
@@ -22,6 +22,11 @@ BUNDLED_WM_CLASS = {
     "yt.sh":           "kasual-youtube",
 }
 BUNDLED_LAUNCHERS = frozenset({*BUNDLED_WM_CLASS, "web.sh"})
+BUNDLED_SCRIPT_WM_CLASS = {
+    "file_browser.py": BUNDLED_WM_CLASS["file_browser.sh"],
+    "yt.py":           BUNDLED_WM_CLASS["yt.sh"],
+}
+_WINDOWS_INTERPRETERS = frozenset({"python.exe", "pythonw.exe"})
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,18 @@ def is_bundled(command: str) -> bool:
     return PurePath(command).name in BUNDLED_LAUNCHERS
 
 
+def script_wm_class(arguments: Sequence[str]) -> str | None:
+    """The identity of the bundled app an interpreter runs, from the arguments it was given."""
+    script = PureWindowsPath(arguments[0]).name if arguments else ""
+    return BUNDLED_SCRIPT_WM_CLASS.get(script)
+
+
+def _bundled_wm_class(app: App) -> str | None:
+    if PureWindowsPath(app.command).name.lower() in _WINDOWS_INTERPRETERS:
+        return script_wm_class(app.args)
+    return BUNDLED_WM_CLASS.get(app.command_basename)
+
+
 def with_bundled_identity(app: App) -> App:
     """Tiles provisioned before Kasual Desktop's own apps announced an app_id carry no
     StartupWMClass, so those apps' windows look foreign to Kasual — it would offer to
@@ -69,9 +86,10 @@ def with_bundled_identity(app: App) -> App:
     app = with_the_current_web_kiosk(app)
     if app.is_web_kiosk:
         return replace(app, wm_class=app.kiosk_window_class)
-    if app.wm_class or app.command_basename not in BUNDLED_WM_CLASS:
+    wm_class = _bundled_wm_class(app)
+    if app.wm_class or wm_class is None:
         return app
-    return replace(app, wm_class=BUNDLED_WM_CLASS[app.command_basename])
+    return replace(app, wm_class=wm_class)
 
 
 def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[CandidateApp]:

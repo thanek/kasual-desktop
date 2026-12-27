@@ -693,6 +693,33 @@ class TestOnAppFinished:
         assert returned is True
         assert c.view.shown == 1
 
+    def test_a_game_that_is_gone_does_not_stay_in_front_of_the_returned_desktop(self):
+        c, _ = self._steam_launch_with_the_bare_desktop_in_front(game_was_up=True)
+        assert c.fg.is_idle()
+
+    def test_a_game_still_closing_when_the_desktop_returns_leaves_the_front_once_gone(self):
+        c = _make(apps=[_steam_game_app(appid="292030", id="witcher3")], visible=False)
+        c.fg.set(AppTarget(index=0, app_id="witcher3", name="Witcher 3"))
+        c.wm.cached_windows.return_value = [
+            Window(id="1", title="Witcher 3", pid=7, resource_class="steam_app_292030")]
+        c.lc.return_unless_a_launch_is_due()
+        c.lc.check_pending_return()
+        assert not c.fg.is_idle()
+        c.wm.cached_windows.return_value = []
+        c.lc.check_pending_return()
+        assert c.fg.is_idle()
+
+    def test_a_game_closing_behind_an_app_picked_since_does_not_bring_the_desktop_back(self):
+        c = _make(apps=[_steam_game_app(appid="292030", id="witcher3"), _app()], visible=False)
+        c.fg.set(AppTarget(index=0, app_id="witcher3", name="Witcher 3"))
+        c.wm.cached_windows.return_value = [
+            Window(id="1", title="Witcher 3", pid=7, resource_class="steam_app_292030")]
+        c.lc.return_unless_a_launch_is_due()
+        c.lc.on_tile_activated(AppTarget(index=1, app_id=c.apps[1].id, name=c.apps[1].name))
+        c.wm.cached_windows.return_value = []
+        c.lc.check_pending_return()
+        assert c.fg.current.app_id == c.apps[1].id
+
     def test_the_desktop_returns_from_an_app_that_never_shows_a_window_of_its_own(self):
         c, returned = self._steam_launch_with_the_bare_desktop_in_front(app=_app())
         assert returned is True

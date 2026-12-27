@@ -24,6 +24,14 @@ def parent_pid(pid: int) -> int | None:
         return None
 
 
+def arguments(pid: int) -> list[str]:
+    try:
+        import psutil
+        return psutil.Process(pid).cmdline()[1:]
+    except Exception:
+        return []
+
+
 def process_tree(pid: int) -> set[int]:
     try:
         import psutil

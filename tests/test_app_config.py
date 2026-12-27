@@ -89,6 +89,16 @@ class TestLoadApps:
         ))
         assert load_apps()[0].wm_class == "kasual-file-browser"
 
+    @pytest.mark.parametrize("script, wm_class", [
+        ("file_browser.py", "kasual-file-browser"), ("yt.py", "kasual-youtube"),
+        ("someone_elses.py", None),
+    ])
+    def test_a_bundled_app_run_by_the_windows_interpreter_gets_its_identity(
+            self, apps_root, script, wm_class):
+        DesktopAppProvisioning().provision([CandidateApp(key="app", order=0, default_selected=True, app=App(
+            name="App", command="C:\\kasual\\pythonw.exe", args=(f"C:\\kasual\\apps\\{script}",)))])
+        assert load_apps()[0].wm_class == wm_class
+
     def test_a_stated_identity_is_left_alone(self, apps_root):
         _write(apps_root, "files.desktop", (
             "[Desktop Entry]\nType=Application\nName=File Browser\n"

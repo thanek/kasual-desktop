@@ -122,6 +122,7 @@ class AppLifecycle(AppControl):
             return
         # Whatever is picked now supersedes a launch still waiting for its window.
         self._awaited_launch = None
+        self._pending_return = None
         self._starting = None
         self._foreground.set(target)
         if not isinstance(target, AppTarget):
@@ -507,6 +508,13 @@ class AppLifecycle(AppControl):
     def return_unless_a_launch_is_due(self) -> bool:
         if self._steam_still_owes_a_window():
             return False
+        target = self._foreground.current
+        if isinstance(target, AppTarget):
+            self._wm.bring_cache_up_to_date()
+            if not self._still_windowed(target.app_id):
+                self.on_app_windows_gone()
+                return True
+            self._pending_return = target.app_id
         self.reactivate_desktop()
         return True
 
