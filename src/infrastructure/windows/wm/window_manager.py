@@ -3,6 +3,8 @@
 import ctypes
 import logging
 import os
+from ctypes import wintypes
+from dataclasses import replace
 
 from domain.catalog.window import Window
 from infrastructure.common.qt.polling_window_manager import PollingWindowManager
@@ -78,6 +80,40 @@ def _is_taskbar_eligible(hwnd: int) -> bool:
     except Exception:
         # Be permissive on error — don't drop genuine app windows.
         return True
+
+
+_MONITOR_DEFAULTTONEAREST = 2
+
+
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [
+        ("cbSize",    wintypes.DWORD),
+        ("rcMonitor", wintypes.RECT),
+        ("rcWork",    wintypes.RECT),
+        ("dwFlags",   wintypes.DWORD),
+    ]
+
+
+def _covers_screen(hwnd: int) -> bool:
+    try:
+        user32 = ctypes.windll.user32
+        window = wintypes.RECT()
+        if not user32.GetWindowRect(wintypes.HWND(hwnd), ctypes.byref(window)):
+            return False
+        user32.MonitorFromWindow.restype = wintypes.HMONITOR
+        monitor = user32.MonitorFromWindow(wintypes.HWND(hwnd), _MONITOR_DEFAULTTONEAREST)
+        info = _MONITORINFO(cbSize=ctypes.sizeof(_MONITORINFO))
+        if not user32.GetMonitorInfoW(wintypes.HMONITOR(monitor), ctypes.byref(info)):
+            return False
+        return _contains(window, info.rcMonitor)
+    except Exception as exc:
+        logger.debug("Reading the size of window %s failed: %s", hwnd, exc)
+        return False
+
+
+def _contains(outer: wintypes.RECT, inner: wintypes.RECT) -> bool:
+    return (outer.left <= inner.left and outer.top <= inner.top
+            and outer.right >= inner.right and outer.bottom >= inner.bottom)
 
 
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -220,6 +256,7 @@ class WindowsWindowManager(PollingWindowManager):
                             title=title,
                             pid=win_pid,
                             active=False,
+                            covers_screen=_covers_screen(int(hwnd)),
                             desktop_file="",
                             resource_class=basename,
                         ))
@@ -237,14 +274,7 @@ class WindowsWindowManager(PollingWindowManager):
             result = []
             for w in windows:
                 if w.id == active_id:
-                    result.append(Window(
-                        id=w.id,
-                        title=w.title,
-                        pid=w.pid,
-                        active=True,
-                        desktop_file=w.desktop_file,
-                        resource_class=w.resource_class,
-                    ))
+                    result.append(replace(w, active=True))
                 else:
                     result.append(w)
             windows = result

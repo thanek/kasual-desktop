@@ -8,11 +8,13 @@ pytestmark = pytest.mark.skipif(
     reason="Tests Windows Win32/ctypes adapters; needs ctypes.windll",
 )
 
+from domain.catalog.app import App
 from domain.catalog.window import Window
+from domain.catalog.window_rules import active_window_not_owned_by
 from infrastructure.windows.wm.window_manager import (
     WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WindowsWindowManager, _exe_basename, _get_exe_path, _is_taskbar_eligible,
-    _app_pid_and_name_behind_window_process, _resolve_uwp_pid, _SKIP_EXES,
+    _app_pid_and_name_behind_window_process, _covers_screen, _resolve_uwp_pid, _SKIP_EXES,
 )
 
 
@@ -53,6 +55,43 @@ class TestIsTaskbarEligible:
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
             windll.user32.GetWindowLongW.side_effect = OSError("denied")
             assert _is_taskbar_eligible(0x100) is True
+
+
+class TestCoversScreen:
+    SECOND_MONITOR = (1920, 0, 3840, 1080)
+
+    def _covers(self, window, *, monitor_known=True):
+        def fill(rect, sides):
+            rect.left, rect.top, rect.right, rect.bottom = sides
+            return 1
+
+        def monitor_info(_monitor, info):
+            fill(info._obj.rcMonitor, self.SECOND_MONITOR)
+            return int(monitor_known)
+
+        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
+            windll.user32.GetWindowRect.side_effect = lambda _hwnd, rect: fill(rect._obj, window)
+            windll.user32.MonitorFromWindow.return_value = 1
+            windll.user32.GetMonitorInfoW.side_effect = monitor_info
+            return _covers_screen(0x100)
+
+    @pytest.mark.parametrize("window", [SECOND_MONITOR, (1919, -1, 3841, 1081)])
+    def test_a_window_filling_its_monitor_covers_it(self, window):
+        assert self._covers(window) is True
+
+    @pytest.mark.parametrize("window", [
+        (1912, -8, 3848, 1040), (2000, 100, 2800, 700), (-32000, -32000, -31840, -31972),
+    ])
+    def test_a_maximized_smaller_or_minimized_window_does_not(self, window):
+        assert self._covers(window) is False
+
+    def test_an_unknown_monitor_is_not_covered(self):
+        assert self._covers(self.SECOND_MONITOR, monitor_known=False) is False
+
+    def test_a_win32_error_means_not_covered(self):
+        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
+            windll.user32.GetWindowRect.side_effect = OSError
+            assert _covers_screen(0x100) is False
 
 
 class TestExePath:
@@ -339,6 +378,21 @@ class TestEnumWindows:
         by_id = {w.id: w for w in result}
         assert by_id["16"].active is False    # 0x10 == "16" as str
         assert by_id["32"].active is True     # 0x20 == "32" as str
+
+    def test_a_fullscreen_game_in_front_is_told_apart_from_steam_beneath(self, wm):
+        module = "infrastructure.windows.wm.window_manager"
+        steam = App(name="Steam", command="steam", wm_class="steam")
+        with patch(f"{module}.ctypes.windll") as windll, \
+             patch(f"{module}._get_pid", side_effect=lambda hwnd: {0x10: 100, 0x20: 200}[hwnd]), \
+             patch(f"{module}._exe_basename",
+                   side_effect=lambda pid: {100: "steam", 200: "game"}[pid]), \
+             patch(f"{module}._is_taskbar_eligible", return_value=True), \
+             patch(f"{module}._is_visible", return_value=True), \
+             patch(f"{module}._covers_screen", return_value=True):
+            _setup_enum(windll, fg_hwnd=0x20,
+                        windows=[(0x20, 200, "Game", True), (0x10, 100, "Steam", True)])
+            game = active_window_not_owned_by(wm._enum_windows(), steam)
+        assert game is not None and game.pid == 200
 
     def test_enum_windows_exception_returns_partial_list(self, wm):
         # If EnumWindows itself raises, the manager logs and returns whatever
