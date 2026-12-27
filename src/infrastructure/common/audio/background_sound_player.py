@@ -94,8 +94,14 @@ class BackgroundSoundPlayer(QObject):
             self._fade_to(_MUTE, _BRISK, then=self._go_quiet)
 
     def _go_quiet(self) -> None:
-        self._player.pause()
+        if self._player.isPlaying():
+            self._let_the_audio_output_go()
         self.remember_where_it_plays()
+
+    def _let_the_audio_output_go(self) -> None:
+        position = self._player.position()
+        self._player.stop()
+        self._player.setPosition(position)
 
     def _remember_while_playing(self) -> None:
         if self._player.isPlaying():

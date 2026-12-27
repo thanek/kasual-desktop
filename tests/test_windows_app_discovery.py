@@ -384,6 +384,11 @@ class TestDefaultCandidates:
 # ── WindowsAppDiscovery.extra_candidates ──────────────────────────────────────
 
 class TestExtraCandidates:
+    @pytest.fixture(autouse=True)
+    def _no_firefox(self):
+        with patch("kasual_kit.firefox_on_windows.firefox_takes_the_pad", return_value=False):
+            yield
+
     def test_combines_builtins_and_scan(self):
         from pathlib import Path
         rows = _rows(("Steam", "C:\\steam.lnk", "C:\\steam.exe"))

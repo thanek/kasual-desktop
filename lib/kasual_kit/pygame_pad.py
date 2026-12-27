@@ -67,10 +67,7 @@ class PygamePad:
         self._joystick = None
         self._controller = None
         self._hat = _DPAD_CENTERED
-        pygame.init()
-        pygame.joystick.init()
-        pygame.display.init()
-        controller.init()
+        _start_only_what_reads_the_pad()
 
     def poll(self) -> None:
         for event in pygame.event.get():
@@ -140,6 +137,13 @@ class PygamePad:
             self._on_guide(pressed)
         elif button in PYGAME_BUTTONS:
             self._on_frame(_button_frame(PYGAME_BUTTONS[button], pressed))
+
+
+def _start_only_what_reads_the_pad() -> None:
+    pygame.display.init()
+    pygame.display.set_allow_screensaver(True)
+    pygame.joystick.init()
+    controller.init()
 
 
 def _button_frame(button: PadButton, pressed: bool) -> PadFrame:

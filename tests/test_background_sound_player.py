@@ -25,6 +25,10 @@ def player(qapp, monkeypatch, remembered):
     for backend in ("QAudioOutput", "QMediaDevices"):
         monkeypatch.setattr(background_sound_player, backend, MagicMock())
     monkeypatch.setattr(background_sound_player, "QMediaPlayer", MagicMock(MediaStatus=QMediaPlayer.MediaStatus))
+    media = _media()
+    media.isPlaying.return_value = False
+    media.play.side_effect = lambda: setattr(media.isPlaying, 'return_value', True)
+    media.stop.side_effect = lambda: setattr(media.isPlaying, 'return_value', False)
     player = BackgroundSoundPlayer(remember=remembered.append)
     player.hear(DROPS)
     yield player
@@ -136,3 +140,18 @@ def test_remembers_nothing_in_silence(player, remembered):
     remembered.clear()
     player.remember_where_it_plays()
     assert remembered == []
+
+
+def test_lets_the_audio_output_go_once_quiet_and_keeps_its_place(player):
+    media = _media()
+    media.position.return_value = 42_000
+    media.stop.side_effect = lambda: setattr(media.position, 'return_value', 0)
+    media.setPosition.side_effect = lambda position: setattr(media.position, 'return_value', position)
+    player.play()
+    _finish_fade(player)
+    media.stop.reset_mock()
+    player.pause()
+    media.stop.assert_not_called()
+    _finish_fade(player)
+    media.stop.assert_called_once()
+    assert media.position() == 42_000

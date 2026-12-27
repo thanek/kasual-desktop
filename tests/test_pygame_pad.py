@@ -16,7 +16,7 @@ _THIS_PAD, _OTHER_PAD = 3, 4
 
 class _Bench:
     def __init__(self, sdl, controllers):
-        self._sdl = sdl
+        self.sdl = sdl
         self._controllers = controllers
         self.frames, self.families, self.guide, self.disconnections = [], [], [], []
         self.pad = PygamePad(
@@ -25,15 +25,15 @@ class _Bench:
         )
 
     def plug_in(self, name="PS4 Controller", mapped=True):
-        self._sdl.joystick.get_count.return_value = 1
-        self._sdl.joystick.Joystick.return_value.get_instance_id.return_value = _THIS_PAD
-        self._sdl.joystick.Joystick.return_value.get_name.return_value = name
+        self.sdl.joystick.get_count.return_value = 1
+        self.sdl.joystick.Joystick.return_value.get_instance_id.return_value = _THIS_PAD
+        self.sdl.joystick.Joystick.return_value.get_name.return_value = name
         self._controllers.is_controller.return_value = mapped
         self._controllers.Controller.return_value.name = name
         self.sends()
 
     def sends(self, *events):
-        self._sdl.event.get.return_value = events
+        self.sdl.event.get.return_value = events
         self.pad.poll()
 
 
@@ -51,6 +51,12 @@ def bench():
     with patch("kasual_kit.pygame_pad.pygame", sdl), \
          patch("kasual_kit.pygame_pad.controller") as controllers:
         yield _Bench(sdl, controllers)
+
+
+def test_reading_the_pad_keeps_neither_the_screen_nor_the_computer_awake(bench):
+    bench.sdl.display.set_allow_screensaver.assert_called_once_with(True)
+    bench.sdl.init.assert_not_called()
+    bench.sdl.mixer.init.assert_not_called()
 
 
 def test_playstation_shoulder_is_a_shoulder(bench):
