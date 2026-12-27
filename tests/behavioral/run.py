@@ -45,18 +45,13 @@ RUN_ON_WINDOWS = frozenset({
     'fake_game_splash', 'fake_game_windowed', 'file_browser', 'keyboard_navigation',
     'menu_commands', 'minimize', 'notification_popups', 'only_kd_on_screen', 'pad_layouts',
     'parked_mouse', 'pointer_hiding', 'running_tile', 'steam_bpm', 'steam_game', 'steam_game_cold',
-    'steam_game_via_bpm', 'tile_color',
+    'steam_game_via_bpm', 'tile_color', 'web_kiosk',
 })
-
-MISSING_ON_WINDOWS = {
-    'web_kiosk': 'Kasual Desktop has no web kiosk on Windows yet (KD-112)',
-}
 
 
 def _not_on_windows_yet(name: str) -> Scenario:
     return Scenario(name=name, title='not covered on Windows yet', body=lambda _session: None,
-                    unsupported_when=lambda: MISSING_ON_WINDOWS.get(
-                        name, 'the harness does not cover it on Windows yet'))
+                    unsupported_when=lambda: 'the harness does not cover it on Windows yet')
 
 
 def _discover() -> dict[str, Scenario]:

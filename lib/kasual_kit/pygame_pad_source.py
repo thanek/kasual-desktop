@@ -7,7 +7,6 @@ from collections.abc import Callable
 
 import pygame
 from PyQt6.QtCore import QObject, pyqtSignal
-from PyQt6.QtWidgets import QWidget
 
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
@@ -20,9 +19,9 @@ class PygamePadSource(QObject):
     _frame_hop = pyqtSignal(object)
     _family_hop = pyqtSignal(object)
 
-    def __init__(self, window: QWidget) -> None:
-        super().__init__(window)
-        self._window = window
+    def __init__(self, is_in_front: Callable[[], bool], parent: QObject) -> None:
+        super().__init__(parent)
+        self._is_in_front = is_in_front
         self._handlers: list[Callable[[PadFrame], None]] = []
         self._family_handlers: list[Callable[[PadFamily], None]] = []
         self._frame_hop.connect(self._deliver)
@@ -57,7 +56,7 @@ class PygamePadSource(QObject):
             pad.poll()
 
     def _take(self, frame: PadFrame) -> None:
-        self._frame_hop.emit(frame if self._window.isActiveWindow() else _only_what_was_let_go(frame))
+        self._frame_hop.emit(frame if self._is_in_front() else _only_what_was_let_go(frame))
 
 
 def _only_what_was_let_go(frame: PadFrame) -> PadFrame:

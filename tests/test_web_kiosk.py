@@ -72,3 +72,19 @@ class TestTilesOfEarlierVersions:
         elsewhere = App(name="mine", command="/home/me/bin/vod.sh")
 
         assert with_bundled_identity(elsewhere).command == "/home/me/bin/vod.sh"
+
+
+class TestTilesOnWindows:
+    PYTHON = r"C:\kd\venv\Scripts\pythonw.exe"
+    SCRIPT = r"C:\kd\apps\web\web.py"
+
+    def tile(self, *args: str) -> App:
+        return App(name="tile", command=self.PYTHON, args=(self.SCRIPT, *args))
+
+    def test_the_interpreter_running_the_kiosk_script_is_a_kiosk(self):
+        assert self.tile().kiosk_window_class == "kasual-web"
+        assert self.tile("https://www.netflix.com").window_match_keys == ("kasual-web-netflix-com",)
+
+    def test_the_interpreter_running_something_else_is_not(self):
+        assert not App(name="x", command=self.PYTHON, args=(r"C:\kd\apps\yt\src\yt.py",)).is_web_kiosk
+        assert not App(name="x", command=self.PYTHON).is_web_kiosk

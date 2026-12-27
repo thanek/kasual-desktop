@@ -91,11 +91,50 @@ def with_bundled_identity(app: App) -> App:
     return replace(app, wm_class=wm_class)
 
 
+def _with_real_icon(discovery: AppDiscovery, app: App, icon_names: tuple[str, ...]) -> App:
+    found = discovery.system_icon(icon_names)
+    return replace(app, icon_theme=found) if found else app
+
+
+def web_kiosk_candidates(discovery: AppDiscovery, command: str,
+                         args: tuple[str, ...] = ()) -> list[CandidateApp]:
+    services = [
+        CandidateApp(
+            key=service.key,
+            app=_with_real_icon(discovery, App(
+                name=service.name,
+                command=command,
+                args=(*args, service.url),
+                wm_class=kiosk_window_class((service.url,)),
+                icon=service.glyph,
+                color=service.color,
+            ), service.icon_names),
+            order=service.order,
+            default_selected=True,
+        )
+        for service in STREAMING_SERVICES
+    ]
+    browser = CandidateApp(
+        key="web_browser",
+        app=_with_real_icon(discovery, App(
+            name="Firefox",
+            command=command,
+            args=args,
+            wm_class=kiosk_window_class(()),
+            icon="fa5b.firefox",
+            color="#e66000",
+        ), ("firefox", "internet-web-browser", "internet")),
+        order=38,
+        default_selected=True,
+        stands_in_for=("firefox",),
+    )
+    return [*services, browser]
+
+
 def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[CandidateApp]:
     """Build the ordered starter list, filtering system apps by availability."""
     def with_real_icon(app: App, *icon_names: str) -> App:
-        found = discovery.system_icon(icon_names)
-        return replace(app, icon_theme=found) if found else app
+        return _with_real_icon(discovery, app, icon_names)
 
     candidates: list[CandidateApp] = [
         CandidateApp(
@@ -125,36 +164,7 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
     ]
 
     if discovery.runs_the_web_kiosk():
-        web_kiosk = f"{bundled_base}/apps/web/web.sh"
-        candidates += [
-            CandidateApp(
-                key=service.key,
-                app=with_real_icon(App(
-                    name=service.name,
-                    command=web_kiosk,
-                    args=(service.url,),
-                    wm_class=kiosk_window_class((service.url,)),
-                    icon=service.glyph,
-                    color=service.color,
-                ), *service.icon_names),
-                order=service.order,
-                default_selected=True,
-            )
-            for service in STREAMING_SERVICES
-        ]
-        candidates.append(CandidateApp(
-            key="web_browser",
-            app=with_real_icon(App(
-                name="Firefox",
-                command=web_kiosk,
-                wm_class=kiosk_window_class(()),
-                icon="fa5b.firefox",
-                color="#e66000",
-            ), "firefox", "internet-web-browser", "internet"),
-            order=38,
-            default_selected=True,
-            stands_in_for=("firefox",),
-        ))
+        candidates += web_kiosk_candidates(discovery, f"{bundled_base}/apps/web/web.sh")
 
     if discovery.is_available("steam"):
         candidates.append(CandidateApp(

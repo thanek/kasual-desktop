@@ -7,6 +7,7 @@ from ctypes import wintypes
 from dataclasses import replace
 
 from domain.catalog.app import epic_game_identity, heroic_game_identity, steam_game_identity
+from domain.catalog.web_kiosk import WINDOW_CLASS_VARIABLE
 from domain.catalog.window import Window
 from domain.provisioning.catalog import script_wm_class
 from infrastructure.common.qt.polling_window_manager import PollingWindowManager
@@ -191,6 +192,7 @@ _SKIP_EXES = frozenset({
 })
 
 _STEAM_WINDOW_DRAWING_PROCESS = "steamwebhelper"
+_KIOSK_BROWSER = "firefox"
 _INTERPRETERS = frozenset({"python", "pythonw"})
 
 
@@ -202,6 +204,8 @@ def _app_pid_and_name_behind_window_process(window_pid: int) -> tuple[int, str]:
             return steam_pid, "steam"
     if name in _INTERPRETERS:
         return window_pid, script_wm_class(arguments(window_pid)) or name
+    if name == _KIOSK_BROWSER:
+        return window_pid, environment(window_pid).get(WINDOW_CLASS_VARIABLE) or name
     return window_pid, name
 
 

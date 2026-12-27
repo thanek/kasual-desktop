@@ -5,6 +5,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from tempfile import gettempdir
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
@@ -175,9 +176,11 @@ def main():
 
     def start_session() -> None:
         from infrastructure.common.qt.desktop import (
-            ProcessFacts, TileStores, TransitionFactories, build_desktop,
+            LaunchPolicy, ProcessFacts, TileStores, TransitionFactories, build_desktop,
         )
+        from domain.catalog.web_kiosk import kiosk_launch_env
         from domain.display.relaunch import AnnouncedRelaunch
+        from infrastructure.common.qt.ui.wallpaper_snapshot import save_wallpaper_snapshot
         from domain.display.rescale import RescaleWhenIdle
         from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
         from infrastructure.windows.qt.log_window import LogWindow
@@ -207,6 +210,9 @@ def main():
             power=power,
             scheduler=QtScheduler(),
             process_manager=process_manager,
+            launch_policy=LaunchPolicy(env=lambda app: kiosk_launch_env(
+                app.kiosk_window_class,
+                lambda: save_wallpaper_snapshot(desktop.wallpaper_in_sight(), Path(gettempdir())))),
             notifications=notification_center,
             notification_popups=WindowsNotificationPopups(),
             network_control=WindowsNetworkControl(),

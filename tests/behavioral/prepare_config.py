@@ -113,17 +113,25 @@ def _fake_games_named_by_their_exe(config_dir: Path) -> list[CandidateApp]:
             for order, tile in enumerate(fake_game.TILES, start=30)]
 
 
+def _kiosk_launch(product: Product) -> tuple[str, tuple[str, ...], dict[str, str]]:
+    if sys.platform == 'win32':
+        from tests.behavioral.harness import marionette
+        return sys.executable, (str(product.root / 'apps' / 'web' / 'web.py'),), marionette.ENABLED
+    return f'{product.root}/apps/web/web.sh', (), {}
+
+
 def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
+    command, args, env = _kiosk_launch(product)
     return CandidateApp(
         key=kiosk_page.TILE_ID,
         app=App(
             name='Kiosk test page',
-            command=f'{product.root}/apps/web/web.sh',
-            args=(kiosk_page.URL,),
+            command=command,
+            args=(*args, kiosk_page.URL),
             wm_class=kiosk_page.APP_ID,
             icon='fa5s.globe',
             color='#4c566a',
-            env={'XDG_DATA_HOME': str(config_dir / 'web-data')},
+            env={'XDG_DATA_HOME': str(config_dir / 'web-data'), **env},
         ),
         order=50,
         default_selected=True,
@@ -153,7 +161,8 @@ def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
         steam = [tile for tile in starter_candidates(_SeedDiscovery(), str(product.root))
                  if tile.key == 'steam']
         return (builtin_candidates() + steam + _game_tiles()
-                + _fake_games_named_by_their_exe(config_dir))
+                + _fake_games_named_by_their_exe(config_dir)
+                + [_the_kiosk_page(config_dir, product)])
     candidates = starter_candidates(_SeedDiscovery(), str(product.root))
     candidates.extend(_game_tiles())
     candidates.extend(_fake_game(tile, order)

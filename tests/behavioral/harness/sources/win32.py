@@ -12,6 +12,7 @@ from ctypes import wintypes
 
 import psutil
 
+from domain.catalog.web_kiosk import WINDOW_CLASS_VARIABLE
 from tests.behavioral.harness import kd_client, processes
 from tests.behavioral.harness.window_source import EventLog
 
@@ -141,7 +142,10 @@ class _AppNames:
         steam_app_id = processes.steam_app_id(pid)
         if steam_app_id:
             return f'steam_app_{steam_app_id}'
-        return os.path.splitext(psutil.Process(pid).name())[0].lower()
+        name = os.path.splitext(psutil.Process(pid).name())[0].lower()
+        if name == 'firefox':
+            return processes.environment(pid).get(WINDOW_CLASS_VARIABLE, name)
+        return name
 
 
 def windows_from_the_top(names: _AppNames | None = None) -> list[dict]:

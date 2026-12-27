@@ -480,3 +480,18 @@ class TestScanStartMenu:
                    side_effect=TimeoutError):
             from infrastructure.windows.catalog.app_discovery import _scan_start_menu
             assert _scan_start_menu() == []
+
+
+class TestWebKioskTiles:
+    def _keys(self, takes_the_pad):
+        with patch("kasual_kit.firefox_on_windows.firefox_takes_the_pad", return_value=takes_the_pad), \
+             patch("infrastructure.windows.catalog.app_discovery.discover_candidates", return_value=[]):
+            return {c.key: c.app for c in WindowsAppDiscovery().extra_candidates()}
+
+    def test_offered_when_firefox_takes_the_pad(self):
+        apps = self._keys(True)
+        assert apps["netflix"].kiosk_window_class == "kasual-web-netflix-com"
+        assert apps["web_browser"].kiosk_window_class == "kasual-web"
+
+    def test_not_offered_otherwise(self):
+        assert not {"netflix", "web_browser"} & self._keys(False).keys()

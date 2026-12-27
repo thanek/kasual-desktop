@@ -47,6 +47,17 @@ def linux_command(name: str) -> Requirement:
     return replace(command(name), applies=lambda: not _ON_WINDOWS)
 
 
+def firefox() -> Requirement:
+    if not _ON_WINDOWS:
+        return command('firefox')
+
+    def is_installed(_kd: KDClient | None) -> bool:
+        from kasual_kit.firefox_on_windows import installed_firefox
+        return installed_firefox() is not None
+
+    return Requirement('firefox is installed', is_installed)
+
+
 def steam_client() -> Requirement:
     def the_client_is_there(_kd: KDClient | None) -> bool:
         from tests.behavioral.harness.game import STEAM_COMMAND
@@ -373,6 +384,7 @@ def kasual_desktop_pad_installed() -> Requirement:
         'system\'s — and Firefox can start its bridge',
         lambda _kd: extensions.firefox_extension_is_installed(),
         remedy='tools/reinstall_firefox_extension.sh, or install the kasual-desktop package',
+        applies=lambda: not _ON_WINDOWS,
     )
 
 

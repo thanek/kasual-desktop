@@ -2,6 +2,10 @@
 into its text field on the on-screen keyboard, capitals, symbols and a caret moved by the right
 stick included, then across the lines of a long text in a text area, done with RT → Close."""
 
+import sys
+import tempfile
+from pathlib import Path
+
 from infrastructure.linux.firefox import firefox_is_a_snap, firefox_is_mozillas_own_build
 from tests.behavioral.harness import extensions, kiosk_page, shell
 from tests.behavioral.harness import requirements as require
@@ -34,12 +38,21 @@ def _close_the_kiosk_from_the_home_menu(session: Session, name: str) -> None:
     kiosk_page.expect_kiosk_gone(session.windows)
 
 
+def _have_the_extension(session: Session) -> None:
+    if sys.platform != 'win32':
+        report('Kasual Desktop Pad under test', 'INFO', extensions.firefox_extension_in_use())
+        return
+    folder = tempfile.TemporaryDirectory(prefix='kasual-pad-', ignore_cleanup_errors=True)
+    session.add_cleanup(folder.cleanup)
+    kiosk_page.lend_the_repos_extension(Path(folder.name))
+
+
 def _body(session: Session) -> None:
-    report('Kasual Desktop Pad under test', 'INFO', extensions.firefox_extension_in_use())
     name = session.kd.tile_name(kiosk_page.TILE_ID)
     page = _serve_the_test_page(session)
     _open_the_kiosk_from_its_tile(session)
 
+    _have_the_extension(session)
     first_word = kiosk_page.expect_the_extension(page)
     kiosk_page.expect_the_pad_from_kasual_desktop(page, first_word)
     kiosk_page.walk_the_grid(page, session.pad)
@@ -54,6 +67,8 @@ def _body(session: Session) -> None:
 
 
 def _firefox_cannot_load_the_pad_extension() -> str:
+    if sys.platform == 'win32':
+        return ''
     if firefox_is_a_snap():
         return ('Firefox is a snap — Kasual Desktop does not support its web kiosk with it, '
                 'and says so instead of launching the tile')
@@ -74,7 +89,7 @@ SCENARIO = Scenario(
     requires=(
         require.throwaway_config('the kiosk page tile and its Firefox profile live only in the seed'),
         require.window_source(),
-        require.command('firefox'),
+        require.firefox(),
         require.kasual_desktop_pad_installed(),
         require.web_kiosk_closed(),
         require.tile(kiosk_page.TILE_ID),

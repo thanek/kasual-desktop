@@ -516,3 +516,17 @@ class TestAppBehindAWindow:
 
     def test_any_other_window_counts_as_its_own_process(self):
         assert self._app_behind(self.OTHER, parent=self.STEAM) == (self.OTHER, "cmd")
+
+
+class TestFirefoxOfTheWebKiosk:
+    def _name(self, environment):
+        module = "infrastructure.windows.wm.window_manager"
+        with patch(f"{module}._exe_basename", return_value="firefox"), \
+             patch(f"{module}.environment", return_value=environment):
+            return _app_pid_and_name_behind_window_process(42)
+
+    def test_goes_by_the_name_of_its_tile(self):
+        assert self._name({"KASUAL_DESKTOP_WINDOW_CLASS": "kasual-web-netflix-com"}) == (42, "kasual-web-netflix-com")
+
+    def test_any_other_firefox_keeps_its_own(self):
+        assert self._name({}) == (42, "firefox")

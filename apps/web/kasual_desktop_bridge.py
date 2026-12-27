@@ -5,26 +5,20 @@ import logging
 import os
 import struct
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Protocol
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from PyQt6.QtCore import QCoreApplication, QSocketNotifier, QTimer
-
 from kasual_kit.hint_bar_geometry import kasual_desktop_bottom_margin
 from kasual_kit.hints import Hints
-from kasual_kit.kd_hint_bar import KasualDesktopHintBar
-from kasual_kit.kd_pad_source import KasualDesktopPadSource
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
 
-from access_keys import AccessKeys, evdev_keyboard
 from hold_confirmation import HoldConfirmation
 
 APP_ID = "kasual-web"
-STDIN = 0
-READ_CHUNK = 65536
 LENGTH = struct.Struct("=I")
 
 logger = logging.getLogger(__name__)
@@ -33,6 +27,16 @@ logger = logging.getLogger(__name__)
 def native_message(payload: dict) -> bytes:
     body = json.dumps(payload).encode()
     return LENGTH.pack(len(body)) + body
+
+
+class HintBar(Protocol):
+    def show_hints(self, hints: Hints) -> None: ...
+    def keys_used(self) -> None: ...
+    def setVisible(self, visible: bool) -> None: ...
+
+
+class AccessKeys(Protocol):
+    def press(self, requested: Iterable[str], apart_ms: int = 0) -> None: ...
 
 
 class ExtensionMessages:
@@ -51,7 +55,7 @@ class ExtensionMessages:
             self._on_message(json.loads(body))
 
 
-def follow_the_extension(hint_bar: KasualDesktopHintBar, access_keys: AccessKeys) -> Callable[[dict], None]:
+def follow_the_extension(hint_bar: HintBar, access_keys: AccessKeys) -> Callable[[dict], None]:
     def follow(message: dict) -> None:
         if message.get("keysUsed"):
             hint_bar.keys_used()
@@ -136,32 +140,22 @@ def where_the_kiosk_starts() -> dict | None:
     return None
 
 
-def listen_to_the_extension(app: QCoreApplication, messages: ExtensionMessages) -> QSocketNotifier:
-    notifier = QSocketNotifier(STDIN, QSocketNotifier.Type.Read, app)
-
-    def read() -> None:
-        chunk = os.read(STDIN, READ_CHUNK)
-        if not chunk:
-            app.quit()
-            return
-        messages.take(chunk)
-
-    notifier.activated.connect(read)
-    return notifier
-
-
-def as_written(label: str) -> str:
-    return label
+def this_system():
+    if sys.platform == "win32":
+        from bridge_on_windows import WindowsSide
+        return WindowsSide(APP_ID, sys.argv)
+    from bridge_on_linux import LinuxSide
+    return LinuxSide(APP_ID, sys.argv)
 
 
 def main() -> int:
-    app = QCoreApplication(sys.argv)
-    pad_source = KasualDesktopPadSource(APP_ID, app)
+    system = this_system()
+    pad_source = system.pad_source
     pad_source.on_kasual_desktop_in_front(announce_the_pad_holder)
     pad_source.on_family(announce_the_pad_family)
     pad_source.on_fed(announce_whether_the_pad_comes)
     pad_source.on_frame(pass_the_frame_on)
-    hold_confirmation = HoldConfirmation(announce_a_hold, app)
+    hold_confirmation = HoldConfirmation(announce_a_hold, system.app)
     pad_source.on_frame(hold_confirmation.follow)
     pad_source.on_kasual_desktop_in_front(hold_confirmation.follow_the_pad_holder)
     tell_the_extension({"hintBarMargin": kasual_desktop_bottom_margin()})
@@ -173,11 +167,10 @@ def main() -> int:
         tell_the_extension({"wallpaper": wallpaper})
     if start := where_the_kiosk_starts():
         tell_the_extension(start)
+    hint_bar = system.hint_bar()
     pad_source.start()
-    hint_bar = KasualDesktopHintBar(translate=as_written, parent=app)
-    access_keys = AccessKeys(evdev_keyboard, QTimer.singleShot)
-    listen_to_the_extension(app, ExtensionMessages(follow_the_extension(hint_bar, access_keys)))
-    return app.exec()
+    system.listen(ExtensionMessages(follow_the_extension(hint_bar, system.access_keys)).take)
+    return system.app.exec()
 
 
 if __name__ == "__main__":

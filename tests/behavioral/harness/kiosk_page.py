@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import json
-import os
-import signal
-import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -14,17 +12,18 @@ from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
-from domain.catalog.web_kiosk import kiosk_window_class
-from tests.behavioral.harness import progress, timeouts
+from domain.catalog.web_kiosk import WINDOW_CLASS_VARIABLE, kiosk_window_class
+from tests.behavioral.harness import processes, progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.pads import VirtualPad
+from tests.behavioral.harness.product import REPO_ROOT
 from tests.behavioral.harness.window_source import WindowSource, find
 
 PORT = 47613
 URL = f'http://127.0.0.1:{PORT}/'
 TILE_ID = 'kiosk_page'
 APP_ID = kiosk_window_class((URL,))
-KIOSK_COMMAND_LINE = f'--name {APP_ID}'
+KIOSK_ARGUMENTS = ('--name', APP_ID)
 
 _PAGE = Path(__file__).with_name('kiosk_page.html')
 _POLL_MS = 50
@@ -135,6 +134,20 @@ def expect_kiosk_window(windows: WindowSource) -> None:
                f'{APP_ID} windows: {seen or "none"}')
         raise ScenarioAborted('the kiosk never took the screen') from exc
     report('Firefox up in kiosk mode', 'PASS', f'a fullscreen {APP_ID} window')
+
+
+def lend_the_repos_extension(folder: Path) -> None:
+    sys.path.insert(0, str(REPO_ROOT / 'packaging' / 'firefox-extension'))
+    from build_xpi import build_tree
+    from tests.behavioral.harness.marionette import Marionette
+    try:
+        firefox = Marionette(connect_within_s=timeouts.KIOSK_START)
+        firefox.install_temporarily(build_tree(folder))
+        firefox.close()
+    except (OSError, RuntimeError) as exc:
+        report('Firefox took the extension of this repo', 'FAIL', str(exc))
+        raise ScenarioAborted('no extension to drive the page with') from exc
+    report('Firefox took the extension of this repo', 'PASS', 'loaded for this run only, unsigned')
 
 
 def expect_the_extension(page: KioskPage) -> dict:
@@ -348,9 +361,17 @@ def finish_typing_with_rt(page: KioskPage, pad: VirtualPad) -> None:
 
 
 def _kiosk_pids() -> list[int]:
-    found = subprocess.run(['pgrep', '-f', '--', KIOSK_COMMAND_LINE],
-                           capture_output=True, text=True).stdout
-    return [int(pid) for pid in found.split()]
+    if sys.platform == 'win32':
+        return [pid for pid in processes.named('firefox') if _is_the_kiosk(pid)]
+    return processes.running_with(*KIOSK_ARGUMENTS)
+
+
+def _is_the_kiosk(pid: int) -> bool:
+    import psutil
+    try:
+        return processes.environment(pid).get(WINDOW_CLASS_VARIABLE) == APP_ID
+    except psutil.Error:
+        return False
 
 
 def kiosk_running() -> bool:
@@ -374,16 +395,13 @@ def expect_kiosk_gone(windows: WindowSource) -> None:
 
 
 def shut_down_kiosk() -> None:
-    for sig in (signal.SIGTERM, signal.SIGKILL):
+    for end in (processes.ask_to_exit, processes.force_to_exit):
         pids = _kiosk_pids()
         if not pids:
             return
         print(f'  kiosk Firefox ({pids}) still up — closing it', flush=True)
         for pid in pids:
-            try:
-                os.kill(pid, sig)
-            except ProcessLookupError:
-                pass
+            end(pid)
         deadline = time.monotonic() + timeouts.EXIT
         while kiosk_running() and time.monotonic() < deadline:
             time.sleep(0.2)

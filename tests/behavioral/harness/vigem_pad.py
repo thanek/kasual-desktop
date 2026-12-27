@@ -14,12 +14,15 @@ from typing import Protocol
 
 _PLUG_IN_SETTLE_S = 0.5
 _BETWEEN_PRESSES_S = 0.15
+_RIGHT_STICK_HOLD_S = 0.2
 
 
 class Control(Enum):
     SOUTH = auto()
     EAST = auto()
     NORTH = auto()
+    WEST = auto()
+    LEFT_BUMPER = auto()
     GUIDE = auto()
     LEFT = auto()
     RIGHT = auto()
@@ -30,6 +33,8 @@ class Control(Enum):
 class PluggedPad(Protocol):
     def set(self, control: Control, held: bool) -> None: ...
     def tilt_left_stick(self, x: float) -> None: ...
+    def tilt_right_stick(self, x: float, up: float) -> None: ...
+    def pull_right_trigger(self, value: float) -> None: ...
 
 
 class _Xbox360:
@@ -40,6 +45,8 @@ class _Xbox360:
             Control.SOUTH: buttons.XUSB_GAMEPAD_A,
             Control.EAST: buttons.XUSB_GAMEPAD_B,
             Control.NORTH: buttons.XUSB_GAMEPAD_Y,
+            Control.WEST: buttons.XUSB_GAMEPAD_X,
+            Control.LEFT_BUMPER: buttons.XUSB_GAMEPAD_LEFT_SHOULDER,
             Control.GUIDE: buttons.XUSB_GAMEPAD_GUIDE,
             Control.LEFT: buttons.XUSB_GAMEPAD_DPAD_LEFT,
             Control.RIGHT: buttons.XUSB_GAMEPAD_DPAD_RIGHT,
@@ -58,6 +65,14 @@ class _Xbox360:
         self._gamepad.left_joystick_float(x, 0.0)
         self._gamepad.update()
 
+    def tilt_right_stick(self, x: float, up: float) -> None:
+        self._gamepad.right_joystick_float(x, up)
+        self._gamepad.update()
+
+    def pull_right_trigger(self, value: float) -> None:
+        self._gamepad.right_trigger_float(value)
+        self._gamepad.update()
+
 
 class _DualShock4:
     def __init__(self) -> None:
@@ -67,6 +82,8 @@ class _DualShock4:
             Control.SOUTH: buttons.DS4_BUTTON_CROSS,
             Control.EAST: buttons.DS4_BUTTON_CIRCLE,
             Control.NORTH: buttons.DS4_BUTTON_TRIANGLE,
+            Control.WEST: buttons.DS4_BUTTON_SQUARE,
+            Control.LEFT_BUMPER: buttons.DS4_BUTTON_SHOULDER_LEFT,
         }
         self._directions = {
             Control.LEFT: directions.DS4_BUTTON_DPAD_WEST,
@@ -93,6 +110,14 @@ class _DualShock4:
 
     def tilt_left_stick(self, x: float) -> None:
         self._gamepad.left_joystick_float(x, 0.0)
+        self._gamepad.update()
+
+    def tilt_right_stick(self, x: float, up: float) -> None:
+        self._gamepad.right_joystick_float(x, -up)
+        self._gamepad.update()
+
+    def pull_right_trigger(self, value: float) -> None:
+        self._gamepad.right_trigger_float(value)
         self._gamepad.update()
 
 
@@ -137,6 +162,15 @@ class VigemPad:
     def tile_menu(self) -> None:
         self.press(Control.NORTH)
 
+    def north(self) -> None:
+        self.press(Control.NORTH)
+
+    def west(self) -> None:
+        self.press(Control.WEST)
+
+    def left_bumper(self) -> None:
+        self.press(Control.LEFT_BUMPER)
+
     def home(self) -> None:
         self.press(Control.GUIDE)
 
@@ -161,9 +195,34 @@ class VigemPad:
     def stick_right(self) -> None:
         self._nudge_stick(1.0)
 
-    def _nudge_stick(self, x: float, hold_s: float = 0.08) -> None:
-        self.presses.append({'at': time.time(), 'press': f'left stick x {x} for {hold_s}s'})
-        self._pad.tilt_left_stick(x)
+    def right_stick_left(self) -> None:
+        self._nudge_right_stick(-1.0, 0.0)
+
+    def right_stick_right(self) -> None:
+        self._nudge_right_stick(1.0, 0.0)
+
+    def right_stick_up(self) -> None:
+        self._nudge_right_stick(0.0, 1.0)
+
+    def right_stick_down(self) -> None:
+        self._nudge_right_stick(0.0, -1.0)
+
+    def right_trigger(self) -> None:
+        self._nudge('right trigger', lambda: self._pad.pull_right_trigger(1.0),
+                    lambda: self._pad.pull_right_trigger(0.0))
+
+    def _nudge_stick(self, x: float) -> None:
+        self._nudge(f'left stick x {x}', lambda: self._pad.tilt_left_stick(x),
+                    lambda: self._pad.tilt_left_stick(0.0))
+
+    def _nudge_right_stick(self, x: float, up: float) -> None:
+        self._nudge(f'right stick x {x} up {up}', lambda: self._pad.tilt_right_stick(x, up),
+                    lambda: self._pad.tilt_right_stick(0.0, 0.0), _RIGHT_STICK_HOLD_S)
+
+    def _nudge(self, what: str, move: Callable[[], None], let_go: Callable[[], None],
+               hold_s: float = 0.08) -> None:
+        self.presses.append({'at': time.time(), 'press': f'{what} for {hold_s}s'})
+        move()
         time.sleep(hold_s)
-        self._pad.tilt_left_stick(0.0)
+        let_go()
         time.sleep(_BETWEEN_PRESSES_S)

@@ -23,6 +23,7 @@ from domain.catalog.app import App
 from domain.catalog.game_heuristic import looks_like_game
 from domain.input.vocabulary import Trigger
 from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.catalog import web_kiosk_candidates
 from domain.provisioning.heroic_games import HEROIC_FULLSCREEN
 from domain.provisioning.ports import AppDiscovery
 from domain.provisioning.steam_games import STEAM_IN_BIG_PICTURE
@@ -144,6 +145,11 @@ _BUILTINS = [
 ]
 
 
+def _windowless_python() -> str:
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    return str(pythonw if pythonw.exists() else sys.executable)
+
+
 def builtin_candidates() -> list[CandidateApp]:
     """The bundled apps (File Browser, YouTube), always offered at onboarding
     (mirrors Linux 'bundled launchers are always offered').
@@ -153,8 +159,7 @@ def builtin_candidates() -> list[CandidateApp]:
     is used for now; a future installer can re-provision from its install location."""
     from infrastructure.common.bundled import project_root
     root = project_root()
-    pyw = Path(sys.executable).with_name("pythonw.exe")
-    python = str(pyw if pyw.exists() else sys.executable)
+    python = _windowless_python()
 
     out: list[CandidateApp] = []
     for order, (key, name, rel, icon, color) in enumerate(_BUILTINS):
@@ -238,7 +243,8 @@ class WindowsAppDiscovery(AppDiscovery):
     """
 
     def runs_the_web_kiosk(self) -> bool:
-        return False
+        from kasual_kit.firefox_on_windows import firefox_takes_the_pad
+        return firefox_takes_the_pad()
 
     def is_available(self, command: str) -> bool:
         # PATH-resolvable binaries (msedge via App Paths registry key resolves
@@ -260,9 +266,16 @@ class WindowsAppDiscovery(AppDiscovery):
         # bundled Font Awesome glyph.
         return None
 
+    def _web_kiosk_candidates(self) -> list[CandidateApp]:
+        if not self.runs_the_web_kiosk():
+            return []
+        from infrastructure.common.bundled import project_root
+        return web_kiosk_candidates(
+            self, _windowless_python(), (str(project_root() / "apps" / "web" / "web.py"),))
+
     def extra_candidates(self) -> list[CandidateApp]:
         from dataclasses import replace
-        combined = builtin_candidates() + discover_candidates()
+        combined = builtin_candidates() + self._web_kiosk_candidates() + discover_candidates()
         if not combined:
             combined = _default_candidates()
         # Renumber by list position so order is unique and matches onboarding's

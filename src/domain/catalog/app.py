@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from collections.abc import Mapping
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from domain.catalog.web_kiosk import kiosk_window_class
+from domain.catalog.web_kiosk import kiosk_arguments, kiosk_window_class
 from domain.input.vocabulary import Trigger
 
 # freedesktop Exec field codes — we pass no files/URLs, so they are stripped.
@@ -78,11 +78,12 @@ class App:
 
     @property
     def is_web_kiosk(self) -> bool:
-        return self.command_basename == "web.sh"
+        return kiosk_arguments(self.command, self.args) is not None
 
     @property
     def kiosk_window_class(self) -> str | None:
-        return kiosk_window_class(self.args) if self.is_web_kiosk else None
+        arguments = kiosk_arguments(self.command, self.args)
+        return None if arguments is None else kiosk_window_class(arguments)
 
     @property
     def launches_through_steam(self) -> bool:

@@ -27,7 +27,7 @@ window that declares itself fullscreen counts as holding the screen.
 ```
 
 `run.py` keeps the list of scenarios covered on Windows (`RUN_ON_WINDOWS`); the rest are
-reported as `SKIPPED`, each with what it waits for (`MISSING_ON_WINDOWS`). The differences
+reported as `SKIPPED`. The differences
 from Linux:
 
 - **The pad** is a virtual Xbox 360 pad, or a DualShock 4 in `pad_layouts`, from the ViGEmBus
@@ -518,7 +518,9 @@ first draft of this suite "passed" through.
   stick moves the caret up onto the long line and back down, Y types a space at each spot and
   X takes the last one back, every value read back whole. RT (Done) closes the keyboard, proved
   by up reaching the text field. Close from the Home menu ends the run. The extension serves the page only when the bridge says Kasual Desktop runs
-  with `KD_TEST_API=1`; the kiosk runs on a profile inside the throwaway config.
+  with `KD_TEST_API=1`; the kiosk runs on a profile inside the throwaway config. On Windows the
+  tile runs `apps/web/web.py`, and the run lends Firefox the repository's extension, unsigned,
+  over Marionette (`marionette.py`, switched on in the tile's environment alone).
 
 A scenario that fails for a reason outside Kasual Desktop sets `ignored_because` on its
 `SCENARIO`: a full run skips it and says why, naming it still runs it. Currently none.

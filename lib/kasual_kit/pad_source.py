@@ -22,6 +22,6 @@ class PadSource(Protocol):
 def pad_source_for(app_id: str, window: QWidget) -> PadSource:
     if sys.platform == "win32":
         from kasual_kit.pygame_pad_source import PygamePadSource
-        return PygamePadSource(window)
+        return PygamePadSource(window.isActiveWindow, parent=window)
     from kasual_kit.kd_pad_source import KasualDesktopPadSource
     return KasualDesktopPadSource(app_id, parent=window)
