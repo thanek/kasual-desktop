@@ -3,11 +3,13 @@
 # The base requirements.txt covers the cross-platform deps (pygame, PyQt6,
 # qtawesome). These are the extra adapters infrastructure/windows/ needs:
 #   pywin32   — Win32 API (window/app management, brightness via WMI, shell icons)
-#   comtypes  — Core Audio (volume control)
+#   comtypes  — COM (Core Audio)
+#   pycaw     — Core Audio (volume control, output devices)
 #   psutil    — network interface sampling
 # Install into the venv kasual.ps1 uses:  pip install -r requirements-windows.txt
 pywin32
 comtypes
+pycaw>=20251023
 psutil
 
 # WinRT projection — Action Center notifications (UserNotificationListener).

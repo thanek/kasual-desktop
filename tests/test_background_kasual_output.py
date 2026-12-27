@@ -2,7 +2,7 @@
 
 import threading
 
-from infrastructure.linux.audio.background import AudioWorker, BackgroundKasualOutput
+from infrastructure.common.audio.background import AudioWorker, BackgroundKasualOutput
 
 
 class RecordingOutput:

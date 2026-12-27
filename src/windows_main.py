@@ -16,8 +16,8 @@ def main():
 
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
-        run_onboarding_or_start, setup_logging, start_once_running_stop_on_quit,
-        still_frame_of, wire_notification_badge,
+        run_onboarding_or_start, setup_logging, sound_follows_kasual,
+        start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
     )
 
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "kasual-desktop"
@@ -97,9 +97,7 @@ def main():
     feedback.init()
 
     from infrastructure.windows.power.power import WindowsPowerControl
-    from infrastructure.windows.audio.outputs import NoAudioOutputs
-    from domain.audio.kasual_output import KasualOutput
-    from infrastructure.common.audio.patience import PollingPatience
+    from infrastructure.windows.audio.outputs import WindowsAudioOutputs
     from infrastructure.windows.audio.volume import WindowsVolumeControl
     from infrastructure.windows.display.brightness import WindowsBrightnessControl
     from infrastructure.windows.network.network import WindowsNetworkProbe, WindowsNetworkControl
@@ -115,8 +113,7 @@ def main():
     volume = WindowsVolumeControl()
     brightness = WindowsBrightnessControl()
     from infrastructure.common.catalog.preferences import (
-        DesktopBorrowedOutputMemory, DesktopClockPreference, DesktopOutputPreference,
-        DesktopPowerPreference,
+        DesktopClockPreference, DesktopPowerPreference,
     )
     power_preference = DesktopPowerPreference()
     from domain.system.clock_display import ClockDisplay
@@ -157,9 +154,8 @@ def main():
         notification_source = WindowsNotificationSource()
         notification_source.on_notification(notification_center.record)
 
-        kasual_output = KasualOutput(
-            DesktopOutputPreference(), NoAudioOutputs(), DesktopBorrowedOutputMemory(),
-            PollingPatience(within_s=0.0))
+        audio_outputs = WindowsAudioOutputs()
+        kasual_output = sound_follows_kasual(app, gamepad, audio_outputs)
         appearance = appearance_settings(
             look, interface_size, WindowsSystemWallpaper(), session_restart,
             lambda question, agreed: desktop.show_confirm(question, agreed), settings_bookmark)
@@ -181,7 +177,7 @@ def main():
             notification_popups=UncontrolledPopups(),
             network_control=WindowsNetworkControl(),
             displays=display_selection,
-            audio_outputs=NoAudioOutputs(),
+            audio_outputs=audio_outputs,
             audio_output=kasual_output,
             autostart=autostart,
             tile_stores=TileStores(order=DesktopTileOrderStore(),

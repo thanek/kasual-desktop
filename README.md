@@ -68,10 +68,10 @@ No keyboard or mouse needed.
   brightness, read notifications, and set the in-game performance overlay
   ([HUD](doc/hud.md)) without leaving the game.
 - **Your screen and your speakers.** Choose the monitor Kasual Desktop runs on,
-  and the apps and games you launch open there too. On Linux, also choose the
-  audio output it plays through, e.g. the TV instead of the desk speakers,
+  and the apps and games you launch open there too. Also choose the audio
+  output it plays through, e.g. the TV instead of the desk speakers,
   without changing your desktop's own sound settings (see
-  [Audio output](#audio-output-linux)).
+  [Audio output](#audio-output)).
 - **Your look and sound.** Choose the theme, the wallpaper (including animated
   ones and your own videos), background music, fonts and interface effects, all
   from the pad on Linux (see [Personalization](#personalization-linux)).
@@ -362,7 +362,7 @@ of pad buttons.
 
 In Firefox, Q stands for X and the Menu key for Start as well.
 
-## Audio output (Linux)
+## Audio output
 
 The **Audio output** setting in the Configuration menu picks the device Kasual
 Desktop plays through while a controller is connected, for example the TV

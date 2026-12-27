@@ -26,6 +26,27 @@ def _mock_pycaw(scalar=0.5):
     return pycaw_mod, endpoint
 
 
+@pytest.fixture(autouse=True)
+def default_device():
+    with patch("infrastructure.windows.audio.endpoints.default_device_id",
+               return_value="speakers") as device_id:
+        yield device_id
+
+
+def test_the_volume_follows_the_default_device(default_device):
+    pycaw_mod, _speakers = _mock_pycaw(scalar=0.2)
+    with patch.dict("sys.modules", {"pycaw.pycaw": pycaw_mod}):
+        control = WindowsVolumeControl()
+        assert control.get() == Volume(20)
+        tv = MagicMock()
+        pycaw_mod.AudioUtilities.GetSpeakers.return_value.EndpointVolume = tv
+        control.set(Volume(30))
+        tv.SetMasterVolumeLevelScalar.assert_not_called()
+        default_device.return_value = "tv"
+        control.set(Volume(70))
+        tv.SetMasterVolumeLevelScalar.assert_called_once_with(0.7, None)
+
+
 class TestGet:
     def test_returns_volume_scaled_to_int(self):
         pycaw_mod, _ = _mock_pycaw(scalar=0.42)

@@ -33,7 +33,7 @@ from version import get_version, test_api_enabled
 from session import (
     build_controller, build_tray, draw_the_controls_in_hand, expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
-    minimize_if_visible, run_onboarding_or_start, setup_logging,
+    minimize_if_visible, run_onboarding_or_start, setup_logging, sound_follows_kasual,
     start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
 )
 from look import (
@@ -79,9 +79,6 @@ from infrastructure.linux.power.power import SystemdPowerControl
 from infrastructure.linux.audio.qt_multimedia_env import apply_qt_multimedia_overrides
 from domain.system.silenced_power import SilencedPowerControl
 from infrastructure.linux.audio.outputs import PactlAudioOutputs
-from infrastructure.linux.audio.background import AudioWorker, BackgroundKasualOutput
-from domain.audio.kasual_output import KasualOutput
-from infrastructure.common.audio.patience import PollingPatience
 from infrastructure.linux.audio.volume import PactlVolumeControl
 from infrastructure.linux.display.brightness import select_brightness_control
 from infrastructure.linux.display.screensaver import (
@@ -101,10 +98,10 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from domain.notifications.popups import NotificationPopups
 from infrastructure.common.catalog.preferences import (
-    DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
+    DesktopBackgroundHintMemory,
     DesktopClockPreference,
     DesktopInterfaceSizePreference,
-    DesktopLibraryPreference, DesktopOutputPreference,
+    DesktopLibraryPreference,
     DesktopPowerPreference,
 )
 from domain.shell.background_hint import BackgroundHint
@@ -132,8 +129,6 @@ from infrastructure.common.qt.ui.wallpaper_snapshot import runtime_folder, save_
 from infrastructure.linux.appearance_portal import PortalAppearance
 
 logger = logging.getLogger(__name__)
-
-_AUDIO_RETURNS_AFTER_RESUME_WITHIN_S = 15.0
 
 
 def _extension_gate(app, gamepad, feedback) -> SetupGate | None:
@@ -254,20 +249,6 @@ def _rescale_when_idle(app: QApplication, interface_size: InterfaceSizeSelection
     ScreenWatcher(rescale.rescale_if_needed, parent=app)
 
 
-def _sound_follows_kasual(app: QApplication, gamepad: GamepadWatcher,
-                          audio_outputs: PactlAudioOutputs) -> BackgroundKasualOutput:
-    kasual_output = BackgroundKasualOutput(
-        KasualOutput(DesktopOutputPreference(), audio_outputs,
-                     DesktopBorrowedOutputMemory(),
-                     PollingPatience(within_s=_AUDIO_RETURNS_AFTER_RESUME_WITHIN_S)),
-        AudioWorker(),
-    )
-    if not gamepad.is_connected():
-        kasual_output.give_back()
-    app.aboutToQuit.connect(kasual_output.give_back_before_exit)
-    return kasual_output
-
-
 def _notification_popups(app: QApplication, gamepad: GamepadWatcher) -> NotificationPopups:
     popups = BACKEND.notification_popups()
     expire_popups_while_a_gamepad_drives(gamepad, popups)
@@ -371,7 +352,7 @@ def main() -> None:
         notification_monitor.on_notification(notification_center.record)
 
         audio_outputs = PactlAudioOutputs()
-        kasual_output = _sound_follows_kasual(app, gamepad, audio_outputs)
+        kasual_output = sound_follows_kasual(app, gamepad, audio_outputs)
         hud = MangoHudControl()
         process_manager = AppManager()
         _keep_launched_apps_on_kasual_screen(app, process_manager)

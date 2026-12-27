@@ -10,6 +10,8 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 
 from application import Application
+from domain.audio.kasual_output import KasualOutput
+from domain.audio.output import AudioOutputs
 from domain.display.display import DisplayPlacement
 from domain.display.selection import DisplaySelection
 from domain.input.controls_in_hand import ControlsInHand, GlyphsView
@@ -23,7 +25,11 @@ from domain.system.actions import ActionDeps
 from domain.system.autostart import Autostart, AutostartChoice
 from infrastructure.common.qt.overlays.about_overlay import AboutOverlay
 from infrastructure.common.qt.overlays.onboarding_overlay import OnboardingOverlayFactory
-from infrastructure.common.catalog.preferences import DesktopDisplayPreference
+from infrastructure.common.audio.background import AudioWorker, BackgroundKasualOutput
+from infrastructure.common.audio.patience import PollingPatience
+from infrastructure.common.catalog.preferences import (
+    DesktopBorrowedOutputMemory, DesktopDisplayPreference, DesktopOutputPreference,
+)
 from infrastructure.common.qt.ui.curtain_window import StillFrame
 from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
 from infrastructure.common.qt.ui.screen_placement import QtDisplays
@@ -35,6 +41,8 @@ logger = logging.getLogger(__name__)
 
 _LOG_FMT      = "%(asctime)s  [%(name)-22s]  %(levelname)-8s  %(message)s"
 _LOG_DATE_FMT = "%Y-%m-%d %H:%M:%S"
+
+_AUDIO_RETURNS_AFTER_RESUME_WITHIN_S = 15.0
 
 _no_keep_alive: Callable[[object], None] = lambda _obj: None
 
@@ -189,6 +197,20 @@ def still_frame_of(desktop) -> StillFrame | None:
         return None
     screen = target_screen()
     return StillFrame(desktop.wallpaper_in_sight(), screen.name() if screen is not None else "")
+
+
+def sound_follows_kasual(app: QApplication, gamepad,
+                         audio_outputs: AudioOutputs) -> BackgroundKasualOutput:
+    kasual_output = BackgroundKasualOutput(
+        KasualOutput(DesktopOutputPreference(), audio_outputs,
+                     DesktopBorrowedOutputMemory(),
+                     PollingPatience(within_s=_AUDIO_RETURNS_AFTER_RESUME_WITHIN_S)),
+        AudioWorker(),
+    )
+    if not gamepad.is_connected():
+        kasual_output.give_back()
+    app.aboutToQuit.connect(kasual_output.give_back_before_exit)
+    return kasual_output
 
 
 def wire_notification_badge(source, desktop) -> None:
