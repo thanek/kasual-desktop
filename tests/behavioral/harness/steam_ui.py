@@ -14,6 +14,7 @@ Load-bearing, none of it a guess:
 from __future__ import annotations
 
 import json
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -27,11 +28,10 @@ from tests.behavioral.harness import timeouts, x11_focus
 from tests.behavioral.harness.game import STEAM_DIR
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.session import Session
-from tests.behavioral.harness.virtual_mouse import VirtualMouse
-from tests.behavioral.harness.virtual_pad import VirtualPad
+from tests.behavioral.harness.pads import VirtualPad
 from tests.behavioral.harness.window_source import WindowSource
 
-ENDPOINT = 'http://localhost:8080'
+ENDPOINT = 'http://127.0.0.1:8080'
 
 MAX_HOME_ROW = 20   # games on Big Picture's home row before the run gives up
 
@@ -389,10 +389,14 @@ def _focused_window(windows: WindowSource) -> str:
     return f'"{window["title"]}" ({window["app_id"]})' if window else 'none'
 
 
+def _x11_focus() -> str:
+    return 'no X11 here' if sys.platform == 'win32' else x11_focus.describe()
+
+
 def _where_the_focus_is(steam: SteamUI, session: Session) -> str:
     s = session.kd.snapshot()
     return (f'Steam pages: {steam.pages_focus()} | focused window: '
-            f'{_focused_window(session.windows)} | {x11_focus.describe()} | KD: '
+            f'{_focused_window(session.windows)} | {_x11_focus()} | KD: '
             f'visible={s["desktop_visible"]} mapped={s["desktop_mapped"]} '
             f'sunk={s["desktop_sunk"]} header={s["home_header_mapped"]} '
             f'foreground={s["foreground"]!r}')
@@ -411,6 +415,7 @@ def _watch_for_a_late_focus(steam: SteamUI, session: Session) -> bool:
 
 
 def _move_the_mouse_over_steam() -> str:
+    from tests.behavioral.harness.virtual_mouse import VirtualMouse
     mouse = VirtualMouse()
     try:
         mouse.place(0.5, 0.5)
@@ -421,7 +426,7 @@ def _move_the_mouse_over_steam() -> str:
     return f'a virtual mouse moved over the middle of the screen for {_JIGGLE_S:.0f} s'
 
 
-_REMEDIES = (
+_REMEDIES = () if sys.platform == 'win32' else (
     ('the window manager activates Steam again',
      x11_focus.ask_the_window_manager_to_activate_the_active_window),
     ('the X11 input focus leaves Steam and comes back',

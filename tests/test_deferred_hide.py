@@ -5,12 +5,10 @@ the Desktop God Object. The WindowManager and AppManager are mocked; QTimers
 are created but never fire (no event loop) — methods are driven directly.
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-import pytest
-
-from infrastructure.linux.qt.desktop.app_windows import has_mapped_window
-from infrastructure.linux.qt.desktop.deferred_hide import DeferredHide
+from infrastructure.common.qt.desktop.app_windows import has_mapped_window
+from infrastructure.common.qt.desktop.deferred_hide import DeferredHide
 from domain.catalog.app import App
 from domain.catalog.window import Window
 
@@ -34,9 +32,8 @@ def _win(pid=0, rc="", df="", fullscreen=False, id="w"):
 class TestHasMappedWindow:
     def test_matches_by_pid_subtree(self, qapp):
         _, _, am, _, _, app = _make(running_pid=1000)
-        with patch("infrastructure.linux.qt.desktop.app_windows.expand_pid_tree",
-                    return_value={1000, 1001}):
-            assert has_mapped_window(app, [_win(pid=1001)], am) is True
+        am.process_tree.return_value = {1000, 1001}
+        assert has_mapped_window(app, [_win(pid=1001)], am) is True
 
     def test_matches_by_resource_class(self, qapp):
         _, _, am, _, _, app = _make(app=App(name="Foo", command="/usr/bin/foo", id="foo"))
@@ -112,37 +109,34 @@ class TestCedeHideTrigger:
         on_hide.assert_not_called()
 
     def test_cedes_to_a_store_client_window(self, qapp):
-        dh, _, _, on_cede, on_hide, app = _make(
+        dh, _, am, on_cede, on_hide, app = _make(
             app=App(name="W3", command="steam", args=("steam://rungameid/292030",),
                     id="steam_292030"),
             running_pid=1)
         dh.arm(app)
-        with patch("infrastructure.linux.qt.desktop.app_windows.expand_pid_tree",
-                   return_value={1, 2}):
-            dh._on_windows([_win(pid=2, rc="steam")])
+        am.process_tree.return_value = {1, 2}
+        dh._on_windows([_win(pid=2, rc="steam")])
         on_cede.assert_called_once()
         on_hide.assert_not_called()
 
     def test_activates_a_window_known_by_identity_from_outside_the_launch(self, qapp):
-        dh, wm, _, _, _, app = _make(
+        dh, wm, am, _, _, app = _make(
             app=App(name="Foo", command="foo", id="foo", wm_class="foo-game"),
             running_pid=1)
         dh.arm(app)
-        with patch("infrastructure.linux.qt.desktop.app_windows.expand_pid_tree",
-                   return_value={1}):
-            dh._on_windows([_win(pid=0, rc="foo-game", id="launcher")])
+        am.process_tree.return_value = {1}
+        dh._on_windows([_win(pid=0, rc="foo-game", id="launcher")])
         wm.activate_windows_for_pids.assert_called_once_with({1})
         wm.activate_window.assert_called_once_with("launcher")
 
     def test_leaves_the_store_client_window_unactivated(self, qapp):
-        dh, wm, _, _, _, app = _make(
+        dh, wm, am, _, _, app = _make(
             app=App(name="W3", command="steam", args=("steam://rungameid/292030",),
                     id="steam_292030"),
             running_pid=1)
         dh.arm(app)
-        with patch("infrastructure.linux.qt.desktop.app_windows.expand_pid_tree",
-                   return_value={1, 2}):
-            dh._on_windows([_win(pid=2, rc="steam", id="steam-client")])
+        am.process_tree.return_value = {1, 2}
+        dh._on_windows([_win(pid=2, rc="steam", id="steam-client")])
         wm.activate_window.assert_not_called()
 
     def test_defers_when_grace_configured(self, qapp):

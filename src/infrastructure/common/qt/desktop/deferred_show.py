@@ -12,7 +12,7 @@ from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
 from domain.shared.event_emitter import Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.linux.qt.desktop.app_windows import (
+from infrastructure.common.qt.desktop.app_windows import (
     launch_pid, shows_its_own_window, windows_from_outside_the_launch,
 )
 

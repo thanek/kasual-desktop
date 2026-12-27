@@ -46,7 +46,7 @@ from domain.provisioning.ports import AppDiscovery  # noqa: E402
 from infrastructure.linux.catalog.steam_library import SteamLibrary  # noqa: E402
 from tests.behavioral import fake_game  # noqa: E402
 from tests.behavioral.harness import kiosk_page, steam_games  # noqa: E402
-from tests.behavioral.harness.game import HUD_ENV, claim_shared_steam  # noqa: E402
+from tests.behavioral.harness.game import HUD_ENV, STEAM_DIR, claim_shared_steam  # noqa: E402
 from tests.behavioral.harness.product import INSTALLED, REPO, Product  # noqa: E402
 from tests.behavioral.harness.steam_games import TestGame  # noqa: E402
 
@@ -130,18 +130,29 @@ def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
     )
 
 
+def _steam_library() -> SteamLibrary:
+    return SteamLibrary([STEAM_DIR]) if sys.platform == 'win32' else SteamLibrary()
+
+
 def _installed(game: TestGame) -> bool:
-    return any(tile.key == f'steam_{game.appid}' for tile in SteamLibrary().shelf().games)
+    return any(tile.key == f'steam_{game.appid}' for tile in _steam_library().shelf().games)
+
+
+def _game_tiles() -> list[CandidateApp]:
+    return [_game_tile(game, order)
+            for order, game in enumerate(steam_games.GAMES.values(), start=20)
+            if game is steam_games.SHEEPY or _installed(game)]
 
 
 def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
     if sys.platform == 'win32':
         from infrastructure.windows.catalog.app_discovery import builtin_candidates
-        return builtin_candidates() + _fake_games_named_by_their_exe(config_dir)
+        steam = [tile for tile in starter_candidates(_SeedDiscovery(), str(product.root))
+                 if tile.key == 'steam']
+        return (builtin_candidates() + steam + _game_tiles()
+                + _fake_games_named_by_their_exe(config_dir))
     candidates = starter_candidates(_SeedDiscovery(), str(product.root))
-    candidates.extend(_game_tile(game, order)
-                      for order, game in enumerate(steam_games.GAMES.values(), start=20)
-                      if game is steam_games.SHEEPY or _installed(game))
+    candidates.extend(_game_tiles())
     candidates.extend(_fake_game(tile, order)
                       for order, tile in enumerate(fake_game.TILES, start=30))
     candidates.append(_the_kiosk_page(config_dir, product))

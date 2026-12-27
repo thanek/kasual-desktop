@@ -19,7 +19,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from domain.appearance.wallpaper import WallpaperSource
-from tests.behavioral.harness import extensions, kd_client, product
+from tests.behavioral.harness import extensions, kd_client, processes, product
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
 from tests.behavioral.harness.report import ScenarioAborted, report
 
@@ -41,6 +41,14 @@ def command(name: str, description: str | None = None) -> Requirement:
         description or f'{name} is installed',
         lambda _kd: shutil.which(name) is not None,
     )
+
+
+def steam_client() -> Requirement:
+    def the_client_is_there(_kd: KDClient | None) -> bool:
+        from tests.behavioral.harness.game import STEAM_COMMAND
+        return shutil.which(STEAM_COMMAND) is not None
+
+    return Requirement('steam is installed', the_client_is_there)
 
 
 def opens_for_writing(path: str, description: str, remedy: str) -> Requirement:
@@ -98,8 +106,7 @@ def not_running(process: str, description: str | None = None,
                 remedy: str | None = None) -> Requirement:
     return Requirement(
         description or f'{process} is not running',
-        lambda _kd: subprocess.run(['pgrep', '-x', process],
-                                   stdout=subprocess.DEVNULL).returncode != 0,
+        lambda _kd: not processes.named(process),
         remedy=remedy or f'quit {process} and run again',
     )
 
@@ -290,7 +297,7 @@ def steam_dir_writable() -> Requirement:
         return STEAM_DIR.is_dir() and os.access(STEAM_DIR, os.W_OK)
 
     return Requirement(
-        "Steam's own directory (~/.local/share/Steam) is writable — the run puts the "
+        "Steam's own directory (~/.local/share/Steam on Linux) is writable — the run puts the "
         'CEF debug flag there before Steam starts; a Steam shared between accounts '
         '(kd-steam-claim) is claimed for this one first',
         the_dir_takes_the_debug_flag,

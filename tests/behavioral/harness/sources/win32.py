@@ -12,7 +12,7 @@ from ctypes import wintypes
 
 import psutil
 
-from tests.behavioral.harness import kd_client
+from tests.behavioral.harness import kd_client, processes
 from tests.behavioral.harness.window_source import EventLog
 
 _user32 = ctypes.WinDLL('user32')
@@ -131,10 +131,17 @@ class _AppNames:
     def of(self, pid: int) -> str:
         if pid not in self._by_pid:
             try:
-                self._by_pid[pid] = os.path.splitext(psutil.Process(pid).name())[0].lower()
+                self._by_pid[pid] = self._read(pid)
             except psutil.Error:
                 return ''
         return self._by_pid[pid]
+
+    @staticmethod
+    def _read(pid: int) -> str:
+        steam_app_id = processes.steam_app_id(pid)
+        if steam_app_id:
+            return f'steam_app_{steam_app_id}'
+        return os.path.splitext(psutil.Process(pid).name())[0].lower()
 
 
 def windows_from_the_top(names: _AppNames | None = None) -> list[dict]:

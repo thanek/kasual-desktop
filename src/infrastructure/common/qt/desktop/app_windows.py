@@ -1,7 +1,7 @@
 """Window presence for a launched app.
 
 The presence rule (PID subtree or app-identity match) lives in the domain; this
-supplies its one infrastructure input — the launch's PID subtree (/proc).
+supplies its one infrastructure input — the launch's PID subtree.
 """
 
 from collections.abc import Sequence
@@ -10,7 +10,6 @@ from domain.catalog.app import App
 from domain.catalog.window import Window
 from domain.catalog.window_rules import app_window_present
 from domain.lifecycle.process_manager import ProcessManager
-from infrastructure.linux.proc import expand_pid_tree
 
 
 def has_mapped_window(
@@ -22,7 +21,7 @@ def has_mapped_window(
 def shows_its_own_window(
     app: App, windows: Sequence[Window], app_manager: ProcessManager,
 ) -> bool:
-    return app_window_present(windows, app, _pids_under(launch_pid(app, app_manager)))
+    return app_window_present(windows, app, _pids_under(launch_pid(app, app_manager), app_manager))
 
 
 def launch_pid(app: App, app_manager: ProcessManager) -> int | None:
@@ -78,11 +77,11 @@ def app_holds_screen(
 
 
 def _owned_pids(app: App, app_manager: ProcessManager) -> set[int]:
-    return _pids_under(app_manager.running_pid(app.id))
+    return _pids_under(app_manager.running_pid(app.id), app_manager)
 
 
-def _pids_under(pid: int | None) -> set[int]:
-    return expand_pid_tree({pid}) if pid else set()
+def _pids_under(pid: int | None, app_manager: ProcessManager) -> set[int]:
+    return app_manager.process_tree(pid) if pid else set()
 
 
 def _owns(window: Window, app: App, owned_pids: set[int]) -> bool:

@@ -24,6 +24,8 @@ from collections.abc import Callable
 from PyQt6.QtCore import Qt, QObject, QTimer
 from PyQt6.QtWidgets import QWidget
 
+from domain.catalog.app import App
+from domain.lifecycle.launch_hide import LaunchHide
 from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
 
 logger = logging.getLogger(__name__)
@@ -40,7 +42,7 @@ class WindowsDesktopSurface:
         self._keeper = keeper
         self._widget: QWidget | None = None
         self._restore_timer: QTimer | None = None
-        self._on_reactivate: Callable[[], None] | None = None
+        self._on_reactivate: Callable[[], bool] | None = None
 
     @property
     def widget(self) -> QWidget | None:
@@ -85,7 +87,7 @@ class WindowsDesktopSurface:
     def is_sunk(self) -> bool:
         return False
 
-    def on_reactivate(self, callback: Callable[[], None]) -> None:
+    def on_reactivate(self, callback: Callable[[], bool]) -> None:
         self._on_reactivate = callback
 
     # ── Launch-hide (deferred hide when an app starts) ───────────────────────
@@ -124,10 +126,32 @@ class WindowsDesktopSurface:
             win_class = buf.value
         else:
             win_class = ""
-        if win_class in _DESKTOP_WIN_CLASSES:
+        if win_class in _DESKTOP_WIN_CLASSES and self._desktop_returned():
             self._stop_restore_monitor()
-            if self._on_reactivate is not None:
-                self._on_reactivate()
+
+    def _desktop_returned(self) -> bool:
+        return self._on_reactivate is None or self._on_reactivate()
+
+
+class WindowsLaunchHide:
+    """Waits for the window of whatever Steam opens; everything else is hidden for
+    after a fixed delay."""
+
+    def __init__(self, once_the_window_maps: LaunchHide, after_a_delay: LaunchHide) -> None:
+        self._once_the_window_maps = once_the_window_maps
+        self._after_a_delay = after_a_delay
+
+    @property
+    def is_armed(self) -> bool:
+        return self._once_the_window_maps.is_armed or self._after_a_delay.is_armed
+
+    def arm(self, app: App) -> None:
+        self.cancel()
+        (self._once_the_window_maps if app.launches_through_steam else self._after_a_delay).arm(app)
+
+    def cancel(self) -> None:
+        self._once_the_window_maps.cancel()
+        self._after_a_delay.cancel()
 
 
 class TimedLaunchHide(QObject):
@@ -151,7 +175,7 @@ class TimedLaunchHide(QObject):
     def is_armed(self) -> bool:
         return self._timer is not None
 
-    def arm(self, idx: int) -> None:
+    def arm(self, _app: App) -> None:
         self.cancel()
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)

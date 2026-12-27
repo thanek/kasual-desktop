@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -67,3 +68,12 @@ def test_a_named_interpreter_runs_under_its_own_name(tmp_path):
     finally:
         running.communicate(b'\n', timeout=10)
     assert running.returncode == 0
+
+
+def test_a_process_steam_launched_is_found_by_the_app_id_in_its_environment():
+    running = subprocess.Popen([sys.executable, '-c', 'input()'], stdin=subprocess.PIPE,
+                               env={**os.environ, 'SteamAppId': '1448600999'})
+    try:
+        assert running.pid in processes.launched_by_steam('1448600999')
+    finally:
+        running.communicate(b'\n', timeout=10)

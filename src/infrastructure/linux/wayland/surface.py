@@ -137,5 +137,5 @@ class LayerShellSurface:
     def is_on_screen(self) -> bool:
         return self._widget.isVisible() and not self._hiding.is_hidden
 
-    def on_reactivate(self, callback: Callable[[], None]) -> None:
+    def on_reactivate(self, callback: Callable[[], bool]) -> None:
         pass   # Linux drives reactivation from the widget's changeEvent instead

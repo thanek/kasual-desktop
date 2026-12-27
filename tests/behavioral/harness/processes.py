@@ -2,6 +2,7 @@
 
 import os
 import signal
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -43,6 +44,29 @@ if sys.platform == 'win32':
             psutil.Process(pid).terminate()
         except psutil.NoSuchProcess:
             pass
+
+    force_to_exit = ask_to_exit
+    is_running = is_alive
+
+    def children_by_parent() -> dict[int, list[int]]:
+        children: dict[int, list[int]] = {}
+        for process in psutil.process_iter(['ppid']):
+            children.setdefault(process.info['ppid'], []).append(process.pid)
+        return children
+
+    def named(name: str) -> list[int]:
+        executable = f'{name}.exe'
+        return [process.pid for process in psutil.process_iter(['name'])
+                if (process.info['name'] or '').lower() == executable]
+
+    def steam_app_id(pid: int) -> str:
+        try:
+            return environment(pid).get('STEAMAPPID', '')
+        except (psutil.Error, OSError):
+            return ''
+
+    def launched_by_steam(appid: str) -> list[int]:
+        return [pid for pid in psutil.pids() if steam_app_id(pid) == appid]
 else:
     def is_alive(pid: int) -> bool:
         return os.path.isdir(f'/proc/{pid}')
@@ -82,3 +106,32 @@ else:
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
+
+    def is_running(pid: int) -> bool:
+        try:
+            return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+        except (OSError, IndexError):
+            return False
+
+    def children_by_parent() -> dict[int, list[int]]:
+        children: dict[int, list[int]] = {}
+        for entry in os.listdir('/proc'):
+            if entry.isdigit() and (above := parent(int(entry))) is not None:
+                children.setdefault(above, []).append(int(entry))
+        return children
+
+    def force_to_exit(pid: int) -> None:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    def _pgrep(*arguments: str) -> list[int]:
+        found = subprocess.run(['pgrep', *arguments], capture_output=True, text=True)
+        return [int(line) for line in found.stdout.split()]
+
+    def named(name: str) -> list[int]:
+        return _pgrep('-x', name)
+
+    def launched_by_steam(appid: str) -> list[int]:
+        return _pgrep('-f', f'/reaper SteamLaunch AppId={appid} ')

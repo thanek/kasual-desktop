@@ -20,7 +20,7 @@ def _step_the_hud_level_and_back(session: Session) -> None:
 
 def _note_the_hud_left_unchecked() -> None:
     report('the HUD', 'INFO',
-           'not checked: MangoHud is not configured (no ~/.config/MangoHud/MangoHud.conf)')
+           'not checked: no HUD the harness can read is configured (MangoHud, on Linux)')
 
 
 def _body(session: Session) -> None:
@@ -52,7 +52,7 @@ SCENARIO = Scenario(
     body=_body,
     requires=(
         require.window_source(),
-        require.command('steam'),
+        require.steam_client(),
         GAME.installed(),
         *GAME.needs,
         require.tile(GAME.tile_id),

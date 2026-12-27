@@ -7,9 +7,7 @@ directly.
 
 from unittest.mock import MagicMock
 
-import pytest
-
-from infrastructure.linux.qt.desktop.deferred_show import DeferredShow
+from infrastructure.common.qt.desktop.deferred_show import DeferredShow
 from domain.catalog.app import App
 from domain.catalog.window import Window
 
@@ -124,14 +122,10 @@ class TestConfirm:
 
 
 class TestHandover:
-    @pytest.fixture(autouse=True)
-    def launch_tree(self, monkeypatch):
-        from infrastructure.linux.qt.desktop import app_windows
-        monkeypatch.setattr(app_windows, "expand_pid_tree", lambda _pids: {4242})
-
-    def _launch_running_with_windows_from(self, pid_of_window, qapp):
+    def _launch_running_with_windows_from(self, pid_of_window, launch_tree=frozenset({4242})):
         ds, wm, am, on_show, app = _make()
         am.running_pid.return_value = 4242
+        am.process_tree.return_value = launch_tree
         ds.arm(app)
         ds._on_windows([Window(id="w", title="", pid=pid_of_window, resource_class="foo",
                                desktop_file="")])
@@ -140,25 +134,23 @@ class TestHandover:
         return ds, on_show
 
     def test_a_launcher_window_from_outside_the_launch_waits_for_the_next_window(self, qapp):
-        ds, on_show = self._launch_running_with_windows_from(9, qapp)
+        ds, on_show = self._launch_running_with_windows_from(9)
         on_show.assert_not_called()
         assert ds._handover.isActive() is True
 
     def test_the_window_it_hands_over_to_keeps_the_desktop_down(self, qapp):
-        ds, on_show = self._launch_running_with_windows_from(9, qapp)
+        ds, on_show = self._launch_running_with_windows_from(9)
         ds._on_windows([_win()])
         assert ds._handover.isActive() is False
         on_show.assert_not_called()
 
     def test_no_window_by_the_end_of_the_handover_shows_the_desktop(self, qapp):
-        ds, on_show = self._launch_running_with_windows_from(9, qapp)
+        ds, on_show = self._launch_running_with_windows_from(9)
         ds._handover.timeout.emit()
         on_show.assert_called_once()
 
-    def test_windows_of_the_launch_itself_show_the_desktop_at_once(self, qapp, monkeypatch):
-        from infrastructure.linux.qt.desktop import app_windows
-        monkeypatch.setattr(app_windows, "expand_pid_tree", lambda _pids: {4242, 9})
-        _ds, on_show = self._launch_running_with_windows_from(9, qapp)
+    def test_windows_of_the_launch_itself_show_the_desktop_at_once(self, qapp):
+        _ds, on_show = self._launch_running_with_windows_from(9, launch_tree={4242, 9})
         on_show.assert_called_once()
 
     def test_a_launch_that_ended_shows_the_desktop_at_once(self, qapp):
@@ -174,14 +166,10 @@ class TestSteamGameStartingTheClient:
     """The tile's `steam steam://rungameid/…` found Steam off, so the process it
     tracks is the Steam client itself, alive long after the game."""
 
-    @pytest.fixture(autouse=True)
-    def client_tree(self, monkeypatch):
-        from infrastructure.linux.qt.desktop import app_windows
-        monkeypatch.setattr(app_windows, "expand_pid_tree", lambda _pids: {4242})
-
     def _armed(self):
         ds, wm, am, on_show, app = _make()
         am.running_pid.return_value = 4242
+        am.process_tree.return_value = {4242}
         game = App(name="Fable", command="steam", id="steam_288470",
                    args=("steam://rungameid/288470",))
         ds.arm(game)

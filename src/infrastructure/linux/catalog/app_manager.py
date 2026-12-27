@@ -13,6 +13,7 @@ from domain.provisioning.catalog import is_bundled
 from infrastructure.common.lifecycle.base_app_manager import BaseAppManager
 from infrastructure.common.qt.ui.tv_scaling import keep_the_interface_size_from
 from infrastructure.linux.audio.qt_multimedia_env import drop_qt_multimedia_overrides
+from infrastructure.linux.proc import expand_pid_tree
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,9 @@ class AppManager(BaseAppManager):
         return self._after_spawn(app_id, proc)
 
     # ── platform hooks ────────────────────────────────────────────────────────
+
+    def process_tree(self, pid: int) -> set[int]:
+        return expand_pid_tree({pid})
 
     def _prepare_env(self, command: str, proc_env: dict[str, str]) -> None:
         # A Qt child inheriting our layer-shell integration would respect panel

@@ -34,6 +34,10 @@ _STORE_CLIENT_WINDOW_KEYS = (
 )
 
 
+def steam_game_identity(app_id: str) -> str:
+    return f"steam_app_{app_id}"
+
+
 def heroic_game_identity(app_name: str) -> str:
     return f"heroic_app_{app_name}".lower()
 
@@ -124,7 +128,7 @@ class App:
         shared ``steam`` basename would light up every Steam tile at once."""
         appid = self.steam_app_id
         if appid is not None:
-            return (f"steam_app_{appid}",)
+            return (steam_game_identity(appid),)
         if self.heroic_app_name is not None:
             return (heroic_game_identity(self.heroic_app_name),)
         if self.launches_through_lutris:

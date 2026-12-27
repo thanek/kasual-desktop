@@ -68,7 +68,7 @@ SCENARIO = Scenario(
     body=_body,
     requires=(
         require.window_source(),
-        require.command('steam'),
+        require.steam_client(),
         require.steam_devtools_client(),
         require.steam_dir_writable(),
         require.not_running(

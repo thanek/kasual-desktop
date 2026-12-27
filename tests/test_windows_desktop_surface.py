@@ -10,8 +10,9 @@ pytestmark = pytest.mark.skipif(
     reason="Tests Windows Win32/ctypes adapters; needs ctypes.windll",
 )
 
+from domain.catalog.app import App
 from infrastructure.windows.qt.desktop_surface import (
-    _DESKTOP_WIN_CLASSES, WindowsDesktopSurface, TimedLaunchHide,
+    _DESKTOP_WIN_CLASSES, WindowsDesktopSurface, WindowsLaunchHide, TimedLaunchHide,
 )
 
 
@@ -148,6 +149,15 @@ class TestCheckForeground:
             surface._check_foreground()
         timer.stop.assert_called_once()
 
+    def test_keeps_watching_while_the_desktop_stays_down(self, qapp):
+        surface = _make_surface(visible=False)
+        surface._on_reactivate = MagicMock(return_value=False)
+        surface._restore_timer = timer = MagicMock()
+        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll:
+            windll.user32.GetForegroundWindow.return_value = 0
+            surface._check_foreground()
+        timer.stop.assert_not_called()
+
     def test_stops_monitor_when_already_visible(self, qapp):
         surface = _make_surface(visible=True)
         surface._on_reactivate = MagicMock()
@@ -195,6 +205,20 @@ class TestTimedLaunchHide:
         tlh._fire()
         on_hide.assert_called_once()
         assert tlh.is_armed is False
+
+
+class TestWindowsLaunchHide:
+    def _armed_for(self, command):
+        mapped, delayed = MagicMock(), MagicMock()
+        app = App(name="Foo", command=command, id="foo")
+        WindowsLaunchHide(once_the_window_maps=mapped, after_a_delay=delayed).arm(app)
+        return [watch.arm.called for watch in (mapped, delayed)]
+
+    def test_a_steam_launch_waits_for_its_window(self):
+        assert self._armed_for("steam") == [True, False]
+
+    def test_any_other_app_gets_the_fixed_delay(self):
+        assert self._armed_for("ms-settings:") == [False, True]
 
 
 class TestHideForLaunch:

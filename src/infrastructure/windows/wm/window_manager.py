@@ -6,9 +6,11 @@ import os
 from ctypes import wintypes
 from dataclasses import replace
 
+from domain.catalog.app import steam_game_identity
 from domain.catalog.window import Window
 from infrastructure.common.qt.polling_window_manager import PollingWindowManager
 from infrastructure.windows.proc import parent_pid
+from infrastructure.windows.steam import steam_app_id_of
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +200,15 @@ def _app_pid_and_name_behind_window_process(window_pid: int) -> tuple[int, str]:
     return window_pid, name
 
 
+def _game_identity(pid: int) -> str:
+    app_id = steam_app_id_of(_get_exe_path(pid) or "")
+    return steam_game_identity(app_id) if app_id is not None else ""
+
+
 class WindowsWindowManager(PollingWindowManager):
+    def _identified(self, window: Window) -> Window:
+        return replace(window, game_identity=_game_identity(window.pid))
+
     def _owned_pids(self, pids: set[int]) -> set[int]:
         return pids
 

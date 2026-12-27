@@ -12,6 +12,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+_STEAM_EXECUTABLE = "steam.exe"
+
 
 def parent_pid(pid: int) -> int | None:
     """Parent PID of *pid* via psutil, or None when it can't be read."""
@@ -22,10 +24,26 @@ def parent_pid(pid: int) -> int | None:
         return None
 
 
+def process_tree(pid: int) -> set[int]:
+    try:
+        import psutil
+        return {pid, *(child.pid for child in psutil.Process(pid).children(recursive=True))}
+    except Exception:
+        return {pid}
+
+
+def is_steam(pid: int) -> bool:
+    try:
+        import psutil
+        return psutil.Process(pid).name().lower() == _STEAM_EXECUTABLE
+    except Exception:
+        return False
+
+
 def steam_is_running() -> bool:
     try:
         import psutil
-        return any((process.info["name"] or "").lower() == "steam.exe"
+        return any((process.info["name"] or "").lower() == _STEAM_EXECUTABLE
                    for process in psutil.process_iter(["name"]))
     except Exception:
         return False

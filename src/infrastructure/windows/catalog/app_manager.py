@@ -13,16 +13,25 @@ from domain.lifecycle.app_events import AppStarted
 from infrastructure.common.lifecycle.base_app_manager import BaseAppManager, Proc
 from infrastructure.windows._win32 import SEE_MASK_NOCLOSEPROCESS, _SHELLEXECUTEINFO
 from infrastructure.windows.display.scaling import leave_the_scale_to_windows, scale_left_to_windows
-from infrastructure.windows.proc import steam_is_running
+from infrastructure.windows.proc import is_steam, process_tree, steam_is_running
+from infrastructure.windows.steam import STEAM_COMMAND, steam_client
 
 logger = logging.getLogger(__name__)
 
 CREATE_NO_WINDOW = 0x08000000
 WAIT_TIMEOUT = 0x00000102
 
+_STEAM_EXIT = ("-shutdown",)
+
 
 def _starts_steam(command: str) -> bool:
     return PureWindowsPath(command).stem.lower() == "steam"
+
+
+def _program_of(command: str) -> str:
+    if command.lower() == STEAM_COMMAND:
+        return steam_client() or command
+    return command
 
 
 def _runs_on_our_interpreter(command: str) -> bool:
@@ -97,7 +106,7 @@ class WindowsAppManager(BaseAppManager):
             if command.startswith("ms-") or command.lower().endswith(".lnk"):
                 return self._shell_execute(app_id, command)
 
-            target = command
+            target = _program_of(command)
             if os.path.exists(target):
                 proc = subprocess.Popen(
                     [target] + arg_list,
@@ -131,6 +140,14 @@ class WindowsAppManager(BaseAppManager):
             return self._fail_launch(app_id, command, f"Failed to launch {command}: {e}")
 
         return self._after_spawn(app_id, proc)
+
+    def hand_over(
+        self,
+        command: str,
+        args: Sequence[object] = (),
+        env: Mapping[str, str] | None = None,
+    ) -> None:
+        super().hand_over(_program_of(command), args, env)
 
     def _shell_execute(self, app_id: str, command: str) -> bool:
         """Launch a protocol or shortcut via ShellExecuteEx.
@@ -176,9 +193,23 @@ class WindowsAppManager(BaseAppManager):
 
     # ── platform hooks ────────────────────────────────────────────────────────
 
+    def process_tree(self, pid: int) -> set[int]:
+        return process_tree(pid)
+
     def _prepare_env(self, command: str, proc_env: dict[str, str]) -> None:
         if not _runs_on_our_interpreter(command):
             leave_the_scale_to_windows(proc_env)
+
+    def terminate_if_it_stays(self, app_id: str) -> None:
+        if self.is_running(app_id) and self._ask_to_exit(self._processes[app_id]):
+            return
+        super().terminate_if_it_stays(app_id)
+
+    def _ask_to_exit(self, proc: Proc) -> bool:
+        if not is_steam(proc.pid):
+            return False
+        self.hand_over(STEAM_COMMAND, _STEAM_EXIT)
+        return True
 
     def _terminate_proc(self, proc: Proc) -> None:
         proc.terminate()

@@ -42,7 +42,8 @@ from tests.behavioral.harness.session import Scenario  # noqa: E402
 
 RUN_ON_WINDOWS = frozenset({
     'fake_game_fullscreen', 'fake_game_launcher_stays', 'fake_game_slow_start',
-    'fake_game_splash', 'fake_game_windowed', 'minimize', 'tile_color',
+    'fake_game_splash', 'fake_game_windowed', 'minimize', 'steam_bpm', 'steam_game',
+    'steam_game_cold', 'steam_game_via_bpm', 'tile_color',
 })
 
 

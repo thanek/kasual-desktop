@@ -10,7 +10,7 @@ from domain.lifecycle.cede_depth import CedeDepth
 from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
 from domain.shared.event_emitter import Unsubscribe
-from infrastructure.linux.qt.desktop.app_windows import (
+from infrastructure.common.qt.desktop.app_windows import (
     app_holds_screen, app_window_fullscreen, launch_has_a_window)
 
 logger = logging.getLogger(__name__)

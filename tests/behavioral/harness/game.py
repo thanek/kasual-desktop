@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import os
 import re
-import signal
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -21,9 +21,9 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
-from tests.behavioral.harness import progress, timeouts
+from tests.behavioral.harness import processes, progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
-from tests.behavioral.harness.screen_holder import wait_until_settled
+from tests.behavioral.harness.screen_holder import check_app_keeps_screen, wait_until_settled
 from tests.behavioral.harness.window_source import find
 
 if TYPE_CHECKING:
@@ -32,7 +32,18 @@ if TYPE_CHECKING:
 
 HUD_ENV = {'MANGOHUD': '1'}
 
-STEAM_DIR = Path.home() / '.local' / 'share' / 'Steam'
+_ON_WINDOWS = sys.platform == 'win32'
+
+
+def _steam_dir() -> Path:
+    if _ON_WINDOWS:
+        from infrastructure.windows.steam import steam_dir
+        return steam_dir() or Path('Steam is not installed')
+    return Path.home() / '.local' / 'share' / 'Steam'
+
+
+STEAM_DIR = _steam_dir()
+STEAM_COMMAND = str(STEAM_DIR / 'steam.exe') if _ON_WINDOWS else 'steam'
 SHARED_STEAM_CLAIM = '/usr/local/sbin/kd-steam-claim'
 
 def process_environ(pid: int) -> dict[str, str] | None:
@@ -99,11 +110,11 @@ class SteamGame:
             return False
 
     def expect_launch_dropped(self) -> None:
-        running = _pids_matching(f'/reaper SteamLaunch AppId={self.appid} ')
+        running = processes.launched_by_steam(self.appid)
         if running:
             report('the cold start dropped the launch', 'FAIL',
                    f'it did not: Steam runs the game (pid {running[0]}), which has drawn no '
-                   f'window — read the game\'s own logs in its Proton prefix')
+                   f'window — read the game\'s own logs')
             raise ScenarioAborted('the game runs without a window')
         report('the cold start dropped the launch', 'INFO',
                f'Steam runs nothing for app {self.appid}')
@@ -142,6 +153,10 @@ class SteamGame:
         """A surface that takes the *focus* takes the game with it — a fullscreen Wine
         window minimizes itself on focus loss — and KD's own state cannot see that.
         """
+        if _ON_WINDOWS:
+            check_app_keeps_screen(self._source, self.app_id, under=what)
+            return
+
         # No minimize concept outside KWin and Mutter; there the window simply goes.
         def gone(event: dict) -> bool:
             window = next(iter(self._fresh(event['stack'], fullscreen=True)), None)
@@ -193,19 +208,19 @@ class SteamGame:
         report('the game closed when asked', 'PASS', 'its windows are gone')
 
         alive = [pid for pid in sorted(self._pids) if pid and not _await_exit(
-            lambda pid=pid: not os.path.isdir(f'/proc/{pid}'), timeouts.EXIT)]
+            lambda pid=pid: not processes.is_alive(pid), timeouts.EXIT)]
         if alive:
             report('the game process ended', 'FAIL',
-                   f'still in /proc: {alive} — the window went, the process did not')
+                   f'still running: {alive} — the window went, the process did not')
         else:
             report('the game process ended', 'PASS')
 
     def check_process(self, window: dict) -> None:
         pid = window['pid']
-        if pid and os.path.isdir(f'/proc/{pid}'):
+        if pid and processes.is_alive(pid):
             report('game process alive', 'PASS', f'pid {pid}')
         else:
-            report('game process alive', 'FAIL', f'pid {pid} not in /proc')
+            report('game process alive', 'FAIL', f'pid {pid} is not running')
 
     def check_hud_attached(self, window: dict) -> None:
         environ = self._environ_or_warn(window['pid'], 'the HUD is loaded into the game')
@@ -255,7 +270,7 @@ class SteamGame:
         owners_of_the_games_windows = {
             w['pid'] for w in find(self._source.last_stack(), app_id=self.app_id) if w['pid']}
         pids = self._pids | owners_of_the_games_windows
-        for pid in sorted(p for p in pids if p and os.path.isdir(f'/proc/{p}')):
+        for pid in sorted(p for p in pids if p and processes.is_alive(p)):
             closed = _terminate(pid)
             print(f'  game process (pid {pid}) '
                   f'{"closed" if closed else "still running"}', flush=True)
@@ -280,6 +295,8 @@ def claim_shared_steam() -> None:
 
 
 def hud_configured() -> bool:
+    if _ON_WINDOWS:
+        return False
     from infrastructure.linux.hud.mangohud import MangoHudControl
     return MangoHudControl().is_available()
 
@@ -303,7 +320,7 @@ def warm_up_steam(hud: bool) -> None:
     if already_running and hud:
         _check_client_carries_hud()
     elif not already_running:
-        subprocess.Popen(['steam', '-silent'], stdout=subprocess.DEVNULL,
+        subprocess.Popen([STEAM_COMMAND, '-silent'], stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True,
                          env={**os.environ, **(HUD_ENV if hud else {})})
     deadline = time.monotonic() + timeouts.STEAM_UI
@@ -324,12 +341,12 @@ def expect_steam_gone() -> None:
     if _await_exit(_steam_gone, timeouts.EXIT):
         report('Steam ended when asked', 'PASS', 'no steam or steamwebhelper left')
         return
-    left = {name: _pids_of(name) for name in STEAM_PROCESSES if _pids_of(name)}
+    left = {name: processes.named(name) for name in STEAM_PROCESSES if processes.named(name)}
     report('Steam ended when asked', 'FAIL', f'still running: {left}')
 
 
 def _check_client_carries_hud() -> None:
-    pids = _pids_of('steam')
+    pids = processes.named('steam')
     environ = process_environ(pids[0]) if pids else None
     if environ is None or carries_hud(environ):
         return
@@ -347,7 +364,8 @@ class _ConnectionLog:
     behind by an earlier run cannot pass for this one's.
     """
 
-    PATH  = os.path.expanduser('~/.steam/steam/logs/connection_log.txt')
+    PATH  = (str(STEAM_DIR / 'logs' / 'connection_log.txt') if _ON_WINDOWS
+             else os.path.expanduser('~/.steam/steam/logs/connection_log.txt'))
     STATE = re.compile(r'^\[[^]]*\] \[([^,\]]+)')
     TAIL  = 64 * 1024
 
@@ -386,17 +404,8 @@ def _await_exit(is_gone: Callable[[], bool], timeout_s: float) -> bool:
 
 
 def _launch_tree(appid: str) -> set[int]:
-    roots = set(_pids_matching(f'/reaper SteamLaunch AppId={appid} ')) - _own_ancestry()
-    children: dict[int, list[int]] = {}
-    for entry in os.listdir('/proc'):
-        if not entry.isdigit():
-            continue
-        try:
-            with open(f'/proc/{entry}/stat') as stat:
-                parent = int(stat.read().rsplit(')', 1)[1].split()[1])
-        except (OSError, IndexError, ValueError):
-            continue
-        children.setdefault(parent, []).append(int(entry))
+    roots = set(processes.launched_by_steam(appid)) - _own_ancestry()
+    children = processes.children_by_parent()
     tree, pending = set(), list(roots)
     while pending:
         pid = pending.pop()
@@ -406,48 +415,30 @@ def _launch_tree(appid: str) -> set[int]:
     return tree
 
 
-def _running(pid: int) -> bool:
-    try:
-        with open(f'/proc/{pid}/stat') as stat:
-            return stat.read().rsplit(')', 1)[1].split()[0] != 'Z'
-    except (OSError, IndexError):
-        return False
-
-
 def _own_ancestry() -> set[int]:
     ancestry, pid = set(), os.getpid()
-    while pid > 1 and pid not in ancestry:
+    while pid is not None and pid > 1 and pid not in ancestry:
         ancestry.add(pid)
-        try:
-            with open(f'/proc/{pid}/stat') as stat:
-                pid = int(stat.read().rsplit(')', 1)[1].split()[1])
-        except (OSError, IndexError, ValueError):
-            break
+        pid = processes.parent(pid)
     return ancestry
 
 
 def _terminate_all(pids: set[int]) -> set[int]:
     def alive() -> set[int]:
-        return {pid for pid in pids if _running(pid)}
+        return {pid for pid in pids if processes.is_running(pid)}
 
-    for sig in (signal.SIGTERM, signal.SIGKILL):
+    for end in (processes.ask_to_exit, processes.force_to_exit):
         for pid in alive():
-            try:
-                os.kill(pid, sig)
-            except ProcessLookupError:
-                pass
+            end(pid)
         if _await_exit(lambda: not alive(), timeouts.EXIT):
             return set()
     return alive()
 
 
 def _terminate(pid: int) -> bool:
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.kill(pid, sig)
-        except ProcessLookupError:
-            return True
-        if _await_exit(lambda: not os.path.isdir(f'/proc/{pid}'), timeouts.EXIT):
+    for end in (processes.ask_to_exit, processes.force_to_exit):
+        end(pid)
+        if _await_exit(lambda: not processes.is_alive(pid), timeouts.EXIT):
             return True
     return False
 
@@ -457,7 +448,7 @@ STEAM_PROCESSES = ('steam', 'steamwebhelper')
 
 
 def _steam_gone() -> bool:
-    return not any(_pids_of(name) for name in STEAM_PROCESSES)
+    return not any(processes.named(name) for name in STEAM_PROCESSES)
 
 
 def shut_down_steam() -> None:
@@ -466,23 +457,13 @@ def shut_down_steam() -> None:
     if _steam_gone():
         print('  steam already gone', flush=True)
         return
-    subprocess.run(['steam', '-shutdown'], stdout=subprocess.DEVNULL,
+    subprocess.run([STEAM_COMMAND, '-shutdown'], stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, check=False)
     if _await_exit(_steam_gone, timeouts.EXIT):
         print('  steam shut down', flush=True)
         return
 
     for name in STEAM_PROCESSES:
-        for pid in _pids_of(name):
+        for pid in processes.named(name):
             _terminate(pid)
     print(f'  steam {"killed" if _steam_gone() else "still running"}', flush=True)
-
-
-def _pids_matching(command_line: str) -> list[int]:
-    found = subprocess.run(['pgrep', '-f', command_line], capture_output=True, text=True)
-    return [int(line) for line in found.stdout.split()]
-
-
-def _pids_of(process: str) -> list[int]:
-    found = subprocess.run(['pgrep', '-x', process], capture_output=True, text=True)
-    return [int(line) for line in found.stdout.split()]

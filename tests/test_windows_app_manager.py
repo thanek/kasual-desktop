@@ -272,6 +272,41 @@ class TestTerminateIfItStays:
         timer.assert_not_called()
 
 
+class TestSteam:
+    CLIENT = "C:\\Steam\\steam.exe"
+    MODULE = "infrastructure.windows.catalog.app_manager"
+
+    @pytest.fixture(autouse=True)
+    def installed_steam(self):
+        with patch(f"{self.MODULE}.steam_client", return_value=self.CLIENT):
+            yield
+
+    def _run_by(self, act):
+        with patch("subprocess.Popen") as popen, \
+             patch("infrastructure.common.lifecycle.base_app_manager.threading.Thread"), \
+             patch(f"{self.MODULE}.os.path.exists", return_value=True):
+            act(_make_manager())
+        return popen.call_args[0][0]
+
+    def test_the_steam_command_launches_the_installed_client_with_its_arguments(self, qapp):
+        url = "steam://rungameid/1448600"
+        assert self._run_by(lambda am: am.launch("a", "steam", (url,))) == [self.CLIENT, url]
+
+    def test_a_running_steam_is_handed_the_command_through_its_client(self, qapp):
+        url = "steam://open/bigpicture"
+        assert self._run_by(lambda am: am.hand_over("steam", (url,))) == [self.CLIENT, url]
+
+    def test_a_steam_that_stays_is_asked_to_shut_down_and_not_killed(self, qapp):
+        am = _make_manager()
+        am._processes["steam"] = _running_proc()
+        with patch(f"{self.MODULE}.is_steam", return_value=True), \
+             patch.object(am, "hand_over") as hand_over, \
+             patch("infrastructure.common.lifecycle.base_app_manager.QTimer.singleShot") as timer:
+            am.terminate_if_it_stays("steam")
+        hand_over.assert_called_once_with("steam", ("-shutdown",))
+        timer.assert_not_called()
+
+
 class TestWinHandle:
     def test_pid_stored(self):
         h = _WinHandle(hProcess=0x100, pid=4321)

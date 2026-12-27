@@ -677,6 +677,27 @@ class TestOnAppFinished:
         assert c.view.shown == 1
         assert all(delay != _FORWARDER_CEDE_GRACE_MS for delay, _ in c.scheduler.calls)
 
+    def _steam_launch_with_the_bare_desktop_in_front(self, *, game_was_up=False, app=None):
+        c = _make(apps=[app or _steam_game_app(appid="292030", id="witcher3")], visible=False)
+        c.lc.on_tile_activated(AppTarget(index=0, app_id=c.apps[0].id, name="Witcher 3"))
+        c.ds.has_seen_window = game_was_up
+        return c, c.lc.return_unless_a_launch_is_due()
+
+    def test_the_desktop_waits_while_steam_still_owes_a_window(self):
+        c, returned = self._steam_launch_with_the_bare_desktop_in_front()
+        assert returned is False
+        assert c.view.shown == 0
+
+    def test_the_desktop_returns_once_the_steam_game_has_been_up(self):
+        c, returned = self._steam_launch_with_the_bare_desktop_in_front(game_was_up=True)
+        assert returned is True
+        assert c.view.shown == 1
+
+    def test_the_desktop_returns_from_an_app_that_never_shows_a_window_of_its_own(self):
+        c, returned = self._steam_launch_with_the_bare_desktop_in_front(app=_app())
+        assert returned is True
+        assert c.view.shown == 1
+
     def test_steam_forwarder_returns_when_its_window_is_late(self):
         """The grace elapses with no game window, so take the screen back rather than
         sit ceded behind nothing."""

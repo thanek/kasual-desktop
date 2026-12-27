@@ -234,7 +234,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # Platform reactivation seam: where the surface itself detects the Desktop
         # should return (Windows polls the foreground window), route it through the
         # same idempotent domain entry point used by changeEvent on Linux.
-        self._surface.on_reactivate(self._lifecycle.reactivate_desktop)
+        self._surface.on_reactivate(self._lifecycle.return_unless_a_launch_is_due)
 
         self._tilebar.activated.connect(self.activate_tile)
         self._tilebar.windows_changed.connect(self._lifecycle.check_active_dyn_gone)

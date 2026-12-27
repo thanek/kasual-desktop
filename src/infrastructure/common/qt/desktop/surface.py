@@ -59,11 +59,12 @@ class DesktopSurface(Protocol):
         """Whether the surface is on the screen at all — true while merely ceded."""
         ...
 
-    def on_reactivate(self, callback: Callable[[], None]) -> None:
+    def on_reactivate(self, callback: Callable[[], bool]) -> None:
         """Register the callback the surface invokes when the platform decides the
         Desktop should return to the foreground (e.g. the app it ceded focus to has
         closed). A no-op where the widget already handles this itself (Linux drives
-        it from ``changeEvent``/ActivationChange)."""
+        it from ``changeEvent``/ActivationChange). It answers whether the Desktop
+        returned; the surface asks again later if not."""
 
 
 class PlainSurface:
@@ -106,5 +107,5 @@ class PlainSurface:
     def is_on_screen(self) -> bool:
         return self.is_visible()   # ceding unmaps here
 
-    def on_reactivate(self, callback: Callable[[], None]) -> None:
+    def on_reactivate(self, callback: Callable[[], bool]) -> None:
         pass

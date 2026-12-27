@@ -11,7 +11,7 @@ from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
 from domain.shared.event_emitter import Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.linux.qt.desktop.app_windows import has_mapped_window, app_window_fullscreen
+from infrastructure.common.qt.desktop.app_windows import has_mapped_window, app_window_fullscreen
 from domain.lifecycle.launch_hide import LaunchHide
 
 logger = logging.getLogger(__name__)

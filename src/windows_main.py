@@ -66,7 +66,11 @@ def main():
     version = get_version()
 
     from infrastructure.common.qt.ui import top_surface
-    from infrastructure.windows.qt.desktop_surface import WindowsDesktopSurface, TimedLaunchHide
+    from infrastructure.common.qt.desktop.deferred_hide import DeferredHide
+    from infrastructure.common.qt.desktop.deferred_show import DeferredShow
+    from infrastructure.windows.qt.desktop_surface import (
+        TimedLaunchHide, WindowsDesktopSurface, WindowsLaunchHide,
+    )
     from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
     from infrastructure.windows.qt.overlay_surfaces import TopmostOverlays
     from infrastructure.windows.wm.foreground import follow_other_windows
@@ -188,8 +192,13 @@ def main():
             app_adder=app_adder,
             # Protocol apps (ms-settings) have no window to wait on; the surface's foreground monitor returns.
             transition_factories=TransitionFactories(
-                hide=lambda _wm, _pm, _on_cede, withdraw:
-                    TimedLaunchHide(on_hide=lambda: surface.hide_for_launch(withdraw))),
+                hide=lambda wm, pm, _on_cede, withdraw: WindowsLaunchHide(
+                    once_the_window_maps=DeferredHide(
+                        wm, pm, on_cede=lambda: surface.hide_for_launch(withdraw),
+                        on_hide=lambda: surface.hide_for_launch(withdraw)),
+                    after_a_delay=TimedLaunchHide(
+                        on_hide=lambda: surface.hide_for_launch(withdraw))),
+                show=lambda wm, pm, on_show: DeferredShow(wm, pm, on_show=on_show)),
             power_preference=power_preference,
             clock=ClockDisplay(DesktopClockPreference()),
         )

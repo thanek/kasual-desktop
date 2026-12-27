@@ -41,14 +41,19 @@ reported as `SKIPPED`. The differences from Linux:
   (`named_interpreter.py`), because KD knows a window's app by its executable. It reads the
   pad through XInput. The tile's process tells the launch nothing when it ends, so the
   windows go only if KD closes them itself.
+- **Steam** is found through the registry (`HKCU\Software\Valve\Steam`), so the CEF debug
+  flag goes to its install folder. A game's window is known by `SteamAppId` in the
+  environment of its process, while KD itself goes by the game's folder and its
+  `appmanifest`, so the two do not share a mistake.
+- **The HUD** is not checked in `steam_game` yet; the run expects RTSS not to be running.
 
-It needs ViGEmBus and the `vgamepad` package. Set the variable first: without it the
-package's setup runs, even on `pip download`, the installer of an older ViGEmBus and
-replaces the driver you have.
+It needs ViGEmBus and the `vgamepad` package, and `websocket-client` for the Steam
+scenarios. Set the variable first: without it the setup of `vgamepad` runs, even on
+`pip download`, the installer of an older ViGEmBus and replaces the driver you have.
 
 ```powershell
 $env:VGAMEPAD_SKIP_VIGEMBUS_INSTALL = 'true'
-.\venv\Scripts\pip install vgamepad
+.\venv\Scripts\pip install vgamepad websocket-client
 ```
 
 ## Why this exists

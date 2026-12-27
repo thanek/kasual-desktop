@@ -188,6 +188,9 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
 
     # ── platform hooks (override in subclasses) ───────────────────────────────
 
+    def process_tree(self, pid: int) -> set[int]:
+        raise NotImplementedError
+
     def _prepare_env(self, command: str, proc_env: dict[str, str]) -> None:
         """Mutate *proc_env* with platform-specific tweaks before user overrides."""
 

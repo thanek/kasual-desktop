@@ -504,6 +504,18 @@ class AppLifecycle(AppControl):
         if self._foreground.is_idle() and self._gamepad.top_handler() is None:
             self.reactivate_desktop()
 
+    def return_unless_a_launch_is_due(self) -> bool:
+        if self._steam_still_owes_a_window():
+            return False
+        self.reactivate_desktop()
+        return True
+
+    def _steam_still_owes_a_window(self) -> bool:
+        app = self._app_by_id(self._starting) if self._starting is not None else None
+        return (app is not None and app.launches_through_steam
+                and self._transitions.show.is_armed
+                and not self._transitions.show.has_seen_window)
+
     def reactivate_desktop(self) -> None:
         """Restore Desktop input control and surface it. Idempotent. Resets the
         BTN_MODE trigger so no app-specific HOLD_1S lingers."""
