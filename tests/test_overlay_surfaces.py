@@ -44,10 +44,21 @@ class TestKeyboard:
             GnomeOverlays().take_keyboard(widget)
         activate.assert_called_once_with("Kasual Home")
 
-    @pytest.mark.parametrize("surfaces", [OverlaySurfaces(), OrdinaryOverlays(), TopmostOverlays()])
+    @pytest.mark.parametrize("surfaces", [OverlaySurfaces(), OrdinaryOverlays()])
     def test_an_ordinary_window_is_activated(self, widget, surfaces):
         surfaces.take_keyboard(widget)
         widget.activateWindow.assert_called_once_with()
+
+    def test_on_windows_it_takes_the_foreground(self, widget):
+        keeper = MagicMock()
+        TopmostOverlays(keeper).take_keyboard(widget)
+        keeper.take.assert_called_once_with(widget)
+
+    def test_only_on_windows_does_the_pad_follow_the_focus(self):
+        assert TopmostOverlays(MagicMock()).pad_follows_focus
+        for surfaces in (OverlaySurfaces(), OrdinaryOverlays(), LayerShellOverlays(stay_mapped=False),
+                         GnomeOverlays()):
+            assert not surfaces.pad_follows_focus
 
 
 class TestLifting:
@@ -74,5 +85,5 @@ class TestLifting:
         role.assert_not_called()
 
     def test_on_windows_it_stays_on_top(self, widget):
-        _promote(widget, TopmostOverlays())
+        _promote(widget, TopmostOverlays(MagicMock()))
         widget.setWindowFlag.assert_called_once_with(Qt.WindowType.WindowStaysOnTopHint, True)

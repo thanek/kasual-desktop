@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from domain.input.pad_control import PadControl
 from domain.shared.feedback import Cue, Feedback
-from infrastructure.common.qt.ui import effects, glass, glass_pane, styles
+from infrastructure.common.qt.ui import effects, glass, glass_pane, styles, top_surface
 from infrastructure.common.qt.ui.effects.effect import CENTRE
 from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
 from infrastructure.common.qt.ui.effects.sway import pane_in_motion
@@ -100,6 +100,8 @@ class BaseOverlay(QWidget):
         if self._keyboard != Keyboard.NONE:
             self.activateWindow()
             self.setFocus()
+        if top_surface.in_use().pad_follows_focus:
+            top_surface.in_use().take_keyboard(self)
 
     def open_above(self, child: "BaseOverlay") -> None:
         self._above = child

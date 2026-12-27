@@ -424,6 +424,8 @@ class HomeSurface(QWidget):
         self._gamepad.push_handler(self._content.handle_pad)
         self._feedback.play(Cue.POPUP_OPEN)
         self._refresh_input_region()   # mapped already open → full input region
+        if top_surface.in_use().pad_follows_focus:
+            self.take_keyboard()
 
     def take_keyboard(self) -> None:
         self._holds_keyboard = True

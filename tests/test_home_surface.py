@@ -541,6 +541,15 @@ class TestOnDemand:
             getattr(surface, close)()
             give_up.assert_called_once_with(surface)
 
+    @pytest.mark.parametrize("follows", [True, False])
+    def test_over_an_app_it_takes_the_keyboard_only_where_the_pad_follows_the_focus(
+            self, qapp, follows):
+        surface, _ = _surface(qapp)
+        with patch.object(top_surface.in_use(), "pad_follows_focus", follows), \
+             patch.object(top_surface.in_use(), "take_keyboard") as take:
+            self._show_over_app(surface)
+        assert take.call_count == int(follows)
+
     def test_a_menu_without_the_keyboard_has_none_to_give_up(self, qapp):
         surface, _ = _surface(qapp)
         self._show_over_app(surface)

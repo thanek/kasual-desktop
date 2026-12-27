@@ -51,8 +51,12 @@ def main():
     version = get_version()
 
     from infrastructure.common.qt.ui import top_surface
+    from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
     from infrastructure.windows.qt.overlay_surfaces import TopmostOverlays
-    top_surface.use(TopmostOverlays())
+    from infrastructure.windows.wm.foreground import follow_other_windows
+    foreground_keeper = ForegroundKeeper()
+    follow_other_windows(foreground_keeper.other_window_in_front)
+    top_surface.use(TopmostOverlays(foreground_keeper))
 
     from infrastructure.common.qt.ui.screen_placement import RepositioningPlacement
     from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
@@ -66,6 +70,7 @@ def main():
 
     surface = WindowsDesktopSurface()
     gamepad = WindowsGamepadWatcher()
+    gamepad.on_pad_holder_changed(foreground_keeper.pad_holder_changed)
     keyboard = KeyboardPad(gamepad, app)
     wm = WindowsWindowManager()
     wallpaper = WindowsSystemWallpaper()

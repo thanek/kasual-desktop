@@ -114,3 +114,12 @@ class TestOverlayAbove:
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
         _press(below, below.button_at)
         assert below.presses == [1]
+
+
+@pytest.mark.parametrize("follows", [True, False])
+def test_it_takes_the_keyboard_unasked_only_where_the_pad_follows_the_focus(qapp, follows):
+    overlay = BaseOverlay(MagicMock(), lambda _: None, MagicMock())
+    with patch.object(top_surface.in_use(), "pad_follows_focus", follows), \
+         patch.object(top_surface.in_use(), "take_keyboard") as take:
+        overlay._show()
+    assert take.call_count == int(follows)
