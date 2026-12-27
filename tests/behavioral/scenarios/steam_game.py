@@ -1,3 +1,5 @@
+import sys
+
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell, steam_games
 from tests.behavioral.harness.game import SteamGame, hud_configured, warm_up_steam
@@ -9,7 +11,8 @@ GAME = steam_games.chosen()
 
 def _check_the_hud_reaches_the_game(game: SteamGame, window: dict) -> None:
     game.check_hud_attached(window)
-    game.check_hud_not_overridden(window)
+    if sys.platform != 'win32':
+        game.check_hud_not_overridden(window)
 
 
 def _step_the_hud_level_and_back(session: Session) -> None:
@@ -20,7 +23,7 @@ def _step_the_hud_level_and_back(session: Session) -> None:
 
 def _note_the_hud_left_unchecked() -> None:
     report('the HUD', 'INFO',
-           'not checked: no HUD the harness can read is configured (MangoHud, on Linux)')
+           'not checked: no HUD to read: MangoHud is not configured (Linux), RTSS is not running (Windows)')
 
 
 def _body(session: Session) -> None:
@@ -48,7 +51,7 @@ def _body(session: Session) -> None:
 SCENARIO = Scenario(
     name='steam_game',
     title=f'launch {GAME.name} from its tile (Steam warmed in the background first); '
-          'recall the Home Menu over it and step the HUD where MangoHud is configured',
+          'recall the Home Menu over it and step the HUD where there is one (MangoHud, RTSS)',
     body=_body,
     requires=(
         require.window_source(),

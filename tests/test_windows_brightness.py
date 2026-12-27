@@ -9,7 +9,7 @@ if sys.platform != "win32":
 from domain.system.brightness import Brightness
 from infrastructure.windows.display.brightness import (
     _build_ramp, _collect_monitor_dcs, _GammaRampBrightnessControl,
-    _SbcBrightnessControl, WindowsBrightnessControl,
+    _LaptopPanelBrightnessControl, WindowsBrightnessControl,
 )
 
 
@@ -71,42 +71,39 @@ class TestBuildRamp:
 
 
 class TestBackendSelection:
-    def test_uses_sbc_when_probe_succeeds(self):
-        sbc_ctrl = MagicMock()
-        with patch("infrastructure.windows.display.brightness._probe_sbc",
-                   return_value=sbc_ctrl):
-            ctrl = WindowsBrightnessControl()
-        assert ctrl._backend is sbc_ctrl
+    MODULE = "infrastructure.windows.display.brightness"
 
-    def test_falls_back_to_gamma_ramp_when_sbc_unavailable(self):
-        with patch("infrastructure.windows.display.brightness._probe_sbc",
-                   return_value=None):
-            ctrl = WindowsBrightnessControl()
-        assert isinstance(ctrl._backend, _GammaRampBrightnessControl)
+    def _control(self, *, panel=None, monitors=None):
+        with patch(f"{self.MODULE}._probe_laptop_panel", return_value=panel), \
+             patch(f"{self.MODULE}.probe_monitors", return_value=monitors):
+            return WindowsBrightnessControl()
 
-    def test_get_delegates_to_backend(self):
-        sbc_ctrl = MagicMock()
-        sbc_ctrl.get.return_value = Brightness(42)
-        with patch("infrastructure.windows.display.brightness._probe_sbc",
-                   return_value=sbc_ctrl):
-            ctrl = WindowsBrightnessControl()
-        assert ctrl.get().value == 42
+    def test_dims_the_picture_only_when_no_backlight_answers(self):
+        assert isinstance(self._control()._backends[0], _GammaRampBrightnessControl)
 
+    @pytest.mark.parametrize("found", ["panel", "monitors"])
+    def test_the_level_comes_from_the_backlight_found(self, found):
+        backlight = MagicMock()
+        backlight.get.return_value = Brightness(42)
+        assert self._control(**{found: backlight}).get() == Brightness(42)
 
-    def test_is_controllable_delegates_to_backend(self):
-        sbc_ctrl = MagicMock()
-        sbc_ctrl.is_controllable.return_value = True
-        with patch("infrastructure.windows.display.brightness._probe_sbc",
-                   return_value=sbc_ctrl):
-            ctrl = WindowsBrightnessControl()
-        assert ctrl.is_controllable() is True
+    def test_a_laptop_panel_and_its_monitors_change_together(self):
+        panel, monitors = MagicMock(), MagicMock()
+        self._control(panel=panel, monitors=monitors).set(Brightness(40))
+        for backlight in (panel, monitors):
+            backlight.set.assert_called_once_with(Brightness(40))
+
+    def test_is_controllable_comes_from_the_backlight_found(self):
+        monitors = MagicMock()
+        monitors.is_controllable.return_value = True
+        assert self._control(monitors=monitors).is_controllable() is True
 
     def test_gamma_ramp_is_always_controllable(self):
         # The gamma-ramp LUT dims every display, so the slider is never dead.
         assert _GammaRampBrightnessControl().is_controllable() is True
 
 
-class TestSbcBrightnessControl:
+class TestLaptopPanelBrightnessControl:
     def test_get_reads_sbc_value(self):
         sbc_mod = MagicMock()
         sbc_mod.get_brightness.return_value = [42]
@@ -116,7 +113,7 @@ class TestSbcBrightnessControl:
         # monitor sbc).
         with patch.dict("sys.modules",
                         {"screen_brightness_control": sbc_mod}):
-            ctrl = _SbcBrightnessControl(current=50)
+            ctrl = _LaptopPanelBrightnessControl(current=50)
             result = ctrl.get()
         assert result.value == 42
 
@@ -125,7 +122,7 @@ class TestSbcBrightnessControl:
         sbc_mod.get_brightness.side_effect = OSError("no DDC/CI")
         with patch.dict("sys.modules",
                         {"screen_brightness_control": sbc_mod}):
-            ctrl = _SbcBrightnessControl(current=50)
+            ctrl = _LaptopPanelBrightnessControl(current=50)
             result = ctrl.get()
         assert result.value == 50   # cached value preserved
 
@@ -135,7 +132,7 @@ class TestSbcBrightnessControl:
         sbc_mod.set_brightness.side_effect = OSError("no DDC/CI")
         with patch.dict("sys.modules",
                         {"screen_brightness_control": sbc_mod}):
-            ctrl = _SbcBrightnessControl(current=50)
+            ctrl = _LaptopPanelBrightnessControl(current=50)
             ctrl.set(Brightness(70))   # must not raise
         assert ctrl._current == 50   # unchanged on failure
 

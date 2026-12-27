@@ -1,15 +1,14 @@
 """Windows display-brightness control (the BrightnessControl port).
 
-Two backends, probed once at construction:
-  1. ``screen_brightness_control`` (sbc) — real backlight via WMI (laptop
-     panels) or DDC/CI (external monitors). Used when sbc can actually read
-     the current level; some desktop monitors report a DDC/CI device but raise
-     ``ScreenBrightnessError`` on every call (e.g. a Samsung Generic Monitor
-     with a broken DDC/CI implementation).
+Probed once at construction:
+  1. A laptop's own panel via WMI (``screen_brightness_control``, sbc) and the
+     monitors via DDC/CI (``monitor_brightness``), whichever answer. sbc is kept
+     away from monitors: with a display that is switched off but remembered by
+     Windows it fails, or blocks for seconds on every read.
   2. Gamma-ramp fallback via Win32 ``SetDeviceGammaRamp`` — a visual dimming
      LUT adjustment that works on every display. Not true backlight control
      (highlights are clamped at lower levels), but the only viable option when
-     sbc doesn't work on the attached monitor. The LUT resets to identity
+     no monitor answers. The LUT resets to identity
      (100 %) on reboot, sleep, or display reconfiguration.
 """
 
@@ -19,8 +18,11 @@ import warnings
 from ctypes import wintypes
 
 from domain.system.brightness import Brightness, BrightnessControl
+from infrastructure.windows.display.monitor_brightness import probe_monitors
 
 logger = logging.getLogger(__name__)
+
+_LAPTOP_PANEL = "wmi"
 
 # screen_brightness_control logs DDC/CI probe failures at WARNING on every call —
 # redundant with our own "falling back to gamma ramp" message — so quiet it to
@@ -33,8 +35,8 @@ logging.getLogger("screen_brightness_control").setLevel(logging.ERROR)
 warnings.filterwarnings("ignore", category=SyntaxWarning, message=r"invalid escape sequence")
 
 
-class _SbcBrightnessControl(BrightnessControl):
-    """Real backlight control via screen_brightness_control."""
+class _LaptopPanelBrightnessControl(BrightnessControl):
+    """Backlight of the built-in panel via screen_brightness_control."""
 
     def __init__(self, current: int) -> None:
         self._current = current
@@ -42,7 +44,7 @@ class _SbcBrightnessControl(BrightnessControl):
     def get(self) -> Brightness:
         try:
             import screen_brightness_control as sbc
-            values = sbc.get_brightness()
+            values = sbc.get_brightness(method=_LAPTOP_PANEL)
             if values:
                 self._current = int(values[0])
         except Exception as exc:
@@ -52,13 +54,13 @@ class _SbcBrightnessControl(BrightnessControl):
     def set(self, brightness: Brightness) -> None:
         try:
             import screen_brightness_control as sbc
-            sbc.set_brightness(brightness.value)
+            sbc.set_brightness(brightness.value, method=_LAPTOP_PANEL)
             self._current = brightness.value
         except Exception as exc:
             logger.warning("Brightness set failed (sbc): %s", exc)
 
     def is_controllable(self) -> bool:
-        # Selected only when sbc actually read a real backlight at probe time.
+        # Selected only when sbc actually read the panel at probe time.
         return True
 
 
@@ -212,33 +214,35 @@ class _GammaRampBrightnessControl(BrightnessControl):
         return True
 
 
-def _probe_sbc() -> BrightnessControl | None:
-    """Return an sbc-backed control if sbc works on this display, else None."""
+def _probe_laptop_panel() -> BrightnessControl | None:
+    """Return a control of the built-in panel, or None on a machine without one."""
     try:
         import screen_brightness_control as sbc
-        values = sbc.get_brightness()
+        values = sbc.get_brightness(method=_LAPTOP_PANEL)
         if values:
-            return _SbcBrightnessControl(int(values[0]))
+            return _LaptopPanelBrightnessControl(int(values[0]))
     except Exception as exc:
-        logger.info("sbc brightness unavailable, falling back to gamma ramp: %s", exc)
+        logger.info("No laptop panel to dim: %s", exc)
     return None
 
 
 class WindowsBrightnessControl(BrightnessControl):
-    """Brightness control for Windows — picks the best backend at construction.
-
-    Tries ``screen_brightness_control`` (real backlight) first; falls back to
-    the Win32 gamma-ramp visual dimming when sbc raises or returns nothing.
-    """
+    """Brightness control for Windows — drives every real backlight found at
+    construction, or dims with the gamma ramp when none answers."""
 
     def __init__(self) -> None:
-        self._backend: BrightnessControl = _probe_sbc() or _GammaRampBrightnessControl()
+        backlights = [control for control in (_probe_laptop_panel(), probe_monitors())
+                      if control is not None]
+        self._backends: list[BrightnessControl] = backlights or [_GammaRampBrightnessControl()]
+        logger.info("Brightness is driven by %s",
+                    ", ".join(type(backend).__name__ for backend in self._backends))
 
     def get(self) -> Brightness:
-        return self._backend.get()
+        return self._backends[0].get()
 
     def set(self, brightness: Brightness) -> None:
-        self._backend.set(brightness)
+        for backend in self._backends:
+            backend.set(brightness)
 
     def is_controllable(self) -> bool:
-        return self._backend.is_controllable()
+        return self._backends[0].is_controllable()

@@ -207,7 +207,7 @@ class SteamGame:
                 return
         report('the game closed when asked', 'PASS', 'its windows are gone')
 
-        alive = [pid for pid in sorted(self._pids) if pid and not _await_exit(
+        alive = [pid for pid in sorted(self._pids) if pid and not _await(
             lambda pid=pid: not processes.is_alive(pid), timeouts.EXIT)]
         if alive:
             report('the game process ended', 'FAIL',
@@ -223,6 +223,9 @@ class SteamGame:
             report('game process alive', 'FAIL', f'pid {pid} is not running')
 
     def check_hud_attached(self, window: dict) -> None:
+        if _ON_WINDOWS:
+            self._check_rtss_draws_in_the_game(window['pid'])
+            return
         environ = self._environ_or_warn(window['pid'], 'the HUD is loaded into the game')
         if environ is None:
             return
@@ -236,6 +239,14 @@ class SteamGame:
                'not offer the toggle. Whoever started this game did not carry the '
                'variable: a Steam client warmed up without it starts every game '
                'without it.')
+
+    def _check_rtss_draws_in_the_game(self, pid: int) -> None:
+        from infrastructure.windows.hud.rtss_shmem import RtssAppProbe
+        what = 'the HUD is loaded into the game'
+        if _await(lambda: RtssAppProbe().is_3d_app(pid), timeouts.HUD_ATTACHES):
+            report(what, 'PASS', f'RTSS sees pid {pid} drawing in 3D')
+        else:
+            report(what, 'FAIL', f'RTSS does not know pid {pid} as a 3D application')
 
     def check_hud_not_overridden(self, window: dict) -> None:
         """MANGOHUD_CONFIG in the game's environment overrides MangoHud's config file —
@@ -296,7 +307,8 @@ def claim_shared_steam() -> None:
 
 def hud_configured() -> bool:
     if _ON_WINDOWS:
-        return False
+        from infrastructure.windows.hud.rtss import WindowsRtssHudControl
+        return WindowsRtssHudControl().is_available()
     from infrastructure.linux.hud.mangohud import MangoHudControl
     return MangoHudControl().is_available()
 
@@ -317,7 +329,7 @@ def warm_up_steam(hud: bool) -> None:
     """
     already_running = not _steam_gone()
     logon = _ConnectionLog(running=already_running)
-    if already_running and hud:
+    if already_running and hud and not _ON_WINDOWS:
         _check_client_carries_hud()
     elif not already_running:
         subprocess.Popen([STEAM_COMMAND, '-silent'], stdout=subprocess.DEVNULL,
@@ -338,7 +350,7 @@ def warm_up_steam(hud: bool) -> None:
 
 
 def expect_steam_gone() -> None:
-    if _await_exit(_steam_gone, timeouts.EXIT):
+    if _await(_steam_gone, timeouts.EXIT):
         report('Steam ended when asked', 'PASS', 'no steam or steamwebhelper left')
         return
     left = {name: processes.named(name) for name in STEAM_PROCESSES if processes.named(name)}
@@ -394,13 +406,13 @@ class _ConnectionLog:
             return 0
 
 
-def _await_exit(is_gone: Callable[[], bool], timeout_s: float) -> bool:
+def _await(holds: Callable[[], bool], timeout_s: float) -> bool:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        if is_gone():
+        if holds():
             return True
         time.sleep(0.5)
-    return is_gone()
+    return holds()
 
 
 def _launch_tree(appid: str) -> set[int]:
@@ -430,7 +442,7 @@ def _terminate_all(pids: set[int]) -> set[int]:
     for end in (processes.ask_to_exit, processes.force_to_exit):
         for pid in alive():
             end(pid)
-        if _await_exit(lambda: not alive(), timeouts.EXIT):
+        if _await(lambda: not alive(), timeouts.EXIT):
             return set()
     return alive()
 
@@ -438,7 +450,7 @@ def _terminate_all(pids: set[int]) -> set[int]:
 def _terminate(pid: int) -> bool:
     for end in (processes.ask_to_exit, processes.force_to_exit):
         end(pid)
-        if _await_exit(lambda: not processes.is_alive(pid), timeouts.EXIT):
+        if _await(lambda: not processes.is_alive(pid), timeouts.EXIT):
             return True
     return False
 
@@ -459,7 +471,7 @@ def shut_down_steam() -> None:
         return
     subprocess.run([STEAM_COMMAND, '-shutdown'], stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, check=False)
-    if _await_exit(_steam_gone, timeouts.EXIT):
+    if _await(_steam_gone, timeouts.EXIT):
         print('  steam shut down', flush=True)
         return
 

@@ -45,7 +45,7 @@ reported as `SKIPPED`. The differences from Linux:
   flag goes to its install folder. A game's window is known by `SteamAppId` in the
   environment of its process, while KD itself goes by the game's folder and its
   `appmanifest`, so the two do not share a mistake.
-- **The HUD** is not checked in `steam_game` yet; the run expects RTSS not to be running.
+- **The HUD** is RTSS. `steam_game` checks it when RTSS runs, started before the scenario.
 
 It needs ViGEmBus and the `vgamepad` package, and `websocket-client` for the Steam
 scenarios. Set the variable first: without it the setup of `vgamepad` runs, even on
