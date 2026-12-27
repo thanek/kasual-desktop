@@ -22,8 +22,8 @@ _PIPE = 'kasual-file-browser-test-api'
 
 def publish(window, parent: QObject) -> None:
     if sys.platform == 'win32':
-        from kasual_kit.introspection_pipe import IntrospectionPipe
-        IntrospectionPipe(_PIPE, {
+        from kasual_kit.named_pipe_api import NamedPipeApi
+        NamedPipeApi(_PIPE, {
             'Snapshot': lambda: json.dumps(window.snapshot()),
             'Shows': lambda name: json.dumps(window.shows(name)),
         }, parent)

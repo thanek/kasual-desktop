@@ -180,8 +180,9 @@ clock: 24-hour time, seconds, the date and the day of the week.
 To see the list again, run `kasual-desktop --provisioning` (`.\kasual.ps1
 --provisioning` on Windows).
 
-On Linux, `kasual-desktop show` and `kasual-desktop hide` bring up or minimize an
-already running Kasual Desktop, e.g. from a keyboard shortcut.
+`kasual-desktop show` and `kasual-desktop hide` bring up or minimize an already
+running Kasual Desktop, e.g. from a keyboard shortcut. On Windows it is
+`.\kasual.ps1 show`, and so on for the commands below.
 
 `kasual-desktop show-menu`, `hide-menu` and `toggle-menu` do the same for the
 Home menu, also over a running application. Bind `kasual-desktop toggle-menu` to
@@ -189,7 +190,7 @@ a global shortcut in your desktop environment to get a Home button on the
 keyboard. A menu opened this way takes the keyboard, so the arrow keys, Enter and
 Escape drive it at once, and closing it gives the keyboard back to the application.
 
-The same commands are available on the session bus as `Show`, `Hide`, `ShowMenu`,
+On Linux the same commands are available on the session bus as `Show`, `Hide`, `ShowMenu`,
 `HideMenu` and `ToggleMenu`:
 
 ```sh

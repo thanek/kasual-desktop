@@ -69,7 +69,7 @@ def test_each_menu_method_reaches_its_handler(remote_for, method, handler):
 
 
 def test_every_command_names_an_exported_method(remote_for):
-    from infrastructure.linux.desktop_remote import REMOTE_COMMANDS
+    from infrastructure.common.remote_commands import REMOTE_COMMANDS
 
     meta = remote_for().metaObject()
     exported = {bytes(meta.method(i).name()).decode() for i in range(meta.methodCount())}
@@ -79,7 +79,7 @@ def test_every_command_names_an_exported_method(remote_for):
 
 @pytest.mark.parametrize("launcher", ["kasual.sh", "packaging/kasual-desktop"])
 def test_launchers_pass_every_command_through(launcher):
-    from infrastructure.linux.desktop_remote import REMOTE_COMMANDS
+    from infrastructure.common.remote_commands import REMOTE_COMMANDS
 
     passed_through = f"--version|{'|'.join(REMOTE_COMMANDS)})"
 
@@ -110,7 +110,7 @@ def test_hide_minimizes_only_a_desktop_on_screen(visible, minimized):
     (["--version"], False), (["show", "extra"], False),
 ])
 def test_recognizes_only_a_lone_command(arguments, recognized):
-    from infrastructure.linux.desktop_remote import is_remote_command
+    from infrastructure.common.remote_commands import is_remote_command
 
     assert is_remote_command(arguments) is recognized
 

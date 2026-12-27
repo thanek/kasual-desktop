@@ -8,6 +8,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
+if sys.argv[1:] == ["--version"]:
+    from version import get_version
+    print(f"Kasual Desktop {get_version()}")
+    sys.exit(0)
+
+from infrastructure.common.remote_commands import is_remote_command
+if is_remote_command(sys.argv[1:]):
+    from infrastructure.windows.desktop_remote import tell_running_desktop
+    sys.exit(tell_running_desktop(sys.argv[1]))
+
 logger = logging.getLogger(__name__)
 
 
@@ -16,7 +26,8 @@ def main():
 
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
-        hide_idle_pointer_while_a_gamepad_drives, run_onboarding_or_start, setup_logging, sound_follows_kasual,
+        greeted_show, hide_idle_pointer_while_a_gamepad_drives, minimize_if_visible,
+        run_onboarding_or_start, setup_logging, sound_follows_kasual,
         start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
     )
 
@@ -231,6 +242,12 @@ def main():
             power=power, hud=hud, sound=kasual_output,
         )
         _refs.update(desktop=desktop, tray=tray, controller=controller)
+
+        from infrastructure.windows.desktop_remote import DesktopRemotePipe
+        DesktopRemotePipe(show=greeted_show(feedback, desktop),
+                          hide=minimize_if_visible(desktop),
+                          show_menu=controller.show_menu, hide_menu=controller.hide_menu,
+                          toggle_menu=controller.toggle_menu, parent=app)
 
         wire_notification_badge(notification_source, desktop)
         _refs["notification_source"] = notification_source

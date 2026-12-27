@@ -222,13 +222,14 @@ def open_home_menu(kd: KDClient, pad: VirtualPad, *, hold: bool = False) -> None
 
 def ask_for_the_menu(command: str) -> None:
     """Run the command a desktop environment's global shortcut would be bound to."""
-    main = product.under_test().root / 'src' / 'main.py'
+    entry_point = 'windows_main.py' if sys.platform == 'win32' else 'main.py'
+    main = product.under_test().root / 'src' / entry_point
     asked = subprocess.run([sys.executable, str(main), command], timeout=timeouts.CEDE,
                            capture_output=True, text=True)
     if asked.returncode != 0:
         report(f'asked for {command}', 'FAIL', asked.stderr.strip())
         raise ScenarioAborted(f'Kasual Desktop did not take {command}')
-    report(f'asked for {command}', 'PASS', 'answered over the session bus')
+    report(f'asked for {command}', 'PASS', 'Kasual Desktop answered')
 
 
 def expect_menu_open(kd: KDClient, is_open: bool) -> None:

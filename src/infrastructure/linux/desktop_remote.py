@@ -9,19 +9,13 @@ from collections.abc import Callable
 from PyQt6.QtCore import QObject, pyqtClassInfo, pyqtSlot
 from PyQt6.QtDBus import QDBus, QDBusConnection, QDBusMessage
 
+from infrastructure.common.remote_commands import REMOTE_COMMANDS
 from kasual_kit.kasual_bus import SERVICE
 
 logger = logging.getLogger(__name__)
 
 DESKTOP_PATH = "/Desktop"
 DESKTOP_INTERFACE = "org.consoledesktop.KasualDesktop.Desktop1"
-REMOTE_COMMANDS = {
-    "show": "Show",
-    "hide": "Hide",
-    "show-menu": "ShowMenu",
-    "hide-menu": "HideMenu",
-    "toggle-menu": "ToggleMenu",
-}
 _ANSWER_WITHIN_MS = 5000
 
 
@@ -78,10 +72,6 @@ class DesktopRemote(QObject):
     def ToggleMenu(self) -> None:
         logger.info("Asked over the session bus to toggle the Home menu")
         self._toggle_menu()
-
-
-def is_remote_command(arguments: list[str]) -> bool:
-    return len(arguments) == 1 and arguments[0] in REMOTE_COMMANDS
 
 
 def tell_running_desktop(command: str) -> int:

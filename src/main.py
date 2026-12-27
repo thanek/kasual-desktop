@@ -11,8 +11,9 @@ if sys.argv[1:] == ["--version"]:
     print(f"Kasual Desktop {get_version()}")
     sys.exit(0)
 
-from infrastructure.linux.desktop_remote import is_remote_command, tell_running_desktop
+from infrastructure.common.remote_commands import is_remote_command
 if is_remote_command(sys.argv[1:]):
+    from infrastructure.linux.desktop_remote import tell_running_desktop
     sys.exit(tell_running_desktop(sys.argv[1]))
 
 from infrastructure.linux.backend import backend_for

@@ -5,6 +5,11 @@ $ErrorActionPreference = "SilentlyContinue"
 
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+if ($args[0] -in @('--version', 'show', 'hide', 'show-menu', 'hide-menu', 'toggle-menu')) {
+    & "$ProjectRoot\venv\Scripts\python.exe" "$ProjectRoot\src\windows_main.py" $args[0]
+    exit $LASTEXITCODE
+}
+
 # --provisioning: re-trigger first-run onboarding by removing the marker, so the
 # next launch shows the app picker again (mirrors kasual.sh). --provision is an alias.
 if ($args[0] -eq '--provisioning' -or $args[0] -eq '--provision') {

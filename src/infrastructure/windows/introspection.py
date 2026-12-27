@@ -3,12 +3,12 @@
 from PyQt6.QtCore import QObject
 
 from infrastructure.common.qt.shell_test_api import ShellTestApi
-from kasual_kit.introspection_pipe import IntrospectionPipe
+from kasual_kit.named_pipe_api import NamedPipeApi
 
 PIPE_NAME = 'kasual-desktop-test-api'
 
 
-class ShellIntrospectionPipe(IntrospectionPipe):
+class ShellIntrospectionPipe(NamedPipeApi):
     def __init__(self, api: ShellTestApi, parent: QObject | None = None,
                  name: str = PIPE_NAME) -> None:
         super().__init__(name, {

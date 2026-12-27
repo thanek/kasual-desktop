@@ -1,0 +1,13 @@
+"""The commands `kasual-desktop <command>` gives to the Kasual Desktop that is already running."""
+
+REMOTE_COMMANDS = {
+    "show": "Show",
+    "hide": "Hide",
+    "show-menu": "ShowMenu",
+    "hide-menu": "HideMenu",
+    "toggle-menu": "ToggleMenu",
+}
+
+
+def is_remote_command(arguments: list[str]) -> bool:
+    return len(arguments) == 1 and arguments[0] in REMOTE_COMMANDS

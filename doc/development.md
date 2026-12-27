@@ -119,7 +119,7 @@ Options:
 - `--provisioning`: removes the first-run marker and shows the app list again.
 - `--version`: prints the version and exits.
 - `show` / `hide`: brings up or minimizes the Desktop of the Kasual Desktop that is
-  already running (Linux only), the same as Show in the tray menu or Minimize
+  already running, the same as Show in the tray menu or Minimize
   Kasual Desktop in the Home menu.
 - `show-menu` / `hide-menu` / `toggle-menu`: the same for its Home menu.
 
@@ -170,8 +170,8 @@ python -m venv venv
 window/app/brightness), `comtypes` (Core Audio volume), `psutil` (network /
 process discovery) and Microsoft's `winrt-*` projection (Action Center
 notifications). `kasual.ps1` clears the Python bytecode cache and launches
-`src\windows_main.py` with the venv's interpreter; it takes `--provisioning` as
-well.
+`src\windows_main.py` with the venv's interpreter; it takes the same options as
+`kasual.sh`. The commands for a running Kasual Desktop reach it over a named pipe.
 
 ## Configuration files
 
