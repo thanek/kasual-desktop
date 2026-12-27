@@ -69,7 +69,7 @@ def keeper(windows, menu, qapp):
     keeper = ForegroundKeeper()
     keeper.take(menu)
     yield keeper
-    keeper.pad_holder_changed(False)
+    keeper._let_go()
 
 
 def _comes_forward(keeper, windows, hwnd):
