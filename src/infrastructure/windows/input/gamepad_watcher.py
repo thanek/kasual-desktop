@@ -29,6 +29,8 @@ logger = logging.getLogger(__name__)
 _POLLS_PER_SECOND = 60
 
 _STEAM_REACTS_TO_GUIDE_WITHIN_S = 1.0
+_STEAM_IGNORES_GUIDE_HELD_FOR_S = 1.25
+_HOLD_LEFT_ALONE_BY_STEAM_S = _STEAM_IGNORES_GUIDE_HELD_FOR_S + 0.05
 
 
 class WindowsGamepadWatcher(BaseGamepadWatcher):
@@ -45,14 +47,15 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
 
         # BTN_MODE recall policy: per the foreground app's trigger, a quick guide
         # press is left to the app (e.g. Steam's own menu — the controller is
-        # cooperative on Windows, so Steam sees it natively) and only a ~1 s HOLD
+        # cooperative on Windows, so Steam sees it natively) and only a ~1.3 s HOLD
         # opens the Kasual menu. When Kasual itself is in control (a handler on the
         # stack) recall is always immediate. The hold timer fires on_recall on a
         # background thread; the base's btn-mode hop marshals it to the GUI thread.
         self._app_trigger = Trigger.CLICK
         self._guide_held = False
         self._guide_released_at = float("-inf")
-        self._recall = RecallTrigger(on_recall=self._hop_btn_mode)
+        self._recall = RecallTrigger(
+            on_recall=self._hop_btn_mode, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
 
         self._interpreter = PadInterpreter(
             on_event=self._hop_nav, on_home_chord=self._hop_btn_mode,

@@ -55,7 +55,7 @@ class VigemPad:
     def home(self) -> None:
         self.press(self._buttons.XUSB_GAMEPAD_GUIDE)
 
-    def hold_home(self, seconds: float = 1.2) -> None:
+    def hold_home(self, seconds: float = 1.5) -> None:
         self.hold(self._buttons.XUSB_GAMEPAD_GUIDE, seconds)
 
     def left(self) -> None:

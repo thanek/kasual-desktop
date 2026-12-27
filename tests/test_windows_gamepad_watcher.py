@@ -83,6 +83,12 @@ class TestBtnModeTrigger:
         qapp.processEvents()
         assert fired == []   # hold not elapsed
 
+    def test_a_hold_steam_still_answers_does_not_recall(self, mock_watcher):
+        longest_hold_steam_was_seen_to_answer = 1.2
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOLD_1S)
+        mock_watcher._take_guide(True)
+        assert mock_watcher._recall._timer.interval > longest_hold_steam_was_seen_to_answer
+
     def test_recall_click_when_kasual_inactive(self, mock_watcher, qapp):
         """No handler on the stack + CLICK trigger → a press fires btn_mode
         immediately (the app gets the press too — cooperative controller)."""

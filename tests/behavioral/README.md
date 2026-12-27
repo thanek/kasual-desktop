@@ -252,7 +252,7 @@ Inside `harness/`:
 - **Input driver**  -  `virtual_pad.py`: a virtual gamepad through `evdev.UInput`,
   shaped like an Xbox 360 pad by default, so `grabbable_layout` accepts it and KD
   grabs it like a real one. No screen coordinates anywhere, and precise control of
-  press duration (the >1 s Home hold and its 0.5 s counter-example). Other profiles
+  press duration (the Home hold and its shorter counter-example). Other profiles
   (a DualShock 4, a generic USB pad in analog and digital mode, a Logitech F310 and an
   8BitDo Pro 2 in their D modes) are what `pad_layouts` drives the Desktop with.
 - **Window source**  -  `window_source.py` and `sources/`: every window the run does
@@ -418,6 +418,10 @@ first draft of this suite "passed" through.
   `steam://` forwarder KD spawns  -  that starts the game, and a game without the layer
   gets no toggle at all. On a machine without `~/.config/MangoHud/MangoHud.conf` the HUD is left
   unchecked, and the run asserts instead that the menu offers no HUD slider.
+  On Windows Steam sees the Guide button too, so the run also reads Steam's log: Steam must
+  ignore the hold that opens the Home Menu, and a hold it still answers must not open it.
+  The first Guide press in a game since Steam started is left out: Steam answers it on the
+  way down, and nothing on Windows can keep it from Steam.
 - **`steam_game_cold`**  -  the same tile, but with Steam **cold**: the `steam://rungameid` URL
   brings Steam up in whichever UI it was last left in, and may drop the launch; only
   then does the run need Big Picture, and pushes the game through it with the pad. Here KD launched the *game*, not Steam, and does not take Big

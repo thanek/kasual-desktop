@@ -1,7 +1,7 @@
 import sys
 
 from tests.behavioral.harness import requirements as require
-from tests.behavioral.harness import shell, steam_games
+from tests.behavioral.harness import shell, steam_games, steam_guide
 from tests.behavioral.harness.game import SteamGame, hud_configured, warm_up_steam
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
@@ -46,6 +46,8 @@ def _body(session: Session) -> None:
     else:
         _note_the_hud_left_unchecked()
         shell.expect_no_hud_card(session.kd, 'game')
+    if sys.platform == 'win32':
+        steam_guide.expect_each_hold_to_open_one_menu(session.kd, session.pad)
 
 
 SCENARIO = Scenario(

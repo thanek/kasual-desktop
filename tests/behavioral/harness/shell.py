@@ -148,14 +148,14 @@ def expect_foreground(kd: KDClient, app: str) -> None:
 def check_home_menu_over_game(kd: KDClient, pad: VirtualPad,
                               game: ScreenHoldingGame) -> None:
     game.wait_until_settled()
-    pad.hold_home(1.2)
+    pad.hold_home()
     try:
         # The Home menu is an overlay-layer surface: mapped ⇒ above the game.
         kd.wait_until(lambda s: s['home_menu']['open'], timeouts.HOME_MENU,
                       'Home menu open over the game')
     except TimeoutError:
         report('Home Menu above the game', 'FAIL',
-               'Home held for 1.2 s, menu never opened')
+               'Home held, menu never opened')
         return
     report('Home Menu above the game', 'PASS', 'overlay-layer surface mapped')
     game.check_still_on_screen('Home menu')
@@ -208,7 +208,7 @@ def open_home_menu(kd: KDClient, pad: VirtualPad, *, hold: bool = False) -> None
     An app can claim the click for itself and leave KD the *hold* (a game does, so its
     own Guide button keeps working); over such an app a short press never reaches KD.
     """
-    pad.hold_home(1.2) if hold else pad.home()
+    pad.hold_home() if hold else pad.home()
     try:
         kd.wait_until(lambda s: s['home_menu']['open'], timeouts.HOME_MENU,
                       'the Home menu open')
