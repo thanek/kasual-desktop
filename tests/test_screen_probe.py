@@ -1,3 +1,4 @@
+import sys
 import threading
 
 import pytest
@@ -72,7 +73,8 @@ class TestCaptureFile:
 
     def test_a_failing_tool_reports_what_it_printed(self):
         with pytest.raises(RuntimeError, match='exited with 3: compositor said no'):
-            _run(['sh', '-c', 'echo "compositor said no" >&2; exit 3'])
+            _run([sys.executable, '-c',
+                  'import sys; print("compositor said no", file=sys.stderr); sys.exit(3)'])
 
 
 class _FakeKD:

@@ -1,6 +1,7 @@
 """Tests for the command-line caller and the Hyprland options set through it."""
 
 import subprocess
+import sys
 from unittest.mock import patch
 
 import pytest
@@ -13,10 +14,10 @@ LUA = "hl.config({})"
 
 class TestCli:
     def test_output_is_what_a_successful_command_said(self):
-        assert cli.output(["echo", "hello"]) == "hello"
+        assert cli.output([sys.executable, "-c", "print('hello')"]) == "hello"
 
     def test_a_failed_command_has_a_reply_but_no_output(self):
-        failing = ["sh", "-c", "echo sorry; exit 3"]
+        failing = [sys.executable, "-c", "print('sorry'); raise SystemExit(3)"]
         assert cli.output(failing) is None
         assert cli.reply(failing) == "sorry"
 

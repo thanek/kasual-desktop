@@ -1,8 +1,12 @@
+import sys
+
 import qtawesome
 import pytest
 
 from infrastructure.common.qt import icons
 from kasual_kit import fontawesome
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="symlinks need a privilege on Windows")
 
 
 @pytest.fixture

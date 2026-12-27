@@ -1,3 +1,4 @@
+import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -8,6 +9,8 @@ from infrastructure.cosmic.wm.toplevels import CosmicToplevels
 from infrastructure.linux.wayland import wire
 from infrastructure.linux.wayland.client import WaylandClient
 from wayland_fake import FakeCompositor, pump
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="COSMIC adapter")
 
 _GLOBALS = {
     protocol.FOREIGN_LIST: protocol.FOREIGN_LIST_VERSION,

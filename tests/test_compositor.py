@@ -1,6 +1,7 @@
 """Tests for compositor detection."""
 
 import socket
+import sys
 import tempfile
 
 from pathlib import Path
@@ -8,6 +9,8 @@ from pathlib import Path
 import pytest
 
 from infrastructure.linux.compositor import Compositor, detect_compositor
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Linux compositor detection")
 
 _ENV_VARS = (
     "KDE_FULL_SESSION",

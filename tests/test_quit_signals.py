@@ -39,10 +39,10 @@ def _started(code):
     return process
 
 
-@pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
-def test_a_signal_cleans_up_and_quits(number):
+@pytest.mark.parametrize("name", ["SIGINT", "SIGTERM", "SIGHUP"])
+def test_a_signal_cleans_up_and_quits(name):
     process = _started(_RUN)
-    process.send_signal(number)
+    process.send_signal(getattr(signal, name))
     output, _ = process.communicate(timeout=_KILLED_AFTER_S)
     assert output == "cleaned up\n"
     assert process.returncode == 0

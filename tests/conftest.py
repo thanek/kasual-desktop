@@ -19,6 +19,7 @@ try:
     import evdev  # noqa: F401
 except ImportError:
     sys.modules['evdev'] = MagicMock()
+    sys.modules['evdev.eventio'] = MagicMock()
 
 # Add the project root to the import path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))

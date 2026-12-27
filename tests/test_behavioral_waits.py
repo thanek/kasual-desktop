@@ -1,8 +1,12 @@
+import sys
 import time
 from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QTimer
+
+if sys.platform == "win32":
+    pytest.skip("behavioural harness is Linux-only", allow_module_level=True)
 
 from tests.behavioral.harness import steam_ui, timeouts
 from tests.behavioral.harness.report import ScenarioAborted

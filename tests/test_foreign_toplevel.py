@@ -5,6 +5,7 @@ the same ones the proxy answers, so a mistake in either shows up as a mismatch.
 """
 
 import struct
+import sys
 
 import pytest
 
@@ -14,6 +15,8 @@ from infrastructure.wlroots.wayland.foreign_toplevel import (
     MANAGER_INTERFACE, ForeignToplevelManager,
 )
 from wayland_fake import FakeCompositor, pump
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Wayland adapter")
 
 _MANAGER_TOPLEVEL = 0
 _MANAGER_FINISHED = 1

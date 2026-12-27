@@ -4,11 +4,14 @@ The config layering is faked with tmp dirs: XDG_CONFIG_HOME stands for the user'
 own settings and XDG_DATA_DIRS for the system defaults underneath them.
 """
 
+import sys
 from pathlib import Path
 
 import pytest
 
 from infrastructure.cosmic.display.wallpaper import CosmicSystemWallpaper
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="COSMIC adapter")
 
 _COMPONENT = "cosmic/com.system76.CosmicBackground/v1"
 

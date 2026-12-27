@@ -1,6 +1,7 @@
 """Tests for the JSON-backed scalar preferences."""
 
 import json
+import sys
 
 import pytest
 
@@ -43,6 +44,7 @@ class TestWriting:
         DesktopPowerPreference().set_default(SHUTDOWN)
         assert DesktopPowerPreference().default() == RESTART
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="symlinks need a privilege on Windows")
     def test_a_symlinked_file_stays_a_symlink(self, cfg):
         real = cfg / "dotfiles.json"
         real.write_text("{}")

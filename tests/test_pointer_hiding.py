@@ -1,3 +1,4 @@
+import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -248,6 +249,7 @@ class TestUsersHideCursor:
     def test_skips_the_when_typing_switch(self):
         assert users_hide_cursor("seat * hide_cursor when-typing enable\n") == []
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="Sway config paths")
     def test_follows_includes_where_they_stand(self, tmp_path):
         (tmp_path / "10-cursor.conf").write_text("x")
         (tmp_path / "20-other.conf").write_text("x")

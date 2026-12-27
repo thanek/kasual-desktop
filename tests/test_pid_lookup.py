@@ -1,12 +1,15 @@
 """Tests for resolving a Wayland app id to a process, against a fake /proc."""
 
 import os
+import sys
 
 import pytest
 
 from infrastructure.linux.wayland.pid_lookup import (
     AppIdPidResolver, ProcessNames, app_id_keys, match_pid,
 )
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="reads /proc")
 
 
 @pytest.fixture

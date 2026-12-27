@@ -3,7 +3,12 @@ import struct
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+if sys.platform == "win32":
+    pytest.skip("the web kiosk is Linux-only", allow_module_level=True)
 
 from kasual_desktop_bridge import native_message
 

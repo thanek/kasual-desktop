@@ -17,6 +17,8 @@ from session import setup_logging
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
 _LIB = Path(__file__).resolve().parent.parent / "lib"
+_CRASH_REPORT = (["Windows fatal exception: access violation"] if sys.platform == "win32"
+                 else ["Fatal Python error", "Segmentation fault"])
 
 
 @pytest.fixture
@@ -51,6 +53,5 @@ def test_a_segfault_writes_its_stack_into_the_log(tmp_path):
     assert result.returncode != 0
 
     written = (tmp_path / "kasual.log").read_text(encoding="utf-8")
-    assert "Fatal Python error" in written
-    assert "Segmentation fault" in written
+    assert all(line in written for line in _CRASH_REPORT)
     assert "string_at" in written   # the frame that actually crashed

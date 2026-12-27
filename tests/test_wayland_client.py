@@ -1,11 +1,15 @@
 """Tests for the private Wayland connection, against a compositor stand-in
 (``tests/wayland_fake.py``) on a socketpair — no compositor is contacted."""
 
+import sys
+
 import pytest
 
 from infrastructure.linux.wayland import wire
 from infrastructure.linux.wayland.client import DISPLAY_ID, WaylandClient, WaylandError
 from wayland_fake import FakeCompositor, pump
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Wayland adapter")
 
 _DISPLAY_EVENT_ERROR = 0
 _DISPLAY_EVENT_DELETE_ID = 1

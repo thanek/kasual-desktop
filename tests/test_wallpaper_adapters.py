@@ -4,6 +4,7 @@ sources (all resolved fresh per Kasual Desktop launch)."""
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,6 +14,8 @@ from infrastructure.linux.display.wallpaper import PcmanfmWallpaper, StaticFileW
 from infrastructure.wlroots.display.wallpaper import (
     HyprlandWallpaper, SwayWallpaper, WayfireWallpaper,
 )
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Linux wallpaper adapters")
 
 
 @pytest.fixture

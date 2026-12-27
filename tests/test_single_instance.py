@@ -8,6 +8,7 @@ the real thing.
 
 import logging
 import os
+import sys
 
 import pytest
 
@@ -75,6 +76,7 @@ def test_the_holder_of_the_lock_is_not_notified(tmp_path):
     assert notifier.shown == []
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="chmod does not lock a folder on Windows")
 def test_unwritable_lock_dir_reports_the_real_reason(tmp_path, caplog):
     lock_dir = tmp_path / "readonly"
     lock_dir.mkdir()

@@ -1,6 +1,6 @@
 """The background sound the user picks: none, from the library or their own, at their volume."""
 
-from pathlib import Path
+from pathlib import Path, PurePath
 
 import pytest
 
@@ -128,7 +128,7 @@ class TestPlaying:
         selection.play_own("/home/user/rain.ogg")
         assert _chosen(selection) == [SoundSource.OWN]
         assert selection.heard().path == "/home/user/rain.ogg"
-        assert selection.folder_to_pick_from() == "/home/user"
+        assert selection.folder_to_pick_from() == str(PurePath("/home/user"))
 
     def test_plays_nothing_again(self, selection):
         selection.play_from_library(DROPS)

@@ -4,11 +4,15 @@ The config path is module-global, so each test points it at a temp file via
 monkeypatch; the image files are real temp files (the resolver checks isfile).
 """
 
+import sys
+
 import pytest
 
 from domain.shell.wallpaper import Wallpaper
 import infrastructure.kde.display.wallpaper as kw
 from infrastructure.kde.display.wallpaper import KdeSystemWallpaper
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Plasma adapter")
 
 
 @pytest.fixture

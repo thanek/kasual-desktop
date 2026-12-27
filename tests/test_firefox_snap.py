@@ -1,6 +1,11 @@
 import os
+import sys
+
+import pytest
 
 import infrastructure.linux.firefox as firefox
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Linux Firefox packaging")
 
 
 def _on_path(monkeypatch, path):

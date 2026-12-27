@@ -1,5 +1,7 @@
 """The wallpaper Kasual Desktop shows: the system's own, a picture the user picked or one of its animations in the system wallpaper's colours."""
 
+from pathlib import PurePath
+
 from domain.appearance.animation_tuning import AS_MADE, Setting, Tuning, level_label, setting_label
 from domain.appearance.palette import NIGHT_SKY, Palette, from_hex, palette_of, to_hex
 from domain.appearance.wallpaper import (
@@ -124,7 +126,7 @@ class TestWallpaperSelection:
         selection.wear_system()
         assert changes[-1] == SYSTEM_PICTURE
         assert selection.choices()[1].label == "Own picture: lake.png"
-        assert selection.folder_to_pick_from() == "/home/user/Pictures"
+        assert selection.folder_to_pick_from() == str(PurePath("/home/user/Pictures"))
 
     def test_wearing_what_is_already_worn_changes_nothing(self):
         selection, changes = _selection()
@@ -137,7 +139,7 @@ class TestWallpaperSelection:
         selection, _changes = _selection()
         assert selection.folder_to_pick_from() is None
         selection.wear_own("/mnt/photos/2026/lake.png")
-        assert selection.folder_to_pick_from() == "/mnt/photos/2026"
+        assert selection.folder_to_pick_from() == str(PurePath("/mnt/photos/2026"))
 
     def test_an_own_source_without_a_picture_falls_back_to_the_system(self):
         selection, _changes = _selection(FakeWallpaperPreference(WallpaperSource.OWN))
@@ -153,7 +155,7 @@ class TestWallpaperSelection:
     def test_a_vanished_picture_still_shows_where_to_pick_from(self):
         preference = FakeWallpaperPreference(WallpaperSource.OWN, "/home/user/lake.png")
         selection, _changes = _selection(preference, missing={"/home/user/lake.png"})
-        assert selection.folder_to_pick_from() == "/home/user"
+        assert selection.folder_to_pick_from() == str(PurePath("/home/user"))
 
 
 class TestVideoWallpaper:
@@ -177,8 +179,8 @@ class TestVideoWallpaper:
         assert selection.folder_to_pick_video_from() is None
         selection.wear_own_video(self.CITY)
         selection.wear_own("/home/user/Pictures/lake.png")
-        assert selection.folder_to_pick_video_from() == "/home/user/Videos"
-        assert selection.folder_to_pick_from() == "/home/user/Pictures"
+        assert selection.folder_to_pick_video_from() == str(PurePath("/home/user/Videos"))
+        assert selection.folder_to_pick_from() == str(PurePath("/home/user/Pictures"))
 
     def test_a_vanished_video_gives_way_to_the_system_wallpaper(self):
         preference = FakeWallpaperPreference(WallpaperSource.VIDEO, own_video=self.CITY)
@@ -272,9 +274,9 @@ class TestAnimationColours:
         selection.wear_own("/mnt/photos/lake.png")
         assert selection.folder_to_pick_colors_from(Animation.LIGHT_WAVES) is None
         selection.take_colors_from_picture(Animation.LIGHT_WAVES, SEA_PICTURE)
-        assert selection.folder_to_pick_colors_from(Animation.LIGHT_WAVES) == "/home/user/Pictures"
+        assert selection.folder_to_pick_colors_from(Animation.LIGHT_WAVES) == str(PurePath("/home/user/Pictures"))
         assert selection.folder_to_pick_colors_from(Animation.NEBULA) is None
-        assert selection.folder_to_pick_from() == "/mnt/photos"
+        assert selection.folder_to_pick_from() == str(PurePath("/mnt/photos"))
 
     def test_go_back_to_the_system_wallpaper(self):
         selection, changes = _selection()

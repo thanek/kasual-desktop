@@ -7,6 +7,7 @@ import pytest
 from PyQt6.QtGui import QColor, QCursor, QImage
 from PyQt6.QtWidgets import QLabel
 
+from infrastructure.common.qt.overlays import file_picker
 from infrastructure.common.qt.overlays.file_picker import PICTURES, SOUNDS, VIDEOS, FilePicker
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
 from infrastructure.common.qt.ui.sound_preview import SoundPreview
@@ -53,7 +54,8 @@ class TestListing:
         picker, *_ = _picker(mock_gamepad, home)
         assert picker._cursor.index == 1
 
-    def test_shows_where_it_is(self, mock_gamepad, home):
+    def test_shows_where_it_is(self, mock_gamepad, home, monkeypatch):
+        monkeypatch.setattr(file_picker, "_MAX_FOLDER_CHARS", len(str(home)))
         picker, *_ = _picker(mock_gamepad, home)
         assert picker._where.text() == str(home)
 

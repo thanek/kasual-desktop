@@ -5,6 +5,7 @@ The real filesystem is only touched through LinuxDeviceAccess, which is exercise
 against a temporary tree of its own.
 """
 
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -205,6 +206,7 @@ class TestTraits:
         assert NO_UDEV not in _assess(udev=True).traits
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="udev is Linux-only")
 class TestLinuxDeviceAccess:
     """The adapter reads udev's own database rather than asking evdev, which
     would hide exactly the devices being diagnosed."""

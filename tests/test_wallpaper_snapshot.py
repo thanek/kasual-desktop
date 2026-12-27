@@ -13,7 +13,7 @@ def _plain(width, height):
 
 def _noise(width, height):
     pixels = os.urandom(width * height * 4)
-    return QPixmap.fromImage(QImage(pixels, width, height, QImage.Format.Format_RGB32))
+    return QPixmap.fromImage(QImage(pixels, width, height, QImage.Format.Format_RGB32).copy())
 
 
 class TestWallpaperSnapshot:
