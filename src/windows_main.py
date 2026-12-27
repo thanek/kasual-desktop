@@ -16,7 +16,7 @@ def main():
 
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
-        run_onboarding_or_start, setup_logging, sound_follows_kasual,
+        hide_idle_pointer_while_a_gamepad_drives, run_onboarding_or_start, setup_logging, sound_follows_kasual,
         start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
     )
 
@@ -92,6 +92,12 @@ def main():
     gamepad.on_pad_holder_changed(foreground_keeper.pad_holder_changed)
     foreground_keeper.watch_guide(gamepad)
     keyboard = KeyboardPad(gamepad, app)
+
+    from infrastructure.common.qt.cursor_auto_hide import CursorAutoHide
+    from infrastructure.windows.input.pointer_hiding import WindowsPointerHiding
+    CursorAutoHide(app)
+    hide_idle_pointer_while_a_gamepad_drives(app, gamepad, WindowsPointerHiding(app))
+
     wm = WindowsWindowManager()
     process_manager = WindowsAppManager()
 

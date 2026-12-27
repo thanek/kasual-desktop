@@ -30,7 +30,8 @@ window that declares itself fullscreen counts as holding the screen.
 reported as `SKIPPED`, each with what it waits for (`MISSING_ON_WINDOWS`). The differences
 from Linux:
 
-- **The pad** is a virtual Xbox 360 pad from the ViGEmBus driver (`vigem_pad.py`). Nothing
+- **The pad** is a virtual Xbox 360 pad, or a DualShock 4 in `pad_layouts`, from the ViGEmBus
+  driver (`vigem_pad.py`), and **the mouse** moves the real pointer (`windows_mouse.py`). Nothing
   grabs a pad on Windows, so Steam and every other running app see its presses too.
 - **The test API** of KD and of the File Browser answers on a named pipe instead of D-Bus
   (`kd_transport.py`).
@@ -376,7 +377,8 @@ first draft of this suite "passed" through.
   digital mode, where its d-pad arrives on the stick axes. A Logitech F310 and an 8BitDo
   Pro 2 in their D modes follow: their face buttons come in an order of their own, taken
   from SDL's mapping database and not from hardware. Each one moves the tile cursor with
-  the d-pad and the left stick, and opens and closes a tile menu.
+  the d-pad and the left stick, and opens and closes a tile menu. On Windows it is the
+  DualShock 4 alone: ViGEmBus plugs in no other pad but the Xbox 360 one.
 - **`file_browser`**  -  tile → the bundled File Browser → walk a folder's icon grid → open
   the user's folders from the sidebar → Home menu → Close → back on the Desktop. The run
   puts a temporary file in each of those folders (Desktop to Downloads), asks the system
@@ -473,7 +475,9 @@ first draft of this suite "passed" through.
   lives on its own plane, which the Shell's screenshots leave out. The run first proves
   the watch sees a moving pointer at all, and gives up otherwise. Failed steps keep
   their evidence in `artifacts/`. Cinnamon asks its Kasual Helper extension the same way;
-  Sway and Hyprland compare grim captures. COSMIC has no pointer backend yet.
+  Sway and Hyprland compare grim captures. Windows asks desktop duplication, because
+  `GetCursorInfo` calls a pointer hidden by the magnifier's switch, the one KD uses there, a
+  visible one. COSMIC has no pointer backend yet.
 - **`only_kd_on_screen`**  -  on the Home view, and again with the Home menu open, every
   pixel of the screen must be Kasual Desktop's. KD floods what each of its shown surfaces
   paints with one colour (`FloodSurfaces` in the test API, the one call there that changes

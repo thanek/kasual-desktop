@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import os
+import sys
 import time
 from typing import Protocol
 
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
-from tests.behavioral.harness.virtual_mouse import VirtualMouse
+from tests.behavioral.harness.mice import VirtualMouse
 
 
 _WRITABLE_BY_EVERY_TEST_ACCOUNT = 0o777
@@ -22,6 +23,9 @@ class PointerSource(Protocol):
 
 
 def build_pointer_source() -> PointerSource | None:
+    if sys.platform == 'win32':
+        from tests.behavioral.harness.sources.windows_pointer import DuplicatedPointerSource
+        return DuplicatedPointerSource()
     from infrastructure.linux.compositor import Compositor, detect_compositor
     compositor = detect_compositor()
     if compositor is Compositor.KDE:

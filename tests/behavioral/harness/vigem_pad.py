@@ -1,4 +1,4 @@
-"""Virtual Xbox 360 pad for Windows, plugged in through the ViGEmBus driver.
+"""Virtual pads for Windows, plugged in through the ViGEmBus driver: an Xbox 360 pad and a DualShock 4.
 
 Nothing on Windows grabs a pad, so every application running sees these presses,
 Steam included.
@@ -7,65 +7,163 @@ Steam included.
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from vgamepad import XUSB_BUTTON
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import Enum, auto
+from typing import Protocol
 
 _PLUG_IN_SETTLE_S = 0.5
 _BETWEEN_PRESSES_S = 0.15
 
 
-class VigemPad:
-    device_path = 'ViGEmBus, Xbox 360 pad'
+class Control(Enum):
+    SOUTH = auto()
+    EAST = auto()
+    NORTH = auto()
+    GUIDE = auto()
+    LEFT = auto()
+    RIGHT = auto()
+    UP = auto()
+    DOWN = auto()
 
+
+class PluggedPad(Protocol):
+    def set(self, control: Control, held: bool) -> None: ...
+    def tilt_left_stick(self, x: float) -> None: ...
+
+
+class _Xbox360:
     def __init__(self) -> None:
         import vgamepad
+        buttons = vgamepad.XUSB_BUTTON
+        self._buttons = {
+            Control.SOUTH: buttons.XUSB_GAMEPAD_A,
+            Control.EAST: buttons.XUSB_GAMEPAD_B,
+            Control.NORTH: buttons.XUSB_GAMEPAD_Y,
+            Control.GUIDE: buttons.XUSB_GAMEPAD_GUIDE,
+            Control.LEFT: buttons.XUSB_GAMEPAD_DPAD_LEFT,
+            Control.RIGHT: buttons.XUSB_GAMEPAD_DPAD_RIGHT,
+            Control.UP: buttons.XUSB_GAMEPAD_DPAD_UP,
+            Control.DOWN: buttons.XUSB_GAMEPAD_DPAD_DOWN,
+        }
+        self._gamepad = vgamepad.VX360Gamepad()
+        self._gamepad.update()
 
-        self._buttons = vgamepad.XUSB_BUTTON
-        self._pad = vgamepad.VX360Gamepad()
+    def set(self, control: Control, held: bool) -> None:
+        change = self._gamepad.press_button if held else self._gamepad.release_button
+        change(self._buttons[control])
+        self._gamepad.update()
+
+    def tilt_left_stick(self, x: float) -> None:
+        self._gamepad.left_joystick_float(x, 0.0)
+        self._gamepad.update()
+
+
+class _DualShock4:
+    def __init__(self) -> None:
+        import vgamepad
+        buttons, directions = vgamepad.DS4_BUTTONS, vgamepad.DS4_DPAD_DIRECTIONS
+        self._buttons = {
+            Control.SOUTH: buttons.DS4_BUTTON_CROSS,
+            Control.EAST: buttons.DS4_BUTTON_CIRCLE,
+            Control.NORTH: buttons.DS4_BUTTON_TRIANGLE,
+        }
+        self._directions = {
+            Control.LEFT: directions.DS4_BUTTON_DPAD_WEST,
+            Control.RIGHT: directions.DS4_BUTTON_DPAD_EAST,
+            Control.UP: directions.DS4_BUTTON_DPAD_NORTH,
+            Control.DOWN: directions.DS4_BUTTON_DPAD_SOUTH,
+        }
+        self._no_direction = directions.DS4_BUTTON_DPAD_NONE
+        self._ps_button = vgamepad.DS4_SPECIAL_BUTTONS.DS4_SPECIAL_BUTTON_PS
+        self._gamepad = vgamepad.VDS4Gamepad()
+        self._gamepad.update()
+
+    def set(self, control: Control, held: bool) -> None:
+        if control in self._directions:
+            self._gamepad.directional_pad(self._directions[control] if held else self._no_direction)
+        elif control is Control.GUIDE:
+            change = (self._gamepad.press_special_button if held
+                      else self._gamepad.release_special_button)
+            change(self._ps_button)
+        else:
+            change = self._gamepad.press_button if held else self._gamepad.release_button
+            change(self._buttons[control])
+        self._gamepad.update()
+
+    def tilt_left_stick(self, x: float) -> None:
+        self._gamepad.left_joystick_float(x, 0.0)
+        self._gamepad.update()
+
+
+@dataclass(frozen=True)
+class VigemProfile:
+    name: str
+    plug_in: Callable[[], PluggedPad]
+    stick: str = 'left stick'
+
+
+XBOX_360 = VigemProfile('Xbox 360 pad', _Xbox360)
+DUALSHOCK_4 = VigemProfile('DualShock 4', _DualShock4)
+
+
+class VigemPad:
+    def __init__(self, profile: VigemProfile = XBOX_360) -> None:
+        self.profile = profile
+        self.device_path = f'ViGEmBus, {profile.name}'
         self.presses: list[dict] = []
-        self._pad.update()
+        self._pad: PluggedPad | None = profile.plug_in()
         time.sleep(_PLUG_IN_SETTLE_S)
 
     def close(self) -> None:
         self._pad = None
 
-    def hold(self, button: XUSB_BUTTON, seconds: float) -> None:
-        self.presses.append({'at': time.time(), 'press': f'{button.name} for {seconds}s'})
-        self._pad.press_button(button)
-        self._pad.update()
+    def hold(self, control: Control, seconds: float) -> None:
+        self.presses.append({'at': time.time(), 'press': f'{control.name} for {seconds}s'})
+        self._pad.set(control, True)
         time.sleep(seconds)
-        self._pad.release_button(button)
-        self._pad.update()
+        self._pad.set(control, False)
 
-    def press(self, button: XUSB_BUTTON, hold_s: float = 0.08) -> None:
-        self.hold(button, hold_s)
+    def press(self, control: Control, hold_s: float = 0.08) -> None:
+        self.hold(control, hold_s)
         time.sleep(_BETWEEN_PRESSES_S)
 
     def confirm(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_A)
+        self.press(Control.SOUTH)
 
     def back(self, hold_s: float = 0.08) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_B, hold_s)
+        self.press(Control.EAST, hold_s)
 
     def tile_menu(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_Y)
+        self.press(Control.NORTH)
 
     def home(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_GUIDE)
+        self.press(Control.GUIDE)
 
     def hold_home(self, seconds: float = 1.5) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_GUIDE, seconds)
+        self.press(Control.GUIDE, seconds)
 
     def left(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_DPAD_LEFT)
+        self.press(Control.LEFT)
 
     def right(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_DPAD_RIGHT)
+        self.press(Control.RIGHT)
 
     def up(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_DPAD_UP)
+        self.press(Control.UP)
 
     def down(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_DPAD_DOWN)
+        self.press(Control.DOWN)
+
+    def stick_left(self) -> None:
+        self._nudge_stick(-1.0)
+
+    def stick_right(self) -> None:
+        self._nudge_stick(1.0)
+
+    def _nudge_stick(self, x: float, hold_s: float = 0.08) -> None:
+        self.presses.append({'at': time.time(), 'press': f'left stick x {x} for {hold_s}s'})
+        self._pad.tilt_left_stick(x)
+        time.sleep(hold_s)
+        self._pad.tilt_left_stick(0.0)
+        time.sleep(_BETWEEN_PRESSES_S)

@@ -8,19 +8,11 @@ from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell, timeouts
 from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.navigation import focus_the_tiles
+from tests.behavioral.harness.pads import OTHER_THAN_XBOX, VirtualPad
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
-from tests.behavioral.harness.virtual_pad import (
-    DUALSHOCK_4, EIGHTBITDO_PRO_2_D_MODE, GENERIC_ANALOG, GENERIC_DIGITAL, LOGITECH_F310_D_MODE,
-    PadProfile, VirtualPad,
-)
 
-PROFILES = (
-    DUALSHOCK_4, GENERIC_ANALOG, GENERIC_DIGITAL, LOGITECH_F310_D_MODE, EIGHTBITDO_PRO_2_D_MODE,
-)
-
-
-def _swap_in(session: Session, profile: PadProfile) -> VirtualPad:
+def _swap_in(session: Session, profile) -> VirtualPad:
     session.pad.close()
     shell.expect_minimized(session.kd)
     session.pad = VirtualPad(profile)
@@ -66,7 +58,7 @@ def _expect_north_opens_and_east_closes_the_tile_menu(kd: KDClient, pad: Virtual
 
 
 def _body(session: Session) -> None:
-    for profile in PROFILES:
+    for profile in OTHER_THAN_XBOX:
         pad = _swap_in(session, profile)
         _expect_the_cursor_moves(session.kd, pad, 'd-pad', pad.left, pad.right)
         if profile.stick is not None:
@@ -77,7 +69,8 @@ def _body(session: Session) -> None:
 
 SCENARIO = Scenario(
     name='pad_layouts',
-    title='a DualShock 4, a generic USB pad in both its modes, a Logitech F310 and an 8BitDo Pro 2 drive the Desktop',
+    title='a DualShock 4 drives the Desktop, and on Linux a generic USB pad in both its modes, '
+          'a Logitech F310 and an 8BitDo Pro 2 as well',
     body=_body,
     requires=(
         require.tiles(at_least=2),
