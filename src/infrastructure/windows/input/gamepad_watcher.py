@@ -16,13 +16,14 @@ import time
 
 import pygame
 
-from kasual_kit.pad_controls import PadFamily
+from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadFrame, feed
 from kasual_kit.pad_interpreter import PadInterpreter
 from kasual_kit.pygame_pad import PygamePad
 from domain.input.recall import RecallTrigger
 from domain.input.vocabulary import Trigger
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
+from infrastructure.windows.input.steam_menu import SteamMenu
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,8 @@ _POLLS_PER_SECOND = 60
 _STEAM_REACTS_TO_GUIDE_WITHIN_S = 1.0
 _STEAM_IGNORES_GUIDE_HELD_FOR_S = 1.25
 _HOLD_LEFT_ALONE_BY_STEAM_S = _STEAM_IGNORES_GUIDE_HELD_FOR_S + 0.05
+
+_MAY_HAND_THE_SCREEN_TO_AN_APP = frozenset({PadButton.SOUTH, PadButton.EAST})
 
 
 class WindowsGamepadWatcher(BaseGamepadWatcher):
@@ -52,10 +55,12 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         # stack) recall is always immediate. The hold timer fires on_recall on a
         # background thread; the base's btn-mode hop marshals it to the GUI thread.
         self._app_trigger = Trigger.CLICK
+        self._awaiting_release: set[PadButton] = set()
         self._guide_held = False
         self._guide_released_at = float("-inf")
+        self._steam_menu = SteamMenu()
         self._recall = RecallTrigger(
-            on_recall=self._hop_btn_mode, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
+            on_recall=self._recall_kasual_desktop, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
 
         self._interpreter = PadInterpreter(
             on_event=self._hop_nav, on_home_chord=self._hop_btn_mode,
@@ -92,7 +97,18 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._hop_disconnected()
 
     def _take_frame(self, frame: PadFrame) -> None:
-        feed(self._interpreter, frame)
+        feed(self._interpreter, self._with_presses_an_app_could_still_see_held_back(frame))
+
+    def _with_presses_an_app_could_still_see_held_back(self, frame: PadFrame) -> PadFrame:
+        held_back = _MAY_HAND_THE_SCREEN_TO_AN_APP.intersection(frame.pressed) if self._stack else set()
+        self._awaiting_release |= held_back
+        due = self._awaiting_release.intersection(frame.released)
+        self._awaiting_release -= due
+        return PadFrame(
+            pressed=[button for button in frame.pressed if button not in held_back] + list(due),
+            released=frame.released,
+            analogs=frame.analogs,
+        )
 
     def guide_held(self) -> bool:
         return self._guide_held
@@ -106,12 +122,24 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
             self._guide_released_at = time.monotonic()
         self._guide_held = held
         if held:
+            self._note_whose_press_it_is()
             self._recall.press(kasual_active=bool(self._stack), trigger=self._app_trigger)
         else:
             self._recall.release(suppressed=bool(self._stack))
 
+    def _note_whose_press_it_is(self) -> None:
+        if self._stack or self._app_trigger == Trigger.CLICK:
+            self._steam_menu.forget_guide()
+        else:
+            self._steam_menu.guide_went_down()
+
+    def _recall_kasual_desktop(self) -> None:
+        self._steam_menu.close_if_guide_opened_it()
+        self._hop_btn_mode()
+
     def _forget_what_is_held(self) -> None:
         self._interpreter.reset()
+        self._awaiting_release.clear()
         self._recall.cancel()
         self._guide_held = False
 

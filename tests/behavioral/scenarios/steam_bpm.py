@@ -1,6 +1,8 @@
 """Kasual Desktop → Steam tile → Big Picture, with nothing of KD over it → the Home Menu
 over it → back to Big Picture → Steam closed from the Home Menu."""
 
+import sys
+
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell, steam_ui
 from tests.behavioral.harness.game import expect_steam_gone, shut_down_steam
@@ -45,6 +47,13 @@ def _return_to_steam(session: Session, steam: SteamUI) -> None:
     _expect_big_picture_in_front(session, steam)
 
 
+def _back_out_with_a_slow_press(session: Session, steam: SteamUI) -> None:
+    _open_the_home_menu_over_steam(session)
+    session.pad.back(hold_s=0.4)
+    steam_ui.expect_window_focus(steam, session)
+    steam_ui.expect_no_menu_of_its_own(steam, 'B closed the Home Menu')
+
+
 def _close_steam(session: Session) -> None:
     _open_the_home_menu_over_steam(session)
     shell.close_from_open_menu(session.kd, session.pad,
@@ -58,6 +67,9 @@ def _body(session: Session) -> None:
     steam = _open_big_picture_from_its_tile(session)
     _expect_big_picture_in_front(session, steam)
     _return_to_steam(session, steam)
+    if sys.platform == 'win32':
+        steam_ui.expect_no_menu_of_its_own(steam, 'the first Home hold')
+        _back_out_with_a_slow_press(session, steam)
     _close_steam(session)
 
 

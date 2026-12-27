@@ -33,7 +33,7 @@ class GuideLog:
 
 def expect_each_hold_to_open_one_menu(kd: KDClient, pad: VirtualPad) -> None:
     """Not for the first Guide press in a game since Steam started: Steam answers that one
-    as it goes down, however long it is then held."""
+    as it goes down, however long it is then held, and KD closes the menu it opened."""
     shell.pick_menu_action(kd, pad, shell.RETURN_TO_APP)
     _expect_only_steam_answers_a_shorter_hold(kd, pad)
     _expect_only_kd_answers_the_hold(kd, pad)

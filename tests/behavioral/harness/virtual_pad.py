@@ -217,8 +217,8 @@ class VirtualPad:
     def confirm(self) -> None:
         self.press(self.profile.south)
 
-    def back(self) -> None:
-        self.press(self.profile.east)
+    def back(self, hold_s: float = 0.08) -> None:
+        self.press(self.profile.east, hold_s)
 
     def north(self) -> None:
         self.press(self.profile.north)

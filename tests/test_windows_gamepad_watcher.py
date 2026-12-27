@@ -14,6 +14,7 @@ from domain.input.vocabulary import Trigger
 @pytest.fixture
 def mock_watcher(qapp):
     with patch("infrastructure.windows.input.gamepad_watcher.threading.Thread"), \
+         patch("infrastructure.windows.input.gamepad_watcher.SteamMenu"), \
          patch("infrastructure.windows.input.gamepad_watcher.PygamePad"):
         gw = WindowsGamepadWatcher()
     yield gw
@@ -30,9 +31,30 @@ def received(mock_watcher):
 
 class TestPadFrames:
     def test_button_navigates(self, mock_watcher, received, qapp):
-        mock_watcher._take_frame(PadFrame(pressed=[PadButton.SOUTH]))
+        mock_watcher._take_frame(PadFrame(pressed=[PadButton.NORTH]))
         qapp.processEvents()
-        assert received == [Event.SELECT]
+        assert received == [Event.ACTIONS]
+
+    @pytest.mark.parametrize("button, event", [
+        (PadButton.SOUTH, Event.SELECT), (PadButton.EAST, Event.CANCEL)])
+    def test_confirming_and_backing_out_wait_for_the_release(
+            self, mock_watcher, received, qapp, button, event):
+        mock_watcher._take_frame(PadFrame(pressed=[button]))
+        qapp.processEvents()
+        assert received == []
+        mock_watcher._take_frame(PadFrame(released=[button]))
+        qapp.processEvents()
+        assert received == [event]
+
+    def test_a_press_that_began_in_an_app_is_not_acted_on_when_released(self, mock_watcher, qapp):
+        mock_watcher._take_frame(PadFrame(pressed=[PadButton.EAST]))
+        received = []
+        mock_watcher.push_handler(received.append)
+        qapp.processEvents()
+        received.clear()
+        mock_watcher._take_frame(PadFrame(released=[PadButton.EAST]))
+        qapp.processEvents()
+        assert received == []
 
     def test_dpad_navigates(self, mock_watcher, received, qapp):
         mock_watcher._take_frame(PadFrame(analogs={PadAnalog.DPAD_X: -1.0}))
@@ -82,6 +104,17 @@ class TestBtnModeTrigger:
         mock_watcher._take_guide(True)
         qapp.processEvents()
         assert fired == []   # hold not elapsed
+
+    @pytest.mark.parametrize("trigger, kasual_active, watched", [
+        (Trigger.HOLD_1S, False, True), (Trigger.HOLD_1S, True, False), (Trigger.CLICK, False, False)])
+    def test_steams_answer_is_watched_only_for_a_hold_over_an_app(
+            self, mock_watcher, trigger, kasual_active, watched):
+        with patch.object(mock_watcher, "_steam_menu") as steam_menu:
+            if kasual_active:
+                mock_watcher.push_handler(lambda _event: None)
+            mock_watcher.set_app_btn_mode_trigger(trigger)
+            mock_watcher._take_guide(True)
+        assert steam_menu.guide_went_down.called is watched
 
     def test_a_hold_steam_still_answers_does_not_recall(self, mock_watcher):
         longest_hold_steam_was_seen_to_answer = 1.2

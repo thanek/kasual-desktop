@@ -421,7 +421,7 @@ first draft of this suite "passed" through.
   On Windows Steam sees the Guide button too, so the run also reads Steam's log: Steam must
   ignore the hold that opens the Home Menu, and a hold it still answers must not open it.
   The first Guide press in a game since Steam started is left out: Steam answers it on the
-  way down, and nothing on Windows can keep it from Steam.
+  way down, and KD closes the menu it opened. `steam_bpm` checks that one.
 - **`steam_game_cold`**  -  the same tile, but with Steam **cold**: the `steam://rungameid` URL
   brings Steam up in whichever UI it was last left in, and may drop the launch; only
   then does the run need Big Picture, and pushes the game through it with the pad. Here KD launched the *game*, not Steam, and does not take Big

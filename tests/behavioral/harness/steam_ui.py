@@ -137,6 +137,8 @@ def _pump(seconds: float) -> None:
     QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
     time.sleep(seconds)
 
+_STEAM_SHOWS_ITS_MENU_S = 1.5
+
 
 class CefDebugging:
     """The debug flag, put there for the run and taken away after it — an open debug
@@ -301,6 +303,10 @@ class SteamUI:
             f'{title!r} hasFocus={probe["hasFocus"]} {probe.get("visibility", "?")}'
             for title, probe in probed) or 'no pages'
 
+    def main_menu_is_open(self) -> bool:
+        return any(self._probe(page).get('visibility') == 'visible' for page in self._pages()
+                   if page.get('title', '').startswith('MainMenu'))
+
     def has_window_focus(self) -> bool:
         return any(self._probe(page)['hasFocus'] for page in self._pages())
 
@@ -444,6 +450,13 @@ def _try_the_remedies(steam: SteamUI, session: Session) -> None:
             return
         report(f'remedy: {name}', 'INFO',
                f'no focus within {timeouts.REMEDY:.0f} s — {done}')
+
+
+def expect_no_menu_of_its_own(steam: SteamUI, after: str) -> None:
+    _pump(_STEAM_SHOWS_ITS_MENU_S)
+    is_open = steam.main_menu_is_open()
+    report(f'Steam\'s own menu stays closed after {after}', 'FAIL' if is_open else 'PASS',
+           'it is open' if is_open else 'its page is hidden')
 
 
 def expect_window_focus(steam: SteamUI, session: Session) -> None:

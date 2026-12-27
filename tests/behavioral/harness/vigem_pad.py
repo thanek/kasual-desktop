@@ -46,8 +46,8 @@ class VigemPad:
     def confirm(self) -> None:
         self.press(self._buttons.XUSB_GAMEPAD_A)
 
-    def back(self) -> None:
-        self.press(self._buttons.XUSB_GAMEPAD_B)
+    def back(self, hold_s: float = 0.08) -> None:
+        self.press(self._buttons.XUSB_GAMEPAD_B, hold_s)
 
     def tile_menu(self) -> None:
         self.press(self._buttons.XUSB_GAMEPAD_Y)
@@ -56,7 +56,7 @@ class VigemPad:
         self.press(self._buttons.XUSB_GAMEPAD_GUIDE)
 
     def hold_home(self, seconds: float = 1.5) -> None:
-        self.hold(self._buttons.XUSB_GAMEPAD_GUIDE, seconds)
+        self.press(self._buttons.XUSB_GAMEPAD_GUIDE, seconds)
 
     def left(self) -> None:
         self.press(self._buttons.XUSB_GAMEPAD_DPAD_LEFT)
