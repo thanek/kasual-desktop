@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
@@ -15,6 +16,8 @@ if TYPE_CHECKING:
 
 NORMAL   = 'normal'
 CRITICAL = 'critical'
+
+POP_UP_OVER_KD = sys.platform != 'win32'
 
 _POLL_S = 0.2
 _IDLE_ENOUGH_TO_KEEP_A_POPUP_WAITING_S = 2.0
@@ -31,6 +34,9 @@ class PopupSource(Protocol):
 
 
 def build_popup_source(sent: SentNotifications, windows: WindowSource) -> PopupSource | None:
+    if sys.platform == 'win32':
+        from tests.behavioral.harness.sources.windows_popups import WindowsPopupSource
+        return WindowsPopupSource()
     from infrastructure.linux.compositor import Compositor, detect_compositor
     compositor = detect_compositor()
     if compositor is Compositor.KDE:
@@ -56,6 +62,12 @@ class SentNotifications:
         return dict(self._summaries)
 
     def send(self, summary: str, urgency: str) -> None:
+        if sys.platform == 'win32':
+            from tests.behavioral.harness.sources.windows_popups import send_toast
+            tag = len(self._summaries) + 1
+            send_toast(tag, summary, lasting=urgency == CRITICAL)
+            self._summaries[tag] = summary
+            return
         sent = subprocess.run(
             ['notify-send', '--print-id', '--app-name=Kasual behavioral tests',
              f'--urgency={urgency}', summary, 'sent by the behavioral tests'],
@@ -63,6 +75,10 @@ class SentNotifications:
         self._summaries[int(sent.stdout.strip())] = summary
 
     def withdraw(self) -> None:
+        if sys.platform == 'win32':
+            from tests.behavioral.harness.sources.windows_popups import withdraw_toasts
+            withdraw_toasts()
+            return
         for sent_id in self._summaries:
             subprocess.run(
                 ['gdbus', 'call', '--session', '--dest', 'org.freedesktop.Notifications',

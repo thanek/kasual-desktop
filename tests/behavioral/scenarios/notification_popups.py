@@ -5,7 +5,7 @@ from infrastructure.linux.compositor import Compositor
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell
 from tests.behavioral.harness.popups import (
-    CRITICAL, NORMAL, HandsOff, PopupSource, SentNotifications, build_popup_source,
+    CRITICAL, NORMAL, POP_UP_OVER_KD, HandsOff, PopupSource, SentNotifications, build_popup_source,
 )
 from tests.behavioral.harness.session import Scenario, Session
 
@@ -41,8 +41,13 @@ def _body(session: Session) -> None:
     shell.minimize_from_home_menu(kd, pad)
     popup.expect_no_popup(popups, 'before the run')
     _an_ordinary_popup_expires(popups, sent)
-    shell.return_from_home_menu(kd, pad)
-    _critical_popups_stay(popups, sent)
+    if POP_UP_OVER_KD:
+        shell.return_from_home_menu(kd, pad)
+        _critical_popups_stay(popups, sent)
+    else:
+        _critical_popups_stay(popups, sent)
+        shell.return_from_home_menu(kd, pad)
+        popup.expect_popup_stays(popups, CRITICAL_FIRST)
 
     shell.open_notifications(kd, pad)
     popup.expect_no_popup(popups, 'once the notifications list is open')
@@ -60,8 +65,8 @@ SCENARIO = Scenario(
     not_implemented_on=frozenset({Compositor.COSMIC.value}),
     requires=(
         require.popup_source(),
-        require.command('notify-send'),
-        require.command('gdbus'),
+        require.linux_command('notify-send'),
+        require.linux_command('gdbus'),
         require.manual('Do Not Disturb is off, and nobody touches the mouse or the '
                        'keyboard during the run'),
     ),

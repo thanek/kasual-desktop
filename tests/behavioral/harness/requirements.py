@@ -16,7 +16,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from domain.appearance.wallpaper import WallpaperSource
 from tests.behavioral.harness import extensions, kd_client, processes, product
@@ -41,6 +41,10 @@ def command(name: str, description: str | None = None) -> Requirement:
         description or f'{name} is installed',
         lambda _kd: shutil.which(name) is not None,
     )
+
+
+def linux_command(name: str) -> Requirement:
+    return replace(command(name), applies=lambda: not _ON_WINDOWS)
 
 
 def steam_client() -> Requirement:

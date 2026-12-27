@@ -128,7 +128,6 @@ def main():
     from infrastructure.windows.proc import is_program_running, parent_pid
     from infrastructure.common.qt.scheduler import QtScheduler
     from domain.notifications.center import NotificationCenter
-    from domain.notifications.popups import UncontrolledPopups
 
     power = WindowsPowerControl()
     volume = WindowsVolumeControl()
@@ -177,6 +176,7 @@ def main():
         from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
         from infrastructure.windows.qt.log_window import LogWindow
         from infrastructure.windows.notifications.listener import WindowsNotificationSource
+        from infrastructure.windows.notifications.popups import WindowsNotificationPopups
 
         notification_center = NotificationCenter()
         notification_source = WindowsNotificationSource()
@@ -202,7 +202,7 @@ def main():
             scheduler=QtScheduler(),
             process_manager=process_manager,
             notifications=notification_center,
-            notification_popups=UncontrolledPopups(),
+            notification_popups=WindowsNotificationPopups(),
             network_control=WindowsNetworkControl(),
             displays=display_selection,
             audio_outputs=audio_outputs,
