@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QWidget
 
 from application import Application
 from domain.audio.kasual_output import KasualOutput
@@ -30,6 +30,7 @@ from infrastructure.common.audio.patience import PollingPatience
 from infrastructure.common.catalog.preferences import (
     DesktopBorrowedOutputMemory, DesktopDisplayPreference, DesktopOutputPreference,
 )
+from infrastructure.common.display.screensaver import ScreenSaverHold, VisibilityInhibitor
 from infrastructure.common.qt.ui.curtain_window import StillFrame
 from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
 from infrastructure.common.qt.ui.screen_placement import QtDisplays
@@ -172,6 +173,13 @@ def expire_popups_while_a_gamepad_drives(
 ) -> None:
     gamepad.on_connected(lambda _event: popups.expire_without_keyboard_or_mouse())
     gamepad.on_disconnected(lambda _event: popups.wait_for_keyboard_or_mouse())
+
+
+def no_screensaver_while_shown(
+    app: QApplication, desktop: QWidget, inhibitor: ScreenSaverHold,
+) -> None:
+    VisibilityInhibitor(inhibitor, parent=app).watch(desktop)
+    app.aboutToQuit.connect(inhibitor.release)
 
 
 def hide_idle_pointer_while_a_gamepad_drives(

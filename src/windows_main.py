@@ -27,7 +27,7 @@ def main():
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
         greeted_show, hide_idle_pointer_while_a_gamepad_drives, minimize_if_visible,
-        run_onboarding_or_start, setup_logging, sound_follows_kasual,
+        no_screensaver_while_shown, run_onboarding_or_start, setup_logging, sound_follows_kasual,
         start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
     )
 
@@ -108,6 +108,12 @@ def main():
     from infrastructure.windows.input.pointer_hiding import WindowsPointerHiding
     CursorAutoHide(app)
     hide_idle_pointer_while_a_gamepad_drives(app, gamepad, WindowsPointerHiding(app))
+
+    from infrastructure.common.display.screensaver import ScreenSaverWaker
+    from infrastructure.windows.display.screensaver import (
+        WindowsScreenSaverInhibitor, restart_the_idle_countdown,
+    )
+    gamepad.on_activity(ScreenSaverWaker(restart_the_idle_countdown).poke)
 
     wm = WindowsWindowManager()
     process_manager = WindowsAppManager()
@@ -257,6 +263,7 @@ def main():
                           show_menu=controller.show_menu, hide_menu=controller.hide_menu,
                           toggle_menu=controller.toggle_menu, parent=app)
 
+        no_screensaver_while_shown(app, desktop, WindowsScreenSaverInhibitor())
         wire_notification_badge(notification_source, desktop)
         _refs["notification_source"] = notification_source
         start_once_running_stop_on_quit(app, notification_source)

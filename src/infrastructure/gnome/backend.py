@@ -27,7 +27,7 @@ from infrastructure.gnome.qt.placement import GnomePlacement
 from infrastructure.gnome.qt.surface import GnomeSurface
 from infrastructure.gnome.wm.window_manager import GnomeWindowManager
 from infrastructure.linux.backend import CompositorBackend, NullWindowManager
-from infrastructure.linux.display.screensaver import ScreenSaverWaker
+from infrastructure.common.display.screensaver import ScreenSaverWaker
 from infrastructure.linux.input.extension_pointer_hiding import ExtensionPointerHiding
 from infrastructure.linux.wayland.overlay_surfaces import OrdinaryOverlays
 

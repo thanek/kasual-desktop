@@ -31,9 +31,8 @@ from infrastructure.common.qt.ui.theme import Glass
 from infrastructure.common.qt.ui.top_surface import OverlaySurfaces
 from infrastructure.linux import autostart
 from infrastructure.linux.compositor import Compositor
-from infrastructure.linux.display.screensaver import (
-    ScreenSaverWaker, simulate_freedesktop_activity,
-)
+from infrastructure.common.display.screensaver import ScreenSaverWaker
+from infrastructure.linux.display.screensaver import simulate_freedesktop_activity
 from infrastructure.linux.display.wallpaper import PcmanfmWallpaper
 from infrastructure.linux.wayland import layer_shell
 from infrastructure.linux.wayland.overlay_surfaces import LayerShellOverlays, OrdinaryOverlays

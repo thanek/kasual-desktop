@@ -8,12 +8,13 @@ import pytest
 from PyQt6.QtDBus import QDBusMessage
 from PyQt6.QtWidgets import QWidget
 
+from infrastructure.common.display import screensaver as shared_screensaver
+from infrastructure.common.display.screensaver import ScreenSaverWaker, VisibilityInhibitor
 from infrastructure.linux.backend import backend_for
 from infrastructure.linux.compositor import Compositor
 from infrastructure.linux.display import screensaver
 from infrastructure.linux.display.screensaver import (
-    ScreenSaverInhibitor, ScreenSaverWaker, VisibilityInhibitor,
-    freedesktop_activity_message, inhibit_message,
+    ScreenSaverInhibitor, freedesktop_activity_message, inhibit_message,
 )
 
 class TestThrottle:
@@ -25,7 +26,7 @@ class TestThrottle:
     def test_poke_within_window_is_dropped(self):
         send = MagicMock()
         waker = ScreenSaverWaker(send)
-        with patch.object(screensaver.time, "monotonic", side_effect=[0.0, 1.0]):
+        with patch.object(shared_screensaver.time, "monotonic", side_effect=[0.0, 1.0]):
             waker.poke()
             waker.poke()
         send.assert_called_once()
@@ -33,8 +34,8 @@ class TestThrottle:
     def test_poke_after_window_sends_again(self):
         send = MagicMock()
         waker = ScreenSaverWaker(send)
-        after = screensaver.THROTTLE_SECONDS + 1.0
-        with patch.object(screensaver.time, "monotonic", side_effect=[0.0, after]):
+        after = shared_screensaver.THROTTLE_SECONDS + 1.0
+        with patch.object(shared_screensaver.time, "monotonic", side_effect=[0.0, after]):
             waker.poke()
             waker.poke()
         assert send.call_count == 2

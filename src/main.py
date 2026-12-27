@@ -34,8 +34,8 @@ from version import get_version, test_api_enabled
 from session import (
     build_controller, build_tray, draw_the_controls_in_hand, expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
-    minimize_if_visible, run_onboarding_or_start, setup_logging, sound_follows_kasual,
-    start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
+    minimize_if_visible, no_screensaver_while_shown, run_onboarding_or_start, setup_logging,
+    sound_follows_kasual, start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
 )
 from look import (
     appearance_settings, background_sound, frost_what_lies_behind, wear_the_chosen_look,
@@ -81,9 +81,7 @@ from domain.system.silenced_power import SilencedPowerControl
 from infrastructure.linux.audio.outputs import PactlAudioOutputs
 from infrastructure.linux.audio.volume import PactlVolumeControl
 from infrastructure.linux.display.brightness import select_brightness_control
-from infrastructure.linux.display.screensaver import (
-    ScreenSaverInhibitor, VisibilityInhibitor,
-)
+from infrastructure.linux.display.screensaver import ScreenSaverInhibitor
 from infrastructure.common.qt.scheduler import QtScheduler
 from infrastructure.linux.hud.mangohud import MangoHudControl
 from domain.system.hud import hud_launch_env
@@ -280,12 +278,6 @@ def _launch_policy(hud: MangoHudControl, wallpaper_in_sight: Callable[[], QPixma
     )
 
 
-def _no_screensaver_while_shown(app: QApplication, desktop: Desktop) -> None:
-    inhibitor = ScreenSaverInhibitor()
-    VisibilityInhibitor(inhibitor, parent=app).watch(desktop)
-    app.aboutToQuit.connect(inhibitor.release)
-
-
 def _show_network_status(app: QApplication, desktop: Desktop) -> None:
     network_monitor = NMNetworkMonitor(parent=app)
     network_monitor.on_changed(desktop.update_network_status)
@@ -401,7 +393,7 @@ def main() -> None:
         keyboard.let_escape_mean(desktop.escape_meaning)
         wire_notification_badge(notification_monitor, desktop)
         BACKEND.let_launched_windows_follow_kasual(wm, desktop.is_paused, app)
-        _no_screensaver_while_shown(app, desktop)
+        no_screensaver_while_shown(app, desktop, ScreenSaverInhibitor())
         _show_network_status(app, desktop)
 
         log_viewer = LogViewerLauncher(

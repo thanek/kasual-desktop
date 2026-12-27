@@ -36,6 +36,10 @@ _HOLD_LEFT_ALONE_BY_STEAM_S = _STEAM_IGNORES_GUIDE_HELD_FOR_S + 0.05
 _MAY_HAND_THE_SCREEN_TO_AN_APP = frozenset({PadButton.SOUTH, PadButton.EAST})
 
 
+def _leave_the_screensaver_to_kasual() -> None:
+    pygame.display.set_allow_screensaver(True)
+
+
 class WindowsGamepadWatcher(BaseGamepadWatcher):
     """Reads events from a gamepad using pygame in a background thread.
 
@@ -71,6 +75,7 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
             on_frame=self._take_frame,
             on_guide=self._take_guide,
         )
+        _leave_the_screensaver_to_kasual()
 
         self._thread = threading.Thread(target=self._loop, daemon=True, name="windows-gamepad-watcher")
         self._thread.start()

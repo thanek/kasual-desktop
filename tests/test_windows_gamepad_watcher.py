@@ -12,7 +12,13 @@ from domain.input.vocabulary import Trigger
 
 
 @pytest.fixture
-def mock_watcher(qapp):
+def allow_screensaver():
+    with patch("infrastructure.windows.input.gamepad_watcher.pygame.display.set_allow_screensaver") as allow:
+        yield allow
+
+
+@pytest.fixture
+def mock_watcher(qapp, allow_screensaver):
     with patch("infrastructure.windows.input.gamepad_watcher.threading.Thread"), \
          patch("infrastructure.windows.input.gamepad_watcher.SteamMenu"), \
          patch("infrastructure.windows.input.gamepad_watcher.PygamePad"):
@@ -27,6 +33,10 @@ def received(mock_watcher):
     received = []
     mock_watcher.push_handler(received.append)
     return received
+
+
+def test_reading_the_pad_does_not_hold_the_screensaver_off(mock_watcher, allow_screensaver):
+    allow_screensaver.assert_called_once_with(True)
 
 
 class TestPadFrames:
