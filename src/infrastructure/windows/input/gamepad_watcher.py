@@ -24,6 +24,7 @@ from domain.input.recall import RecallTrigger
 from domain.input.vocabulary import Trigger
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
 from infrastructure.windows.input.steam_menu import SteamMenu
+from infrastructure.windows.wm import foreground
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._awaiting_release: set[PadButton] = set()
         self._guide_held = False
         self._guide_released_at = float("-inf")
+        self._window_guide_was_pressed_over = 0
         self._steam_menu = SteamMenu()
         self._recall = RecallTrigger(
             on_recall=self._recall_kasual_desktop, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
@@ -117,11 +119,15 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         since_release = time.monotonic() - self._guide_released_at
         return self._guide_held or since_release < _STEAM_REACTS_TO_GUIDE_WITHIN_S
 
+    def window_guide_was_pressed_over(self) -> int:
+        return self._window_guide_was_pressed_over
+
     def _take_guide(self, held: bool) -> None:
         if self._guide_held and not held:
             self._guide_released_at = time.monotonic()
         self._guide_held = held
         if held:
+            self._window_guide_was_pressed_over = foreground.current_window()
             self._note_whose_press_it_is()
             self._recall.press(kasual_active=bool(self._stack), trigger=self._app_trigger)
         else:

@@ -1,9 +1,10 @@
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 pytest.importorskip("pygame")
 
+from infrastructure.windows.input import gamepad_watcher
 from infrastructure.windows.input.gamepad_watcher import WindowsGamepadWatcher
 from kasual_kit.navigation import Event
 from kasual_kit.pad_controls import PadButton, PadFamily
@@ -12,11 +13,12 @@ from domain.input.vocabulary import Trigger
 
 
 @pytest.fixture
-def mock_watcher(qapp):
+def mock_watcher(qapp, monkeypatch):
     with patch("infrastructure.windows.input.gamepad_watcher.threading.Thread"), \
          patch("infrastructure.windows.input.gamepad_watcher.SteamMenu"), \
          patch("infrastructure.windows.input.gamepad_watcher.PygamePad"):
         gw = WindowsGamepadWatcher()
+    monkeypatch.setattr(gamepad_watcher, "foreground", MagicMock())
     yield gw
     gw._recall.cancel()
     gw._interpreter.reset()
@@ -149,6 +151,14 @@ class TestLifecycle:
         mock_watcher._take_frame(PadFrame(analogs={PadAnalog.LEFT_X: 1.0}))
         qapp.processEvents()
         assert received == [Event.RIGHT, Event.RIGHT]
+
+
+def test_the_window_guide_was_pressed_over_stays_known_while_another_comes_forward(mock_watcher):
+    gamepad_watcher.foreground.current_window.return_value = 0x20
+    mock_watcher._take_guide(True)
+    gamepad_watcher.foreground.current_window.return_value = 0x10
+    mock_watcher._take_guide(False)
+    assert mock_watcher.window_guide_was_pressed_over() == 0x20
 
 
 class TestGuideInUse:
