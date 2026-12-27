@@ -91,7 +91,8 @@ def test_api_answers() -> bool:
 
 class KDClient:
     def __init__(self) -> None:
-        self._transport = build_transport()
+        self._transport = build_transport(
+            'org.consoledesktop.KasualDesktop', '/Shell', 'kasual-desktop-test-api')
         # Every state KD reported, for the artifact: a failed stacking assertion
         # is only readable against what KD was doing at the time.
         self.history: list[dict] = []

@@ -8,6 +8,7 @@ way to tell one folder from another.
 
 import json
 import logging
+import sys
 
 from PyQt6.QtCore import QObject, pyqtSlot
 from PyQt6.QtDBus import QDBusConnection
@@ -16,6 +17,15 @@ logger = logging.getLogger(__name__)
 
 _SVC  = 'org.consoledesktop.FileBrowser'
 _PATH = '/Browser'
+_PIPE = 'kasual-file-browser-test-api'
+
+
+def publish(window, parent: QObject) -> None:
+    if sys.platform == 'win32':
+        from kasual_kit.introspection_pipe import IntrospectionPipe
+        IntrospectionPipe(_PIPE, {'Snapshot': lambda: json.dumps(window.snapshot())}, parent)
+        return
+    BrowserIntrospectionService(window, parent)
 
 
 class BrowserIntrospectionService(QObject):

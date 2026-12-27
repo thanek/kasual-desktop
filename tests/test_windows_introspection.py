@@ -43,7 +43,7 @@ def ask(qtbot, api):
         qtbot.waitUntil(asking.isFinished, timeout=3000)
         return asking
     yield asked
-    pipe._server.close()
+    pipe.close()
 
 
 def test_the_snapshot_is_handed_over_as_the_shell_gave_it(ask):

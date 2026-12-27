@@ -17,7 +17,7 @@ from tests.behavioral.harness import shell, timeouts
 from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
-from tests.behavioral.harness.virtual_keyboard import VirtualKeyboard
+from tests.behavioral.harness.keyboards import VirtualKeyboard
 from tests.behavioral.harness.window_source import WindowSource
 
 

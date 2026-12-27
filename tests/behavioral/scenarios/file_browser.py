@@ -19,7 +19,6 @@ from tests.behavioral.harness.screen_holder import check_app_holds_screen
 from tests.behavioral.harness.session import Scenario, Session
 
 TILE_ID = 'files'
-APP_ID = 'kasual-file-browser'
 
 CARDS = (shell.RETURN_TO_APP, shell.CLOSE_APP, shell.RETURN_TO_DESKTOP)
 
@@ -37,7 +36,7 @@ def _body(session: Session) -> None:
     session.add_cleanup(lambda: file_browser.shut_down(browser))
     file_browser.expect_browser(browser)
     shell.check_kd_ceded(kd)
-    check_app_holds_screen(windows, APP_ID)
+    check_app_holds_screen(windows, file_browser.APP_ID)
     shell.expect_foreground(kd, name)
     file_browser.browse_folder(browser, pad, folder)
 

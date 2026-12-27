@@ -27,11 +27,15 @@ window that declares itself fullscreen counts as holding the screen.
 ```
 
 `run.py` keeps the list of scenarios covered on Windows (`RUN_ON_WINDOWS`); the rest are
-reported as `SKIPPED`. The differences from Linux:
+reported as `SKIPPED`, each with what it waits for (`MISSING_ON_WINDOWS`). The differences
+from Linux:
 
 - **The pad** is a virtual Xbox 360 pad from the ViGEmBus driver (`vigem_pad.py`). Nothing
   grabs a pad on Windows, so Steam and every other running app see its presses too.
-- **The test API** answers on a named pipe instead of D-Bus (`kd_transport.py`).
+- **The test API** of KD and of the File Browser answers on a named pipe instead of D-Bus
+  (`kd_transport.py`).
+- **The keyboard** is `SendInput` (`send_input_keyboard.py`): the keys go to the window that
+  has the focus, as a real keyboard's do.
 - **Other applications' windows** come from `sources/win32.py`: window events say when to look,
   `EnumWindows` says what is there, from the top down.
 - **The focus** goes to KD's Home menu when it opens over a game, so the game is checked for

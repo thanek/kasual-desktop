@@ -42,14 +42,25 @@ from tests.behavioral.harness.session import Scenario  # noqa: E402
 
 RUN_ON_WINDOWS = frozenset({
     'fake_game_fullscreen', 'fake_game_launcher_stays', 'fake_game_slow_start',
-    'fake_game_splash', 'fake_game_windowed', 'minimize', 'steam_bpm', 'steam_game',
-    'steam_game_cold', 'steam_game_via_bpm', 'tile_color',
+    'fake_game_splash', 'fake_game_windowed', 'file_browser', 'keyboard_navigation', 'minimize',
+    'only_kd_on_screen', 'running_tile', 'steam_bpm', 'steam_game', 'steam_game_cold',
+    'steam_game_via_bpm', 'tile_color',
 })
+
+MISSING_ON_WINDOWS = {
+    'menu_commands': 'Kasual Desktop takes no menu commands on Windows yet (KD-111)',
+    'notification_popups': 'the harness cannot see Windows notification popups yet (KD-109)',
+    'pad_layouts': 'ViGEmBus plugs in only Xbox 360 and DualShock 4 pads',
+    'parked_mouse': 'Kasual Desktop has no library shelves on Windows yet (KD-108)',
+    'pointer_hiding': 'Kasual Desktop does not hide the pointer on Windows yet',
+    'web_kiosk': 'Kasual Desktop has no web kiosk on Windows yet (KD-112)',
+}
 
 
 def _not_on_windows_yet(name: str) -> Scenario:
     return Scenario(name=name, title='not covered on Windows yet', body=lambda _session: None,
-                    unsupported_when=lambda: 'the harness does not cover it on Windows yet')
+                    unsupported_when=lambda: MISSING_ON_WINDOWS.get(
+                        name, 'the harness does not cover it on Windows yet'))
 
 
 def _discover() -> dict[str, Scenario]:

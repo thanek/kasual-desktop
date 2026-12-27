@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.behavioral.run import names_matching
+from tests.behavioral.run import MISSING_ON_WINDOWS, RUN_ON_WINDOWS, names_matching
 
 NAMES = ['fake_game_fullscreen', 'fake_game_splash', 'minimize', 'steam_bpm']
 
@@ -23,3 +23,7 @@ def test_a_name_matched_twice_runs_once():
 def test_a_pattern_matching_nothing_is_refused():
     with pytest.raises(ValueError, match='fake_games'):
         names_matching(['fake_games'], NAMES)
+
+
+def test_a_scenario_missing_on_windows_is_not_also_listed_as_running_there():
+    assert not RUN_ON_WINDOWS & MISSING_ON_WINDOWS.keys()

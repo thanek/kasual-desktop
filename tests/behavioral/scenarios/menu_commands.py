@@ -15,7 +15,7 @@ from tests.behavioral.harness.file_browser import FileBrowserClient
 from tests.behavioral.harness.kd_client import KDClient
 from tests.behavioral.harness.report import report
 from tests.behavioral.harness.session import Scenario, Session
-from tests.behavioral.harness.virtual_keyboard import VirtualKeyboard
+from tests.behavioral.harness.keyboards import VirtualKeyboard
 
 TILE_ID = 'files'
 ENTRIES_FOR_THE_CURSOR_TO_MOVE_BETWEEN = 2

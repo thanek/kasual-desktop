@@ -9,9 +9,8 @@ inherits from the Kasual Desktop that launches it.
 from __future__ import annotations
 
 import json
-import os
 import shutil
-import signal
+import sys
 import tempfile
 import time
 
@@ -19,14 +18,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
-from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
-from tests.behavioral.harness import timeouts
+from tests.behavioral.harness import processes, timeouts
+from tests.behavioral.harness.kd_transport import KasualDesktopUnavailable, build_transport
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.pads import VirtualPad
 
-_SVC  = 'org.consoledesktop.FileBrowser'
-_PATH = '/Browser'
+APP_ID = 'pythonw' if sys.platform == 'win32' else 'kasual-file-browser'
 
 MAX_ENTRIES_WALKED = 40
 FILES_FILLING_A_FEW_ROWS_WITHOUT_SCROLLING = 14
@@ -39,15 +37,15 @@ class FileBrowserUnavailable(RuntimeError):
 
 class FileBrowserClient:
     def __init__(self) -> None:
-        self._iface = QDBusInterface(_SVC, _PATH, '', QDBusConnection.sessionBus())
+        self._transport = build_transport(
+            'org.consoledesktop.FileBrowser', '/Browser', 'kasual-file-browser-test-api')
         self.history: list[dict] = []
 
     def snapshot(self) -> dict:
-        reply = self._iface.call('Snapshot')
-        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
-            raise FileBrowserUnavailable(
-                f'no answer from {_SVC}: {reply.errorMessage()}')
-        snapshot = json.loads(reply.arguments()[0])
+        try:
+            snapshot = json.loads(self._transport.ask('Snapshot'))
+        except KasualDesktopUnavailable as error:
+            raise FileBrowserUnavailable(str(error)) from error
         self.history.append({'at': time.time(), **snapshot})
         return snapshot
 
@@ -232,17 +230,14 @@ def shut_down(browser: FileBrowserClient) -> None:
         pid = browser.snapshot().get('pid')
     except FileBrowserUnavailable:
         return
-    if not pid or not os.path.isdir(f'/proc/{pid}'):
+    if not pid or not processes.is_alive(pid):
         return
     print(f'  File Browser (pid {pid}) still up — closing it', flush=True)
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.kill(pid, sig)
-        except ProcessLookupError:
-            return
+    for end in (processes.ask_to_exit, processes.force_to_exit):
+        end(pid)
         deadline = time.monotonic() + timeouts.EXIT
         while time.monotonic() < deadline:
-            if not os.path.isdir(f'/proc/{pid}'):
+            if not processes.is_alive(pid):
                 return
             time.sleep(0.2)
 

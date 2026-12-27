@@ -1,4 +1,4 @@
-"""How the harness reaches Kasual Desktop's test API: the session bus, or a named pipe on Windows."""
+"""How the harness reaches a test API: the session bus, or a named pipe on Windows."""
 
 import json
 import sys
@@ -16,28 +16,23 @@ class Transport(Protocol):
 
 
 class SessionBus:
-    _SERVICE = 'org.consoledesktop.KasualDesktop'
-    _PATH = '/Shell'
-
-    def __init__(self) -> None:
+    def __init__(self, service: str, path: str) -> None:
         from PyQt6.QtDBus import QDBusConnection, QDBusInterface
-        self._iface = QDBusInterface(
-            self._SERVICE, self._PATH, '', QDBusConnection.sessionBus(),
-        )
+        self._service = service
+        self._iface = QDBusInterface(service, path, '', QDBusConnection.sessionBus())
 
     def ask(self, method: str, *arguments: object) -> str:
         from PyQt6.QtDBus import QDBusMessage
         reply = self._iface.call(method, *arguments)
         if reply.type() != QDBusMessage.MessageType.ReplyMessage:
             raise KasualDesktopUnavailable(
-                f'no answer from {self._SERVICE}: {reply.errorMessage()}')
+                f'no answer from {self._service}: {reply.errorMessage()}')
         return reply.arguments()[0]
 
 
 class NamedPipe:
-    def __init__(self, name: str | None = None) -> None:
-        from infrastructure.windows.introspection import PIPE_NAME
-        self._name = name or PIPE_NAME
+    def __init__(self, name: str) -> None:
+        self._name = name
 
     def ask(self, method: str, *arguments: object) -> str:
         from PyQt6.QtNetwork import QLocalSocket
@@ -57,5 +52,5 @@ class NamedPipe:
         return reply['answer']
 
 
-def build_transport() -> Transport:
-    return NamedPipe() if sys.platform == 'win32' else SessionBus()
+def build_transport(service: str, path: str, pipe: str) -> Transport:
+    return NamedPipe(pipe) if sys.platform == 'win32' else SessionBus(service, path)

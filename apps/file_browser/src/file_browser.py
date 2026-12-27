@@ -1486,10 +1486,10 @@ def main() -> None:
     show_fullscreen_where_kasual_is(window)
 
     if os.environ.get("KD_TEST_API") == "1" or not _is_packaged():
-        from introspection import BrowserIntrospectionService
+        import introspection
         # Parented to `app`: a service held only by a local name is collected, and the
         # bus keeps the name while the object path quietly disappears.
-        BrowserIntrospectionService(window, parent=app)
+        introspection.publish(window, parent=app)
 
     window.set_listener(drive_with_the_pad(
         APP_ID, window,

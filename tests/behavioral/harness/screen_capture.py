@@ -3,14 +3,17 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 from PyQt6.QtDBus import QDBusConnection, QDBusMessage
 
 Capture = Callable[[str], None]
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 _OFF_SCREEN_CORNER = (1.0, 1.0)
 _POINTER_SETTLE_S = 0.3
 
@@ -21,7 +24,7 @@ _INTROSPECTABLE = 'org.freedesktop.DBus.Introspectable'
 
 
 def _run(command: list[str]) -> None:
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = subprocess.run(command, capture_output=True, text=True, cwd=_REPO_ROOT)
     if result.returncode != 0:
         raise RuntimeError(f'{command[0]} exited with {result.returncode}: '
                            f'{result.stderr.strip() or result.stdout.strip() or "no output"}')
@@ -33,6 +36,10 @@ def _spectacle(path: str) -> None:
 
 def _grim(path: str) -> None:
     _run(['grim', path])
+
+
+def _windows(path: str) -> None:
+    _run([sys.executable, '-m', 'tests.behavioral.harness.sources.windows_screen', path])
 
 
 def _call(service: str, path: str, interface: str, method: str, *args) -> QDBusMessage:
@@ -61,6 +68,8 @@ def _offers(target: tuple[str, str, str], method: str) -> bool:
 
 
 def build_screen_capture() -> Capture | None:
+    if sys.platform == 'win32':
+        return _windows
     from infrastructure.linux.compositor import Compositor, detect_compositor
     compositor = detect_compositor()
     grim_desktops = (
