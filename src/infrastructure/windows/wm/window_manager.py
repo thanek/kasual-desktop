@@ -6,6 +6,7 @@ import os
 
 from domain.catalog.window import Window
 from infrastructure.common.qt.polling_window_manager import PollingWindowManager
+from infrastructure.windows.proc import parent_pid
 
 logger = logging.getLogger(__name__)
 
@@ -146,9 +147,19 @@ def _resolve_uwp_pid(hwnd: int, host_pid: int) -> int | None:
 # ``ms-settings:`` directly; it doesn't need the window enumerator.
 _SKIP_EXES = frozenset({
     "explorer", "searchui", "searchhost", "searchapp", "shellexperiencehost",
-    "startmenuexperiencehost", "textinputhost", "steam", "steamwebhelper",
-    "systemsettings",
+    "startmenuexperiencehost", "textinputhost", "systemsettings",
 })
+
+_STEAM_WINDOW_DRAWING_PROCESS = "steamwebhelper"
+
+
+def _app_pid_and_name_behind_window_process(window_pid: int) -> tuple[int, str]:
+    name = _exe_basename(window_pid)
+    if name == _STEAM_WINDOW_DRAWING_PROCESS:
+        steam_pid = parent_pid(window_pid)
+        if steam_pid is not None and _exe_basename(steam_pid) == "steam":
+            return steam_pid, "steam"
+    return window_pid, name
 
 
 class WindowsWindowManager(PollingWindowManager):
@@ -183,8 +194,7 @@ class WindowsWindowManager(PollingWindowManager):
                     if not title or len(title.strip()) == 0:
                         return True
 
-                    basename = _exe_basename(pid)
-                    win_pid = pid
+                    win_pid, basename = _app_pid_and_name_behind_window_process(pid)
                     if basename == "applicationframehost":
                         # UWP window: the frame host isn't the app. Resolve the
                         # real hosted process (e.g. SystemSettings) so the tile

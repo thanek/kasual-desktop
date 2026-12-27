@@ -3,8 +3,7 @@
 Used for recall-trigger inheritance: a game window inherits its launcher
 tile's BTN_MODE trigger by walking the process-parent chain via ``parent_pid``.
 Game detection on Windows uses the RTSS shared-memory signal instead
-(see ``infrastructure.windows.hud.rtss_shmem``), so no process-name reader
-is needed here.
+(see ``infrastructure.windows.hud.rtss_shmem``).
 """
 
 from __future__ import annotations
@@ -21,3 +20,12 @@ def parent_pid(pid: int) -> int | None:
         return psutil.Process(pid).ppid()
     except Exception:
         return None
+
+
+def steam_is_running() -> bool:
+    try:
+        import psutil
+        return any((process.info["name"] or "").lower() == "steam.exe"
+                   for process in psutil.process_iter(["name"]))
+    except Exception:
+        return False

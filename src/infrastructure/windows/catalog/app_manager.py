@@ -6,15 +6,21 @@ import os
 import subprocess
 from collections.abc import Mapping, Sequence
 from ctypes import wintypes
+from pathlib import PureWindowsPath
 
 from domain.lifecycle.app_events import AppStarted
 from infrastructure.common.lifecycle.base_app_manager import BaseAppManager, Proc
 from infrastructure.windows._win32 import SEE_MASK_NOCLOSEPROCESS, _SHELLEXECUTEINFO
+from infrastructure.windows.proc import steam_is_running
 
 logger = logging.getLogger(__name__)
 
 CREATE_NO_WINDOW = 0x08000000
 WAIT_TIMEOUT = 0x00000102
+
+
+def _starts_steam(command: str) -> bool:
+    return PureWindowsPath(command).stem.lower() == "steam"
 
 
 class _WinHandle:
@@ -123,6 +129,7 @@ class WindowsAppManager(BaseAppManager):
         Tracks the spawned process when the shell returns a handle (normal exe
         targets do, thanks to SEE_MASK_NOCLOSEPROCESS); some protocol/UWP
         activations return none and rely on window-matching for running state."""
+        process_only_wakes_running_steam = _starts_steam(command) and steam_is_running()
         sei = _SHELLEXECUTEINFO()
         sei.cbSize = ctypes.sizeof(_SHELLEXECUTEINFO)
         sei.fMask = SEE_MASK_NOCLOSEPROCESS
@@ -131,7 +138,11 @@ class WindowsAppManager(BaseAppManager):
         ok = ctypes.windll.shell32.ShellExecuteExW(ctypes.byref(sei))
         if not ok:
             return self._fail_launch(app_id, command, f"ShellExecuteEx failed for {command}")
-        if sei.hProcess:
+        if process_only_wakes_running_steam:
+            logger.info("Handed %s over to the running Steam", app_id)
+            if sei.hProcess:
+                ctypes.windll.kernel32.CloseHandle(sei.hProcess)
+        elif sei.hProcess:
             pid = ctypes.windll.kernel32.GetProcessId(sei.hProcess)
             proc = _WinHandle(int(sei.hProcess), pid)
             self._after_spawn(app_id, proc)

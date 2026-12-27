@@ -218,6 +218,22 @@ class TestLaunchShellExecute:
             assert am.is_running("c")
             assert am.running_pid("c") == 999
 
+    @pytest.mark.parametrize("command, steam_runs, tracked", [
+        ("C:\\Steam\\Steam.lnk", True, False),
+        ("C:\\Steam\\Steam.lnk", False, True),
+        ("C:\\shortcuts\\app.lnk", True, True),
+    ])
+    def test_a_launch_the_running_steam_takes_over_is_not_tracked(
+            self, qapp, command, steam_runs, tracked):
+        am, started = _make_manager(), []
+        am.on_started(lambda e: started.append(e.app_id))
+        with patch("infrastructure.windows.catalog.app_manager.steam_is_running",
+                   return_value=steam_runs):
+            windll, _ = self._shell_launch(am, app_id="steam", command=command)
+        assert ("steam" in am._processes) is tracked
+        assert windll.kernel32.CloseHandle.called is not tracked
+        assert "steam" in started
+
     def test_shell_execute_failure_returns_false(self, qapp):
         am = _make_manager()
         failed = []

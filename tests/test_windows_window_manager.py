@@ -12,7 +12,7 @@ from domain.catalog.window import Window
 from infrastructure.windows.wm.window_manager import (
     WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WindowsWindowManager, _exe_basename, _get_exe_path, _is_taskbar_eligible,
-    _resolve_uwp_pid, _SKIP_EXES,
+    _app_pid_and_name_behind_window_process, _resolve_uwp_pid, _SKIP_EXES,
 )
 
 
@@ -158,10 +158,6 @@ class TestSkipExes:
         # Windows keeps a suspended SystemSettings UWP alive in the background;
         # without this exclude it would light up the built-in Settings tile.
         assert "systemsettings" in _SKIP_EXES
-
-    def test_steam_in_skip_set(self):
-        # Steam's own windows are filtered; the tile matches via class instead.
-        assert "steam" in _SKIP_EXES
 
     def test_search_hosts_in_skip_set(self):
         for name in ("searchui", "searchhost", "searchapp"):
@@ -435,3 +431,24 @@ class TestPerPidOps:
         with patch.object(wm, "activate_window") as act:
             wm.activate_windows_for_pids({999})
         act.assert_not_called()
+
+
+class TestAppBehindAWindow:
+    HELPER, STEAM, OTHER = 200, 100, 300
+
+    def _app_behind(self, pid, parent):
+        names = {self.HELPER: "steamwebhelper", self.STEAM: "steam", self.OTHER: "cmd"}
+        module = "infrastructure.windows.wm.window_manager"
+        with patch(f"{module}._exe_basename", side_effect=lambda p: names.get(p, "")), \
+             patch(f"{module}.parent_pid", return_value=parent):
+            return _app_pid_and_name_behind_window_process(pid)
+
+    def test_a_window_of_steams_helper_counts_as_steam(self):
+        assert self._app_behind(self.HELPER, parent=self.STEAM) == (self.STEAM, "steam")
+
+    @pytest.mark.parametrize("parent", [None, 300])
+    def test_a_helper_without_steam_above_it_counts_as_itself(self, parent):
+        assert self._app_behind(self.HELPER, parent) == (self.HELPER, "steamwebhelper")
+
+    def test_any_other_window_counts_as_its_own_process(self):
+        assert self._app_behind(self.OTHER, parent=self.STEAM) == (self.OTHER, "cmd")
