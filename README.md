@@ -80,7 +80,7 @@ No keyboard or mouse needed.
   a Steam that is already running on the desktop to Big Picture too.
 - **Streaming and the web.** Netflix, Prime Video, Apple TV and any other web
   page, driven with the pad in your installed Firefox (see
-  [Streaming and the web](#streaming-and-the-web-linux)).
+  [Streaming and the web](#streaming-and-the-web)).
 - **Bundled apps.** File Browser and YouTube, made for the pad.
 - **Stays out of your way.** The mouse pointer hides while the pad is in use,
   notification banners don't get stuck on screen, and the screen doesn't blank
@@ -171,8 +171,9 @@ On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 
 - **Linux**: File Browser and YouTube, plus Steam and Heroic when installed,
   and Netflix, Prime Video, Apple TV and Firefox when your Firefox can
-  [take the pad](#streaming-and-the-web-linux).
-- **Windows**: File Browser and YouTube, plus apps found in the Start Menu.
+  [take the pad](#streaming-and-the-web).
+- **Windows**: File Browser and YouTube, plus Netflix, Prime Video, Apple TV and
+  Firefox when Firefox is installed, and apps found in the Start Menu.
   Steam opens in Big Picture and Heroic in full screen.
 
 There you can also choose to start Kasual Desktop at system startup; the option
@@ -262,14 +263,15 @@ launcher. A favourite tile that comes from a library carries the library's badge
 In **Configuration → Libraries** you choose which libraries appear on the main
 screen, in what order, and whether the games' names are shown under their covers.
 
-## Streaming and the web (Linux)
+## Streaming and the web
 
 The Netflix, Prime Video, Apple TV and Firefox tiles open your installed Firefox
 in full screen, with an extension that lets the pad drive the pages. Each tile
 has its own profile, so its logins and settings are separate from the other tiles
 and from your everyday Firefox.
 
-They need a Firefox built by your distribution. With a snap (Ubuntu's default) or
+On Windows any Firefox will do, from the Microsoft Store or from Mozilla. On Linux
+they need a Firefox built by your distribution. With a snap (Ubuntu's default) or
 with Mozilla's own build (Linux Mint's) Kasual Desktop does not offer them.
 
 > **Note:** The Netflix, Prime Video, Apple TV and YouTube tiles are not official
@@ -302,6 +304,12 @@ To give a site of your own its own tile, [create one by hand](#by-hand) with thi
 
 ```ini
 Exec=/usr/share/kasual-desktop/apps/web/web.sh https://example.com
+```
+
+On Windows run the script with Kasual Desktop's own Python:
+
+```ini
+Exec="C:\\kasual-desktop\\venv\\Scripts\\pythonw.exe" "C:\\kasual-desktop\\apps\\web\\web.py" https://example.com
 ```
 
 ## Screen and interface size (Linux)
