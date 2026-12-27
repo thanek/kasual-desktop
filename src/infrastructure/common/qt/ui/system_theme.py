@@ -13,6 +13,7 @@ class Family(enum.Enum):
     ADWAITA = "adwaita"
     BREEZE = "breeze"
     COSMIC = "cosmic"
+    FLUENT = "fluent"
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,14 @@ _LOOKS = {
         soft="#e4e4e4", caption="#a4a4a4", unavailable="#6b6b6b",
         alert="#fda1a0", running="#92cf9c", stopping="#f7e062",
         shapes=Shapes(card_radius=32, pill_radius=40, tile_radius=32, tooltip_radius=8),
+    ),
+    Family.FLUENT: _Look(
+        accent="#0078d4", window="#202020", card="#2b2b2b", outline="1px solid #3d3d3d",
+        button="#373737", button_chosen="#434343", button_hover="#4a4a4a",
+        soft="#e6e6e6", caption="#a6a6a6", unavailable="#707070",
+        alert="#ff99a4", running="#6ccb5f", stopping="#fce100",
+        shapes=Shapes(card_radius=16, pill_radius=16, tile_radius=14, tooltip_radius=8,
+                      control_radius=10),
     ),
 }
 

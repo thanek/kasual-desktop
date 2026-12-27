@@ -1,5 +1,7 @@
 """A picture held over the whole screen while Kasual Desktop restarts behind it, faded away once the new one is drawn."""
 
+from dataclasses import dataclass
+
 from PyQt6.QtCore import QTimer, QVariantAnimation, Qt, pyqtSignal
 from PyQt6.QtGui import QPainter, QPaintEvent, QPixmap
 from PyQt6.QtWidgets import QWidget
@@ -10,6 +12,12 @@ from infrastructure.common.qt.ui.top_surface import promote_overlay_surface
 _ON_THE_SCREEN_AFTER_FIRST_PAINT_MS = 50
 _FADE_MS = 250
 _TITLE = "Kasual Desktop Curtain"
+
+
+@dataclass(frozen=True)
+class StillFrame:
+    picture: QPixmap
+    screen_name: str
 
 
 class CurtainWindow(QWidget):

@@ -16,7 +16,7 @@ from domain.menu.cursor import MenuCursor
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from domain.shared.text import truncate
-from infrastructure.common.files.folder_listing import folder_entries
+from infrastructure.common.files.folder_listing import ALL_DRIVES, folder_above, folder_entries
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import (
     MARK_SIZE, choice_row, choice_row_label, style_choice_row,
@@ -183,13 +183,13 @@ class FilePicker(BaseOverlay):
 
     def _open_folder(self, folder: Path, focus_on: Path | None = None) -> None:
         self._folder = folder
-        self._where.setText(_shortened(str(folder)))
+        self._where.setText(_shortened(str(folder)) if folder != ALL_DRIVES else "")
         self._clear_rows()
-        if folder.parent != folder:
-            self._add_row(folder.parent, is_folder=True, label="..", glyph=_UP_GLYPH, leads_up=True)
+        if (above := folder_above(folder)) is not None:
+            self._add_row(above, is_folder=True, label="..", glyph=_UP_GLYPH, leads_up=True)
         for entry in folder_entries(folder, self._kind.accepts):
             self._add_row(entry.path, is_folder=entry.is_folder,
-                          label=truncate(entry.path.name, _MAX_NAME_CHARS),
+                          label=truncate(entry.path.name or str(entry.path), _MAX_NAME_CHARS),
                           glyph=_FOLDER_GLYPH if entry.is_folder else self._kind.glyph)
         if not self._rows:
             empty = QLabel(translate("Kasual Desktop", "Nothing to pick here"))
@@ -292,11 +292,11 @@ class FilePicker(BaseOverlay):
             self._open_folder(row.path)
 
     def _go_up(self) -> None:
-        at_the_root = self._folder.parent == self._folder
-        if at_the_root:
+        above = folder_above(self._folder)
+        if above is None:
             return
         self._feedback.play(Cue.SELECT)
-        self._open_folder(self._folder.parent, focus_on=self._folder)
+        self._open_folder(above, focus_on=self._folder)
 
     def _pick(self, path: Path) -> None:
         if not self._closed:

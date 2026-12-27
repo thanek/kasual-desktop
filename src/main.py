@@ -2,7 +2,6 @@ import logging
 import os
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
@@ -35,7 +34,10 @@ from session import (
     build_controller, build_tray, draw_the_controls_in_hand, expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
     minimize_if_visible, run_onboarding_or_start, setup_logging,
-    start_once_running_stop_on_quit, wire_notification_badge,
+    start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
+)
+from look import (
+    appearance_settings, background_sound, frost_what_lies_behind, wear_the_chosen_look,
 )
 from infrastructure.common.audio.feedback import SoundFeedback
 from infrastructure.common.single_instance import SingleInstanceGuard
@@ -100,49 +102,32 @@ from domain.notifications.center import NotificationCenter
 from domain.notifications.popups import NotificationPopups
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory,
-    DesktopAccentPreference, DesktopBackgroundSoundPreference, DesktopClockPreference,
-    DesktopInterfaceEffectPreference,
+    DesktopClockPreference,
     DesktopInterfaceSizePreference,
-    DesktopFontPreference,
     DesktopLibraryPreference, DesktopOutputPreference,
     DesktopPowerPreference,
-    DesktopRoundnessPreference, DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
 from infrastructure.common.qt.i18n import install_translations
 from infrastructure.common.lifecycle.settings_bookmark import EnvironmentSettingsBookmark
-from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.linux.quit_signals import QuitOnSignals
-from infrastructure.linux.restart_curtain import RestartCurtain, StillFrame
+from infrastructure.linux.restart_curtain import RestartCurtain
 from infrastructure.linux.session_restart import ExecSessionRestart, replace_this_process
 from infrastructure.linux.desktop_remote import DesktopRemote
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.display.rescale import RescaleWhenIdle
 from domain.display.selection import DisplaySelection
-from domain.appearance.accent import AccentPreference, AccentSelection, accent_color
-from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import InterfaceSizeSelection
-from domain.appearance.font import FontSelection
 from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.system.clock_display import ClockDisplay
-from domain.appearance.roundness import RoundnessPreference, RoundnessSelection
-from domain.appearance.theme import SYSTEM, ThemePreference, ThemeSelection
-from domain.appearance.settings import AppearanceSettings
-from domain.appearance.wallpaper import WallpaperSelection
-from domain.audio.background_sound import BackgroundSoundSelection
-from infrastructure.common.bundled import asset_dir
-from domain.menu.palette import TILE_COLORS
-from infrastructure.common.qt.ui import effects, glass, styles, top_surface
-from infrastructure.common.qt.ui.picture_pixels import picture_pixels
+from infrastructure.common.qt.ui import top_surface
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
-from infrastructure.common.qt.ui.theme import Theme, theme_named, with_roundness
-from infrastructure.common.qt.ui.typeface import Typeface
+from infrastructure.common.qt.ui.theme import Theme
 from infrastructure.common.qt.ui.tv_scaling import (
-    kasual_desktop_scale_is_stale, scale_to_the_screens, scaled_by_the_user,
+    kasual_desktop_scale_is_stale, scale_to_the_screens,
 )
-from infrastructure.common.qt.ui.system_theme import system_theme
 from infrastructure.common.qt.ui.wallpaper_snapshot import runtime_folder, save_wallpaper_snapshot
 from infrastructure.linux.appearance_portal import PortalAppearance
 
@@ -202,29 +187,9 @@ def _hud_setup(hud: MangoHudControl) -> SetupReadiness:
     return SetupReadiness(HudInSession(MangoHudSession(), hud), LinuxSystemFacts(), all_recipes())
 
 
-def _wear_the_chosen_theme(preference: ThemePreference, accent: AccentPreference,
-                           roundness: RoundnessPreference, appearance: PortalAppearance) -> Theme:
-    chosen = preference.chosen()
-    color = accent_color(accent.chosen(), appearance.accent())
-    if chosen == SYSTEM:
-        theme = system_theme(BACKEND.look_family, color)
-    else:
-        theme = theme_named(chosen, color)
-    theme = with_roundness(theme, roundness.chosen().scale)
-    styles.use(theme)
-    glass.outline_with(theme.rims.plain if theme.rims is not None else None)
-    _frost_what_lies_behind(theme)
-    return theme
-
-
-def _frost_what_lies_behind(theme: Theme) -> None:
-    if theme.glass is not None:
-        glass.use(BACKEND.backdrop(theme.glass))
-
-
 def _catch_up_with_the_extension(theme: Theme, displays: DisplaySelection) -> None:
     if COMPOSITOR is Compositor.GNOME:
-        _frost_what_lies_behind(theme)
+        frost_what_lies_behind(theme, BACKEND.backdrop)
         displays.settle()
 
 
@@ -238,17 +203,6 @@ def _gamepad_access_gate(view) -> SetupGate:
         ),
         view,
     )
-
-
-@dataclass(frozen=True)
-class _ChosenLook:
-    theme: DesktopThemePreference
-    worn_theme: Theme
-    accent: DesktopAccentPreference
-    roundness: DesktopRoundnessPreference
-    font: FontSelection
-    portal: PortalAppearance
-    interface_effect: InterfaceEffectSelection
 
 
 def _create_application(version: str, install_root: Path,
@@ -273,24 +227,6 @@ def _quit_if_already_running(app: QApplication, log_file: Path) -> SingleInstanc
         sys.exit(0)
     app.aboutToQuit.connect(guard.release)
     return guard
-
-
-def _wear_the_chosen_look(app: QApplication) -> _ChosenLook:
-    install_bundled_fontawesome5()
-    theme = DesktopThemePreference()
-    accent = DesktopAccentPreference()
-    roundness = DesktopRoundnessPreference()
-    font = FontSelection(DesktopFontPreference(), Typeface(app).wear)
-    portal = PortalAppearance(parent=app)
-    return _ChosenLook(
-        theme=theme,
-        worn_theme=_wear_the_chosen_theme(theme, accent, roundness, portal),
-        accent=accent,
-        roundness=roundness,
-        font=font,
-        portal=portal,
-        interface_effect=InterfaceEffectSelection(DesktopInterfaceEffectPreference(), effects.wear),
-    )
 
 
 def _app_adder(provisioning: DesktopAppProvisioning, provisioning_uc: Provisioning) -> AppAdder:
@@ -339,30 +275,6 @@ def _notification_popups(app: QApplication, gamepad: GamepadWatcher) -> Notifica
     return popups
 
 
-def _appearance_settings(look: _ChosenLook, interface_size: InterfaceSizeSelection,
-                         session_restart: ExecSessionRestart,
-                         ask_to_restart: Callable[[str, Callable[[], None]], None],
-                         settings_bookmark: EnvironmentSettingsBookmark,
-                         ) -> AppearanceSettings:
-    accent = AccentSelection(look.accent, TILE_COLORS, session_restart, ask=ask_to_restart)
-    look.portal.on_change(accent.system_accent_changed)
-    wallpaper = WallpaperSelection(
-        DesktopWallpaperPreference(), BACKEND.system_wallpaper(), os.path.isfile,
-        picture_pixels)
-    return AppearanceSettings(
-        session_restart, settings_bookmark,
-        theme=ThemeSelection(look.theme), font=look.font,
-        accent=accent, roundness=RoundnessSelection(look.roundness), wallpaper=wallpaper,
-        interface_effect=look.interface_effect,
-        interface_size=None if scaled_by_the_user() else interface_size)
-
-
-def _background_sound() -> BackgroundSoundSelection:
-    return BackgroundSoundSelection(
-        DesktopBackgroundSoundPreference(), lambda file: str(asset_dir("sounds") / "bg" / file),
-        os.path.isfile)
-
-
 def _transition_factories() -> TransitionFactories:
     return TransitionFactories(
         hide=lambda wm, pm, on_cede, on_hide: DeferredHide(wm, pm, on_cede=on_cede, on_hide=on_hide),
@@ -399,13 +311,6 @@ def _show_network_status(app: QApplication, desktop: Desktop) -> None:
     desktop.update_network_status(network_monitor.current())
 
 
-def _still_frame(desktop: Desktop) -> StillFrame | None:
-    if not desktop.is_visible():
-        return None
-    screen = target_screen()
-    return StillFrame(desktop.wallpaper_in_sight(), screen.name() if screen is not None else "")
-
-
 def _pass_gates_then(gates: list[Callable[[], SetupGate | None]], start: Callable[[], None]) -> None:
     if not gates:
         start()
@@ -429,7 +334,8 @@ def main() -> None:
     app = _create_application(version, install_root, interface_size)
     QuitOnSignals(app)
     single_instance_lock_held_while_running = _quit_if_already_running(app, log_file)  # noqa: F841
-    look = _wear_the_chosen_look(app)
+    install_bundled_fontawesome5()
+    look = wear_the_chosen_look(app, BACKEND.look_family, PortalAppearance(parent=app), BACKEND.backdrop)
 
     restart_curtain = RestartCurtain(Path(__file__).parent / "restart_curtain_main.py")
     session_restart = ExecSessionRestart(app, restart_curtain.draw)
@@ -474,10 +380,11 @@ def main() -> None:
         def ask_to_restart(question: str, agreed: Callable[[], None]) -> None:
             desktop.show_confirm(question, agreed)
 
-        appearance_settings = _appearance_settings(
-            look, interface_size, session_restart, ask_to_restart, settings_bookmark)
-        wallpaper = appearance_settings.wallpaper
-        background_sound = _background_sound()
+        appearance = appearance_settings(
+            look, interface_size, BACKEND.system_wallpaper(), session_restart, ask_to_restart,
+            settings_bookmark)
+        wallpaper = appearance.wallpaper
+        sound = background_sound()
         desktop = build_desktop(
             apps=apps, gamepad=gamepad, window_manager=wm,
             wallpaper=wallpaper, feedback=feedback,
@@ -490,8 +397,8 @@ def main() -> None:
             audio_outputs=audio_outputs,
             audio_output=kasual_output,
             autostart=autostart,
-            appearance_settings=appearance_settings,
-            background_sound=background_sound,
+            appearance_settings=appearance,
+            background_sound=sound,
             tile_stores=TileStores(order=DesktopTileOrderStore(),
                                    settings=DesktopTileSettingsStore(),
                                    pinning=DesktopAppPinning()),
@@ -507,9 +414,9 @@ def main() -> None:
             clock=ClockDisplay(DesktopClockPreference()),
             transition_factories=_transition_factories(),
         )
-        restart_curtain.draw_from(lambda: _still_frame(desktop))
+        restart_curtain.draw_from(lambda: still_frame_of(desktop))
         wallpaper.on_change(desktop.wear_wallpaper)
-        background_sound.on_change(desktop.hear_background_sound)
+        sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
         wire_notification_badge(notification_monitor, desktop)
         BACKEND.let_launched_windows_follow_kasual(wm, desktop.is_paused, app)

@@ -42,6 +42,12 @@ def keep_the_interface_size_from(foreign_app_env: MutableMapping[str, str], app:
         _ask_qt_for(scales_for_foreign_apps(sizes), foreign_app_env)
 
 
+def drop_our_scale(foreign_app_env: MutableMapping[str, str]) -> None:
+    if not scaled_by_the_user():
+        _ask_qt_for({}, foreign_app_env)
+        del foreign_app_env[_SCALES_SET_BY_KASUAL_DESKTOP]
+
+
 def kasual_desktop_scale_is_stale(app: QGuiApplication, tile_share: Fraction) -> bool:
     if scaled_by_the_user():
         return False

@@ -4,6 +4,7 @@ import ctypes
 import logging
 import os
 import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from ctypes import wintypes
 from pathlib import PureWindowsPath
@@ -11,6 +12,7 @@ from pathlib import PureWindowsPath
 from domain.lifecycle.app_events import AppStarted
 from infrastructure.common.lifecycle.base_app_manager import BaseAppManager, Proc
 from infrastructure.windows._win32 import SEE_MASK_NOCLOSEPROCESS, _SHELLEXECUTEINFO
+from infrastructure.windows.display.scaling import leave_the_scale_to_windows, scale_left_to_windows
 from infrastructure.windows.proc import steam_is_running
 
 logger = logging.getLogger(__name__)
@@ -21,6 +23,10 @@ WAIT_TIMEOUT = 0x00000102
 
 def _starts_steam(command: str) -> bool:
     return PureWindowsPath(command).stem.lower() == "steam"
+
+
+def _runs_on_our_interpreter(command: str) -> bool:
+    return PureWindowsPath(command).parent == PureWindowsPath(sys.executable).parent
 
 
 class _WinHandle:
@@ -103,7 +109,8 @@ class WindowsAppManager(BaseAppManager):
                 found = self._find_in_path(target)
                 if found is None:
                     try:
-                        os.startfile(command)
+                        with scale_left_to_windows():
+                            os.startfile(command)
                         self._started_emitter.emit(AppStarted(app_id))
                         return True
                     except Exception:
@@ -137,7 +144,8 @@ class WindowsAppManager(BaseAppManager):
         sei.fMask = SEE_MASK_NOCLOSEPROCESS
         sei.lpFile = command
         sei.nShow = 1  # SW_SHOW
-        ok = ctypes.windll.shell32.ShellExecuteExW(ctypes.byref(sei))
+        with scale_left_to_windows():
+            ok = ctypes.windll.shell32.ShellExecuteExW(ctypes.byref(sei))
         if not ok:
             return self._fail_launch(app_id, command, f"ShellExecuteEx failed for {command}")
         if process_only_wakes_running_steam:
@@ -167,6 +175,10 @@ class WindowsAppManager(BaseAppManager):
         return None
 
     # ── platform hooks ────────────────────────────────────────────────────────
+
+    def _prepare_env(self, command: str, proc_env: dict[str, str]) -> None:
+        if not _runs_on_our_interpreter(command):
+            leave_the_scale_to_windows(proc_env)
 
     def _terminate_proc(self, proc: Proc) -> None:
         proc.terminate()

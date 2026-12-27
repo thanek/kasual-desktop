@@ -17,15 +17,28 @@ def main():
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
         run_onboarding_or_start, setup_logging, start_once_running_stop_on_quit,
-        wire_notification_badge,
+        still_frame_of, wire_notification_badge,
     )
 
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "kasual-desktop"
     log_file = setup_logging(log_dir)
 
+    from infrastructure.windows.display.scaling import set_the_scale_of_windows_aside
+    set_the_scale_of_windows_aside()
     app = QApplication(sys.argv)
     app.setApplicationName("Kasual Desktop")
     app.setQuitOnLastWindowClosed(False)
+
+    from domain.appearance.interface_size import InterfaceSizeSelection
+    from infrastructure.common.catalog.preferences import DesktopInterfaceSizePreference
+    from infrastructure.common.qt.ui.tv_scaling import (
+        kasual_desktop_scale_is_stale, scale_to_the_screens,
+    )
+    from infrastructure.windows.session_restart import (
+        SuccessorSessionRestart, hand_over_to_a_successor,
+    )
+    interface_size = InterfaceSizeSelection(DesktopInterfaceSizePreference())
+    scale_to_the_screens(app, interface_size.worn_tile_share, hand_over_to_a_successor)
 
     from infrastructure.common.single_instance import SingleInstanceGuard
     guard = SingleInstanceGuard(log_file.parent)
@@ -36,16 +49,18 @@ def main():
     from infrastructure.common.qt.i18n import install_translations
     install_translations(app, str(Path(__file__).parent.parent / "locale"))
 
-    from domain.appearance.accent import accent_color
-    from infrastructure.common.catalog.preferences import (
-        DesktopAccentPreference, DesktopRoundnessPreference, DesktopThemePreference,
-    )
-    from infrastructure.common.qt.ui import styles
-    from infrastructure.common.qt.ui.theme import theme_named, with_roundness
-    styles.use(with_roundness(
-        theme_named(DesktopThemePreference().chosen(),
-                    accent_color(DesktopAccentPreference().chosen(), None)),
-        DesktopRoundnessPreference().chosen().scale))
+    from infrastructure.common.lifecycle.settings_bookmark import EnvironmentSettingsBookmark
+    from infrastructure.common.qt.ui.glass import NoBackdrop
+    from infrastructure.common.qt.ui.system_theme import Family
+    from infrastructure.windows.display.accent import WindowsAccent
+    from infrastructure.windows.restart_curtain import RestartCurtain
+    from look import appearance_settings, background_sound, wear_the_chosen_look
+    look = wear_the_chosen_look(
+        app, Family.FLUENT, WindowsAccent(parent=app), backdrop_for=lambda _glass: NoBackdrop())
+    restart_curtain = RestartCurtain(Path(__file__).parent / "windows_curtain_main.py")
+    session_restart = SuccessorSessionRestart(app, restart_curtain.draw)
+    settings_bookmark = EnvironmentSettingsBookmark()
+    settings_place_before_restart = settings_bookmark.take()
 
     from version import get_version, test_api_enabled
     version = get_version()
@@ -74,7 +89,6 @@ def main():
     foreground_keeper.watch_guide(gamepad)
     keyboard = KeyboardPad(gamepad, app)
     wm = WindowsWindowManager()
-    wallpaper = WindowsSystemWallpaper()
     process_manager = WindowsAppManager()
 
     from infrastructure.common.audio.feedback import SoundFeedback
@@ -133,6 +147,9 @@ def main():
         from infrastructure.common.qt.desktop import (
             ProcessFacts, TileStores, TransitionFactories, build_desktop,
         )
+        from domain.display.relaunch import AnnouncedRelaunch
+        from domain.display.rescale import RescaleWhenIdle
+        from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
         from infrastructure.windows.qt.log_window import LogWindow
         from infrastructure.windows.notifications.listener import WindowsNotificationSource
 
@@ -143,11 +160,17 @@ def main():
         kasual_output = KasualOutput(
             DesktopOutputPreference(), NoAudioOutputs(), DesktopBorrowedOutputMemory(),
             PollingPatience(within_s=0.0))
+        appearance = appearance_settings(
+            look, interface_size, WindowsSystemWallpaper(), session_restart,
+            lambda question, agreed: desktop.show_confirm(question, agreed), settings_bookmark)
+        sound = background_sound()
         desktop = build_desktop(
             apps=load_apps(),
             gamepad=gamepad,
             window_manager=wm,
-            wallpaper=wallpaper,
+            wallpaper=appearance.wallpaper,
+            appearance_settings=appearance,
+            background_sound=sound,
             feedback=feedback,
             volume=volume,
             brightness=brightness,
@@ -174,6 +197,9 @@ def main():
             power_preference=power_preference,
             clock=ClockDisplay(DesktopClockPreference()),
         )
+        restart_curtain.draw_from(lambda: still_frame_of(desktop))
+        appearance.wallpaper.on_change(desktop.wear_wallpaper)
+        sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
         draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
 
@@ -183,6 +209,11 @@ def main():
             version=version, gamepad=gamepad, displays=display_selection,
             quit_fn=app.quit, keep_alive=lambda o: _refs.__setitem__("about", o),
         )
+        rescale = RescaleWhenIdle(
+            lambda: kasual_desktop_scale_is_stale(app, interface_size.worn_tile_share),
+            process_manager, AnnouncedRelaunch(tray, QtScheduler(), session_restart))
+        ScreenWatcher(rescale.rescale_if_needed, parent=app)
+
         hud = WindowsRtssHudControl()
         controller = build_controller(
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,
@@ -206,7 +237,11 @@ def main():
             from infrastructure.windows.introspection import ShellIntrospectionPipe
             ShellIntrospectionPipe(ShellTestApi(desktop, hud), parent=app)
 
+        if settings_place_before_restart is not None:
+            desktop.return_to_settings(settings_place_before_restart)
+        restart_curtain.lift_once_drawn(desktop)
         wm.start_periodic_refresh(3000)
+        app.aboutToQuit.connect(desktop.leave_for_good)
         app.aboutToQuit.connect(controller.shutdown)
         app.aboutToQuit.connect(log_window.close)
         logger.info("Kasual Desktop running (background; waiting for gamepad)")
@@ -218,7 +253,9 @@ def main():
 
     app.aboutToQuit.connect(lambda: (wm.close(), gamepad.shutdown()))
 
-    sys.exit(app.exec())
+    exit_code = app.exec()
+    session_restart.hand_over_if_requested()
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

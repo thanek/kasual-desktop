@@ -24,9 +24,11 @@ from domain.system.autostart import Autostart, AutostartChoice
 from infrastructure.common.qt.overlays.about_overlay import AboutOverlay
 from infrastructure.common.qt.overlays.onboarding_overlay import OnboardingOverlayFactory
 from infrastructure.common.catalog.preferences import DesktopDisplayPreference
+from infrastructure.common.qt.ui.curtain_window import StillFrame
 from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
 from infrastructure.common.qt.ui.screen_placement import QtDisplays
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
+from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.tray import SystemTray, TrayIconFor, glyph_icon
 
 logger = logging.getLogger(__name__)
@@ -180,6 +182,13 @@ def draw_the_controls_in_hand(
     gamepad.on_disconnected(lambda _event: controls.pad_disconnected())
     gamepad.on_pad_used(controls.pad_used)
     keyboard.on_keys_used(controls.keys_used)
+
+
+def still_frame_of(desktop) -> StillFrame | None:
+    if not desktop.is_visible():
+        return None
+    screen = target_screen()
+    return StillFrame(desktop.wallpaper_in_sight(), screen.name() if screen is not None else "")
 
 
 def wire_notification_badge(source, desktop) -> None:

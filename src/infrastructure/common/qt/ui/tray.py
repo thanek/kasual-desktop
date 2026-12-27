@@ -107,6 +107,9 @@ class SystemTray(ConnectionIndicator):
         self._displays.choose(display_id)
         QTimer.singleShot(0, self._list_screens)
 
+    def notify(self, summary: str, body: str = "") -> None:
+        self._tray.showMessage(summary, body)
+
     def set_connected(self, connected: bool) -> None:
         """Updates the icon based on the gamepad connection state."""
         self._tray.setIcon(self._icon_for(connected))

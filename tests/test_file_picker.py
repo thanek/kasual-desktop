@@ -1,5 +1,8 @@
 """The pad-driven file picker: walking folders and choosing one of the files it accepts."""
 
+import ctypes
+import os
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -7,6 +10,7 @@ import pytest
 from PyQt6.QtGui import QColor, QCursor, QImage
 from PyQt6.QtWidgets import QLabel
 
+from infrastructure.common.files.folder_listing import ALL_DRIVES
 from infrastructure.common.qt.overlays import file_picker
 from infrastructure.common.qt.overlays.file_picker import PICTURES, SOUNDS, VIDEOS, FilePicker
 from infrastructure.common.qt.ui.picture_preview import PicturePreview
@@ -50,6 +54,13 @@ class TestListing:
         picker, *_ = _picker(mock_gamepad, home)
         assert _names(picker) == ["..", "music", "Pictures", "Beach.JPG"]
 
+    @pytest.mark.skipif(sys.platform != "win32", reason="the hidden attribute is a Windows thing")
+    def test_leaves_out_what_windows_marks_hidden(self, mock_gamepad, home):
+        hidden = 2
+        ctypes.windll.kernel32.SetFileAttributesW(str(home / "music"), hidden)
+        picker, *_ = _picker(mock_gamepad, home)
+        assert _names(picker) == ["..", "Pictures", "Beach.JPG"]
+
     def test_starts_past_the_way_up(self, mock_gamepad, home):
         picker, *_ = _picker(mock_gamepad, home)
         assert picker._cursor.index == 1
@@ -80,10 +91,23 @@ class TestWalking:
         _press(picker, Event.UP, Event.SELECT)
         assert picker.folder == home
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="a drive has the list of drives above it")
     def test_y_at_the_root_stays_put(self, mock_gamepad):
         picker, picked, closed = _picker(mock_gamepad, Path("/"))
         _press(picker, Event.ACTIONS)
         assert (picker.folder, picked, closed) == (Path("/"), [], [])
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="drives are a Windows thing")
+    def test_above_a_drive_lie_all_the_drives(self, mock_gamepad, monkeypatch):
+        monkeypatch.setattr(os, "listdrives", lambda: ["C:\\", "D:\\"])
+        picker, picked, closed = _picker(mock_gamepad, Path("D:\\"))
+        _press(picker, Event.ACTIONS)
+        assert _names(picker) == ["C:\\", "D:\\"]
+        assert picker._cursor.index == 1
+        _press(picker, Event.ACTIONS)
+        assert (picker.folder, picked, closed) == (ALL_DRIVES, [], [])
+        _press(picker, Event.UP, Event.SELECT)
+        assert picker.folder == Path("C:\\")
 
 
 class TestPicking:

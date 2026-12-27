@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QWidget
 
+from infrastructure.common.qt.ui.curtain_window import StillFrame
 from infrastructure.common.qt.ui.first_paint import after_first_paint
 from infrastructure.common.qt.ui.wallpaper_snapshot import runtime_folder
 from kasual_kit.screen import KASUAL_SCREEN_ENV
@@ -25,12 +25,6 @@ _ANNOUNCEMENT = b"shown"
 _PICTURE_FILE = "kasual-desktop-restart-curtain.png"
 _LIFT_AFTER_FIRST_PAINT_MS = 100
 _LIFT_AT_THE_LATEST_MS = 3000
-
-
-@dataclass(frozen=True)
-class StillFrame:
-    picture: QPixmap
-    screen_name: str
 
 
 @dataclass(frozen=True)
