@@ -1,4 +1,4 @@
-"""Tile → File Browser → walk a folder's icon grid → BTN_MODE → Close it → back on the Desktop.
+"""Tile → File Browser → walk a folder's icon grid → the sidebar's folders → BTN_MODE → Close it → back on the Desktop.
 
 The full life of a bundled app, and the one scenario where both ends of the pad's
 journey can be read: Kasual Desktop says the press left its hands, the browser says it
@@ -29,6 +29,8 @@ def _body(session: Session) -> None:
 
     folder = file_browser.make_folder_to_browse()
     session.add_cleanup(lambda: file_browser.remove_folder(folder))
+    planted = file_browser.plant_files_in_user_folders()
+    session.add_cleanup(lambda: file_browser.remove_planted_files(planted))
     shell.launch_tile(kd, pad, TILE_ID)
 
     browser = FileBrowserClient()
@@ -39,6 +41,7 @@ def _body(session: Session) -> None:
     check_app_holds_screen(windows, file_browser.APP_ID)
     shell.expect_foreground(kd, name)
     file_browser.browse_folder(browser, pad, folder)
+    file_browser.visit_user_folders(browser, pad, planted)
 
     shell.open_home_menu(kd, pad)
     # Over a running app the menu offers its own three cards, pre-focused on the one
@@ -54,7 +57,8 @@ def _body(session: Session) -> None:
 
 SCENARIO = Scenario(
     name='file_browser',
-    title="launch the File Browser, walk a folder's icon grid, and close it from the Home menu",
+    title="launch the File Browser, walk a folder's icon grid, open the user's folders from the "
+          "sidebar, and close it from the Home menu",
     body=_body,
     requires=(
         require.window_source(),

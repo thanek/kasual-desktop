@@ -9,6 +9,7 @@ inherits from the Kasual Desktop that launches it.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
-from tests.behavioral.harness import processes, timeouts
+from tests.behavioral.harness import processes, timeouts, user_folders
 from tests.behavioral.harness.kd_transport import KasualDesktopUnavailable, build_transport
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.pads import VirtualPad
@@ -48,6 +49,12 @@ class FileBrowserClient:
             raise FileBrowserUnavailable(str(error)) from error
         self.history.append({'at': time.time(), **snapshot})
         return snapshot
+
+    def shows(self, name: str) -> bool:
+        try:
+            return json.loads(self._transport.ask('Shows', name))
+        except KasualDesktopUnavailable as error:
+            raise FileBrowserUnavailable(str(error)) from error
 
     def wait_until(self, predicate: Callable[[dict], bool], timeout_s: float,
                    description: str) -> dict:
@@ -121,6 +128,72 @@ def make_folder_to_browse() -> Path:
 
 def remove_folder(folder: Path) -> None:
     shutil.rmtree(folder, ignore_errors=True)
+
+
+def plant_files_in_user_folders() -> dict[str, Path]:
+    planted = {}
+    for name in user_folders.IN_SIDEBAR_ORDER:
+        folder = user_folders.locate(name)
+        if folder is None:
+            continue
+        handle, path = tempfile.mkstemp(prefix=_SORTS_NEAR_THE_TOP, suffix='.txt', dir=folder)
+        os.close(handle)
+        planted[name] = Path(path)
+    return planted
+
+
+def remove_planted_files(planted: dict[str, Path]) -> None:
+    for path in planted.values():
+        path.unlink(missing_ok=True)
+
+
+def visit_user_folders(browser: FileBrowserClient, pad: VirtualPad,
+                       planted: dict[str, Path]) -> None:
+    _return_to_the_first_entry(browser, pad)
+    _step_onto_the_sidebar(browser, pad)
+    for position, name in enumerate(user_folders.IN_SIDEBAR_ORDER, start=1):
+        _step_to_the_bookmark(browser, pad, position)
+        if name not in planted:
+            report(f'the {name} shortcut opens its folder', 'INFO', 'this user has no such folder')
+            continue
+        _expect_the_folder_and_its_file(browser, name, planted[name])
+
+
+def _step_onto_the_sidebar(browser: FileBrowserClient, pad: VirtualPad) -> None:
+    pad.left()
+    try:
+        browser.wait_until(lambda s: s['zone'] == 'sidebar', timeouts.TILE_FOCUS,
+                           'the cursor on the sidebar')
+    except TimeoutError as exc:
+        report('the cursor went to the sidebar', 'FAIL',
+               f'it is in the {browser.snapshot()["zone"]!r} zone')
+        raise ScenarioAborted('the sidebar never took the cursor') from exc
+
+
+def _step_to_the_bookmark(browser: FileBrowserClient, pad: VirtualPad, position: int) -> None:
+    here = browser.snapshot()['bookmark']
+    while here != position:
+        pad.down() if here < position else pad.up()
+        try:
+            here = browser.wait_until(lambda s, b=here: s['bookmark'] != b, timeouts.TILE_FOCUS,
+                                      f'the cursor to move off shortcut {here}')['bookmark']
+        except TimeoutError as exc:
+            report('the cursor walks the shortcuts', 'FAIL', f'it would not move off {here}')
+            raise ScenarioAborted('the sidebar cursor is stuck') from exc
+
+
+def _expect_the_folder_and_its_file(browser: FileBrowserClient, name: str, planted: Path) -> None:
+    what = f'the {name} shortcut opens its folder'
+    try:
+        browser.wait_until(lambda s: Path(s['current_dir']) == planted.parent,
+                           timeouts.APP_START, f'the browser in {planted.parent}')
+    except TimeoutError:
+        report(what, 'FAIL', f'it shows {browser.snapshot()["current_dir"]}, not {planted.parent}')
+        return
+    if browser.shows(planted.name):
+        report(what, 'PASS', f'{planted.parent}, with the file put there for the test')
+    else:
+        report(what, 'FAIL', f'{planted.parent} is open, but {planted.name!r} is not listed')
 
 
 def browse_folder(browser: FileBrowserClient, pad: VirtualPad, folder: Path) -> None:

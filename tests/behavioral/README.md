@@ -377,8 +377,10 @@ first draft of this suite "passed" through.
   Pro 2 in their D modes follow: their face buttons come in an order of their own, taken
   from SDL's mapping database and not from hardware. Each one moves the tile cursor with
   the d-pad and the left stick, and opens and closes a tile menu.
-- **`file_browser`**  -  tile → the bundled File Browser → walk a folder's icon grid →
-  Home menu → Close → back on the Desktop. The folder is the run's own, made in the home
+- **`file_browser`**  -  tile → the bundled File Browser → walk a folder's icon grid → open
+  the user's folders from the sidebar → Home menu → Close → back on the Desktop. The run
+  puts a temporary file in each of those folders (Desktop to Downloads), asks the system
+  itself where they are (`user_folders.py`), and removes the files afterwards. The folder is the run's own, made in the home
   directory and removed afterwards: 14 files, because up and down once missed the column
   only in a folder that fits without scrolling. The run finds where the second row starts
   by pressing right until the cursor wraps, then demands that up and down travel exactly

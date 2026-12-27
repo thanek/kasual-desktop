@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
-from PyQt6.QtCore import Qt, QPoint, QSize, QCoreApplication, QLocale, QObject, QTranslator, QT_TRANSLATE_NOOP, pyqtSignal
+from PyQt6.QtCore import Qt, QPoint, QSize, QCoreApplication, QLocale, QObject, QStandardPaths, QTranslator, QT_TRANSLATE_NOOP, pyqtSignal
 from PyQt6.QtGui import QColor, QKeyEvent, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
@@ -58,26 +58,19 @@ def _is_packaged() -> bool:
     return (kd_root / "src" / "_version.txt").is_file()
 
 
-def _xdg_dir(key: str) -> Path:
-    cfg = Path.home() / ".config" / "user-dirs.dirs"
-    try:
-        for line in cfg.read_text().splitlines():
-            if line.startswith(key + "="):
-                value = line.split("=", 1)[1].strip().strip('"')
-                return Path(value.replace("$HOME", str(Path.home())))
-    except OSError:
-        pass
-    return Path.home()
+def _user_folder(location: QStandardPaths.StandardLocation) -> Path:
+    folder = Path(QStandardPaths.writableLocation(location))
+    return folder if folder.is_dir() else HOME
 
 
 BOOKMARKS = [
     (QT_TRANSLATE_NOOP("FileBrowser", "Home"), "fa5s.home", HOME),
-    (QT_TRANSLATE_NOOP("FileBrowser", "Desktop"), "fa5s.desktop", _xdg_dir("XDG_DESKTOP_DIR")),
-    (QT_TRANSLATE_NOOP("FileBrowser", "Documents"), "fa5s.file-alt", _xdg_dir("XDG_DOCUMENTS_DIR")),
-    (QT_TRANSLATE_NOOP("FileBrowser", "Music"), "fa5s.music", _xdg_dir("XDG_MUSIC_DIR")),
-    (QT_TRANSLATE_NOOP("FileBrowser", "Pictures"), "fa5s.image", _xdg_dir("XDG_PICTURES_DIR")),
-    (QT_TRANSLATE_NOOP("FileBrowser", "Videos"), "fa5s.film", _xdg_dir("XDG_VIDEOS_DIR")),
-    (QT_TRANSLATE_NOOP("FileBrowser", "Downloads"), "fa5s.download", _xdg_dir("XDG_DOWNLOAD_DIR")),
+    (QT_TRANSLATE_NOOP("FileBrowser", "Desktop"), "fa5s.desktop", _user_folder(QStandardPaths.StandardLocation.DesktopLocation)),
+    (QT_TRANSLATE_NOOP("FileBrowser", "Documents"), "fa5s.file-alt", _user_folder(QStandardPaths.StandardLocation.DocumentsLocation)),
+    (QT_TRANSLATE_NOOP("FileBrowser", "Music"), "fa5s.music", _user_folder(QStandardPaths.StandardLocation.MusicLocation)),
+    (QT_TRANSLATE_NOOP("FileBrowser", "Pictures"), "fa5s.image", _user_folder(QStandardPaths.StandardLocation.PicturesLocation)),
+    (QT_TRANSLATE_NOOP("FileBrowser", "Videos"), "fa5s.film", _user_folder(QStandardPaths.StandardLocation.MoviesLocation)),
+    (QT_TRANSLATE_NOOP("FileBrowser", "Downloads"), "fa5s.download", _user_folder(QStandardPaths.StandardLocation.DownloadLocation)),
     (QT_TRANSLATE_NOOP("FileBrowser", "Network"), "fa5s.network-wired", _DLNA),
 ]
 
@@ -966,7 +959,12 @@ class FileBrowserWindow(QMainWindow):
             'focused_index': row,
             'focused_left': self._icon_left(row) if item is not None else None,
             'entries': self._file_list.count(),
+            'zone': self._focus,
+            'bookmark': self._sidebar_idx,
         }
+
+    def shows(self, name: str) -> bool:
+        return bool(self._file_list.findItems(name, Qt.MatchFlag.MatchExactly))
 
     def _activate_current_item(self) -> None:
         item = self._file_list.currentItem()

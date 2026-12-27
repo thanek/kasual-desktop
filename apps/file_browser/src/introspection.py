@@ -23,7 +23,10 @@ _PIPE = 'kasual-file-browser-test-api'
 def publish(window, parent: QObject) -> None:
     if sys.platform == 'win32':
         from kasual_kit.introspection_pipe import IntrospectionPipe
-        IntrospectionPipe(_PIPE, {'Snapshot': lambda: json.dumps(window.snapshot())}, parent)
+        IntrospectionPipe(_PIPE, {
+            'Snapshot': lambda: json.dumps(window.snapshot()),
+            'Shows': lambda name: json.dumps(window.shows(name)),
+        }, parent)
         return
     BrowserIntrospectionService(window, parent)
 
@@ -49,3 +52,7 @@ class BrowserIntrospectionService(QObject):
     @pyqtSlot(result=str)
     def Snapshot(self) -> str:
         return json.dumps(self._window.snapshot())
+
+    @pyqtSlot(str, result=str)
+    def Shows(self, name: str) -> str:
+        return json.dumps(self._window.shows(name))
