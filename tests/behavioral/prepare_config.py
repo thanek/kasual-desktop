@@ -43,7 +43,7 @@ from domain.input.vocabulary import Trigger  # noqa: E402
 from domain.provisioning.candidate import CandidateApp  # noqa: E402
 from domain.provisioning.catalog import starter_candidates  # noqa: E402
 from domain.provisioning.ports import AppDiscovery  # noqa: E402
-from infrastructure.linux.catalog.steam_library import SteamLibrary  # noqa: E402
+from infrastructure.common.catalog.steam_library import SteamLibrary  # noqa: E402
 from tests.behavioral import fake_game  # noqa: E402
 from tests.behavioral.harness import kiosk_page, steam_games  # noqa: E402
 from tests.behavioral.harness.game import HUD_ENV, STEAM_DIR, claim_shared_steam  # noqa: E402
@@ -131,7 +131,10 @@ def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
 
 
 def _steam_library() -> SteamLibrary:
-    return SteamLibrary([STEAM_DIR]) if sys.platform == 'win32' else SteamLibrary()
+    if sys.platform == 'win32':
+        return SteamLibrary([STEAM_DIR])
+    from infrastructure.linux.catalog.game_libraries import steam_library
+    return steam_library()
 
 
 def _installed(game: TestGame) -> bool:

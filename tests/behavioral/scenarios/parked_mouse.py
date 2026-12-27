@@ -5,11 +5,11 @@ from __future__ import annotations
 from tests.behavioral.harness import requirements as require
 from tests.behavioral.harness import shell, timeouts
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
+from tests.behavioral.harness.mice import VirtualMouse
 from tests.behavioral.harness.navigation import focus_the_tiles
+from tests.behavioral.harness.pads import VirtualPad
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.session import Scenario, Session
-from tests.behavioral.harness.virtual_mouse import VirtualMouse
-from tests.behavioral.harness.virtual_pad import VirtualPad
 
 _SWEEP_XS = tuple(round(0.05 + 0.1 * column, 2) for column in range(10))
 _SWEEP_YS = tuple(round(0.95 - 0.05 * row, 2) for row in range(14))

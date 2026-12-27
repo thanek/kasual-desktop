@@ -11,25 +11,27 @@ from infrastructure.common.catalog.vdf import VdfNode, parse_vdf
 
 logger = logging.getLogger(__name__)
 
-_STEAM_ROOTS = (
-    ".local/share/Steam",
-    ".steam/steam",
-    ".var/app/com.valvesoftware.Steam/.local/share/Steam",
-    "snap/steam/common/.local/share/Steam",
-)
 _COVER_ARTWORK = (
     "{app_id}/library_600x900.jpg", "{app_id}/*/library_600x900.jpg",
     "{app_id}/library_capsule.jpg", "{app_id}/*/library_capsule.jpg",
     "{app_id}_library_600x900.jpg",
 )
 _HEADER_ARTWORK = ("{app_id}/*header.jpg", "{app_id}/*/*header.jpg", "{app_id}_header.jpg")
+_LOCALIZED_COVER_ARTWORK = (
+    "{app_id}/library_600x900_*.jpg", "{app_id}/*/library_600x900_*.jpg",
+    "{app_id}/library_capsule_*.jpg", "{app_id}/*/library_capsule_*.jpg",
+)
+_LOCALIZED_HEADER_ARTWORK = ("{app_id}/*header_*.jpg", "{app_id}/*/*header_*.jpg")
+_ARTWORK_BY_PREFERENCE = (
+    _COVER_ARTWORK, _HEADER_ARTWORK, _LOCALIZED_COVER_ARTWORK, _LOCALIZED_HEADER_ARTWORK,
+)
 
 
 class SteamLibrary(GameLibrary):
     launcher = STEAM.name
 
-    def __init__(self, roots: Sequence[Path] | None = None) -> None:
-        self._roots = roots if roots is not None else [Path.home() / r for r in _STEAM_ROOTS]
+    def __init__(self, roots: Sequence[Path]) -> None:
+        self._roots = roots
 
     def shelf(self) -> GameShelf:
         by_app_id: dict[str, SteamInstall] = {}
@@ -68,7 +70,8 @@ def _install(manifest: Path, root: Path) -> SteamInstall | None:
 
 def _artwork(root: Path, app_id: str) -> str | None:
     cache = root / "appcache" / "librarycache"
-    return _newest(cache, _COVER_ARTWORK, app_id) or _newest(cache, _HEADER_ARTWORK, app_id)
+    found = (_newest(cache, patterns, app_id) for patterns in _ARTWORK_BY_PREFERENCE)
+    return next((artwork for artwork in found if artwork is not None), None)
 
 
 def _newest(cache: Path, patterns: tuple[str, ...], app_id: str) -> str | None:

@@ -48,10 +48,23 @@ def is_steam(pid: int) -> bool:
         return False
 
 
-def steam_is_running() -> bool:
+def environment(pid: int) -> dict[str, str]:
     try:
         import psutil
-        return any((process.info["name"] or "").lower() == _STEAM_EXECUTABLE
+        return psutil.Process(pid).environ()
+    except Exception:
+        return {}
+
+
+def steam_is_running() -> bool:
+    return is_program_running("steam")
+
+
+def is_program_running(name: str) -> bool:
+    executable = f"{name}.exe".lower()
+    try:
+        import psutil
+        return any((process.info["name"] or "").lower() == executable
                    for process in psutil.process_iter(["name"]))
     except Exception:
         return False

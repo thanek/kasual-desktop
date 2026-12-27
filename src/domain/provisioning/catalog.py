@@ -8,11 +8,10 @@ from pathlib import PurePath, PurePosixPath, PureWindowsPath
 
 from domain.catalog.app import App
 from domain.catalog.web_kiosk import kiosk_window_class
-from domain.input.vocabulary import Trigger
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import AppDiscovery
-from domain.provisioning.heroic_games import HEROIC
-from domain.provisioning.steam_games import STEAM
+from domain.provisioning.heroic_games import HEROIC_FULLSCREEN
+from domain.provisioning.steam_games import STEAM_IN_BIG_PICTURE
 
 
 # What Kasual Desktop's own apps announce themselves as (their Wayland app_id). Keyed 
@@ -160,16 +159,7 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
     if discovery.is_available("steam"):
         candidates.append(CandidateApp(
             key="steam",
-            app=with_real_icon(App(
-                name="Steam",
-                command="steam",
-                args=("steam://open/bigpicture",),
-                icon=STEAM.glyph,
-                color=STEAM.color,
-                recall_menu_trigger=Trigger.HOLD_1S,
-                launch_hide_grace_ms=500,
-                categories=("Game",),
-            ), "steam"),
+            app=with_real_icon(STEAM_IN_BIG_PICTURE, "steam"),
             order=10,
             default_selected=True,
         ))
@@ -177,15 +167,7 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
     if discovery.is_available("heroic"):
         candidates.append(CandidateApp(
             key="heroic",
-            app=with_real_icon(App(
-                name="Heroic",
-                command="heroic",
-                args=("--fullscreen",),
-                icon=HEROIC.glyph,
-                color=HEROIC.color,
-                recall_menu_trigger=Trigger.CLICK,
-                categories=("Game",),
-            ), "com.heroicgameslauncher.hgl", "heroic"),
+            app=with_real_icon(HEROIC_FULLSCREEN, "com.heroicgameslauncher.hgl", "heroic"),
             order=20,
             default_selected=True,
         ))

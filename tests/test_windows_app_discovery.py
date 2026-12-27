@@ -40,6 +40,7 @@ from infrastructure.windows.catalog.app_discovery import (
 )
 
 
+_DISCOVERY = "infrastructure.windows.catalog.app_discovery"
 # Patch target for the lazy ``project_root`` import inside builtin_candidates.
 _PROJECT_ROOT = "infrastructure.common.bundled.project_root"
 
@@ -232,6 +233,19 @@ class TestDiscoverCandidatesSort:
         notepad = next(c for c in cands if c.app.name == "Notepad")
         assert steam.app.recall_menu_trigger == Trigger.HOLD_1S
         assert notepad.app.recall_menu_trigger == Trigger.CLICK
+
+    @pytest.mark.parametrize("name, args", [
+        ("steam", ("steam://open/bigpicture",)), ("heroic", ("--fullscreen",))])
+    def test_a_store_opens_in_its_controller_ui(self, name, args):
+        rows = _rows((name.title(), f"C:\\{name}.lnk", f"C:\\{name}.exe"))
+        with _patch_scan(rows), patch(f"{_DISCOVERY}.store_client", return_value=f"C:\\{name}.exe"):
+            app = discover_candidates()[0].app
+        assert (app.command, app.args) == (name, args)
+
+    def test_a_store_that_cannot_be_found_keeps_its_shortcut(self):
+        rows = _rows(("Heroic", "C:\\heroic.lnk", "C:\\heroic.exe"))
+        with _patch_scan(rows), patch(f"{_DISCOVERY}.store_client", return_value=None):
+            assert discover_candidates()[0].app.command == "C:\\heroic.lnk"
 
     def test_command_is_lnk_path(self):
         rows = _rows(("App", "C:\\Programs\\app.lnk", "C:\\app.exe"))

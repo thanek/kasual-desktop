@@ -43,14 +43,13 @@ from tests.behavioral.harness.session import Scenario  # noqa: E402
 RUN_ON_WINDOWS = frozenset({
     'fake_game_fullscreen', 'fake_game_launcher_stays', 'fake_game_slow_start',
     'fake_game_splash', 'fake_game_windowed', 'file_browser', 'keyboard_navigation',
-    'menu_commands', 'minimize', 'only_kd_on_screen', 'pad_layouts', 'pointer_hiding', 'running_tile',
-    'steam_bpm', 'steam_game', 'steam_game_cold',
+    'menu_commands', 'minimize', 'only_kd_on_screen', 'pad_layouts', 'parked_mouse',
+    'pointer_hiding', 'running_tile', 'steam_bpm', 'steam_game', 'steam_game_cold',
     'steam_game_via_bpm', 'tile_color',
 })
 
 MISSING_ON_WINDOWS = {
     'notification_popups': 'the harness cannot see Windows notification popups yet (KD-109)',
-    'parked_mouse': 'Kasual Desktop has no library shelves on Windows yet (KD-108)',
     'web_kiosk': 'Kasual Desktop has no web kiosk on Windows yet (KD-112)',
 }
 

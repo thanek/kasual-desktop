@@ -57,9 +57,10 @@ No keyboard or mouse needed.
   application. Pinned tiles stay, running windows get their own tiles, and an
   animated light on a tile tells you the app is running.
 - **All your games on the main screen.** Below your favourites, Kasual Desktop
-  lists the games installed in Steam, Heroic and Lutris, with their covers, so
+  lists the games installed in Steam, Heroic and Lutris (on Windows: Steam,
+  Heroic and Epic Games), with their covers, so
   you can start any of them without opening the launcher first (see
-  [Game libraries](#game-libraries-linux)).
+  [Game libraries](#game-libraries)).
 - **Made for the TV.** The interface scales so that a tile always takes the same
   part of the screen, whatever the resolution, and adjusts itself when you switch
   the TV to a different mode (see
@@ -171,7 +172,8 @@ On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 - **Linux**: File Browser and YouTube, plus Steam and Heroic when installed,
   and Netflix, Prime Video, Apple TV and Firefox when your Firefox can
   [take the pad](#streaming-and-the-web-linux).
-- **Windows**: apps found in the Start Menu.
+- **Windows**: File Browser and YouTube, plus apps found in the Start Menu.
+  Steam opens in Big Picture and Heroic in full screen.
 
 There you can also choose to start Kasual Desktop at system startup; the option
 is available later under Configuration → System too, next to the settings of the
@@ -249,12 +251,13 @@ X-Kasual-Order=20
 
 Kasual Desktop reads the folder at startup, so restart it after adding a file.
 
-## Game libraries (Linux)
+## Game libraries
 
 Below the tile bar, Kasual Desktop shows a section for each game launcher it
-finds: **Steam**, **Heroic** and **Lutris**. Every installed game gets a tile
-with its cover; pick it to start the game through its launcher. A favourite
-tile that comes from a library carries the library's badge.
+finds: **Steam**, **Heroic** and **Lutris** on Linux, **Steam**, **Heroic** and
+**Epic Games** on Windows. Every installed game gets a tile with its cover (games
+from Epic Games get the launcher's icon); pick it to start the game through its
+launcher. A favourite tile that comes from a library carries the library's badge.
 
 In **Configuration → Libraries** you choose which libraries appear on the main
 screen, in what order, and whether the games' names are shown under their covers.

@@ -6,7 +6,7 @@ import re
 import shlex
 from dataclasses import dataclass, field
 from collections.abc import Mapping
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from domain.catalog.web_kiosk import kiosk_window_class
 from domain.input.vocabulary import Trigger
@@ -25,12 +25,16 @@ ORDER_DEFAULT = 10_000
 _STEAM_RUNGAMEID = re.compile(r"steam://rungameid/(\d+)")
 _HEROIC_LAUNCH_URL = "heroic://launch"
 _LUTRIS_LAUNCH_URL = "lutris:rungameid/"
-_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = (_HEROIC_LAUNCH_URL, _LUTRIS_LAUNCH_URL)
+_EPIC_LAUNCH_URL = "com.epicgames.launcher://apps/"
+_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = (_HEROIC_LAUNCH_URL, _LUTRIS_LAUNCH_URL, _EPIC_LAUNCH_URL)
+HEROIC_CLIENT = "heroic"
+EPIC_CLIENT = "epicgameslauncher"
 MINIMIZES_ON_LAUNCH_KEY = "X-Kasual-MinimizeOnLaunch"
 _STORE_CLIENT_WINDOW_KEYS = (
     ("steam://", ("steam",)),
-    (_HEROIC_LAUNCH_URL, ("heroic", "com.heroicgameslauncher.hgl")),
+    (_HEROIC_LAUNCH_URL, (HEROIC_CLIENT, "com.heroicgameslauncher.hgl")),
     (_LUTRIS_LAUNCH_URL, ("lutris", "net.lutris.lutris")),
+    (_EPIC_LAUNCH_URL, (EPIC_CLIENT,)),
 )
 
 
@@ -40,6 +44,10 @@ def steam_game_identity(app_id: str) -> str:
 
 def heroic_game_identity(app_name: str) -> str:
     return f"heroic_app_{app_name}".lower()
+
+
+def epic_game_identity(app_name: str) -> str:
+    return f"epic_app_{app_name}".lower()
 
 
 def lutris_game_identity(game_name: str) -> str:
@@ -102,12 +110,21 @@ class App:
         return next(iter(parse_qs(urlsplit(url).query).get("appName", ())), None)
 
     @property
+    def epic_app_name(self) -> str | None:
+        url = next((token for token in self.args if token.startswith(_EPIC_LAUNCH_URL)), None)
+        if url is None:
+            return None
+        return unquote(urlsplit(url).path).rpartition(":")[2].strip("/") or None
+
+    @property
     def launches_through_lutris(self) -> bool:
         return any(token.startswith(_LUTRIS_LAUNCH_URL) for token in self.args)
 
     @property
     def launch_client(self) -> str | None:
-        return "heroic" if self.heroic_app_name is not None else None
+        if self.heroic_app_name is not None:
+            return HEROIC_CLIENT
+        return EPIC_CLIENT if self.epic_app_name is not None else None
 
     @property
     def opens_a_game_without_a_known_window(self) -> bool:
@@ -131,6 +148,8 @@ class App:
             return (steam_game_identity(appid),)
         if self.heroic_app_name is not None:
             return (heroic_game_identity(self.heroic_app_name),)
+        if self.epic_app_name is not None:
+            return (epic_game_identity(self.epic_app_name),)
         if self.launches_through_lutris:
             return (lutris_game_identity(self.name),)
         if self.opens_a_game_without_a_known_window:

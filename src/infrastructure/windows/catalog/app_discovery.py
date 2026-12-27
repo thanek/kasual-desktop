@@ -23,7 +23,10 @@ from domain.catalog.app import App
 from domain.catalog.game_heuristic import looks_like_game
 from domain.input.vocabulary import Trigger
 from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.heroic_games import HEROIC_FULLSCREEN
 from domain.provisioning.ports import AppDiscovery
+from domain.provisioning.steam_games import STEAM_IN_BIG_PICTURE
+from infrastructure.windows.store_clients import store_client
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +34,8 @@ logger = logging.getLogger(__name__)
 # their tile gets BTN_MODE_HOLD_1S so a quick guide press reaches the app (e.g.
 # Steam Big Picture) and only a hold recalls the Kasual menu.
 _HOLD_1S_TARGETS = frozenset({"steam"})
+
+_CONTROLLER_UI_OF_STORES = (STEAM_IN_BIG_PICTURE, HEROIC_FULLSCREEN)
 
 # Shortcut display-names that are not apps.
 _SKIP_NAME = re.compile(
@@ -101,9 +106,7 @@ def discover_candidates(limit: int | None = None) -> list[CandidateApp]:
 
     # Build apps, flag games, and order: games first, then prominence, then name.
     entries = [
-        (App(name=name, command=lnk, wm_class=base,
-             recall_menu_trigger=(Trigger.HOLD_1S if base in _HOLD_1S_TARGETS else Trigger.CLICK)),
-         depth, base)
+        (_tile_for(name, lnk, base), depth, base)
         for base, (depth, name, lnk) in by_target.items()
     ]
     entries.sort(key=lambda e: (not looks_like_game(e[0]), e[1], e[0].name.lower()))
@@ -123,6 +126,14 @@ def discover_candidates(limit: int | None = None) -> list[CandidateApp]:
     logger.info("Discovered %d candidate app(s) from Start Menu (%d pre-selected as games)",
                 len(candidates), n_games)
     return candidates
+
+
+def _tile_for(name: str, lnk: str, target: str) -> App:
+    store = next((app for app in _CONTROLLER_UI_OF_STORES if app.command == target), None)
+    if store is not None and store_client(store.command) is not None:
+        return store
+    return App(name=name, command=lnk, wm_class=target,
+               recall_menu_trigger=Trigger.HOLD_1S if target in _HOLD_1S_TARGETS else Trigger.CLICK)
 
 
 # Bundled Kasual apps shipped in the repo's apps/ dir (the Windows analogue of the

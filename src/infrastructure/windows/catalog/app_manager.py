@@ -14,7 +14,8 @@ from infrastructure.common.lifecycle.base_app_manager import BaseAppManager, Pro
 from infrastructure.windows._win32 import SEE_MASK_NOCLOSEPROCESS, _SHELLEXECUTEINFO
 from infrastructure.windows.display.scaling import leave_the_scale_to_windows, scale_left_to_windows
 from infrastructure.windows.proc import is_steam, process_tree, steam_is_running
-from infrastructure.windows.steam import STEAM_COMMAND, steam_client
+from infrastructure.windows.steam import STEAM_COMMAND
+from infrastructure.windows.store_clients import store_client
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +30,7 @@ def _starts_steam(command: str) -> bool:
 
 
 def _program_of(command: str) -> str:
-    if command.lower() == STEAM_COMMAND:
-        return steam_client() or command
-    return command
+    return store_client(command) or command
 
 
 def _runs_on_our_interpreter(command: str) -> bool:

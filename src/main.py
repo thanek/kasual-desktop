@@ -61,9 +61,8 @@ from infrastructure.linux.autostart import launcher_for
 from infrastructure.linux.catalog.app_discovery import WhichAppDiscovery
 from infrastructure.linux.catalog.app_pinning import DesktopAppPinning
 from infrastructure.linux.catalog.installed_apps import XdgInstalledApps
-from infrastructure.linux.catalog.heroic_library import HeroicLibrary
+from infrastructure.linux.catalog.game_libraries import heroic_library, steam_library
 from infrastructure.linux.catalog.lutris_library import LutrisLibrary
-from infrastructure.linux.catalog.steam_library import SteamLibrary
 from domain.provisioning.provisioning import Provisioning
 from domain.provisioning.add_apps import AppAdder
 from domain.input_access.recipes import all_recipes as input_access_recipes
@@ -226,7 +225,7 @@ def _quit_if_already_running(app: QApplication, log_file: Path) -> SingleInstanc
 
 
 def _app_adder(provisioning: DesktopAppProvisioning, provisioning_uc: Provisioning) -> AppAdder:
-    libraries = [SteamLibrary(), HeroicLibrary(), LutrisLibrary()]
+    libraries = [steam_library(), heroic_library(), LutrisLibrary()]
     arrangement = LibraryArrangement(
         DesktopLibraryPreference(), [library.launcher for library in libraries])
     return AppAdder(XdgInstalledApps(), provisioning_uc, provisioning, libraries=libraries,

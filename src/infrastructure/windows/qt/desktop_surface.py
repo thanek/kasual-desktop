@@ -134,7 +134,7 @@ class WindowsDesktopSurface:
 
 
 class WindowsLaunchHide:
-    """Waits for the window of whatever Steam opens; everything else is hidden for
+    """Waits for the window of whatever a game store opens; everything else is hidden for
     after a fixed delay."""
 
     def __init__(self, once_the_window_maps: LaunchHide, after_a_delay: LaunchHide) -> None:
@@ -147,7 +147,8 @@ class WindowsLaunchHide:
 
     def arm(self, app: App) -> None:
         self.cancel()
-        (self._once_the_window_maps if app.launches_through_steam else self._after_a_delay).arm(app)
+        a_store_opens_it = app.launches_through_steam or app.opens_a_game_without_a_known_window
+        (self._once_the_window_maps if a_store_opens_it else self._after_a_delay).arm(app)
 
     def cancel(self) -> None:
         self._once_the_window_maps.cancel()

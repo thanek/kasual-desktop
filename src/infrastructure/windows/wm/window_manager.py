@@ -6,11 +6,12 @@ import os
 from ctypes import wintypes
 from dataclasses import replace
 
-from domain.catalog.app import steam_game_identity
+from domain.catalog.app import epic_game_identity, heroic_game_identity, steam_game_identity
 from domain.catalog.window import Window
 from domain.provisioning.catalog import script_wm_class
 from infrastructure.common.qt.polling_window_manager import PollingWindowManager
-from infrastructure.windows.proc import arguments, parent_pid
+from infrastructure.windows.epic import epic_app_name_of
+from infrastructure.windows.proc import arguments, environment, parent_pid
 from infrastructure.windows.steam import steam_app_id_of
 
 logger = logging.getLogger(__name__)
@@ -205,8 +206,14 @@ def _app_pid_and_name_behind_window_process(window_pid: int) -> tuple[int, str]:
 
 
 def _game_identity(pid: int) -> str:
-    app_id = steam_app_id_of(_get_exe_path(pid) or "")
-    return steam_game_identity(app_id) if app_id is not None else ""
+    exe_path = _get_exe_path(pid) or ""
+    if (steam_app_id := steam_app_id_of(exe_path)) is not None:
+        return steam_game_identity(steam_app_id)
+    if heroic_app_name := environment(pid).get("HEROIC_APP_NAME"):
+        return heroic_game_identity(heroic_app_name)
+    if (epic_app_name := epic_app_name_of(exe_path)) is not None:
+        return epic_game_identity(epic_app_name)
+    return ""
 
 
 class WindowsWindowManager(PollingWindowManager):

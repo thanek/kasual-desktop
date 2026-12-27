@@ -125,7 +125,7 @@ def main():
     from infrastructure.windows.catalog.app_pinning import WindowsAppPinning
     from infrastructure.windows.hud.rtss import WindowsRtssHudControl
     from infrastructure.windows.hud.rtss_shmem import RtssAppProbe
-    from infrastructure.windows.proc import parent_pid
+    from infrastructure.windows.proc import is_program_running, parent_pid
     from infrastructure.common.qt.scheduler import QtScheduler
     from domain.notifications.center import NotificationCenter
     from domain.notifications.popups import UncontrolledPopups
@@ -134,7 +134,7 @@ def main():
     volume = WindowsVolumeControl()
     brightness = WindowsBrightnessControl()
     from infrastructure.common.catalog.preferences import (
-        DesktopClockPreference, DesktopPowerPreference,
+        DesktopClockPreference, DesktopLibraryPreference, DesktopPowerPreference,
     )
     power_preference = DesktopPowerPreference()
     from domain.system.clock_display import ClockDisplay
@@ -157,7 +157,14 @@ def main():
         bundled_base=str(Path(__file__).parent.parent),
     )
     from infrastructure.windows.catalog.installed_apps import WindowsInstalledApps
-    app_adder = AppAdder(WindowsInstalledApps(), provisioning_uc, provisioning)
+    from infrastructure.windows.catalog.epic_library import EpicLibrary
+    from infrastructure.windows.catalog.game_libraries import heroic_library, steam_library
+    from domain.provisioning.library_arrangement import LibraryArrangement
+    libraries = [steam_library(), heroic_library(), EpicLibrary()]
+    app_adder = AppAdder(
+        WindowsInstalledApps(), provisioning_uc, provisioning, libraries=libraries,
+        arrangement=LibraryArrangement(
+            DesktopLibraryPreference(), [library.launcher for library in libraries]))
 
     _refs: dict = {}
 
@@ -205,7 +212,8 @@ def main():
                                    settings=DesktopTileSettingsStore(),
                                    pinning=WindowsAppPinning()),
             surface=surface,
-            process_facts=ProcessFacts(parent_of=parent_pid, is_game_pid=RtssAppProbe().is_3d_app),
+            process_facts=ProcessFacts(parent_of=parent_pid, runs=is_program_running,
+                                       is_game_pid=RtssAppProbe().is_3d_app),
             app_adder=app_adder,
             # Protocol apps (ms-settings) have no window to wait on; the surface's foreground monitor returns.
             transition_factories=TransitionFactories(

@@ -22,6 +22,7 @@ from domain.input.vocabulary import Trigger
 from domain.menu.ports import TileSettingsStore, TileOrderStore
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import with_bundled_identity
+from domain.provisioning.steam_games import opening_big_picture
 from domain.provisioning.ports import AppProvisioning, PinnedApps
 from infrastructure.common.xdg import config_home
 
@@ -62,7 +63,7 @@ def load_apps() -> AppCatalog:
         return AppCatalog()
 
     logger.info("Loading apps from %s", directory)
-    entries = [(order, path.name, replace(with_bundled_identity(app), id=path.stem))
+    entries = [(order, path.name, replace(with_bundled_identity(opening_big_picture(app)), id=path.stem))
                for order, path, app in _tile_entries(directory)]
 
     catalog = AppCatalog.from_entries(entries)

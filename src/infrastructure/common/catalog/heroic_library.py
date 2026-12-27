@@ -1,8 +1,9 @@
-"""The games installed through every store Heroic manages, native or Flatpak."""
+"""The games installed through every store Heroic manages."""
 
 import hashlib
 import json
 import logging
+import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,11 +58,7 @@ _STORES = (
     _Store("sideload", _sideloaded_installed, "sideload_apps/library.json", "games"),
 )
 
-_NATIVE = HeroicConfig(Path.home() / ".config" / "heroic", ("heroic",))
-_FLATPAK = HeroicConfig(
-    Path.home() / ".var" / "app" / "com.heroicgameslauncher.hgl" / "config" / "heroic",
-    ("flatpak", "run", "com.heroicgameslauncher.hgl"),
-)
+_FILE_URL_PREFIX = re.compile(r"^file://(?:/(?=[A-Za-z]:))?")
 _ARTWORK_BY_PREFERENCE = ("art_square", "art_cover")
 _AS_HEROIC_GRID_REQUESTS_IT = ("?h=400&resize=1&w=300", "")
 
@@ -69,7 +66,7 @@ _AS_HEROIC_GRID_REQUESTS_IT = ("?h=400&resize=1&w=300", "")
 class HeroicLibrary(GameLibrary):
     launcher = HEROIC.name
 
-    def __init__(self, configs: Sequence[HeroicConfig] = (_NATIVE, _FLATPAK)) -> None:
+    def __init__(self, configs: Sequence[HeroicConfig]) -> None:
         self._configs = configs
 
     def shelf(self) -> GameShelf:
@@ -116,7 +113,7 @@ def _artwork(listed: Record, images_cache: Path) -> str | None:
 
 
 def _local_copy(source: str, images_cache: Path) -> Path | None:
-    own_file = Path(source.removeprefix("file://"))
+    own_file = Path(_FILE_URL_PREFIX.sub("", source))
     if own_file.is_absolute() and own_file.is_file():
         return own_file
     cached = (images_cache / hashlib.sha256(f"{source}{sizing}".encode()).hexdigest()

@@ -3,9 +3,7 @@ import sys
 
 import pytest
 
-pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux Steam layout")
-
-from infrastructure.linux.catalog.steam_library import SteamLibrary
+from infrastructure.common.catalog.steam_library import SteamLibrary
 
 
 def _manifest(library, app_id, name, state_flags=4):
@@ -16,7 +14,7 @@ def _manifest(library, app_id, name, state_flags=4):
 
 
 def _library_folders(root, *libraries):
-    entries = "".join(f'\t"{i}"\n\t{{\n\t\t"path"\t"{path}"\n\t}}\n'
+    entries = "".join(f'\t"{i}"\n\t{{\n\t\t"path"\t"{path.as_posix()}"\n\t}}\n'
                       for i, path in enumerate([root, *libraries]))
     path = root / "steamapps" / "libraryfolders.vdf"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -55,6 +53,7 @@ def test_the_steam_root_counts_even_without_libraryfolders(root):
     assert _names(SteamLibrary([root]).shelf()) == ["Game"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows reserves symlinks for administrators")
 def test_a_root_reached_by_two_paths_lists_each_game_once(root, tmp_path):
     _library_folders(root)
     _manifest(root, "1", "Game")
@@ -112,3 +111,11 @@ def test_a_localized_cover_is_ignored(root):
 def test_a_game_without_cached_artwork_has_none(root):
     _manifest(root, "1", "Game")
     assert SteamLibrary([root]).shelf().games[0].app.icon_theme is None
+
+
+@pytest.mark.parametrize("relative", [
+    "1/library_600x900_polish.jpg", "1/0a1b/library_capsule_polish.jpg", "1/0a1b/library_header_polish.jpg"])
+def test_localized_artwork_is_used_when_there_is_no_other(root, relative):
+    _manifest(root, "1", "Game")
+    artwork = _artwork(root, relative)
+    assert SteamLibrary([root]).shelf().games[0].app.icon_theme == artwork

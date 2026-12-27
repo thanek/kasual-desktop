@@ -278,7 +278,7 @@ class TestSteam:
 
     @pytest.fixture(autouse=True)
     def installed_steam(self):
-        with patch(f"{self.MODULE}.steam_client", return_value=self.CLIENT):
+        with patch("infrastructure.windows.store_clients.steam_client", return_value=self.CLIENT):
             yield
 
     def _run_by(self, act):

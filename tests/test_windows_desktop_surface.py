@@ -208,14 +208,21 @@ class TestTimedLaunchHide:
 
 
 class TestWindowsLaunchHide:
-    def _armed_for(self, command):
+    def _armed_for(self, command, *args):
         mapped, delayed = MagicMock(), MagicMock()
-        app = App(name="Foo", command=command, id="foo")
+        app = App(name="Foo", command=command, args=args, id="foo")
         WindowsLaunchHide(once_the_window_maps=mapped, after_a_delay=delayed).arm(app)
         return [watch.arm.called for watch in (mapped, delayed)]
 
     def test_a_steam_launch_waits_for_its_window(self):
         assert self._armed_for("steam") == [True, False]
+
+    @pytest.mark.parametrize("command, url", [
+        ("heroic", "heroic://launch?appName=Min&runner=gog"),
+        ("epicgameslauncher", "com.epicgames.launcher://apps/ns%3Aitem%3AMin?action=launch"),
+    ])
+    def test_a_game_of_another_store_waits_for_its_window(self, command, url):
+        assert self._armed_for(command, url) == [True, False]
 
     def test_any_other_app_gets_the_fixed_delay(self):
         assert self._armed_for("ms-settings:") == [False, True]

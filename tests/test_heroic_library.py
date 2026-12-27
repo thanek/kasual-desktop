@@ -1,12 +1,9 @@
 import hashlib
 import json
-import sys
 
 import pytest
 
-pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux Heroic layout")
-
-from infrastructure.linux.catalog.heroic_library import HeroicConfig, HeroicLibrary
+from infrastructure.common.catalog.heroic_library import HeroicConfig, HeroicLibrary
 
 _COVER_URL = "https://cdn.example/hades_square.jpg"
 
