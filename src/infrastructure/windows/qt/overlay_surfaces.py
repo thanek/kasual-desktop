@@ -21,10 +21,9 @@ class TopmostOverlays(OverlaySurfaces):
         widget.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
         if keyboard is Keyboard.NONE:
             widget.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self._keep_above_the_desktop(widget)
+        self._let_desktop_own_it_to_stay_above_when_desktop_is_activated(widget)
 
-    def _keep_above_the_desktop(self, widget: QWidget) -> None:
-        """Windows raises whichever window it activates, but never above the ones it owns."""
+    def _let_desktop_own_it_to_stay_above_when_desktop_is_activated(self, widget: QWidget) -> None:
         desktop = self._desktop()
         if desktop is None:
             return

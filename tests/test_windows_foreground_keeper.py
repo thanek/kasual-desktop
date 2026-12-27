@@ -1,5 +1,3 @@
-"""Which window coming forward over an open overlay is sent back, and which is let through."""
-
 from unittest.mock import MagicMock
 
 import pytest
@@ -99,7 +97,7 @@ def test_a_hidden_overlay_claims_nothing(keeper, windows, menu):
 
 
 def test_an_app_that_insists_gets_it_in_the_end(keeper, windows):
-    for _ in range(foreground_keeper._MAX_RETAKES_IN_A_ROW + 1):
+    for _ in range(foreground_keeper._RETAKES_BEFORE_YIELDING_TO_AN_INSISTENT_APP + 1):
         _comes_forward(keeper, windows, STEAM)
     assert windows.front == STEAM
 
@@ -113,7 +111,7 @@ def test_it_is_taken_back_by_our_window_already_on_top(keeper, windows):
 def test_takes_far_apart_are_not_insisting(keeper, windows, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(foreground_keeper.time, "monotonic", lambda: clock[0])
-    for _ in range(3 * foreground_keeper._MAX_RETAKES_IN_A_ROW):
+    for _ in range(3 * foreground_keeper._RETAKES_BEFORE_YIELDING_TO_AN_INSISTENT_APP):
         clock[0] += foreground_keeper._IN_A_ROW_S + 1
         _comes_forward(keeper, windows, STEAM)
         assert windows.front == MENU
@@ -190,8 +188,7 @@ class TestClosingWithTheGuideButton:
         assert windows.front == MENU
 
 
-def test_a_pad_given_back_just_after_the_guide_button_guards_nobody(keeper, windows):
-    """A tile picked right after it launches an app, which must be free to come forward."""
+def test_an_app_launched_just_after_the_guide_button_may_come_forward(keeper, windows):
     keeper.watch_guide(Guide(in_use=True))
     keeper.pad_holder_changed(False)
     assert not keeper._timer.isActive()

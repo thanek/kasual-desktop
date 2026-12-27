@@ -1,14 +1,3 @@
-"""Keeps the foreground on our window while the pad drives us.
-
-Steam brings itself to the front when the guide button is released, which is right
-after that same button was meant for us, and it does so from behind other windows
-too. So nothing may come forward on the guide button, and the app beneath us never;
-any other window coming forward is somebody's choice.
-
-The same button closes the menu, and Steam answers that too. The pad is no longer ours
-by then, so until the button settles the foreground is kept for the app beneath.
-"""
-
 import logging
 import time
 from typing import Protocol
@@ -21,9 +10,7 @@ from infrastructure.windows.wm import foreground
 logger = logging.getLogger(__name__)
 
 _CHECK_EVERY_MS = 30
-
-# An app that insists wins in the end, rather than have the screen flicker for good.
-_MAX_RETAKES_IN_A_ROW = 5
+_RETAKES_BEFORE_YIELDING_TO_AN_INSISTENT_APP = 5
 _IN_A_ROW_S = 2.0
 
 
@@ -51,26 +38,33 @@ class ForegroundKeeper:
         self._last_other_window = window
 
     def take(self, widget: QWidget) -> None:
-        # Every other time Windows hands the foreground over on the bare show(), so
-        # what is in front by now may already be the overlay itself.
-        window = foreground.current_window()
-        if window and not foreground.is_ours(window):
-            self._last_other_window = window
+        self._remember_other_window_unless_ours_is_already_in_front()
         self._app_beneath = self._last_other_window
         self._widget = widget
         self._retakes_in_a_row = 0
         foreground.take_foreground(int(widget.winId()))
         self._start_checking()
 
+    def _remember_other_window_unless_ours_is_already_in_front(self) -> None:
+        window = foreground.current_window()
+        if window and not foreground.is_ours(window):
+            self._last_other_window = window
+
     def pad_holder_changed(self, kasual_desktop_holds_it: bool) -> None:
         if kasual_desktop_holds_it:
             return
-        if self._widget is not None and self._app_beneath is not None \
-                and self._guide is not None and self._guide.guide_held():
-            self._widget = None
-            self._retakes_in_a_row = 0
+        if self._is_being_closed_with_guide_over_an_app():
+            self._keep_app_beneath_in_front_until_guide_settles()
         else:
             self._let_go()
+
+    def _is_being_closed_with_guide_over_an_app(self) -> bool:
+        return (self._widget is not None and self._app_beneath is not None
+                and self._guide is not None and self._guide.guide_held())
+
+    def _keep_app_beneath_in_front_until_guide_settles(self) -> None:
+        self._widget = None
+        self._retakes_in_a_row = 0
 
     def _let_go(self) -> None:
         self._widget = self._app_beneath = None
@@ -95,7 +89,7 @@ class ForegroundKeeper:
         now = time.monotonic()
         if now - self._retaken_at > _IN_A_ROW_S:
             self._retakes_in_a_row = 0
-        if self._retakes_in_a_row == _MAX_RETAKES_IN_A_ROW:
+        if self._retakes_in_a_row == _RETAKES_BEFORE_YIELDING_TO_AN_INSISTENT_APP:
             logger.warning("Another app keeps taking the foreground; leaving it there")
             self._let_go()
             return
@@ -107,8 +101,9 @@ class ForegroundKeeper:
     def _rightful_window(self) -> int:
         if self._widget is None:
             return self._app_beneath
-        # Taking the foreground also raises the window, and raising the Desktop would
-        # bury the menu open above it.
+        return self._our_window_that_buries_no_other_when_raised()
+
+    def _our_window_that_buries_no_other_when_raised(self) -> int:
         return foreground.our_topmost_window() or int(self._widget.winId())
 
     def _is_refused(self, window: int) -> bool:

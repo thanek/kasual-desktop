@@ -33,7 +33,7 @@ def test_a_refusal_is_logged(caplog):
 def test_windows_of_other_processes_are_reported_as_they_come_forward():
     seen = []
     with patch.object(foreground.ctypes, "windll") as windll, \
-         patch.object(foreground, "_kept_alive", []):
+         patch.object(foreground, "_callbacks_kept_from_garbage_collection", []):
         foreground.follow_other_windows(seen.append)
         first, last, _module, callback, *_, flags = windll.user32.SetWinEventHook.call_args.args
         callback(None, first, 0x1234, 0, 0, 0, 0)

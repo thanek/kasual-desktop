@@ -32,9 +32,6 @@ class OverlaySurfaces:
     dimming backdrop would hide the screen instead of shading it.
 
     ``unmap_waits_for_frame_callback``: see :mod:`.surface_hiding`.
-
-    ``pad_follows_focus``: the pad cannot be grabbed, so the app underneath stops
-    reacting to it only once it loses the focus to the overlay.
     """
 
     sized_by_compositor = False

@@ -28,8 +28,7 @@ logger = logging.getLogger(__name__)
 
 _POLLS_PER_SECOND = 60
 
-# Steam answers the guide button within a tenth of a second of its release.
-_GUIDE_AFTERMATH_S = 1.0
+_STEAM_REACTS_TO_GUIDE_WITHIN_S = 1.0
 
 
 class WindowsGamepadWatcher(BaseGamepadWatcher):
@@ -96,9 +95,8 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         return self._guide_held
 
     def guide_in_use(self) -> bool:
-        """The guide button is down, or was a moment ago: when Steam, which sees it
-        too, brings itself to the front."""
-        return self._guide_held or time.monotonic() - self._guide_released_at < _GUIDE_AFTERMATH_S
+        since_release = time.monotonic() - self._guide_released_at
+        return self._guide_held or since_release < _STEAM_REACTS_TO_GUIDE_WITHIN_S
 
     def _take_guide(self, held: bool) -> None:
         if self._guide_held and not held:
