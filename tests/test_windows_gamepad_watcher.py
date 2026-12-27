@@ -110,3 +110,31 @@ class TestLifecycle:
         mock_watcher._take_frame(PadFrame(analogs={PadAnalog.LEFT_X: 1.0}))
         qapp.processEvents()
         assert received == [Event.RIGHT, Event.RIGHT]
+
+
+class TestGuideInUse:
+    @pytest.fixture
+    def clock(self):
+        with patch("infrastructure.windows.input.gamepad_watcher.time.monotonic") as monotonic:
+            monotonic.return_value = 100.0
+            yield monotonic
+
+    def test_not_before_it_is_ever_pressed(self, mock_watcher, clock):
+        assert not mock_watcher.guide_in_use()
+
+    def test_for_as_long_as_it_is_held(self, mock_watcher, clock):
+        mock_watcher._take_guide(True)
+        clock.return_value += 60
+        assert mock_watcher.guide_held() and mock_watcher.guide_in_use()
+
+    def test_for_a_moment_after_its_release(self, mock_watcher, clock):
+        mock_watcher._take_guide(True)
+        mock_watcher._take_guide(False)
+        assert not mock_watcher.guide_held() and mock_watcher.guide_in_use()
+        clock.return_value += 2
+        assert not mock_watcher.guide_in_use()
+
+    def test_not_after_the_pad_went_away_with_it_held(self, mock_watcher, clock):
+        mock_watcher._take_guide(True)
+        mock_watcher._take_disconnection()
+        assert not mock_watcher.guide_in_use()

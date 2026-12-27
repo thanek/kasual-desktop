@@ -24,6 +24,8 @@ from collections.abc import Callable
 from PyQt6.QtCore import Qt, QObject, QTimer
 from PyQt6.QtWidgets import QWidget
 
+from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
+
 logger = logging.getLogger(__name__)
 
 # Foreground window classes that mean "the bare Windows desktop is showing" —
@@ -34,7 +36,8 @@ _DESKTOP_WIN_CLASSES = frozenset({"Progman", "WorkerW", "Shell_TrayWnd", ""})
 class WindowsDesktopSurface:
     """Make the Desktop widget a frameless, topmost, fullscreen window."""
 
-    def __init__(self) -> None:
+    def __init__(self, keeper: ForegroundKeeper) -> None:
+        self._keeper = keeper
         self._widget: QWidget | None = None
         self._restore_timer: QTimer | None = None
         self._on_reactivate: Callable[[], None] | None = None
@@ -52,7 +55,7 @@ class WindowsDesktopSurface:
         self._stop_restore_monitor()
         self._widget.showFullScreen()
         self._widget.raise_()
-        self._widget.activateWindow()
+        self._keeper.take(self._widget)
 
     def hide(self) -> None:
         # Plain hide (session disconnect / minimize): stays hidden, no auto-return.
@@ -67,7 +70,7 @@ class WindowsDesktopSurface:
         pass   # ceding already unmapped the window
 
     def activate(self) -> None:
-        self._widget.activateWindow()
+        self._keeper.take(self._widget)
 
     def is_visible(self) -> bool:
         return self._widget.isVisible() if self._widget is not None else False

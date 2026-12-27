@@ -18,7 +18,9 @@ _EVENT_SYSTEM_FOREGROUND = 0x0003
 _WINEVENT_SKIPOWNPROCESS = 0x0002
 
 # WINFUNCTYPE exists only on Windows, and this module is imported on Linux too.
-_WinEventProc = getattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE)(
+_callback_type = getattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE)
+_EnumWindowsProc = _callback_type(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+_WinEventProc = _callback_type(
     None, wintypes.HANDLE, wintypes.DWORD, wintypes.HWND, wintypes.LONG, wintypes.LONG,
     wintypes.DWORD, wintypes.DWORD)
 
@@ -76,3 +78,17 @@ def follow_other_windows(on_front: Callable[[int], None]) -> None:
     if not user32.SetWinEventHook(_EVENT_SYSTEM_FOREGROUND, _EVENT_SYSTEM_FOREGROUND, None,
                                   callback, 0, 0, _WINEVENT_SKIPOWNPROCESS):
         logger.warning("Windows will not report which window is in the foreground")
+
+
+def our_topmost_window() -> int | None:
+    """The visible window of ours that lies above the others."""
+    user32 = ctypes.windll.user32
+    found: list[int] = []
+
+    def _on_window(hwnd, _param) -> bool:
+        if user32.IsWindowVisible(wintypes.HWND(hwnd)) and is_ours(hwnd):
+            found.append(hwnd)
+        return not found
+
+    user32.EnumWindows(_EnumWindowsProc(_on_window), 0)   # goes from the top down
+    return found[0] if found else None

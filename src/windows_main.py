@@ -68,9 +68,10 @@ def main():
     from infrastructure.windows.catalog.app_manager import WindowsAppManager
     from infrastructure.windows.qt.desktop_surface import WindowsDesktopSurface, TimedLaunchHide
 
-    surface = WindowsDesktopSurface()
+    surface = WindowsDesktopSurface(foreground_keeper)
     gamepad = WindowsGamepadWatcher()
     gamepad.on_pad_holder_changed(foreground_keeper.pad_holder_changed)
+    foreground_keeper.watch_guide(gamepad)
     keyboard = KeyboardPad(gamepad, app)
     wm = WindowsWindowManager()
     wallpaper = WindowsSystemWallpaper()

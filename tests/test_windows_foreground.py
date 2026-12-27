@@ -40,3 +40,17 @@ def test_windows_of_other_processes_are_reported_as_they_come_forward():
         callback(None, first, None, 0, 0, 0, 0)
     assert seen == [0x1234]
     assert (first, last, flags) == (3, 3, 2)
+
+
+def test_our_topmost_window_is_the_first_visible_one_of_ours():
+    others, hidden, ours, lower = 0x1, 0x2, 0x3, 0x4
+    with patch.object(foreground.ctypes, "windll") as windll, \
+         patch.object(foreground, "is_ours", lambda hwnd: hwnd != others):
+        windll.user32.IsWindowVisible.side_effect = lambda hwnd: hwnd.value != hidden
+
+        def enumerate_windows(callback, _param):
+            for hwnd in (others, hidden, ours, lower):
+                if not callback(hwnd, 0):
+                    return
+        windll.user32.EnumWindows.side_effect = enumerate_windows
+        assert foreground.our_topmost_window() == ours

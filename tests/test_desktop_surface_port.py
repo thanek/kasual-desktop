@@ -4,6 +4,7 @@ failed — there, every snapshot of the shell's state.
 """
 
 import sys
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -20,4 +21,4 @@ def test_adapter_satisfies_the_port(adapter):
 @pytest.mark.skipif(sys.platform != 'win32', reason='ctypes.windll is Windows-only')
 def test_windows_adapter_satisfies_the_port():
     from infrastructure.windows.qt.desktop_surface import WindowsDesktopSurface
-    assert isinstance(WindowsDesktopSurface(), DesktopSurface)
+    assert isinstance(WindowsDesktopSurface(MagicMock()), DesktopSurface)

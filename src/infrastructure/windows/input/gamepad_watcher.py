@@ -12,6 +12,7 @@ observer emitters and the background-thread → GUI-thread hops — lives in
 
 import logging
 import threading
+import time
 
 import pygame
 
@@ -26,6 +27,9 @@ from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
 logger = logging.getLogger(__name__)
 
 _POLLS_PER_SECOND = 60
+
+# Steam answers the guide button within a tenth of a second of its release.
+_GUIDE_AFTERMATH_S = 1.0
 
 
 class WindowsGamepadWatcher(BaseGamepadWatcher):
@@ -47,6 +51,8 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         # stack) recall is always immediate. The hold timer fires on_recall on a
         # background thread; the base's btn-mode hop marshals it to the GUI thread.
         self._app_trigger = Trigger.CLICK
+        self._guide_held = False
+        self._guide_released_at = float("-inf")
         self._recall = RecallTrigger(on_recall=self._hop_btn_mode)
 
         self._interpreter = PadInterpreter(
@@ -86,7 +92,18 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
     def _take_frame(self, frame: PadFrame) -> None:
         feed(self._interpreter, frame)
 
+    def guide_held(self) -> bool:
+        return self._guide_held
+
+    def guide_in_use(self) -> bool:
+        """The guide button is down, or was a moment ago: when Steam, which sees it
+        too, brings itself to the front."""
+        return self._guide_held or time.monotonic() - self._guide_released_at < _GUIDE_AFTERMATH_S
+
     def _take_guide(self, held: bool) -> None:
+        if self._guide_held and not held:
+            self._guide_released_at = time.monotonic()
+        self._guide_held = held
         if held:
             self._recall.press(kasual_active=bool(self._stack), trigger=self._app_trigger)
         else:
@@ -95,6 +112,7 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
     def _forget_what_is_held(self) -> None:
         self._interpreter.reset()
         self._recall.cancel()
+        self._guide_held = False
 
     def set_app_btn_mode_trigger(self, trigger: str) -> None:
         """Set how BTN_MODE recalls the Kasual menu for the current foreground:

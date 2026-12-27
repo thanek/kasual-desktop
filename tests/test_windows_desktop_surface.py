@@ -16,7 +16,7 @@ from infrastructure.windows.qt.desktop_surface import (
 
 
 def _make_surface(widget=None, visible=False):
-    surface = WindowsDesktopSurface()
+    surface = WindowsDesktopSurface(MagicMock())
     if widget is None:
         widget = MagicMock()
     # MagicMock.isVisible() returns a truthy Mock by default, which breaks
@@ -30,20 +30,30 @@ def _make_surface(widget=None, visible=False):
 class TestInstall:
     def test_sets_frameless_and_topmost_hints(self, qapp):
         widget = QWidget()
-        surface = WindowsDesktopSurface()
+        surface = WindowsDesktopSurface(MagicMock())
         surface.install(widget)
         assert widget.windowFlags() & Qt.WindowType.FramelessWindowHint
         assert widget.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
         assert surface._widget is widget
 
 
+class TestForeground:
+    @pytest.mark.parametrize("come_forward", ["show_fullscreen", "activate"])
+    def test_the_desktop_keeps_the_foreground_like_an_overlay(self, come_forward):
+        keeper, widget = MagicMock(), MagicMock()
+        surface = WindowsDesktopSurface(keeper)
+        surface.install(widget)
+        getattr(surface, come_forward)()
+        keeper.take.assert_called_once_with(widget)
+
+
 class TestIsVisible:
     def test_returns_false_when_no_widget(self):
-        assert WindowsDesktopSurface().is_visible() is False
+        assert WindowsDesktopSurface(MagicMock()).is_visible() is False
 
     def test_delegates_to_widget(self, qapp):
         widget = QWidget()
-        surface = WindowsDesktopSurface()
+        surface = WindowsDesktopSurface(MagicMock())
         surface.install(widget)
         assert surface.is_visible() is False
         widget.show()
@@ -58,7 +68,7 @@ class TestStopRestoreMonitor:
 
 
     def test_noop_when_no_timer(self, qapp):
-        WindowsDesktopSurface()._stop_restore_monitor()
+        WindowsDesktopSurface(MagicMock())._stop_restore_monitor()
 
 
 class TestCheckForeground:

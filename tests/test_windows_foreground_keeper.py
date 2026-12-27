@@ -14,6 +14,7 @@ class Windows:
     def __init__(self):
         self.front = STEAM
         self.taken = []
+        self.our_topmost = None
 
     def current_window(self):
         return self.front
@@ -21,9 +22,23 @@ class Windows:
     def is_ours(self, hwnd):
         return hwnd in (MENU, HINTS)
 
+    def our_topmost_window(self):
+        return self.our_topmost
+
     def take_foreground(self, hwnd):
         self.taken.append(hwnd)
         self.front = hwnd
+
+
+class Guide:
+    def __init__(self, held=False, in_use=False):
+        self.held, self.in_use = held, in_use
+
+    def guide_held(self):
+        return self.held
+
+    def guide_in_use(self):
+        return self.held or self.in_use
 
 
 @pytest.fixture
@@ -84,9 +99,24 @@ def test_a_hidden_overlay_claims_nothing(keeper, windows, menu):
 
 
 def test_an_app_that_insists_gets_it_in_the_end(keeper, windows):
-    for _ in range(foreground_keeper._MAX_RETAKES + 1):
+    for _ in range(foreground_keeper._MAX_RETAKES_IN_A_ROW + 1):
         _comes_forward(keeper, windows, STEAM)
     assert windows.front == STEAM
+
+
+def test_it_is_taken_back_by_our_window_already_on_top(keeper, windows):
+    windows.our_topmost = HINTS
+    _comes_forward(keeper, windows, STEAM)
+    assert windows.front == HINTS
+
+
+def test_takes_far_apart_are_not_insisting(keeper, windows, monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(foreground_keeper.time, "monotonic", lambda: clock[0])
+    for _ in range(3 * foreground_keeper._MAX_RETAKES_IN_A_ROW):
+        clock[0] += foreground_keeper._IN_A_ROW_S + 1
+        _comes_forward(keeper, windows, STEAM)
+        assert windows.front == MENU
 
 
 def test_an_overlay_opened_over_the_menu_is_kept_in_front_of_the_same_app(keeper, windows):
@@ -112,3 +142,64 @@ def test_a_window_someone_switches_to_is_not_mistaken_for_the_app_beneath(keeper
     keeper.other_window_in_front(NOTEPAD)
     _comes_forward(keeper, windows, NOTEPAD)
     assert windows.front == NOTEPAD
+
+
+@pytest.mark.parametrize("guide_in_use, front", [(True, MENU), (False, NOTEPAD)])
+def test_no_window_comes_forward_on_the_guide_button(keeper, windows, guide_in_use, front):
+    keeper.watch_guide(Guide(in_use=guide_in_use))
+    _comes_forward(keeper, windows, NOTEPAD)
+    assert windows.front == front
+
+
+def test_our_own_windows_may_come_forward_on_the_guide_button(keeper, windows):
+    keeper.watch_guide(Guide(held=True))
+    _comes_forward(keeper, windows, HINTS)
+    assert windows.front == HINTS
+
+
+class TestClosingWithTheGuideButton:
+    @pytest.fixture
+    def guide(self, keeper, windows, menu):
+        windows.front = NOTEPAD
+        keeper.take(menu)
+        guide = Guide(held=True)
+        keeper.watch_guide(guide)
+        keeper.pad_holder_changed(False)
+        windows.front = NOTEPAD
+        return guide
+
+    def test_steam_does_not_cover_the_app_the_menu_was_open_over(self, keeper, windows, guide):
+        guide.held, guide.in_use = False, True
+        _comes_forward(keeper, windows, STEAM)
+        assert windows.front == NOTEPAD
+
+    def test_the_app_itself_is_left_in_front(self, keeper, windows, guide):
+        windows.taken.clear()
+        keeper._check()
+        assert windows.taken == []
+
+    def test_once_the_button_settles_any_window_may_come_forward(self, keeper, windows, guide):
+        guide.held = False
+        _comes_forward(keeper, windows, STEAM)
+        assert windows.front == STEAM
+        assert not keeper._timer.isActive()
+
+    def test_opening_the_menu_again_keeps_it_for_the_menu(self, keeper, windows, menu, guide):
+        keeper.take(menu)
+        _comes_forward(keeper, windows, STEAM)
+        assert windows.front == MENU
+
+
+def test_a_pad_given_back_just_after_the_guide_button_guards_nobody(keeper, windows):
+    """A tile picked right after it launches an app, which must be free to come forward."""
+    keeper.watch_guide(Guide(in_use=True))
+    keeper.pad_holder_changed(False)
+    assert not keeper._timer.isActive()
+
+
+def test_a_refused_window_is_not_taken_for_the_app_beneath_the_next_overlay(keeper, windows, menu):
+    keeper.watch_guide(Guide(held=True))
+    keeper.other_window_in_front(NOTEPAD)
+    windows.front = MENU
+    keeper.take(menu)
+    assert keeper._app_beneath == STEAM
