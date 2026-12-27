@@ -42,6 +42,10 @@ class WindowsDesktopSurface:
         self._restore_timer: QTimer | None = None
         self._on_reactivate: Callable[[], None] | None = None
 
+    @property
+    def widget(self) -> QWidget | None:
+        return self._widget
+
     # ── DesktopSurface port ──────────────────────────────────────────────────
 
     def install(self, widget: QWidget) -> None:
@@ -86,11 +90,11 @@ class WindowsDesktopSurface:
 
     # ── Launch-hide (deferred hide when an app starts) ───────────────────────
 
-    def hide_for_launch(self) -> None:
-        """Hide to reveal a freshly launched app, and start watching so the
-        Desktop returns when that app closes (the only restore signal for apps
-        with no trackable process, e.g. ms-settings)."""
-        self._widget.hide()
+    def hide_for_launch(self, withdraw: Callable[[], None]) -> None:
+        """Withdraw the Desktop and its bars to reveal a freshly launched app, and
+        start watching so the Desktop returns when that app closes (the only restore
+        signal for apps with no trackable process, e.g. ms-settings)."""
+        withdraw()
         QTimer.singleShot(1500, self._start_restore_monitor)
 
     # ── Foreground monitor ───────────────────────────────────────────────────

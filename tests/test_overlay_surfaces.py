@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.ui import top_surface
 from infrastructure.common.qt.ui.layer_shell import Anchor, Keyboard, Layer
@@ -51,11 +52,11 @@ class TestKeyboard:
 
     def test_on_windows_it_takes_the_foreground(self, widget):
         keeper = MagicMock()
-        TopmostOverlays(keeper).take_keyboard(widget)
+        TopmostOverlays(keeper, lambda: None).take_keyboard(widget)
         keeper.take.assert_called_once_with(widget)
 
     def test_only_on_windows_does_the_pad_follow_the_focus(self):
-        assert TopmostOverlays(MagicMock()).pad_follows_focus
+        assert TopmostOverlays(MagicMock(), lambda: None).pad_follows_focus
         for surfaces in (OverlaySurfaces(), OrdinaryOverlays(), LayerShellOverlays(stay_mapped=False),
                          GnomeOverlays()):
             assert not surfaces.pad_follows_focus
@@ -85,5 +86,27 @@ class TestLifting:
         role.assert_not_called()
 
     def test_on_windows_it_stays_on_top(self, widget):
-        _promote(widget, TopmostOverlays(MagicMock()))
+        _promote(widget, TopmostOverlays(MagicMock(), lambda: None))
         widget.setWindowFlag.assert_called_once_with(Qt.WindowType.WindowStaysOnTopHint, True)
+
+
+class TestStayingAboveTheDesktopOnWindows:
+    def test_an_overlay_is_owned_by_the_desktop(self, qapp):
+        desktop, bar = QWidget(), QWidget()
+        TopmostOverlays(MagicMock(), lambda: desktop).lift(
+            bar, Layer.OVERLAY, Anchor.ALL, -1, Keyboard.NONE)
+        assert bar.windowHandle().transientParent() is desktop.windowHandle()
+
+    def test_an_overlay_lifted_before_the_desktop_exists_stands_alone(self, qapp):
+        curtain = QWidget()
+        TopmostOverlays(MagicMock(), lambda: None).lift(
+            curtain, Layer.OVERLAY, Anchor.ALL, -1, Keyboard.NONE)
+        assert curtain.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+
+    @pytest.mark.parametrize("keyboard, waits", [(Keyboard.NONE, True), (Keyboard.EXCLUSIVE, False)])
+    def test_a_surface_without_the_keyboard_does_not_take_the_foreground_when_shown(
+            self, qapp, keyboard, waits):
+        surface = QWidget()
+        TopmostOverlays(MagicMock(), lambda: None).lift(
+            surface, Layer.OVERLAY, Anchor.ALL, -1, keyboard)
+        assert surface.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating) is waits

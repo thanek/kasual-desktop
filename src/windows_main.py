@@ -51,12 +51,14 @@ def main():
     version = get_version()
 
     from infrastructure.common.qt.ui import top_surface
+    from infrastructure.windows.qt.desktop_surface import WindowsDesktopSurface, TimedLaunchHide
     from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
     from infrastructure.windows.qt.overlay_surfaces import TopmostOverlays
     from infrastructure.windows.wm.foreground import follow_other_windows
     foreground_keeper = ForegroundKeeper()
     follow_other_windows(foreground_keeper.other_window_in_front)
-    top_surface.use(TopmostOverlays(foreground_keeper))
+    surface = WindowsDesktopSurface(foreground_keeper)
+    top_surface.use(TopmostOverlays(foreground_keeper, desktop=lambda: surface.widget))
 
     from infrastructure.common.qt.ui.screen_placement import RepositioningPlacement
     from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
@@ -66,9 +68,7 @@ def main():
     from infrastructure.windows.wm.window_manager import WindowsWindowManager
     from infrastructure.windows.display.wallpaper import WindowsSystemWallpaper
     from infrastructure.windows.catalog.app_manager import WindowsAppManager
-    from infrastructure.windows.qt.desktop_surface import WindowsDesktopSurface, TimedLaunchHide
 
-    surface = WindowsDesktopSurface(foreground_keeper)
     gamepad = WindowsGamepadWatcher()
     gamepad.on_pad_holder_changed(foreground_keeper.pad_holder_changed)
     foreground_keeper.watch_guide(gamepad)
@@ -169,8 +169,8 @@ def main():
             app_adder=app_adder,
             # Protocol apps (ms-settings) have no window to wait on; the surface's foreground monitor returns.
             transition_factories=TransitionFactories(
-                hide=lambda _wm, _pm, _on_cede, _on_hide:
-                    TimedLaunchHide(on_hide=surface.hide_for_launch)),
+                hide=lambda _wm, _pm, _on_cede, withdraw:
+                    TimedLaunchHide(on_hide=lambda: surface.hide_for_launch(withdraw))),
             power_preference=power_preference,
             clock=ClockDisplay(DesktopClockPreference()),
         )

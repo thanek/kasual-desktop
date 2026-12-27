@@ -195,3 +195,14 @@ class TestTimedLaunchHide:
         tlh._fire()
         on_hide.assert_called_once()
         assert tlh.is_armed is False
+
+
+class TestHideForLaunch:
+    def test_the_whole_desktop_view_withdraws_not_just_its_window(self, monkeypatch):
+        from infrastructure.windows.qt import desktop_surface as mod
+        timer = MagicMock()
+        monkeypatch.setattr(mod, "QTimer", timer)
+        surface, withdraw = _make_surface(), MagicMock()
+        surface.hide_for_launch(withdraw)
+        withdraw.assert_called_once_with()
+        timer.singleShot.assert_called_once_with(1500, surface._start_restore_monitor)
