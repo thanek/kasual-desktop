@@ -12,7 +12,7 @@
     --theme T     Kasual Desktop wears theme T (simple, glass, system), not the default
 
 Only the ``export`` line goes to stdout, so the eval above is safe; everything
-else is on stderr.
+else is on stderr. On Windows it is the bare directory, for tests_behav.ps1 to export.
 
 The config also comes with Kasual Desktop's HUD setup card and its background hint
 marked as seen. No card may interrupt a run, and no notification may sit among the
@@ -125,6 +125,9 @@ def _installed(game: TestGame) -> bool:
 
 
 def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
+    if sys.platform == 'win32':
+        from infrastructure.windows.catalog.app_discovery import builtin_candidates
+        return builtin_candidates()
     candidates = starter_candidates(_SeedDiscovery(), str(product.root))
     candidates.extend(_game_tile(game, order)
                       for order, game in enumerate(steam_games.GAMES.values(), start=20)
@@ -136,7 +139,8 @@ def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
 
 
 def _connected_displays() -> list[str]:
-    os.environ.setdefault('QT_QPA_PLATFORM', 'wayland')
+    if sys.platform != 'win32':
+        os.environ.setdefault('QT_QPA_PLATFORM', 'wayland')
     from PyQt6.QtGui import QGuiApplication
 
     from infrastructure.common.qt.ui.screen_placement import QtDisplays
@@ -197,7 +201,7 @@ def main() -> int:
     if args.theme is not None:
         DesktopThemePreference().set_chosen(args.theme)
 
-    print(f'export KD_CONFIG_DIR={shlex.quote(str(target))}')
+    print(target if sys.platform == 'win32' else f'export KD_CONFIG_DIR={shlex.quote(str(target))}')
     return 0
 
 

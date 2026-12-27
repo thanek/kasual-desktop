@@ -23,7 +23,7 @@ from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
 from tests.behavioral.harness import timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
-from tests.behavioral.harness.virtual_pad import VirtualPad
+from tests.behavioral.harness.pads import VirtualPad
 
 _SVC  = 'org.consoledesktop.FileBrowser'
 _PATH = '/Browser'

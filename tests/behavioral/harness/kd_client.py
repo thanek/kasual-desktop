@@ -9,27 +9,23 @@ windows, splash included.
 
 import json
 import os
+import sys
 import time
 
 from collections.abc import Callable
 from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop, QLockFile
-from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 
 from domain.appearance.theme import SIMPLE, THEMES
 from domain.appearance.wallpaper import DEFAULT_WALLPAPER_SOURCE, WallpaperSource
-from tests.behavioral.harness import progress
-
-_SVC  = 'org.consoledesktop.KasualDesktop'
-_PATH = '/Shell'
+from tests.behavioral.harness import processes, progress
+from tests.behavioral.harness.kd_transport import KasualDesktopUnavailable, build_transport
 
 # Where SingleInstanceGuard puts KD's lock (src/main.py logs next to it).
-_LOCK = Path.home() / '.local' / 'cache' / 'kasual' / 'kasual.lock'
-
-
-class KasualDesktopUnavailable(RuntimeError):
-    pass
+_LOCK = (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'kasual-desktop' / 'kasual.lock'
+         if sys.platform == 'win32'
+         else Path.home() / '.local' / 'cache' / 'kasual' / 'kasual.lock')
 
 
 def running_pid() -> int | None:
@@ -41,21 +37,20 @@ def running_pid() -> int | None:
     readable, pid, _hostname, _appname = QLockFile(str(_LOCK)).getLockInfo()
     if not readable or not pid:
         return None
-    return pid if os.path.isdir(f'/proc/{pid}') else None
+    return pid if processes.is_alive(pid) else None
 
 
 def running_environment() -> dict[str, str]:
     pid = running_pid()
-    if pid is None:
-        return {}
-    entries = Path(f'/proc/{pid}/environ').read_text(errors='replace').split('\0')
-    return dict(entry.split('=', 1) for entry in entries if '=' in entry)
+    return processes.environment(pid) if pid is not None else {}
 
 
 def _running_config_dir() -> Path:
     environment = running_environment()
     if 'KD_CONFIG_DIR' in environment:
         return Path(environment['KD_CONFIG_DIR'])
+    if sys.platform == 'win32':
+        return Path(environment['APPDATA']) / 'kasual-desktop'
     xdg_config = environment.get('XDG_CONFIG_HOME') or str(Path.home() / '.config')
     return Path(xdg_config) / 'kasual-desktop'
 
@@ -96,31 +91,26 @@ def test_api_answers() -> bool:
 
 class KDClient:
     def __init__(self) -> None:
-        self._iface = QDBusInterface(
-            _SVC, _PATH, '', QDBusConnection.sessionBus(),
-        )
+        self._transport = build_transport()
         # Every state KD reported, for the artifact: a failed stacking assertion
         # is only readable against what KD was doing at the time.
         self.history: list[dict] = []
 
     def snapshot(self) -> dict:
-        reply = self._iface.call('Snapshot')
-        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
+        try:
+            snap = json.loads(self._transport.ask('Snapshot'))
+        except KasualDesktopUnavailable as error:
             raise KasualDesktopUnavailable(
-                f'no answer from {_SVC}: {reply.errorMessage()} — is Kasual Desktop '
-                'running with KD_TEST_API=1?'
-            )
-        snap = json.loads(reply.arguments()[0])
+                f'{error} — is Kasual Desktop running with KD_TEST_API=1?') from error
         self.history.append({'at': time.time(), **snap})
         return snap
 
     def flood_surfaces(self, flooded: bool) -> dict:
-        reply = self._iface.call('FloodSurfaces', flooded)
-        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
+        try:
+            return json.loads(self._transport.ask('FloodSurfaces', flooded))
+        except KasualDesktopUnavailable as error:
             raise KasualDesktopUnavailable(
-                f'{_SVC} did not flood its surfaces: {reply.errorMessage()} — does the '
-                'Kasual Desktop under test predate FloodSurfaces?')
-        return json.loads(reply.arguments()[0])
+                f'{error} — does the Kasual Desktop under test predate FloodSurfaces?') from error
 
     def tile(self, app_id: str) -> dict:
         """Locate a tile by its id, or failing that by its displayed name — tiles

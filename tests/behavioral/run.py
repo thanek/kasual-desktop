@@ -40,11 +40,22 @@ from tests.behavioral.harness import progress, requirements, steam_games  # noqa
 from tests.behavioral.harness.session import Scenario  # noqa: E402
 
 
+RUN_ON_WINDOWS = frozenset({'minimize', 'tile_color'})
+
+
+def _not_on_windows_yet(name: str) -> Scenario:
+    return Scenario(name=name, title='not covered on Windows yet', body=lambda _session: None,
+                    unsupported_when=lambda: 'the harness does not cover it on Windows yet')
+
+
 def _discover() -> dict[str, Scenario]:
     import tests.behavioral.scenarios as package
 
     found: dict[str, Scenario] = {}
     for module in pkgutil.iter_modules(package.__path__):
+        if sys.platform == 'win32' and module.name not in RUN_ON_WINDOWS:
+            found[module.name] = _not_on_windows_yet(module.name)
+            continue
         loaded = importlib.import_module(f'{package.__name__}.{module.name}')
         scenario = getattr(loaded, 'SCENARIO', None)
         if scenario is not None:

@@ -4,6 +4,7 @@ Generous by design: a scenario that fails because Steam was still updating shade
 teaches nothing, and these runs are watched by a human anyway.
 """
 
+TEST_API        = 5.0     # KD answering one question over its named pipe
 HOME_VIEW       = 20.0    # KD's device scan finding the pad, then the Home view
 WINDOW_SOURCE   = 5.0     # the compositor accepting the hook and sending the first stack
 TILE_FOCUS      = 3.0     # one pad press moving the focus

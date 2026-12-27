@@ -16,7 +16,7 @@ from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClien
 from tests.behavioral.harness.kd_cover import check_kd_leaves_the_game_in_sight
 from tests.behavioral.harness.navigation import focus_header_action, focus_tile
 from tests.behavioral.harness.report import ScenarioAborted, report
-from tests.behavioral.harness.virtual_pad import VirtualPad
+from tests.behavioral.harness.pads import VirtualPad
 
 
 class ScreenHoldingGame(Protocol):

@@ -1,6 +1,6 @@
-from unittest.mock import MagicMock
-
 import pytest
+from PyQt6 import sip
+from PyQt6.QtWidgets import QWidget
 
 from infrastructure.windows.qt import foreground_keeper
 from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
@@ -28,6 +28,19 @@ class Windows:
         self.front = hwnd
 
 
+class Overlay(QWidget):
+    def __init__(self, hwnd):
+        super().__init__()
+        self.hwnd = hwnd
+        self.visible = True
+
+    def winId(self):
+        return self.hwnd
+
+    def isVisible(self):
+        return self.visible
+
+
 class Guide:
     def __init__(self, held=False, in_use=False):
         self.held, self.in_use = held, in_use
@@ -47,11 +60,8 @@ def windows(monkeypatch):
 
 
 @pytest.fixture
-def menu():
-    widget = MagicMock()
-    widget.winId.return_value = MENU
-    widget.isVisible.return_value = True
-    return widget
+def menu(qapp):
+    return Overlay(MENU)
 
 
 @pytest.fixture
@@ -91,7 +101,7 @@ def test_giving_the_pad_back_gives_the_foreground_back(keeper, windows, qtbot):
 
 
 def test_a_hidden_overlay_claims_nothing(keeper, windows, menu):
-    menu.isVisible.return_value = False
+    menu.visible = False
     _comes_forward(keeper, windows, STEAM)
     assert windows.front == STEAM
 
@@ -118,12 +128,25 @@ def test_takes_far_apart_are_not_insisting(keeper, windows, monkeypatch):
 
 
 def test_an_overlay_opened_over_the_menu_is_kept_in_front_of_the_same_app(keeper, windows):
-    dialog = MagicMock()
-    dialog.winId.return_value = HINTS
-    dialog.isVisible.return_value = True
+    dialog = Overlay(HINTS)
     keeper.take(dialog)
     _comes_forward(keeper, windows, STEAM)
     assert windows.front == HINTS
+
+
+def test_a_deleted_overlay_leaves_the_foreground_to_the_one_under_it(keeper, windows):
+    dialog = Overlay(HINTS)
+    keeper.take(dialog)
+    sip.delete(dialog)
+    _comes_forward(keeper, windows, STEAM)
+    assert windows.front == MENU
+
+
+def test_the_last_overlay_deleted_ends_the_keeping(keeper, windows, menu):
+    sip.delete(menu)
+    _comes_forward(keeper, windows, STEAM)
+    assert windows.front == STEAM
+    assert not keeper._timer.isActive()
 
 
 def test_the_app_beneath_is_known_when_the_overlay_is_already_in_front(windows, menu, qapp):

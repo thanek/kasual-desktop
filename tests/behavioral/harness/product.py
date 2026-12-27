@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from tests.behavioral.harness import kd_client
+from tests.behavioral.harness import kd_client, processes
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 INSTALLED_ROOT = Path('/usr/share/kasual-desktop')
@@ -34,7 +33,5 @@ def under_test() -> Product | None:
     pid = kd_client.running_pid()
     if pid is None:
         return None
-    arguments = Path(f'/proc/{pid}/cmdline').read_bytes().decode().split('\0')
-    script = next(argument for argument in arguments if argument.endswith('main.py'))
-    working_dir = os.readlink(f'/proc/{pid}/cwd')
-    return Product(Path(working_dir, script).resolve().parents[1])
+    script = next(argument for argument in processes.arguments(pid) if argument.endswith('main.py'))
+    return Product(Path(processes.working_dir(pid), script).resolve().parents[1])

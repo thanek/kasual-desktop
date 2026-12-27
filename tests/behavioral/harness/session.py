@@ -22,7 +22,7 @@ from tests.behavioral.harness.report import (
     ScenarioAborted, report, reset, results, summary,
 )
 from tests.behavioral.harness.requirements import Requirement
-from tests.behavioral.harness.virtual_pad import VirtualPad
+from tests.behavioral.harness.pads import VirtualPad
 from tests.behavioral.harness.window_source import WindowSource, build_window_source
 
 ARTIFACTS = os.path.join(
@@ -32,6 +32,8 @@ _app: QCoreApplication | None = None
 
 
 def _compositor_name() -> str:
+    if sys.platform == 'win32':
+        return 'windows'
     from infrastructure.linux.compositor import detect_compositor
     return detect_compositor().value
 

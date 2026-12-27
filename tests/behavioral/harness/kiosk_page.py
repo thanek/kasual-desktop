@@ -17,7 +17,7 @@ from PyQt6.QtCore import QCoreApplication, QEventLoop
 from domain.catalog.web_kiosk import kiosk_window_class
 from tests.behavioral.harness import progress, timeouts
 from tests.behavioral.harness.report import ScenarioAborted, report
-from tests.behavioral.harness.virtual_pad import VirtualPad
+from tests.behavioral.harness.pads import VirtualPad
 from tests.behavioral.harness.window_source import WindowSource, find
 
 PORT = 47613

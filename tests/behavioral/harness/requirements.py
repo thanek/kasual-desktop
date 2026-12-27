@@ -10,9 +10,11 @@ YouTube session is logged in). Those are stated, never guessed at.
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -21,6 +23,7 @@ from tests.behavioral.harness import extensions, kd_client, product
 from tests.behavioral.harness.kd_client import KasualDesktopUnavailable, KDClient
 from tests.behavioral.harness.report import ScenarioAborted, report
 
+_ON_WINDOWS = sys.platform == 'win32'
 _MOVING_WALLPAPERS = (WallpaperSource.ANIMATED, WallpaperSource.VIDEO)
 
 
@@ -101,7 +104,20 @@ def not_running(process: str, description: str | None = None,
     )
 
 
+def _gamepads_windows_sees() -> list[str]:
+    import pygame
+
+    pygame.init()
+    try:
+        return [pygame.joystick.Joystick(index).get_name()
+                for index in range(pygame.joystick.get_count())]
+    finally:
+        pygame.quit()
+
+
 def _physical_gamepads() -> list[str]:
+    if _ON_WINDOWS:
+        return _gamepads_windows_sees()
     from evdev import InputDevice, list_devices
 
     from infrastructure.linux.input.gamepad_watcher import grabbable_layout
@@ -132,7 +148,8 @@ def no_physical_gamepad() -> Requirement:
     )
 
 
-_PREPARE = './tests_behav.sh prepare (the repo) or ./tests_behav.sh prepare --installed (the package)'
+_PREPARE = (r'.\tests_behav.ps1 prepare' if _ON_WINDOWS else
+            './tests_behav.sh prepare (the repo) or ./tests_behav.sh prepare --installed (the package)')
 
 
 def kd_running() -> Requirement:
@@ -426,6 +443,7 @@ def compositor_ready() -> Requirement:
                'from /usr/share/cinnamon/extensions. '
                'COSMIC: install python-xlib — apt install python3-xlib, or '
                'pip install python-xlib inside the virtualenv KD runs from',
+        applies=lambda: not _ON_WINDOWS,
     )
 
 
@@ -447,17 +465,40 @@ def gnome_helper_under_test() -> Requirement:
     )
 
 
+def virtual_pad_driver() -> Requirement:
+    if not _ON_WINDOWS:
+        return opens_for_writing(
+            '/dev/uinput',
+            '/dev/uinput opens for writing',
+            remedy='permission: the `input` group, or a udev rule; no such device: the uinput '
+                   'module is missing, usually a kernel upgrade without a reboot',
+        )
+    return Requirement(
+        'the ViGEmBus driver is running',
+        lambda _kd: 'RUNNING' in subprocess.run(
+            ['sc.exe', 'query', 'ViGEmBus'], capture_output=True, text=True).stdout,
+        remedy='install ViGEmBus — https://github.com/nefarius/ViGEmBus/releases',
+    )
+
+
+def virtual_pad_client() -> Requirement:
+    return Requirement(
+        'the vgamepad package is installed',
+        lambda _kd: importlib.util.find_spec('vgamepad') is not None,
+        remedy="$env:VGAMEPAD_SKIP_VIGEMBUS_INSTALL = 'true'; "
+               r'.\venv\Scripts\pip install vgamepad — without that variable its setup runs '
+               'the installer of an older ViGEmBus over the one you have',
+        applies=lambda: _ON_WINDOWS,
+    )
+
+
 BASE: tuple[Requirement, ...] = (
     kd_running(),
     kd_test_api(),
     compositor_ready(),
     gnome_helper_under_test(),
-    opens_for_writing(
-        '/dev/uinput',
-        '/dev/uinput opens for writing',
-        remedy='permission: the `input` group, or a udev rule; no such device: the uinput '
-               'module is missing, usually a kernel upgrade without a reboot',
-    ),
+    virtual_pad_driver(),
+    virtual_pad_client(),
     no_physical_gamepad(),
     kd_idle(),
 )

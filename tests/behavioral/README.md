@@ -19,6 +19,30 @@ Raspberry Pi 4, without Steam and the web kiosk; there is no backend for its
 notification popups yet, and wayfire has not been run at all. It reports no geometry, so there `covers_screen` is always False and only a
 window that declares itself fullscreen counts as holding the screen.
 
+## On Windows
+
+```powershell
+.\tests_behav.ps1 prepare      # one terminal: KD on a throwaway config, test API on
+.\tests_behav.ps1 run          # another: every scenario that runs here
+```
+
+`run.py` keeps the list of scenarios covered on Windows (`RUN_ON_WINDOWS`); the rest are
+reported as `SKIPPED`. The differences from Linux:
+
+- **The pad** is a virtual Xbox 360 pad from the ViGEmBus driver (`vigem_pad.py`). Nothing
+  grabs a pad on Windows, so Steam and every other running app see its presses too.
+- **The test API** answers on a named pipe instead of D-Bus (`kd_transport.py`).
+- **Other applications' windows** have no backend yet, so no scenario that reads them runs.
+
+It needs ViGEmBus and the `vgamepad` package. Set the variable first: without it the
+package's setup runs, even on `pip download`, the installer of an older ViGEmBus and
+replaces the driver you have.
+
+```powershell
+$env:VGAMEPAD_SKIP_VIGEMBUS_INSTALL = 'true'
+.\venv\Scripts\pip install vgamepad
+```
+
 ## Why this exists
 
 The unit suite covers KD's logic (parsing, filtering, command building, factory

@@ -2,6 +2,7 @@ import logging
 import time
 from typing import Protocol
 
+from PyQt6 import sip
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QWidget
 
@@ -21,13 +22,19 @@ class GuideButton(Protocol):
 
 class ForegroundKeeper:
     def __init__(self) -> None:
-        self._widget: QWidget | None = None
+        self._taken: list[QWidget] = []
         self._last_other_window: int | None = None
         self._app_beneath: int | None = None
         self._retakes_in_a_row = 0
         self._retaken_at = 0.0
         self._timer: QTimer | None = None
         self._guide: GuideButton | None = None
+
+    @property
+    def _widget(self) -> QWidget | None:
+        while self._taken and sip.isdeleted(self._taken[-1]):
+            self._taken.pop()
+        return self._taken[-1] if self._taken else None
 
     def watch_guide(self, guide: GuideButton) -> None:
         self._guide = guide
@@ -40,7 +47,7 @@ class ForegroundKeeper:
     def take(self, widget: QWidget) -> None:
         self._remember_other_window_unless_ours_is_already_in_front()
         self._app_beneath = self._last_other_window
-        self._widget = widget
+        self._taken = [other for other in self._taken if other is not widget] + [widget]
         self._retakes_in_a_row = 0
         foreground.take_foreground(int(widget.winId()))
         self._start_checking()
@@ -63,11 +70,12 @@ class ForegroundKeeper:
                 and self._guide is not None and self._guide.guide_held())
 
     def _keep_app_beneath_in_front_until_guide_settles(self) -> None:
-        self._widget = None
+        self._taken.clear()
         self._retakes_in_a_row = 0
 
     def _let_go(self) -> None:
-        self._widget = self._app_beneath = None
+        self._taken.clear()
+        self._app_beneath = None
         if self._timer is not None:
             self._timer.stop()
 
@@ -79,7 +87,7 @@ class ForegroundKeeper:
         self._timer.start()
 
     def _check(self) -> None:
-        if self._widget is None and not self._guide.guide_in_use():
+        if self._widget is None and not self._guide_in_use():
             self._let_go()
             return
         if self._widget is not None and not self._widget.isVisible():
@@ -111,4 +119,7 @@ class ForegroundKeeper:
             return False
         if window == self._app_beneath:
             return self._widget is not None
+        return self._guide_in_use()
+
+    def _guide_in_use(self) -> bool:
         return self._guide is not None and self._guide.guide_in_use()

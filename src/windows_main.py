@@ -47,7 +47,7 @@ def main():
                     accent_color(DesktopAccentPreference().chosen(), None)),
         DesktopRoundnessPreference().chosen().scale))
 
-    from version import get_version
+    from version import get_version, test_api_enabled
     version = get_version()
 
     from infrastructure.common.qt.ui import top_surface
@@ -183,9 +183,10 @@ def main():
             version=version, gamepad=gamepad, displays=display_selection,
             quit_fn=app.quit, keep_alive=lambda o: _refs.__setitem__("about", o),
         )
+        hud = WindowsRtssHudControl()
         controller = build_controller(
             gamepad=gamepad, desktop=desktop, tray=tray, wm=wm,
-            power=power, hud=WindowsRtssHudControl(), sound=kasual_output,
+            power=power, hud=hud, sound=kasual_output,
         )
         _refs.update(desktop=desktop, tray=tray, controller=controller)
 
@@ -199,6 +200,11 @@ def main():
         desktop.update_network_status(network_monitor.current())
         _refs["network_monitor"] = network_monitor
         start_once_running_stop_on_quit(app, network_monitor)
+
+        if test_api_enabled():
+            from infrastructure.common.qt.shell_test_api import ShellTestApi
+            from infrastructure.windows.introspection import ShellIntrospectionPipe
+            ShellIntrospectionPipe(ShellTestApi(desktop, hud), parent=app)
 
         wm.start_periodic_refresh(3000)
         app.aboutToQuit.connect(controller.shutdown)

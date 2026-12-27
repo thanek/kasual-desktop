@@ -6,7 +6,7 @@ swallowed pad event fails here rather than silently launching the wrong tile.
 
 from tests.behavioral.harness import timeouts
 from tests.behavioral.harness.kd_client import KDClient
-from tests.behavioral.harness.virtual_pad import VirtualPad
+from tests.behavioral.harness.pads import VirtualPad
 
 
 _MAX_STEPS_TO_THE_TILES = 8
