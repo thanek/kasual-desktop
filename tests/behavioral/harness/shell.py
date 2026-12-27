@@ -73,7 +73,26 @@ def _kd_sunk_under_plain_windows(s: dict) -> bool:
     )
 
 
+def _kd_hidden(s: dict) -> bool:
+    return not (s['desktop_mapped'] or s['home_header_mapped'] or s['hint_bar_mapped'])
+
+
+def _check_kd_hidden_under(kd: KDClient, what: str) -> None:
+    step = f'KD hidden to reveal the {what}'
+    try:
+        kd.wait_until(_kd_hidden, timeouts.CEDE, step)
+    except TimeoutError:
+        s = kd.snapshot()
+        report(step, 'FAIL', f'mapped={s["desktop_mapped"]} header={s["home_header_mapped"]} '
+                             f'hintbar={s["hint_bar_mapped"]}')
+        return
+    report(step, 'PASS')
+
+
 def check_kd_sunk_below(kd: KDClient, what: str) -> None:
+    if sys.platform == 'win32':
+        _check_kd_hidden_under(kd, what)
+        return
     try:
         kd.wait_until(
             _kd_sunk_under_plain_windows, timeouts.CEDE,

@@ -32,7 +32,15 @@ reported as `SKIPPED`. The differences from Linux:
 - **The pad** is a virtual Xbox 360 pad from the ViGEmBus driver (`vigem_pad.py`). Nothing
   grabs a pad on Windows, so Steam and every other running app see its presses too.
 - **The test API** answers on a named pipe instead of D-Bus (`kd_transport.py`).
-- **Other applications' windows** have no backend yet, so no scenario that reads them runs.
+- **Other applications' windows** come from `sources/win32.py`: window events say when to look,
+  `EnumWindows` says what is there, from the top down.
+- **The focus** goes to KD's Home menu when it opens over a game, so the game is checked for
+  staying right beneath KD rather than for keeping the focus.
+- **KD hides its Desktop** to reveal a plain window instead of sinking it under one.
+- **The fake game** runs in copies of `python.exe`, one named after each tile
+  (`named_interpreter.py`), because KD knows a window's app by its executable. It reads the
+  pad through XInput. Closing a tile there kills its process without a word, so the launch,
+  which runs outside that process, is not told to quit.
 
 It needs ViGEmBus and the `vgamepad` package. Set the variable first: without it the
 package's setup runs, even on `pip download`, the installer of an older ViGEmBus and

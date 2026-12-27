@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import signal
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING
@@ -15,7 +13,7 @@ from tests.behavioral.fake_game import (
     APP_SCRIPT, GAME, GAME_TITLE, LAUNCH_ROLE, LAUNCHER_TITLE, LOADING, SPLASH_TITLE, TILE_ROLE,
     WINDOWED_GAME, FakeTile,
 )
-from tests.behavioral.harness import shell, timeouts
+from tests.behavioral.harness import processes, shell, timeouts
 from tests.behavioral.harness.kd_client import running_pid
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.screen_holder import check_app_keeps_screen, wait_until_settled
@@ -38,45 +36,22 @@ def _read_state(tile: FakeTile) -> dict:
         return {}
 
 
-def _parent_of(pid: int) -> int | None:
-    try:
-        with open(f'/proc/{pid}/stat') as stat:
-            after_the_command = stat.read().rsplit(')', 1)[1].split()
-    except OSError:
-        return None
-    return int(after_the_command[1])
-
-
 def _ancestors(pid: int) -> list[int]:
     chain = []
-    parent = _parent_of(pid)
-    while parent:
+    parent = processes.parent(pid)
+    while parent and parent not in chain:
         chain.append(parent)
-        parent = _parent_of(parent)
+        parent = processes.parent(parent)
     return chain
 
 
 def _pids_running(role: str) -> list[int]:
-    wanted = f'{APP_SCRIPT}\0{role}'.encode()
-    found = []
-    for entry in os.listdir('/proc'):
-        if not entry.isdigit():
-            continue
-        try:
-            with open(f'/proc/{entry}/cmdline', 'rb') as cmdline:
-                if wanted in cmdline.read():
-                    found.append(int(entry))
-        except OSError:
-            continue
-    return found
+    return processes.running_with(str(APP_SCRIPT), role)
 
 
 def _terminate(pids: list[int]) -> None:
     for pid in pids:
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+        processes.ask_to_exit(pid)
 
 
 class FakeGame:
@@ -102,7 +77,7 @@ class FakeGame:
                    f'{len(leftover)} process(es) of an earlier run — closed')
 
     def state(self) -> dict:
-        state = _read_state(self._tile)
+        state = _read_state(self._tile) or self._last_recorded
         if state != self._last_recorded:
             self.states.append({'at': time.time(), **state})
             self._last_recorded = state
@@ -142,7 +117,7 @@ class FakeGame:
             report(what, 'FAIL', f'pid {pid} descends from KD (pid {kd_pid}) — the run '
                                  'would not prove that KD finds the window by its app id')
             return
-        report(what, 'PASS', f'pid {pid}, parent {_parent_of(pid)} — KD has to know it by '
+        report(what, 'PASS', f'pid {pid}, parent {processes.parent(pid)} — KD has to know it by '
                              f'its app id {self._app_id!r}')
 
     def get_past_the_launcher(self) -> None:

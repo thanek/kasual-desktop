@@ -40,7 +40,10 @@ from tests.behavioral.harness import progress, requirements, steam_games  # noqa
 from tests.behavioral.harness.session import Scenario  # noqa: E402
 
 
-RUN_ON_WINDOWS = frozenset({'minimize', 'tile_color'})
+RUN_ON_WINDOWS = frozenset({
+    'fake_game_fullscreen', 'fake_game_launcher_stays', 'fake_game_slow_start',
+    'fake_game_splash', 'fake_game_windowed', 'minimize', 'tile_color',
+})
 
 
 def _not_on_windows_yet(name: str) -> Scenario:

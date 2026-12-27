@@ -8,6 +8,7 @@ assertion needs it — "who covers whom" is answered from KD's own state (`kd_cl
 
 from __future__ import annotations
 
+import sys
 import time
 from collections.abc import Callable
 from typing import Protocol
@@ -130,6 +131,8 @@ _BACKENDS = {'kde': 'kwin', 'gnome': 'gnome', 'hyprland': 'hyprland', 'sway': 's
 def backend() -> str | None:
     """Which adapter this compositor gets — asked without building it, because
     building one claims a D-Bus name, and a discarded instance would keep it."""
+    if sys.platform == 'win32':
+        return 'win32'
     from infrastructure.linux.compositor import detect_compositor
 
     return _BACKENDS.get(detect_compositor().value)
@@ -137,6 +140,9 @@ def backend() -> str | None:
 
 def build_window_source() -> WindowSource:
     name = backend()
+    if name == 'win32':
+        from tests.behavioral.harness.sources.win32 import Win32WindowSource
+        return Win32WindowSource()
     if name == 'kwin':
         from tests.behavioral.harness.sources.kwin import KWinWindowSource
         return KWinWindowSource()

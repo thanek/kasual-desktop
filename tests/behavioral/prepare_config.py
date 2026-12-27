@@ -28,6 +28,7 @@ import os
 import shlex
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -85,14 +86,16 @@ def _game_tile(game: TestGame, order: int) -> CandidateApp:
     )
 
 
-def _fake_game(tile: fake_game.FakeTile, order: int) -> CandidateApp:
+def _fake_game(tile: fake_game.FakeTile, order: int, interpreter: str = sys.executable,
+               env: Mapping[str, str] | None = None) -> CandidateApp:
     return CandidateApp(
         key=tile.tile_id,
         app=App(
             name=tile.name,
-            command=sys.executable,
+            command=interpreter,
             args=(str(fake_game.APP_SCRIPT), fake_game.TILE_ROLE, tile.mode),
             wm_class=tile.app_id,
+            env=dict(env or {}),
             icon='fa5s.gamepad',
             color='#7c2d12',
             recall_menu_trigger=Trigger.HOLD_1S,
@@ -101,6 +104,13 @@ def _fake_game(tile: fake_game.FakeTile, order: int) -> CandidateApp:
         order=order,
         default_selected=True,
     )
+
+
+def _fake_games_named_by_their_exe(config_dir: Path) -> list[CandidateApp]:
+    from tests.behavioral.harness.named_interpreter import NamedInterpreters
+    interpreters = NamedInterpreters(config_dir / 'fake-game')
+    return [_fake_game(tile, order, interpreters.named(tile.app_id), interpreters.environment)
+            for order, tile in enumerate(fake_game.TILES, start=30)]
 
 
 def _the_kiosk_page(config_dir: Path, product: Product) -> CandidateApp:
@@ -127,7 +137,7 @@ def _installed(game: TestGame) -> bool:
 def _seed_candidates(config_dir: Path, product: Product) -> list[CandidateApp]:
     if sys.platform == 'win32':
         from infrastructure.windows.catalog.app_discovery import builtin_candidates
-        return builtin_candidates()
+        return builtin_candidates() + _fake_games_named_by_their_exe(config_dir)
     candidates = starter_candidates(_SeedDiscovery(), str(product.root))
     candidates.extend(_game_tile(game, order)
                       for order, game in enumerate(steam_games.GAMES.values(), start=20)

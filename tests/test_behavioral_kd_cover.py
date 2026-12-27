@@ -1,7 +1,9 @@
 import pytest
 
 from tests.behavioral.harness import requirements
-from tests.behavioral.harness.kd_cover import cover_in_hyprland_layers, cover_in_kds_state
+from tests.behavioral.harness.kd_cover import (
+    cover_in_hyprland_layers, cover_in_kds_state, cover_in_window_order,
+)
 from tests.behavioral.harness.requirements import Requirement
 
 KD_PID = 2153
@@ -46,6 +48,33 @@ class TestCoverInKdsState:
 
     def test_a_fullscreen_game_covers_a_mapped_desktop_elsewhere(self):
         assert cover_in_kds_state(_kd_state(), cedes_by_sinking=False) is None
+
+
+def _window(title: str, pid: int = 7, *, covers_screen=True, minimized=False,
+            an_apps_own=True) -> dict:
+    return {'title': title, 'pid': pid, 'covers_screen': covers_screen, 'minimized': minimized,
+            'an_apps_own': an_apps_own}
+
+
+class TestCoverInWindowOrder:
+    DESKTOP = _window('Kasual Desktop', KD_PID)
+    MENU = _window('Kasual Overlay', KD_PID)
+    GAME = _window('Fake Game')
+
+    def test_a_desktop_above_the_game_covers_it(self):
+        assert cover_in_window_order([self.MENU, self.DESKTOP, self.GAME], KD_PID)
+
+    def test_a_menu_above_the_game_does_not(self):
+        assert cover_in_window_order([self.MENU, self.GAME, self.DESKTOP], KD_PID) is None
+
+    def test_a_hidden_desktop_does_not(self):
+        assert cover_in_window_order([self.MENU, self.GAME], KD_PID) is None
+
+    @pytest.mark.parametrize('not_a_game', [
+        _window('small', covers_screen=False), _window('put away', minimized=True),
+        _window('shell layer', an_apps_own=False)])
+    def test_a_window_that_shows_no_game_does_not_excuse_the_desktop(self, not_a_game):
+        assert cover_in_window_order([not_a_game, self.DESKTOP, self.GAME], KD_PID)
 
 
 class TestRequirementsThatDoNotApply:
