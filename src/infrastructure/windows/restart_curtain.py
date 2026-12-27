@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.ui.curtain_window import StillFrame
 from infrastructure.common.qt.ui.first_paint import after_first_paint
+from kasual_kit.local_clients import keep_until_disconnected
 from kasual_kit.screen import KASUAL_SCREEN_ENV
 
 logger = logging.getLogger(__name__)
@@ -117,8 +118,8 @@ class CurtainPipe(QObject):
 
     def _welcome(self) -> None:
         while (caller := self._server.nextPendingConnection()) is not None:
+            keep_until_disconnected(caller)
             caller.readyRead.connect(lambda caller=caller: self._obey(caller))
-            caller.disconnected.connect(caller.deleteLater)
             self._obey(caller)
 
     def _obey(self, caller: QLocalSocket) -> None:

@@ -1,5 +1,6 @@
 """kasual.ps1 <command> reaches the running Kasual Desktop over a named pipe."""
 
+import gc
 import subprocess
 import sys
 from pathlib import Path
@@ -33,11 +34,15 @@ class Telling(QThread):
 
 
 @pytest.fixture
-def handlers(qapp):
+def handlers():
+    return {name: MagicMock(return_value=None) for name in _HANDLERS.values()}
+
+
+@pytest.fixture(autouse=True)
+def remote(qapp, handlers):
     from infrastructure.windows.desktop_remote import DesktopRemotePipe
-    handlers = {name: MagicMock(return_value=None) for name in _HANDLERS.values()}
     remote = DesktopRemotePipe(**handlers, name=_PIPE)
-    yield handlers
+    yield remote
     remote.close()
 
 
@@ -49,6 +54,16 @@ def test_each_command_reaches_its_own_handler(qtbot, handlers, command):
 
     assert telling.exit_code == 0
     assert [name for name, handler in handlers.items() if handler.called] == [_HANDLERS[command]]
+
+
+def test_a_garbage_collection_right_after_connecting_loses_no_command(qtbot, handlers, remote):
+    remote._server.newConnection.connect(gc.collect)
+    telling = Telling("show")
+    telling.start()
+    qtbot.waitUntil(telling.isFinished, timeout=8000)
+
+    assert telling.exit_code == 0
+    handlers["show"].assert_called_once_with()
 
 
 def test_without_a_running_desktop_the_command_fails_and_says_so(capsys):
