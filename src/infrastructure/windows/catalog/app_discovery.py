@@ -44,7 +44,7 @@ _SKIP_NAME = re.compile(
 # Target exe basenames that are installers/system noise, never app tiles.
 _SKIP_TARGET = frozenset({
     "unins000", "uninstall", "setup", "install", "installer", "update", "updater",
-    "rundll32", "regsvr32", "msiexec", "control", "cmd", "powershell",
+    "rundll32", "regsvr32", "msiexec", "control", "cmd", "powershell", "private_browsing",
 })
 # Start Menu subfolders that hold system/admin tools, not user apps.
 _SKIP_FOLDER = re.compile(
@@ -272,7 +272,9 @@ class WindowsAppDiscovery(AppDiscovery):
 
     def extra_candidates(self) -> list[CandidateApp]:
         from dataclasses import replace
-        combined = builtin_candidates() + self._web_kiosk_candidates() + discover_candidates()
+        ours = builtin_candidates() + self._web_kiosk_candidates()
+        combined = ours + [found for found in discover_candidates()
+                           if not any(own.makes_redundant(found.app) for own in ours)]
         if not combined:
             combined = _default_candidates()
         # Renumber by list position so order is unique and matches onboarding's

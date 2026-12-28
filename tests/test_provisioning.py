@@ -361,6 +361,13 @@ class TestAppAdder:
                          FakePinnedApps())
         assert [c.key for c in adder.offer().others] == ["zed"]
 
+    def test_the_web_browser_stands_in_for_a_windows_shortcut_to_firefox(self):
+        shortcut = _installed("firefox", "Firefox", "C:\\Programs\\Firefox.lnk", wm_class="firefox")
+        adder = AppAdder(FakeInstalledApps([shortcut]),
+                         FakeStarters(starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")),
+                         FakePinnedApps())
+        assert adder.offer().others == []
+
     def test_the_plain_firefox_stays_on_offer_without_the_web_browser(self):
         firefox = _installed("firefox", "Firefox", "/usr/bin/firefox")
         assert self._adder([firefox]).offer().others == [firefox]

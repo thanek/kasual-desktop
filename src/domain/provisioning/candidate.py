@@ -19,3 +19,7 @@ class CandidateApp:
     order:            int
     default_selected: bool
     stands_in_for:    tuple[str, ...] = field(default=())
+
+    def makes_redundant(self, installed: App) -> bool:
+        covered = {*self.stands_in_for, *self.app.window_match_keys}
+        return not covered.isdisjoint(installed.window_match_keys)

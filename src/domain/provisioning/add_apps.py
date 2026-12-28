@@ -45,7 +45,7 @@ class AppAdder:
             shelves = self._arrangement.ordered(shelves)
         offered_above = [*recommended, *(game for shelf in shelves for game in shelf.games)]
         others = [c for c in self._installed.scan()
-                  if not any(_offered_already(c.app, offered) for offered in offered_above)]
+                  if not any(offered.makes_redundant(c.app) for offered in offered_above)]
         return AppOffer(recommended, order_for_adding(others), shelves)
 
     def shelves(self) -> list[GameShelf]:
@@ -70,8 +70,3 @@ class AppAdder:
         if index is not None:
             self._store.remove(apps[index])
         return index
-
-
-def _offered_already(installed: App, offered: CandidateApp) -> bool:
-    return (installed.command_basename in offered.stands_in_for
-            or bool(set(installed.window_match_keys) & set(offered.app.window_match_keys)))

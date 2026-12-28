@@ -509,5 +509,18 @@ class TestWebKioskTiles:
         assert apps["netflix"].kiosk_window_class == "kasual-web-netflix-com"
         assert apps["web_browser"].kiosk_window_class == "kasual-web"
 
+    @pytest.mark.parametrize("takes_the_pad, offered", [
+        (True, ["web_browser"]), (False, ["firefox"]),
+    ])
+    def test_firefox_is_offered_once(self, takes_the_pad, offered):
+        rows = _rows(
+            ("Firefox", "C:\\Programs\\Firefox.lnk", "C:\\Mozilla Firefox\\firefox.exe"),
+            ("Firefox - tryb prywatny", "C:\\Programs\\Private.lnk", "C:\\Mozilla Firefox\\private_browsing.exe"),
+        )
+        with patch("kasual_kit.firefox_on_windows.firefox_takes_the_pad", return_value=takes_the_pad), \
+             _patch_scan(rows):
+            candidates = WindowsAppDiscovery().extra_candidates()
+        assert [c.key for c in candidates if "irefox" in c.app.name] == offered
+
     def test_not_offered_otherwise(self):
         assert not {"netflix", "web_browser"} & self._keys(False).keys()
