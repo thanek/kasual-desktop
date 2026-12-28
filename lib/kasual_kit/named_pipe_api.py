@@ -7,6 +7,8 @@ from collections.abc import Callable, Mapping
 from PyQt6.QtCore import QObject
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 
+from kasual_kit.local_clients import keep_until_disconnected
+
 logger = logging.getLogger(__name__)
 
 
@@ -29,8 +31,8 @@ class NamedPipeApi(QObject):
 
     def _take_connections(self) -> None:
         while (client := self._server.nextPendingConnection()) is not None:
+            keep_until_disconnected(client)
             client.readyRead.connect(lambda c=client: self._answer(c))
-            client.disconnected.connect(client.deleteLater)
 
     def _answer(self, client: QLocalSocket) -> None:
         if not client.canReadLine():

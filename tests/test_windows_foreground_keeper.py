@@ -13,6 +13,14 @@ class Windows:
         self.front = STEAM
         self.taken = []
         self.our_topmost = None
+        self.moved_beneath = []
+        self.closed = {0}
+
+    def is_open(self, hwnd):
+        return hwnd not in self.closed
+
+    def put_beneath(self, hwnd, other):
+        self.moved_beneath.append((hwnd, other))
 
     def current_window(self):
         return self.front
@@ -42,8 +50,11 @@ class Overlay(QWidget):
 
 
 class Guide:
-    def __init__(self, held=False, in_use=False):
-        self.held, self.in_use = held, in_use
+    def __init__(self, held=False, in_use=False, pressed_over=0):
+        self.held, self.in_use, self.pressed_over = held, in_use, pressed_over
+
+    def window_guide_was_pressed_over(self):
+        return self.pressed_over
 
     def guide_held(self):
         return self.held
@@ -223,3 +234,46 @@ def test_a_refused_window_is_not_taken_for_the_app_beneath_the_next_overlay(keep
     windows.front = MENU
     keeper.take(menu)
     assert keeper._app_beneath == STEAM
+
+
+class TestSteamComingForwardOnTheGuidePressThatOpensTheMenu:
+    @pytest.fixture
+    def opening(self, windows, qapp):
+        keeper = ForegroundKeeper()
+        keeper.watch_guide(Guide(held=True, pressed_over=NOTEPAD))
+        windows.front = NOTEPAD
+        yield keeper
+        keeper._let_go()
+
+    def test_after_the_menu_it_goes_beneath_the_app(self, opening, windows, menu):
+        opening.take(menu)
+        opening.other_window_in_front(STEAM)
+        assert windows.moved_beneath == [(STEAM, NOTEPAD)]
+
+    def test_just_before_the_menu_it_goes_beneath_the_app(self, opening, windows, menu):
+        windows.front = STEAM
+        opening.other_window_in_front(STEAM)
+        opening.take(menu)
+        assert windows.moved_beneath == [(STEAM, NOTEPAD)]
+        assert opening._app_beneath == NOTEPAD
+
+    def test_the_app_itself_is_not_moved(self, opening, windows, menu):
+        opening.take(menu)
+        opening.other_window_in_front(NOTEPAD)
+        assert windows.moved_beneath == []
+
+    def test_a_window_that_replaced_the_app_is_the_app_beneath(self, opening, windows, menu):
+        windows.closed.add(NOTEPAD)
+        windows.front = STEAM
+        opening.take(menu)
+        assert windows.moved_beneath == []
+        assert opening._app_beneath == STEAM
+
+
+def test_a_window_in_front_without_the_guide_button_is_the_app_beneath(windows, menu, qapp):
+    keeper = ForegroundKeeper()
+    keeper.watch_guide(Guide(pressed_over=NOTEPAD))
+    keeper.take(menu)
+    assert windows.moved_beneath == []
+    assert keeper._app_beneath == STEAM
+    keeper._let_go()

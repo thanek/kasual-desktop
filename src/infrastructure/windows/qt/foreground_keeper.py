@@ -18,6 +18,7 @@ _IN_A_ROW_S = 2.0
 class GuideButton(Protocol):
     def guide_held(self) -> bool: ...
     def guide_in_use(self) -> bool: ...
+    def window_guide_was_pressed_over(self) -> int: ...
 
 
 class ForegroundKeeper:
@@ -41,12 +42,20 @@ class ForegroundKeeper:
 
     def other_window_in_front(self, window: int) -> None:
         if self._widget is not None and self._is_refused(window):
+            self._uncover_app_beneath(window)
             return
         self._last_other_window = window
 
+    def _uncover_app_beneath(self, covering: int) -> None:
+        if self._app_beneath not in (None, covering):
+            foreground.put_beneath(covering, self._app_beneath)
+
     def take(self, widget: QWidget) -> None:
         self._remember_other_window_unless_ours_is_already_in_front()
-        self._app_beneath = self._last_other_window
+        in_front = self._last_other_window
+        self._app_beneath = self._last_other_window = self._app_guide_was_pressed_over() or in_front
+        if in_front is not None:
+            self._uncover_app_beneath(in_front)
         self._taken = [other for other in self._taken if other is not widget] + [widget]
         self._retakes_in_a_row = 0
         foreground.take_foreground(int(widget.winId()))
@@ -54,6 +63,12 @@ class ForegroundKeeper:
 
     def leave(self, widget: QWidget) -> None:
         self._taken = [other for other in self._taken if other is not widget]
+
+    def _app_guide_was_pressed_over(self) -> int | None:
+        if not self._guide_in_use():
+            return None
+        window = self._guide.window_guide_was_pressed_over()
+        return window if foreground.is_open(window) and not foreground.is_ours(window) else None
 
     def _remember_other_window_unless_ours_is_already_in_front(self) -> None:
         window = foreground.current_window()

@@ -10,6 +10,10 @@ _INPUT_MOUSE = 0
 _MONITOR_DEFAULTTONULL = 0
 _EVENT_SYSTEM_FOREGROUND = 0x0003
 _WINEVENT_SKIPOWNPROCESS = 0x0002
+_SWP_NOSIZE = 0x0001
+_SWP_NOMOVE = 0x0002
+_SWP_NOACTIVATE = 0x0010
+_SWP_ASYNCWINDOWPOS = 0x4000
 
 _callback_type_importable_on_linux = getattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE)
 _EnumWindowsProc = _callback_type_importable_on_linux(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -42,6 +46,13 @@ def take_foreground(hwnd: int) -> None:
         logger.warning("Windows refused the foreground to window 0x%x", hwnd)
 
 
+def put_beneath(hwnd: int, other: int) -> None:
+    if not ctypes.windll.user32.SetWindowPos(
+            wintypes.HWND(hwnd), wintypes.HWND(other), 0, 0, 0, 0,
+            _SWP_NOSIZE | _SWP_NOMOVE | _SWP_NOACTIVATE | _SWP_ASYNCWINDOWPOS):
+        logger.debug("Windows would not put window 0x%x beneath 0x%x", hwnd, other)
+
+
 def _become_the_process_with_the_last_input() -> None:
     # Windows refuses SetForegroundWindow to any other process; an empty mouse event has no effect.
     empty = _INPUT(type=_INPUT_MOUSE)
@@ -50,6 +61,10 @@ def _become_the_process_with_the_last_input() -> None:
 
 def current_window() -> int:
     return ctypes.windll.user32.GetForegroundWindow() or 0
+
+
+def is_open(hwnd: int) -> bool:
+    return bool(ctypes.windll.user32.IsWindow(wintypes.HWND(hwnd)))
 
 
 def is_ours(hwnd: int) -> bool:
