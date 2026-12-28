@@ -49,15 +49,12 @@ class GlobalTrigger(StrEnum):
 TileTrigger = Trigger | GlobalTrigger
 
 _FORMER_HOME_HOLD = "BTN_MODE_HOLD_1S"
-_FORMER_NAMES = {
-    "BTN_MODE_CLICK":  Trigger.HOME_PRESS,
-    _FORMER_HOME_HOLD: Trigger.HOME_HOLD,
-}
+_FORMER_HOME_PRESS = "BTN_MODE_CLICK"
 
 
-def tile_trigger_from(stored: str | None, *, app_answers_home: bool) -> TileTrigger:
-    if stored == _FORMER_HOME_HOLD and app_answers_home:
-        return GlobalTrigger.LEAVING_HOME
-    if stored in _FORMER_NAMES:
-        return _FORMER_NAMES[stored]
+def tile_trigger_from(stored: str | None, *, former_home_hold: TileTrigger = Trigger.HOME_HOLD) -> TileTrigger:
+    if stored == _FORMER_HOME_HOLD:
+        return former_home_hold
+    if stored == _FORMER_HOME_PRESS:
+        return Trigger.HOME_PRESS
     return next((known for known in (*Trigger, *GlobalTrigger) if known == stored), GlobalTrigger.NOT_CHOSEN)

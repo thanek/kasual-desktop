@@ -19,6 +19,7 @@ from domain.input.pad_control import PadControl
 from domain.input.recall_shortcut import RecallShortcut
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
+from domain.provisioning.library_shortcuts import LibraryShortcuts
 from domain.setup.readiness import SetupReadiness
 from kasual_kit.hints import Hints
 from kasual_kit.navigation import Event
@@ -96,6 +97,7 @@ class ConfigurationOverlay(BaseOverlay):
         hud_setup: SetupReadiness | None = None,
         clock: ClockDisplay | None = None,
         recall_shortcut: RecallShortcut | None = None,
+        library_shortcuts: LibraryShortcuts | None = None,
         return_to: SettingsPlace | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
@@ -149,7 +151,7 @@ class ConfigurationOverlay(BaseOverlay):
                               personalization)
         if libraries is not None:
             self._add_section(translate("Kasual Desktop", "Libraries"), _LIBRARIES_ICON, [
-                (None, LibrariesGroup(libraries)), (None, LibraryTitlesGroup(libraries))])
+                (None, LibrariesGroup(libraries, library_shortcuts)), (None, LibraryTitlesGroup(libraries))])
         if hud_setup is not None:
             self._add_section("MangoHud", _HUD_ICON, [(None, HudSetupGroup(hud_setup))])
         if system := system_groups(recall_shortcut, clock, autostart):

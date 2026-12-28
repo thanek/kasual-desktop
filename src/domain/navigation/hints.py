@@ -159,7 +159,7 @@ CONFIGURATION = Hints(
 )
 
 CONFIGURATION_WITH_OPTIONS = Hints(
-    directions=(Direction.UP, Direction.DOWN),
+    directions=(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
     overlay=_HOME_MENU,
     actions=(
         ButtonHint(Button.A, translate("HintBar", "Select")),

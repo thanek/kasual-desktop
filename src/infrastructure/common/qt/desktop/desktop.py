@@ -12,6 +12,7 @@ from kasual_kit.navigation import Event
 from kasual_kit.glyph_set import GlyphSet
 from domain.input.pad_control import PadControl
 from domain.input.recall_shortcut import RecallShortcut
+from domain.provisioning.library_shortcuts import LibraryShortcuts
 from domain.navigation import hints as home_hints
 from infrastructure.common.qt.overlays.info_dialog import InfoDialog
 from infrastructure.common.qt.ui import glass_pane
@@ -88,6 +89,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         hud_setup: SetupReadiness | None = None,
         clock: ClockDisplay | None = None,
         recall_shortcut: RecallShortcut | None = None,
+        library_shortcuts: LibraryShortcuts | None = None,
     ):
         super().__init__()
         self._apps        = apps
@@ -106,6 +108,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._hud_setup = hud_setup
         self._clock = clock
         self._recall_shortcut = recall_shortcut
+        self._library_shortcuts = library_shortcuts
         self._background_sound_player = (
             BackgroundSoundPlayer(self, remember=background_sound.remember_playback)
             if background_sound is not None else None)
@@ -601,7 +604,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             background_sound=self._background_sound,
             libraries=self._app_adder.arrangement if self._app_adder is not None else None,
             hud_setup=self._hud_setup, clock=self._clock, recall_shortcut=self._recall_shortcut,
-            return_to=return_to, parent=self, dim=False,
+            library_shortcuts=self._library_shortcuts, return_to=return_to, parent=self, dim=False,
         )
         overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
         overlay.libraries_changed.connect(self._refresh_libraries)

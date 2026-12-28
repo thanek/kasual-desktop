@@ -93,14 +93,13 @@ def walk_parent_chain(
 
 
 def resolve_recall_trigger(
-    pid:        int,
-    pid_to_app: Mapping[int, App],
-    parent_of:  Callable[[int], int | None],
+    pid:            int,
+    pid_to_trigger: Mapping[int, TileTrigger],
+    parent_of:      Callable[[int], int | None],
 ) -> TileTrigger:
     for current in walk_parent_chain(pid, parent_of):
-        app = pid_to_app.get(current)
-        if app is not None:
-            return app.recall_menu_trigger
+        if current in pid_to_trigger:
+            return pid_to_trigger[current]
     return GlobalTrigger.NOT_CHOSEN
 
 

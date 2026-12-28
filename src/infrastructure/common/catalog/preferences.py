@@ -29,9 +29,10 @@ from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
 from domain.input.recall_shortcut import DEFAULT_TRIGGER, RecallShortcutPreference
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import TileTrigger, Trigger, tile_trigger_from
 from domain.menu.palette import TILE_COLORS
 from domain.provisioning.library_arrangement import LibraryPreference
+from domain.provisioning.library_shortcuts import LibraryShortcutPreference
 from domain.shell.background_hint import BackgroundHintMemory
 from domain.system.actions import POWER_ACTIONS, SLEEP
 from domain.system.clock_display import ClockOption, ClockPreference
@@ -60,6 +61,7 @@ _HIDDEN_LIBRARIES_KEY = "hidden_libraries"
 _LIBRARY_TITLES_KEY = "library_titles"
 _CLOCK_KEY_PREFIX = "clock_"
 _RECALL_SHORTCUT_KEY = "recall_shortcut"
+_LIBRARY_SHORTCUTS_KEY = "library_recall_shortcuts"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _OWN_VIDEO_WALLPAPER_KEY = "own_video_wallpaper"
@@ -274,6 +276,15 @@ class DesktopRecallShortcutPreference(RecallShortcutPreference):
 
     def set_chosen(self, trigger: str) -> None:
         _store(_RECALL_SHORTCUT_KEY, trigger)
+
+
+class DesktopLibraryShortcutPreference(LibraryShortcutPreference):
+    def chosen(self) -> dict[str, TileTrigger]:
+        return {library: tile_trigger_from(trigger)
+                for library, trigger in _stored_mapping(_LIBRARY_SHORTCUTS_KEY).items()}
+
+    def set_chosen(self, triggers: dict[str, TileTrigger]) -> None:
+        _store(_LIBRARY_SHORTCUTS_KEY, triggers)
 
 
 class DesktopWallpaperPreference(WallpaperPreference):

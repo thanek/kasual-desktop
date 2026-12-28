@@ -53,7 +53,7 @@ class ForegroundInspector:
         )
         return WindowTarget(
             window_id=window.id, name=window.title,
-            trigger=app.recall_menu_trigger, pid=window.pid,
+            trigger=self._apps.trigger_over(app), pid=window.pid,
         )
 
     def foreground_pid(self) -> int | None:

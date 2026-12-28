@@ -18,6 +18,7 @@ from .settings_rows import choice_frame
 
 _CARD_WIDTH_PX = 680
 _ROW_SPACING_PX = 8
+_MAX_LABEL_CHARS = 60
 
 
 class ChoicePicker(BaseOverlay):
@@ -48,7 +49,7 @@ class ChoicePicker(BaseOverlay):
         heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
         heading.setStyleSheet(styles.label(24) + "padding-bottom: 10px;")
         layout.addWidget(heading)
-        self._rows = [choice_frame(choice).frame for choice in self._choices]
+        self._rows = [choice_frame(choice, _MAX_LABEL_CHARS).frame for choice in self._choices]
         for index, row in enumerate(self._rows):
             row.mousePressEvent = partial(self._pick_by_pointer, index)
             bind_hover(row, partial(self._cursor.hover, index))

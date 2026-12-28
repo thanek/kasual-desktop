@@ -43,14 +43,14 @@ class ChoiceWidgets:
     label: QLabel
 
 
-def choice_frame(choice: Choice) -> ChoiceWidgets:
+def choice_frame(choice: Choice, max_chars: int = _MAX_LABEL_CHARS) -> ChoiceWidgets:
     frame, layout = choice_row()
     mark = QLabel()
     mark.setFixedSize(MARK_SIZE, MARK_SIZE)
     mark.setStyleSheet("background: transparent;")
     show_mark(mark, choice.chosen)
     layout.addWidget(mark)
-    label = QLabel(truncate(choice.label, _MAX_LABEL_CHARS))
+    label = QLabel(truncate(choice.label, max_chars))
     label.setStyleSheet(choice_row_label(pickable=choice.pickable))
     layout.addWidget(label, 1)
     return ChoiceWidgets(frame, mark, label)

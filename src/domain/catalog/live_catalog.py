@@ -1,6 +1,7 @@
 """The shared, mutable app order every index-keyed consumer reads: the favorites, then games launched from a library."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from operator import attrgetter
 
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
@@ -8,8 +9,10 @@ from domain.input.vocabulary import TileTrigger
 
 
 class LiveCatalog(Sequence[App]):
-    def __init__(self, catalog: AppCatalog) -> None:
+    def __init__(self, catalog: AppCatalog,
+                 trigger_over: Callable[[App], TileTrigger] = attrgetter("recall_menu_trigger")) -> None:
         self._catalog = catalog
+        self.trigger_over = trigger_over
         self._launched: tuple[App, ...] = ()
 
     @property

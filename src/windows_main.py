@@ -144,7 +144,8 @@ def main():
     volume = WindowsVolumeControl()
     brightness = WindowsBrightnessControl()
     from infrastructure.common.catalog.preferences import (
-        DesktopClockPreference, DesktopLibraryPreference, DesktopPowerPreference,
+        DesktopClockPreference, DesktopLibraryPreference, DesktopLibraryShortcutPreference,
+        DesktopPowerPreference,
     )
     power_preference = DesktopPowerPreference()
     from domain.system.clock_display import ClockDisplay
@@ -243,6 +244,7 @@ def main():
             power_preference=power_preference,
             clock=ClockDisplay(DesktopClockPreference()),
             recall_shortcut=recall_shortcut,
+            library_shortcut_preference=DesktopLibraryShortcutPreference(),
         )
         restart_curtain.draw_from(lambda: still_frame_of(desktop))
         appearance.wallpaper.on_change(desktop.wear_wallpaper)

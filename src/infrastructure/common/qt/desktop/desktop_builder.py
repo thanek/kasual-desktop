@@ -13,6 +13,9 @@ from domain.catalog.tile_settings_editor import TileSettingsEditor
 from domain.catalog.window_rules import ProcessTree
 from domain.input.pad_control import PadControl
 from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
+from domain.provisioning.library_shortcuts import (
+    LibraryShortcutPreference, LibraryShortcuts, UnsavedLibraryShortcuts,
+)
 from domain.audio.kasual_output import OutputPicker
 from domain.audio.output import AudioOutputs
 from domain.display.selection import DisplaySelection
@@ -126,15 +129,17 @@ def build_desktop(
     hud_setup: SetupReadiness | None = None,
     clock: ClockDisplay | None = None,
     recall_shortcut: RecallShortcut | None = None,
+    library_shortcut_preference: LibraryShortcutPreference = UnsavedLibraryShortcuts(),
 ) -> Desktop:
     recall_shortcut = recall_shortcut or RecallShortcut(UnsavedRecallShortcut())
+    library_shortcuts = LibraryShortcuts(library_shortcut_preference, recall_shortcut)
     processes = ProcessTree(process_facts.parent_of, process_facts.group_of, process_facts.runs)
     # Shared: the widget registers/forgets overlays; the coordinator pauses/
     # resumes the group as the surface hides and returns.
     overlays = OpenOverlays()
     # Mutable in place, so a tile reorder/recolour is seen by the lifecycle and
     # deferred hide too.
-    live_apps = LiveCatalog(apps)
+    live_apps = LiveCatalog(apps, library_shortcuts.trigger_over)
     # Bound further down; the header acts only once the Desktop is attached.
     parts = make_desktop_parts(
         live_apps, process_manager, processes, surface, clock,
@@ -161,6 +166,7 @@ def build_desktop(
         hud_setup=hud_setup,
         clock=clock,
         recall_shortcut=recall_shortcut,
+        library_shortcuts=library_shortcuts,
     )
 
     nav = FocusNavigator(
@@ -241,7 +247,7 @@ def build_desktop(
     dialogs = DialogHostController(
         gamepad, feedback, overlays, parts.hintbar, nav,
         parts.surface, parts.tilebar,
-        TileSettingsEditor(live_apps, tile_stores.settings, recall_shortcut), widget,
+        TileSettingsEditor(live_apps, tile_stores.settings, library_shortcuts), widget,
         on_tile_select=lambda item: tile_menu.dispatch(item),
         sync_hint_visibility=lambda: chrome.sync(),
     )

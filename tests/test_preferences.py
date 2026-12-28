@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.system.clock_display import ClockOption
 from domain.system.actions import SLEEP, RESTART, SHUTDOWN
 from domain.audio.output import AudioOutput
@@ -13,6 +13,7 @@ from infrastructure.common.catalog.preferences import (
     DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBackgroundSoundPreference,
     DesktopBorrowedOutputMemory,
     DesktopClockPreference, DesktopDisplayPreference, DesktopFontPreference, DesktopLibraryPreference,
+    DesktopLibraryShortcutPreference,
     DesktopOutputPreference, DesktopPowerPreference,
     DesktopRecallShortcutPreference, DesktopRoundnessPreference,
     DesktopThemePreference, DesktopWallpaperPreference,
@@ -247,6 +248,20 @@ class TestRecallShortcutPreference:
     def test_is_remembered(self, cfg):
         DesktopRecallShortcutPreference().set_chosen(Trigger.SELECT_START_HOLD)
         assert DesktopRecallShortcutPreference().chosen() is Trigger.SELECT_START_HOLD
+
+
+class TestLibraryShortcutPreference:
+    def test_nothing_is_chosen_at_first(self, cfg):
+        assert DesktopLibraryShortcutPreference().chosen() == {}
+
+    def test_is_remembered(self, cfg):
+        triggers = {"Steam": GlobalTrigger.AS_SET, "Heroic": Trigger.SELECT_START_HOLD}
+        DesktopLibraryShortcutPreference().set_chosen(triggers)
+        assert DesktopLibraryShortcutPreference().chosen() == triggers
+
+    def test_an_unknown_value_counts_as_not_chosen(self, cfg):
+        (cfg / "preferences.json").write_text('{"library_recall_shortcuts": {"Steam": 7}}')
+        assert DesktopLibraryShortcutPreference().chosen() == {"Steam": GlobalTrigger.NOT_CHOSEN}
 
 
 class TestClockPreference:

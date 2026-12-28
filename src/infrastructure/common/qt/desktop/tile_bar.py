@@ -583,9 +583,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
 
     def _find_trigger_for_pid(self, pid: int) -> TileTrigger:
         running_ids = set(self._app_manager.running_app_ids())
-        pid_to_app = {
-            self._app_manager.running_pid(app.id): app
+        pid_to_trigger = {
+            self._app_manager.running_pid(app.id): self._apps.trigger_over(app)
             for app in self._apps
             if app.id in running_ids
         }
-        return resolve_recall_trigger(pid, pid_to_app, self._processes.parent_of)
+        return resolve_recall_trigger(pid, pid_to_trigger, self._processes.parent_of)

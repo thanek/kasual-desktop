@@ -283,20 +283,17 @@ class TestTargetAtIndex:
 
 
 class TestResolveRecallTrigger:
-    def _app(self, trigger):
-        return App(name="A", command="a", recall_menu_trigger=trigger)
-
     def test_pid_zero_defaults_to_click(self):
         assert resolve_recall_trigger(0, {}, lambda p: None) == GlobalTrigger.NOT_CHOSEN
 
     def test_direct_owner(self):
-        apps = {1000: self._app(Trigger.HOME_HOLD)}
-        assert resolve_recall_trigger(1000, apps, lambda p: None) == Trigger.HOME_HOLD
+        triggers = {1000: Trigger.HOME_HOLD}
+        assert resolve_recall_trigger(1000, triggers, lambda p: None) == Trigger.HOME_HOLD
 
     def test_inherits_through_parent_chain(self):
-        apps = {1000: self._app(Trigger.HOME_HOLD)}
+        triggers = {1000: Trigger.HOME_HOLD}
         parent = {2000: 1000}.get
-        assert resolve_recall_trigger(2000, apps, parent) == Trigger.HOME_HOLD
+        assert resolve_recall_trigger(2000, triggers, parent) == Trigger.HOME_HOLD
 
     def test_unowned_defaults_to_click(self):
         assert resolve_recall_trigger(7777, {}, lambda p: None) == GlobalTrigger.NOT_CHOSEN

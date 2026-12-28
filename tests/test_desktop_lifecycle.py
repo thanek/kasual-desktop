@@ -9,7 +9,7 @@ from domain.appearance.wallpaper import Animation
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.target import AppTarget
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.menu.entry import SETTINGS, UNPIN
 from domain.menu.item import MenuItem
 from domain.menu.palette import TILE_COLORS
@@ -478,6 +478,11 @@ class TestTileSettings:
         for event in ("select", "down", "down", "select", "cancel"):
             mock_gamepad.inject(event)
         assert store.triggers == {0: Trigger.HOME_HOLD}
+
+    def test_a_game_goes_by_its_librarys_shortcut(self, mock_gamepad):
+        game = App(name="Witcher 3", command="steam", args=("steam://rungameid/292030",), id="w3")
+        desktop = _make_desktop(mock_gamepad, apps=[game])
+        assert desktop._apps.trigger_over(desktop._apps[0]) is GlobalTrigger.LEAVING_HOME
 
     def test_can_be_reopened_after_closing(self, desktop, mock_gamepad):
         mock_gamepad.inject("cancel")

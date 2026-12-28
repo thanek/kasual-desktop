@@ -16,6 +16,8 @@ from domain.lifecycle.app_lifecycle import AppLifecycle, _FORWARDER_CEDE_GRACE_M
 from domain.lifecycle.foreground_inspector import ForegroundInspector
 from domain.lifecycle.launch_transitions import LaunchTransitions
 from domain.catalog.app import App, lutris_game_identity
+from domain.catalog.catalog import AppCatalog
+from domain.catalog.live_catalog import LiveCatalog
 from domain.shell.foreground import ForegroundState
 from domain.catalog.target import AppTarget, WindowTarget
 from domain.catalog.window import Window
@@ -111,7 +113,7 @@ def _make(apps=None, visible=False, is_game_pid=None, paused=False, launch_env=N
     wm = MagicMock()
     app_manager = MagicMock()
     app_manager.terminates_without_warning = False
-    apps = apps if apps is not None else [_app()]
+    apps = LiveCatalog(AppCatalog(tuple(apps if apps is not None else [_app()])))
     foreground = ForegroundState()
     deferred_hide = MagicMock()
     deferred_show = MagicMock()

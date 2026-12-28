@@ -33,6 +33,7 @@ from kasual_kit.hints import Button
 from domain.system.actions import CONFIGURATION, ActionDeps
 from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
 from domain.input.vocabulary import GlobalTrigger, Trigger
+from domain.provisioning.library_shortcuts import LibraryShortcuts, UnsavedLibraryShortcuts
 from domain.system.clock_display import ClockDisplay, ClockOption, UnsavedClockPreference
 from domain.system.runner import ActionRunner
 from tests.pointer import enter
@@ -173,7 +174,7 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, restarts=None,
              wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
              interface_effect_selection=None, hud_setup=None, interface_size_selection=None,
-             clock=None, recall_shortcut=None, return_to=None):
+             clock=None, recall_shortcut=None, library_shortcuts=None, return_to=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     restarts = restarts or RestartsBackTo()
     appearance = AppearanceSettings(
@@ -184,7 +185,7 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
         libraries=libraries, hud_setup=hud_setup, clock=clock,
-        recall_shortcut=recall_shortcut, return_to=return_to)
+        recall_shortcut=recall_shortcut, library_shortcuts=library_shortcuts, return_to=return_to)
 
 
 def _labels(overlay):
@@ -377,12 +378,13 @@ class TestAudioSection:
 
 
 class TestLibrariesSection:
-    def _overlay(self, mock_gamepad, order=(), hidden=(), titles_shown=True):
+    def _overlay(self, mock_gamepad, order=(), hidden=(), titles_shown=True, shortcuts=None):
         from domain.provisioning.library_arrangement import LibraryArrangement
         from tests.test_library_arrangement import FakePreference
         preference = FakePreference(order, hidden, titles_shown)
         arrangement = LibraryArrangement(preference, ["Steam", "Heroic"])
-        overlay = _overlay(mock_gamepad, FakeDisplays(), libraries=arrangement)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), libraries=arrangement,
+                           library_shortcuts=shortcuts)
         _open(overlay, "Libraries")
         return overlay, preference
 
@@ -440,6 +442,16 @@ class TestLibrariesSection:
         overlay, _preference = self._overlay(mock_gamepad)
         _press(overlay, Event.DOWN, Event.RIGHT, Event.LEFT)
         assert overlay._in_section and overlay._side == 0
+
+    def test_y_picks_the_shortcut_of_the_library_even_after_it_was_moved(self, mock_gamepad):
+        shortcuts = LibraryShortcuts(UnsavedLibraryShortcuts(), RecallShortcut(UnsavedRecallShortcut()))
+        overlay, _preference = self._overlay(mock_gamepad, shortcuts=shortcuts)
+        _press(overlay, Event.RIGHT, Event.SELECT, Event.LEFT, Event.ACTIONS)
+        for event in (Event.DOWN, Event.SELECT):
+            mock_gamepad.top_handler()(event)
+        assert [choice.value for choice in shortcuts.choices("Steam") if choice.chosen] == [
+            Trigger.SELECT_START_PRESS]
+        assert mock_gamepad.top_handler() == overlay._handle_pad
 
     def test_shows_whether_the_labels_are_on(self, mock_gamepad):
         on, _preference = self._overlay(mock_gamepad)

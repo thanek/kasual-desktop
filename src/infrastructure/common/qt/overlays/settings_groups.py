@@ -24,6 +24,7 @@ from domain.input.pad_control import PadControl
 from domain.input.recall_shortcut import RecallShortcut
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
+from domain.provisioning.library_shortcuts import LibraryShortcuts
 from domain.shared.choice import Choice
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
@@ -37,6 +38,7 @@ from infrastructure.common.qt.ui.video_preview import VideoPreview
 from kasual_kit.hints import Hints
 from .animation_settings import AnimationSettings
 from .base_overlay import BaseOverlay
+from .choice_picker import ChoicePicker
 from .color_picker import ColorExtra, ColorPicker
 from .file_picker import PICTURES, SOUNDS, VIDEOS, FilePicker, folder_or_home
 from .settings_rows import ChoiceWidgets, Row, Side, choice_frame, labelled_switch, show_choices
@@ -343,8 +345,9 @@ class StartupGroup:
 
 
 class LibrariesGroup:
-    def __init__(self, arrangement: LibraryArrangement) -> None:
+    def __init__(self, arrangement: LibraryArrangement, shortcuts: LibraryShortcuts | None) -> None:
         self._arrangement = arrangement
+        self._shortcuts = shortcuts
 
     def fill(self, host: SettingsHost, section: object) -> None:
         rows: list[tuple[QLabel, ToggleSwitch]] = []
@@ -353,18 +356,28 @@ class LibrariesGroup:
         for place, library in enumerate(libraries):
             frame, label, switch = labelled_switch(library.launcher, library.visible)
             rows.append((label, switch))
+            options = (partial(self._open_shortcuts, host, place, self._shortcuts)
+                       if self._shortcuts is not None else None)
             host.add_row(section, Row(
-                frame, activate=partial(self._flip, host, place, rows),
+                frame, activate=partial(self._flip, host, place, rows), options=options,
                 sides=(Side(_MOVE_UP_GLYPH, partial(self._move, host, place, -1, rows),
                             enabled=place > 0),
                        Side(_MOVE_DOWN_GLYPH, partial(self._move, host, place, +1, rows),
-                            enabled=place < last))))
+                            enabled=place < last),
+                       *((Side(_OPTIONS_GLYPH, options),) if options is not None else ()))))
 
     def _flip(self, host: SettingsHost, place: int, rows: list[tuple[QLabel, ToggleSwitch]]) -> None:
         self._arrangement.flip(self._arrangement.libraries()[place].launcher)
         self._show(rows)
         host.feedback.play(Cue.SELECT)
         host.announce_libraries_changed()
+
+    def _open_shortcuts(self, host: SettingsHost, place: int, shortcuts: LibraryShortcuts) -> None:
+        library = self._arrangement.libraries()[place].launcher
+        host.open_above(ChoicePicker(
+            translate("Kasual Desktop", "{0} — opening the Home Menu").format(library),
+            shortcuts.choices(library), partial(shortcuts.choose, library),
+            host.gamepad, host.feedback, dim=False))
 
     def _move(self, host: SettingsHost, place: int, step: int,
               rows: list[tuple[QLabel, ToggleSwitch]]) -> None:

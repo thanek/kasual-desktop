@@ -8,22 +8,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
 from domain.catalog.app import App
-from domain.input.vocabulary import GlobalTrigger, TileTrigger
-
-
-def _inherit_steam_recall_trigger(apps: list[App]) -> list[App]:
-    launcher = next(
-        (a for a in apps if a.launches_through_steam and a.steam_app_id is None),
-        None,
-    )
-    if launcher is None or launcher.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN:
-        return apps
-    return [
-        replace(app, recall_menu_trigger=launcher.recall_menu_trigger)
-        if app.steam_app_id is not None and app.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
-        else app
-        for app in apps
-    ]
+from domain.input.vocabulary import TileTrigger
 
 
 @dataclass(frozen=True)
@@ -35,8 +20,7 @@ class AppCatalog(Sequence[App]):
     @classmethod
     def from_entries(cls, entries: Iterable[tuple[int, str, App]]) -> "AppCatalog":
         ordered = sorted(entries, key=lambda e: (e[0], e[1]))
-        apps = _inherit_steam_recall_trigger([app for _, _, app in ordered])
-        return cls(tuple(apps))
+        return cls(tuple(app for _, _, app in ordered))
 
     def swapped(self, i: int, j: int) -> "AppCatalog":
         apps = list(self.apps)

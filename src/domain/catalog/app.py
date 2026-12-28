@@ -5,12 +5,12 @@ import os
 import re
 import shlex
 from dataclasses import dataclass, field
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import PureWindowsPath
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from domain.catalog.web_kiosk import kiosk_arguments, kiosk_window_class
-from domain.input.vocabulary import GlobalTrigger, TileTrigger, tile_trigger_from
+from domain.input.vocabulary import GlobalTrigger, TileTrigger, Trigger, tile_trigger_from
 
 # freedesktop Exec field codes — we pass no files/URLs, so they are stripped.
 _FIELD_CODES = {
@@ -200,7 +200,7 @@ class App:
             icon_theme=_str_entry(entry, "Icon"),
             color=_str_entry(entry, "X-Kasual-Color") or "#2e3440",
             recall_menu_trigger=tile_trigger_from(
-                _str_entry(entry, RECALL_TRIGGER_KEY), app_answers_home=_answers_home(command)),
+                _str_entry(entry, RECALL_TRIGGER_KEY), former_home_hold=_former_home_hold(command, args)),
             launch_hide_grace_ms=_parse_int(entry.get("X-Kasual-HideGraceMs"), 0),
             env=_parse_env(entry.get("X-Kasual-Env")),
             categories=_parse_categories(entry.get("Categories")),
@@ -240,8 +240,11 @@ class App:
         return entry
 
 
-def _answers_home(command: str) -> bool:
-    return PureWindowsPath(command).stem.lower() == _CLIENT_WITH_ITS_OWN_HOME_MENU
+def _former_home_hold(command: str, args: Sequence[str]) -> TileTrigger:
+    if PureWindowsPath(command).stem.lower() != _CLIENT_WITH_ITS_OWN_HOME_MENU:
+        return Trigger.HOME_HOLD
+    opens_a_game = any(_STEAM_RUNGAMEID.search(token) for token in args)
+    return GlobalTrigger.NOT_CHOSEN if opens_a_game else GlobalTrigger.LEAVING_HOME
 
 
 def _bool_entry(entry: Mapping[str, str], key: str) -> bool:

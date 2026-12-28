@@ -102,6 +102,7 @@ from infrastructure.common.catalog.preferences import (
     DesktopClockPreference,
     DesktopInterfaceSizePreference,
     DesktopLibraryPreference,
+    DesktopLibraryShortcutPreference,
     DesktopPowerPreference,
     DesktopRecallShortcutPreference,
 )
@@ -412,6 +413,7 @@ def main() -> None:
             hud_setup=_hud_setup(hud),
             clock=ClockDisplay(DesktopClockPreference()),
             recall_shortcut=recall_shortcut,
+            library_shortcut_preference=DesktopLibraryShortcutPreference(),
             transition_factories=_transition_factories(),
         )
         restart_curtain.draw_from(lambda: still_frame_of(desktop))

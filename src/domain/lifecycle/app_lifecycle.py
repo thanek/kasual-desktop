@@ -147,7 +147,7 @@ class AppLifecycle(AppControl):
             # So other apps' virtual pads don't interfere.
             self.arrange_windows()
             app = self._apps[idx]
-            self._gamepad.set_app_btn_mode_trigger(app.recall_menu_trigger)
+            self._gamepad.set_app_btn_mode_trigger(self._apps.trigger_over(app))
             self._gamepad.pop_handler(self._pad_handler)
             env = {**self._launch_env(app), **app.env}   # app.env wins
             if not self._start(app, env):
@@ -198,7 +198,7 @@ class AppLifecycle(AppControl):
         self._feedback.play(Cue.SELECT)
         if isinstance(target, AppTarget):
             app = self._apps[target.index]
-            self._gamepad.set_app_btn_mode_trigger(app.recall_menu_trigger)
+            self._gamepad.set_app_btn_mode_trigger(self._apps.trigger_over(app))
             self._arranger.raise_app(app)
             self._put_away_windows_around(app)
             self._transitions.show.arm(app)

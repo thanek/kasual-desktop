@@ -76,23 +76,20 @@ class TestTileChoices:
 
 
 class TestStoredTileTriggers:
-    @pytest.mark.parametrize("stored, app_answers_home, trigger", [
-        (None, False, GlobalTrigger.NOT_CHOSEN),
-        (None, True, GlobalTrigger.NOT_CHOSEN),
-        ("nonsense", False, GlobalTrigger.NOT_CHOSEN),
-        ("BTN_MODE_CLICK", True, Trigger.HOME_PRESS),
-        ("BTN_MODE_HOLD_1S", False, Trigger.HOME_HOLD),
-        ("BTN_MODE_HOLD_1S", True, GlobalTrigger.LEAVING_HOME),
-        ("HOME_HOLD", True, Trigger.HOME_HOLD),
-        ("GLOBAL", True, GlobalTrigger.AS_SET),
-        *((known.value, False, known) for known in (*Trigger, *GlobalTrigger)),
+    @pytest.mark.parametrize("stored, trigger", [
+        (None, GlobalTrigger.NOT_CHOSEN),
+        ("nonsense", GlobalTrigger.NOT_CHOSEN),
+        ("BTN_MODE_CLICK", Trigger.HOME_PRESS),
+        ("BTN_MODE_HOLD_1S", Trigger.HOME_HOLD),
+        *((known.value, known) for known in (*Trigger, *GlobalTrigger)),
     ])
-    def test_are_read(self, stored, app_answers_home, trigger):
-        assert tile_trigger_from(stored, app_answers_home=app_answers_home) is trigger
+    def test_are_read(self, stored, trigger):
+        assert tile_trigger_from(stored) is trigger
 
     @pytest.mark.parametrize("command, trigger", [
         ("/usr/bin/steam", GlobalTrigger.LEAVING_HOME),
         ("'C:\\Start Menu\\Steam.lnk'", GlobalTrigger.LEAVING_HOME),
+        ("steam steam://rungameid/292030", GlobalTrigger.NOT_CHOSEN),
         ("retroarch", Trigger.HOME_HOLD),
     ])
     def test_a_former_hold_on_steam_was_not_the_users_choice(self, command, trigger):
