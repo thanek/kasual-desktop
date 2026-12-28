@@ -7,8 +7,8 @@ Kasual Desktop runs on two platforms from a single shared core:
   through their native IPC; GNOME and Cinnamon are each served by a bundled extension; COSMIC,
   labwc and wayfire through the Wayland toplevel protocols their taskbars use.
   See [compositors.md](compositors.md).
-- **Windows 10/11**: runs the same UI as a desktop surface, currently a
-  development build run from source.
+- **Windows 10/11**: runs the same UI as a desktop surface. Its
+  installer brings its own Python and Qt.
 
 The cross-platform domain logic and Qt UI are shared; only genuinely OS-specific
 pieces (window management, app launching, gamepad, audio, notifications, the

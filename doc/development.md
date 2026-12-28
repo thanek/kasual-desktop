@@ -149,7 +149,7 @@ for one language only). It needs `pylupdate6` and `lrelease`.
 ## Windows
 
 The Windows port runs the same shared UI as a desktop surface (no layer-shell;
-that is Linux-only). There is no installer yet.
+that is Linux-only). To run it from source you need:
 
 - **Windows 10 or 11.**
 - **Python 3.11+** (3.12 recommended). Unlike Linux, Windows uses pip's PyQt6

@@ -100,7 +100,7 @@ No keyboard or mouse needed.
 | Cinnamon 6 | Full | In its Wayland session only, which is not the default one. |
 | Raspberry Pi OS (labwc) | Full | See [Raspberry Pi OS](doc/raspberry-pi.md). Older releases on wayfire are untested. |
 | LXQt, other wlroots compositors | Partial | Window switching only where the compositor offers it. |
-| Windows 10 / 11 | Experimental | Run from source, no installer yet. |
+| Windows 10 (1809+) / 11 | Experimental | 64-bit only. |
 
 On Linux, Kasual Desktop needs a Wayland session; X11 sessions are not supported,
 and there Kasual Desktop only shows a message saying so.
@@ -155,16 +155,24 @@ To run the latest code from the repository instead, see
 
 ### Windows (experimental)
 
-There is no installer yet; Kasual Desktop runs from source. You need Python 3.11+
-(3.12 recommended) and a controller recognised by Windows.
+Download `kasual-desktop-<version>-setup.exe` from
+[GitHub Releases](https://github.com/thanek/kasual-desktop/releases) and run it.
+It needs no administrator rights and brings everything Kasual Desktop runs on,
+which takes about 600 MB on disk.
 
-```powershell
-git clone https://github.com/thanek/kasual-desktop.git
-cd kasual-desktop
-python -m venv venv
-.\venv\Scripts\pip install -r requirements.txt -r requirements-windows.txt
-.\kasual.ps1
-```
+The installer is not signed, so Windows SmartScreen may say that it protected your
+PC. Choose **More info**, then **Run anyway**.
+
+Then start **Kasual Desktop** from the Start menu. Without a gamepad turned on it
+waits in the system tray.
+
+To update, run the installer of the newer version: it closes a running Kasual
+Desktop, together with its File Browser, YouTube and web tiles, and keeps your
+tiles and settings. To uninstall, use **Settings → Apps**; the uninstaller asks
+whether to delete your tiles and settings too.
+
+To run the latest code from the repository instead, see
+[doc/development.md](doc/development.md#windows).
 
 ## First run
 
@@ -181,12 +189,17 @@ There you can also choose to start Kasual Desktop at system startup; the option
 is available later under Configuration → System too, next to the settings of the
 clock: 24-hour time, seconds, the date and the day of the week.
 
-To see the list again, run `kasual-desktop --provisioning` (`.\kasual.ps1
---provisioning` on Windows).
+To see the list again, quit Kasual Desktop and run `kasual-desktop --provisioning`.
+
+On Windows `kasual-desktop` is not on the `PATH`, so give its full path, here and
+in the commands below:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Kasual Desktop\kasual-desktop.cmd" --provisioning
+```
 
 `kasual-desktop show` and `kasual-desktop hide` bring up or minimize an already
-running Kasual Desktop, e.g. from a keyboard shortcut. On Windows it is
-`.\kasual.ps1 show`, and so on for the commands below.
+running Kasual Desktop, e.g. from a keyboard shortcut.
 
 `kasual-desktop show-menu`, `hide-menu` and `toggle-menu` do the same for the
 Home menu, also over a running application. Bind `kasual-desktop toggle-menu` to
@@ -325,10 +338,11 @@ To give a site of your own its own tile, [create one by hand](#by-hand) with thi
 Exec=/usr/share/kasual-desktop/apps/web/web.sh https://example.com
 ```
 
-On Windows run the script with Kasual Desktop's own Python:
+On Windows run the script with Kasual Desktop's own Python, with your user name in
+place of `you`:
 
 ```ini
-Exec="C:\\kasual-desktop\\venv\\Scripts\\pythonw.exe" "C:\\kasual-desktop\\apps\\web\\web.py" https://example.com
+Exec="C:\\Users\\you\\AppData\\Local\\Programs\\Kasual Desktop\\python\\pythonw.exe" "C:\\Users\\you\\AppData\\Local\\Programs\\Kasual Desktop\\apps\\web\\web.py" https://example.com
 ```
 
 ## Screen and interface size (Linux)
