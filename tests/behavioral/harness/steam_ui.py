@@ -438,7 +438,7 @@ _REMEDIES = () if sys.platform == 'win32' else (
     ('the window manager activates Steam again',
      x11_focus.ask_the_window_manager_to_activate_the_active_window),
     ('the X11 input focus leaves Steam and comes back',
-     x11_focus.take_the_input_focus_away_and_back),
+     x11_focus.take_the_input_focus_away),
     ('the mouse moves over Steam', _move_the_mouse_over_steam),
 )
 

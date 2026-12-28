@@ -73,7 +73,7 @@ def ask_the_window_manager_to_activate_the_active_window() -> str:
     return _with_display(_request_activation, 'no activation request')
 
 
-def take_the_input_focus_away_and_back() -> str:
+def take_the_input_focus_away() -> str:
     return _with_display(_refocus, 'no refocus')
 
 
@@ -101,9 +101,11 @@ def _refocus(connection) -> str:
     connection.set_input_focus(X.NONE, X.RevertToParent, X.CurrentTime)
     connection.sync()
     time.sleep(_REFOCUS_GAP_S)
+    if connection.get_input_focus().focus != _NO_WINDOW:
+        return f'the input focus went from 0x{focus.id:x} to None, the compositor gave it back'
     connection.set_input_focus(focus, X.RevertToParent, X.CurrentTime)
     connection.sync()
-    return f'the input focus went to None and back to 0x{focus.id:x}'
+    return f'the input focus went to None and back to 0x{focus.id:x}, given back by the harness'
 
 
 def _describe(connection) -> str:

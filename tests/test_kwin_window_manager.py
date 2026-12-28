@@ -174,3 +174,24 @@ class TestOperations:
         wm._our_pid = 99
         wm.raise_self()
         assert effects() == (["raise {c}"], [None, None, False])
+
+
+class TestSteamFocus:
+    def test_is_watched_while_an_app_has_the_screen(self, wm):
+        wm.screen_given_to_app()
+        assert wm._steam_focus.is_watching()
+        wm.raise_self()
+        assert not wm._steam_focus.is_watching()
+
+    def test_is_watched_again_once_the_menu_closes(self, wm):
+        wm.screen_given_to_app()
+        wm.keyboard_lent_to_menu()
+        assert not wm._steam_focus.is_watching()
+        wm.keyboard_back_from_menu()
+        assert wm._steam_focus.is_watching()
+
+    @pytest.mark.parametrize("resource_class, is_open", [("steam", True), ("steam_app_620", False)])
+    def test_steam_is_known_by_its_own_window(self, wm, resource_class, is_open):
+        wm._request_list_refresh()
+        wm._on_list([_entry("{w}", 41, resourceClass=resource_class)])
+        assert wm._steam_is_open() is is_open

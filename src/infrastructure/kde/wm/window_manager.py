@@ -16,6 +16,9 @@ from PyQt6.QtDBus import QDBusConnection
 
 from domain.catalog.window import Window
 from infrastructure.kde.kwin_scripts import KWinScripts
+from infrastructure.kde.wm.steam_focus import (
+    STEAM_CLASS, SteamFocusRecovery, XWaylandSteamFocus,
+)
 from infrastructure.linux.wm.base import LinuxPollingWindowManager
 
 logger = logging.getLogger(__name__)
@@ -174,6 +177,9 @@ class KWinWindowManager(LinuxPollingWindowManager):
         self._host: _WindowListHost | None = None
         self._listing: str | None = None
 
+        self._steam_focus = SteamFocusRecovery(
+            self._steam_is_open, XWaylandSteamFocus(), parent=self)
+
         self._timeout_guard = QTimer(self)
         self._timeout_guard.setSingleShot(True)
         self._timeout_guard.setInterval(_SCRIPT_TIMEOUT_MS)
@@ -216,7 +222,20 @@ class KWinWindowManager(LinuxPollingWindowManager):
         if owned:
             self._scripts.run_once(act_on_processes(owned, action), tag)
 
+    def screen_given_to_app(self) -> None:
+        self._steam_focus.start()
+
+    def keyboard_lent_to_menu(self) -> None:
+        self._steam_focus.stop()
+
+    def keyboard_back_from_menu(self) -> None:
+        self._steam_focus.start()
+
+    def _steam_is_open(self) -> bool:
+        return any(window.resource_class.lower() == STEAM_CLASS for window in self.cached_windows())
+
     def raise_self(self) -> None:
+        self._steam_focus.stop()
         self._scripts.run_once(
             act_on_processes({self._our_pid}, _RAISE_WITHOUT_ACTIVATION_ANIMATION), 'raise_self')
 
@@ -224,6 +243,7 @@ class KWinWindowManager(LinuxPollingWindowManager):
         super().close()
         self._changed_debounce.stop()
         self._timeout_guard.stop()
+        self._steam_focus.stop()
         self._scripts.unload_all()
         if self._host is not None:
             self._host.cleanup()
