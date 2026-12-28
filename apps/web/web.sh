@@ -5,6 +5,7 @@ readonly APP_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 readonly SERVICE_URL="${1:-}"
 readonly START_PAGE="data:text/html,<body bgcolor=black>"
 readonly BROWSER_WINDOW_NAME="kasual-web"
+readonly YOUTUBE_FOR_TVS="https://www.youtube.com/tv"
 readonly WINDOW_NAME="${KASUAL_DESKTOP_WINDOW_CLASS:-$BROWSER_WINDOW_NAME}"
 readonly DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kasual-desktop"
 readonly PROFILE_DIR="$DATA_DIR/web-profiles/$WINDOW_NAME"
@@ -57,6 +58,9 @@ link_langpack
 only_a_firefox_that_needs_it_gets_the_signed_extension
 
 cp "$APP_DIR/user.js" "$PROFILE_DIR/user.js"
+if [[ "$SERVICE_URL" == "$YOUTUBE_FOR_TVS" ]]; then
+    cat "$APP_DIR/as_a_tv.js" >> "$PROFILE_DIR/user.js"
+fi
 
 export KASUAL_DESKTOP_KIOSK=1
 if [[ -n "$SERVICE_URL" ]]; then

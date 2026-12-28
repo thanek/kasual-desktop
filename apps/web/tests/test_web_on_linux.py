@@ -18,9 +18,9 @@ def open_kiosk(tmp_path):
     firefox.write_text("#!/bin/sh\n")
     firefox.chmod(0o755)
 
-    def run(**environment: str) -> Path:
+    def run(*address: str, **environment: str) -> Path:
         inherited = {name: value for name, value in os.environ.items() if not name.startswith("KASUAL_DESKTOP_")}
-        subprocess.run([LAUNCHER], check=True, env={
+        subprocess.run([LAUNCHER, *address], check=True, env={
             **inherited, "PATH": f"{programs}:{os.environ['PATH']}", "XDG_DATA_HOME": str(tmp_path), **environment})
         return tmp_path / "kasual-desktop" / "web-profiles" / "kasual-web"
 
@@ -40,6 +40,11 @@ def in_profile(profile: Path) -> Path:
 
 def test_the_profile_gets_the_settings(open_kiosk):
     assert "media.eme.enabled" in (open_kiosk() / "user.js").read_text()
+
+
+def test_only_youtube_takes_firefox_for_a_tv(open_kiosk):
+    assert "SMART-TV" in (open_kiosk("https://www.youtube.com/tv") / "user.js").read_text()
+    assert "SMART-TV" not in (open_kiosk("https://www.netflix.com") / "user.js").read_text()
 
 
 def test_firefox_does_not_offer_to_reopen_previous_tabs(open_kiosk):

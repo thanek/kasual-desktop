@@ -78,10 +78,10 @@ No keyboard or mouse needed.
   from the pad on Linux (see [Personalization](#personalization-linux)).
 - **Steam the way you like it.** The Steam tile opens Big Picture, and switches
   a Steam that is already running on the desktop to Big Picture too.
-- **Streaming and the web.** Netflix, Prime Video, Apple TV and any other web
-  page, driven with the pad in your installed Firefox (see
+- **Streaming and the web.** YouTube, Netflix, Prime Video, Apple TV and any other
+  web page, driven with the pad in your installed Firefox (see
   [Streaming and the web](#streaming-and-the-web)).
-- **Bundled apps.** File Browser and YouTube, made for the pad.
+- **Bundled apps.** File Browser, made for the pad.
 - **Stays out of your way.** The mouse pointer hides while the pad is in use,
   notification banners don't get stuck on screen, and the screen doesn't blank
   mid-session.
@@ -163,14 +163,14 @@ which takes about 600 MB on disk.
 The installer is not signed, so Windows SmartScreen may say that it protected your
 PC. Choose **More info**, then **Run anyway**.
 
-The Netflix, Prime Video, Apple TV and web tiles need Firefox. If you do not have
+The YouTube, Netflix, Prime Video, Apple TV and web tiles need Firefox. If you do not have
 it, the installer can download and install it for you.
 
 Then start **Kasual Desktop** from the Start menu. Without a gamepad turned on it
 waits in the system tray.
 
 To update, run the installer of the newer version: it closes a running Kasual
-Desktop, together with its File Browser, YouTube and web tiles, and keeps your
+Desktop, together with its File Browser and web tiles, and keeps your
 tiles and settings. To uninstall, use **Settings → Apps**; the uninstaller asks
 whether to delete your tiles and settings too.
 
@@ -181,10 +181,10 @@ To run the latest code from the repository instead, see
 
 On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 
-- **Linux**: File Browser and YouTube, plus Steam and Heroic when installed,
-  and Netflix, Prime Video, Apple TV and Firefox when your Firefox can
+- **Linux**: File Browser, plus Steam and Heroic when installed,
+  and YouTube, Netflix, Prime Video, Apple TV and Firefox when your Firefox can
   [take the pad](#streaming-and-the-web).
-- **Windows**: File Browser and YouTube, plus Netflix, Prime Video, Apple TV and
+- **Windows**: File Browser, plus YouTube, Netflix, Prime Video, Apple TV and
   Firefox when Firefox is installed, and apps found in the Start Menu.
   Steam opens in Big Picture and Heroic in full screen.
 
@@ -359,8 +359,7 @@ a highlighted tile always takes the same part of its height:
 - **Standard** (the default): a quarter.
 - **Compact**: a fifth.
 
-The bundled apps (File Browser, YouTube) follow the chosen size; other apps do
-not.
+The bundled File Browser follows the chosen size; other apps do not.
 
 Choosing a size restarts Kasual Desktop at once and brings you back to the
 settings. If you set Qt's own scaling

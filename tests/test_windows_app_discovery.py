@@ -9,7 +9,7 @@ Covers the onboarding source for the Windows port:
     via ``looks_like_game``, then depth, then name), ``limit`` cap, and the
     recall trigger that leaves a press of Home for Steam.
   - ``_slug`` / ``_depth`` — the helper functions.
-  - ``builtin_candidates`` — the bundled File Browser / YouTube apps launched via
+  - ``builtin_candidates`` — the bundled File Browser launched via
     the running interpreter's ``pythonw``; missing scripts are skipped.
   - ``_default_candidates`` — the fallback when both bundled and scan are empty.
   - ``WindowsAppDiscovery.extra_candidates`` — combines builtins + scan, falls
@@ -328,14 +328,12 @@ class TestDepth:
 # ── builtin_candidates ────────────────────────────────────────────────────────
 
 class TestBuiltinCandidates:
-    def test_returns_files_and_youtube(self):
+    def test_returns_files(self):
         from pathlib import Path
         with patch(_PROJECT_ROOT, return_value=Path("C:\\kasual")), \
              patch("pathlib.Path.exists", return_value=True):
             cands = builtin_candidates()
-        keys = {c.key for c in cands}
-        assert "files" in keys
-        assert "youtube" in keys
+        assert [c.key for c in cands] == ["files"]
 
     def test_bundled_apps_default_selected(self):
         from pathlib import Path
@@ -346,15 +344,12 @@ class TestBuiltinCandidates:
 
     def test_missing_script_skipped(self):
         from pathlib import Path
-        # The File Browser script exists, the YouTube script doesn't.
         def exists(self):
-            return "file_browser" in str(self)
+            return "file_browser" not in str(self)
         with patch(_PROJECT_ROOT, return_value=Path("C:\\kasual")), \
              patch.object(Path, "exists", exists):
             cands = builtin_candidates()
-        keys = {c.key for c in cands}
-        assert "files" in keys
-        assert "youtube" not in keys
+        assert cands == []
 
     def test_uses_pythonw_when_available(self):
         from pathlib import Path
@@ -410,7 +405,6 @@ class TestExtraCandidates:
         keys = [c.key for c in cands]
         # Builtins first, then scan results.
         assert "files" in keys
-        assert "youtube" in keys
         assert any("steam" in k for k in keys)
 
     def test_falls_back_to_defaults_when_both_empty(self):
@@ -506,6 +500,7 @@ class TestWebKioskTiles:
 
     def test_offered_when_firefox_takes_the_pad(self):
         apps = self._keys(True)
+        assert apps["youtube"].kiosk_window_class == "kasual-web-youtube-com"
         assert apps["netflix"].kiosk_window_class == "kasual-web-netflix-com"
         assert apps["web_browser"].kiosk_window_class == "kasual-web"
 
@@ -523,4 +518,4 @@ class TestWebKioskTiles:
         assert [c.key for c in candidates if "irefox" in c.app.name] == offered
 
     def test_not_offered_otherwise(self):
-        assert not {"netflix", "web_browser"} & self._keys(False).keys()
+        assert not {"youtube", "netflix", "web_browser"} & self._keys(False).keys()

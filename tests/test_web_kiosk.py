@@ -74,6 +74,20 @@ class TestTilesOfEarlierVersions:
         assert app.command == KIOSK
         assert app.wm_class == "kasual-web-netflix-com"
 
+    def test_a_youtube_tile_of_the_former_app_opens_the_kiosk(self):
+        app = with_bundled_identity(App(
+            name="YouTube", command="/usr/share/kasual-desktop/apps/yt/yt.sh", wm_class="kasual-youtube"))
+
+        assert (app.command, app.args) == (KIOSK, ("https://www.youtube.com/tv",))
+        assert app.wm_class == "kasual-web-youtube-com"
+
+    def test_a_youtube_tile_of_the_former_app_opens_the_kiosk_on_windows(self):
+        python = r"C:\kd\python\pythonw.exe"
+        app = with_bundled_identity(App(name="YouTube", command=python, args=(r"C:\kd\apps\yt\src\yt.py",)))
+
+        assert (app.command, app.args) == (python, (r"C:\kd\apps\web\web.py", "https://www.youtube.com/tv"))
+        assert app.wm_class == "kasual-web-youtube-com"
+
     def test_a_script_of_the_same_name_elsewhere_stays_put(self):
         elsewhere = App(name="mine", command="/home/me/bin/vod.sh")
 
@@ -92,5 +106,5 @@ class TestTilesOnWindows:
         assert self.tile("https://www.netflix.com").window_match_keys == ("kasual-web-netflix-com",)
 
     def test_the_interpreter_running_something_else_is_not(self):
-        assert not App(name="x", command=self.PYTHON, args=(r"C:\kd\apps\yt\src\yt.py",)).is_web_kiosk
+        assert not App(name="x", command=self.PYTHON, args=(r"C:\kd\apps\file_browser\src\file_browser.py",)).is_web_kiosk
         assert not App(name="x", command=self.PYTHON).is_web_kiosk

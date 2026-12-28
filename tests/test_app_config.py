@@ -91,7 +91,7 @@ class TestLoadApps:
         assert load_apps()[0].wm_class == "kasual-file-browser"
 
     @pytest.mark.parametrize("script, wm_class", [
-        ("file_browser.py", "kasual-file-browser"), ("yt.py", "kasual-youtube"),
+        ("file_browser.py", "kasual-file-browser"),
         ("someone_elses.py", None),
     ])
     def test_a_bundled_app_run_by_the_windows_interpreter_gets_its_identity(

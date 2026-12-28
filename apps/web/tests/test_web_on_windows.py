@@ -25,7 +25,7 @@ def test_each_tile_gets_its_own_profile(monkeypatch, tmp_path):
 def test_the_profile_gets_the_settings_and_the_signed_extension(tmp_path):
     signed = tmp_path / "signed.xpi"
     signed.write_bytes(b"xpi")
-    web.prepare_profile(tmp_path / "profile", signed)
+    web.prepare_profile(tmp_path / "profile", extension=signed)
 
     assert "media.eme.enabled" in (tmp_path / "profile" / "user.js").read_text()
     assert (tmp_path / "profile" / "extensions" / "kasual-pad@consoledesktop.org.xpi").read_bytes() == b"xpi"
@@ -35,6 +35,14 @@ def test_firefox_does_not_offer_to_reopen_previous_tabs(tmp_path):
     web.prepare_profile(tmp_path / "profile")
 
     assert '"browser.startup.couldRestoreSession.count", -1' in (tmp_path / "profile" / "user.js").read_text()
+
+
+def test_only_youtube_takes_firefox_for_a_tv(tmp_path):
+    settings = {address: web.settings_for(address)
+                for address in (None, "https://www.netflix.com", "https://www.youtube.com/tv")}
+
+    assert [address for address, text in settings.items() if "SMART-TV" in text] == ["https://www.youtube.com/tv"]
+    assert all("media.eme.enabled" in text for text in settings.values())
 
 
 def test_firefox_starts_the_bridge_through_its_manifest(tmp_path):

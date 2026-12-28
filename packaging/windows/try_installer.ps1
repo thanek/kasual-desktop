@@ -7,7 +7,7 @@ $App = Join-Path ([IO.Path]::GetTempPath()) 'Kasual Desktop trial'
 $Silently = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
 $Modules = 'win32gui', 'win32com.client', 'comtypes', 'pycaw.pycaw', 'psutil', 'pygame', 'qtawesome',
     'screen_brightness_control', 'winrt.windows.ui.notifications.management', 'PyQt6.QtMultimedia',
-    'PyQt6.QtNetwork', 'PyQt6.QtOpenGL', 'PyQt6.QtWebEngineWidgets', 'PyQt6.QtWidgets'
+    'PyQt6.QtNetwork', 'PyQt6.QtOpenGL', 'PyQt6.QtWidgets'
 
 function Invoke-Silently([string]$Program, [string[]]$Arguments = @()) {
     $process = Start-Process $Program -ArgumentList ($Silently + $Arguments) -Wait -PassThru

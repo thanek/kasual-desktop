@@ -43,7 +43,7 @@ in-game HUD, …) live behind platform adapters.
 - `lib/kasual_kit/`: code shared by Kasual Desktop and its bundled apps (pad
   interpretation, hint bar, glyphs, palette). See
   [its README](../lib/kasual_kit/README.md).
-- `apps/`: the bundled apps (File Browser, YouTube, web kiosk).
+- `apps/`: the bundled apps (File Browser, web kiosk).
 - `packaging/gnome-extension/`: the Kasual Helper GNOME Shell extension.
 - `packaging/cinnamon-extension/`: the Kasual Helper Cinnamon extension.
 - `packaging/firefox-extension/`: the `kasual-pad` Firefox extension behind the
@@ -72,7 +72,7 @@ database names the buttons of each model.
 ## Tech stack
 
 - **Python 3.11+** (uses `enum.StrEnum`).
-- **PyQt6** + **qtawesome**, **PyQt6-WebEngine** (bundled YouTube app).
+- **PyQt6** + **qtawesome**.
 - **Linux**: `wlr-layer-shell` (LayerShellQt) on KWin, Sway, Hyprland,
   cosmic-comp, labwc and Muffin, GJS extensions on GNOME and Cinnamon, `evdev`, `python-xlib`.
 - **Windows**: `pywin32` (Win32 API), `comtypes` (Core Audio), `psutil`,

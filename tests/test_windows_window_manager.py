@@ -535,7 +535,7 @@ class TestAppBehindAWindow:
         assert self._app_behind(self.HELPER, parent) == (self.HELPER, "steamwebhelper")
 
     @pytest.mark.parametrize("script, name", [
-        ("file_browser.py", "kasual-file-browser"), ("yt.py", "kasual-youtube"),
+        ("file_browser.py", "kasual-file-browser"),
         ("someone_elses.py", "pythonw"),
     ])
     def test_a_window_of_our_own_app_is_known_by_the_script_it_runs(self, script, name):

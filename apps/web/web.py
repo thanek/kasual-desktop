@@ -19,6 +19,7 @@ from kasual_kit.signed_pad_extension import SIGNED_PAD_EXTENSION
 
 START_PAGE = "data:text/html,<body bgcolor=black>"
 BROWSER_WINDOW_NAME = "kasual-web"
+YOUTUBE_FOR_TVS = "https://www.youtube.com/tv"
 BRIDGE_NAME = "org.consoledesktop.kasual_desktop"
 EXTENSION_ID = "kasual-pad@consoledesktop.org"
 _BRIDGE_KEY = rf"Software\Mozilla\NativeMessagingHosts\{BRIDGE_NAME}"
@@ -59,10 +60,15 @@ def profile_dir(window_name: str) -> Path:
     return data / "kasual-desktop" / "web-profiles" / window_name
 
 
-def prepare_profile(profile: Path, extension: Path = SIGNED_PAD_EXTENSION) -> None:
+def settings_for(address: str | None) -> str:
+    files = ["user.js", "as_a_tv.js"] if address == YOUTUBE_FOR_TVS else ["user.js"]
+    return "".join((HERE / file).read_text(encoding="utf-8") for file in files)
+
+
+def prepare_profile(profile: Path, address: str | None = None, extension: Path = SIGNED_PAD_EXTENSION) -> None:
     extensions = profile / "extensions"
     extensions.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(HERE / "user.js", profile / "user.js")
+    (profile / "user.js").write_text(settings_for(address), encoding="utf-8")
     if extension.is_file():
         shutil.copyfile(extension, extensions / f"{EXTENSION_ID}.xpi")
     else:
@@ -139,7 +145,7 @@ def main() -> int:
         logger.error("Firefox is not installed")
         return 1
     profile = profile_dir(os.environ.get("KASUAL_DESKTOP_WINDOW_CLASS") or BROWSER_WINDOW_NAME)
-    prepare_profile(profile)
+    prepare_profile(profile, address)
     register_bridge()
     running = subprocess.Popen([firefox, "--wait-for-browser", "--no-remote", "--profile", str(profile),
                                 "--kiosk", address or START_PAGE], env=kiosk_environment(address))

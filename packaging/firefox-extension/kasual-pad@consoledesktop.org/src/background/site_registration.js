@@ -6,6 +6,7 @@
   const TEST_PAGE_HOST = "127.0.0.1";
   const PRIME_VIDEO_HOST = "www.primevideo.com";
   const APPLE_TV_HOST = "tv.apple.com";
+  const YOUTUBE_FOR_TVS = "*://www.youtube.com/tv*";
   const HOSTS_WITH_THEIR_OWN_ADAPTER = ["www.netflix.com", PRIME_VIDEO_HOST, APPLE_TV_HOST, TEST_PAGE_HOST];
 
   const everyPageOn = (host) => `*://${host}/*`;
@@ -28,7 +29,7 @@
 
   const THE_WEB = {
     matches: ["<all_urls>"],
-    excludeMatches: HOSTS_WITH_THEIR_OWN_ADAPTER.map(everyPageOn),
+    excludeMatches: [...HOSTS_WITH_THEIR_OWN_ADAPTER.map(everyPageOn), YOUTUBE_FOR_TVS],
     allFrames: true,
     start: { css: [], js: ["src/sites/web_layout.js"] },
     idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/sites/web.js"] },
@@ -47,6 +48,15 @@
       atTheStart: ["src/sites/apple_tv_home_page.js"],
     })],
   ]);
+
+  const YOUTUBE = {
+    matches: [YOUTUBE_FOR_TVS],
+    allFrames: false,
+    start: { css: [], js: ["src/sites/youtube_ads.js"] },
+    idle: { css: [], js: ["src/sites/youtube.js"] },
+  };
+
+  const isYouTubeForTvs = ({ hostname, pathname }) => hostname === "www.youtube.com" && pathname.startsWith("/tv");
 
   const relativeToTheExtension = (file) => new URL(file, EXTENSION_ROOT).href.slice(EXTENSION_ROOT.length);
   const shared = (files) => (files ?? []).map(relativeToTheExtension).filter((file) => !file.startsWith(SITE_FILES));
@@ -92,7 +102,9 @@
   };
 
   const siteAt = (url) => {
-    const { hostname } = new URL(url);
+    const address = new URL(url);
+    if (isYouTubeForTvs(address)) return YOUTUBE;
+    const { hostname } = address;
     if (STREAMING_SITES.has(hostname)) return STREAMING_SITES.get(hostname);
     return HOSTS_WITH_THEIR_OWN_ADAPTER.includes(hostname) ? null : THE_WEB;
   };
@@ -131,7 +143,7 @@
 
   KasualPad.browseTheWeb = () => {
     if (theWeb === null) KasualPad.watchTheLocalNetwork();
-    theWeb ??= Promise.all([THE_WEB, ...STREAMING_SITES.values()].map(register)).then(takeEveryLoadedPage);
+    theWeb ??= Promise.all([THE_WEB, YOUTUBE, ...STREAMING_SITES.values()].map(register)).then(takeEveryLoadedPage);
     return theWeb;
   };
 }

@@ -18,13 +18,13 @@ apt, dnf or pacman, whichever it finds. By hand:
 On **Debian/Ubuntu**:
 ```bash
 sudo apt install python3-pyqt6 python3-pyqt6.sip python3-pyqt6.qtmultimedia \
-    python3-pyqt6.qtwebengine python3-qtawesome python3-evdev python3-xlib \
+    python3-qtawesome python3-evdev python3-xlib \
     layer-shell-qt qt6-wayland brightnessctl pulseaudio-utils
 ```
 
 On **Arch Linux**:
 ```bash
-sudo pacman -S python python-pyqt6 python-pyqt6-webengine python-qtawesome \
+sudo pacman -S python python-pyqt6 python-qtawesome \
     python-evdev python-xlib layer-shell-qt qt6-wayland brightnessctl libpulse
 ```
 
@@ -32,9 +32,8 @@ On **Fedora** the qtawesome package is spelled `python3-QtAwesome` (and Qt's
 Wayland platform plugin `qt6-qtwayland`).
 
 Other distros: install the equivalent of `python3-pyqt6` (incl. its
-`QtMultimedia` and `QtWebEngine` modules), `python3-qtawesome`, `python3-evdev`,
+`QtMultimedia` module), `python3-qtawesome`, `python3-evdev`,
 `python3-xlib`, `layer-shell-qt` (LayerShellQt), `qt6-wayland` and `pactl`.
-`QtWebEngine` is required by the bundled YouTube app.
 
 `brightnessctl` is optional. Kasual Desktop tries the brightness backends in order
 and keeps the first one that actually drives a screen: `brightnessctl` (a kernel
@@ -208,9 +207,9 @@ the files it shares.
 `KD_CONFIG_DIR` points Kasual Desktop at another config root; the behavioral
 suite uses it to run against a throwaway catalog.
 
-Tiles of the bundled apps (`yt`, `file_browser`) created by hand need an
+Tiles of the bundled apps (`file_browser`, `web`) created by hand need an
 **absolute** `Exec` path into the checkout (e.g.
-`Exec=/home/you/kasual-desktop/apps/yt/yt.sh`); relative paths do not resolve
+`Exec=/home/you/kasual-desktop/apps/file_browser/file_browser.sh`); relative paths do not resolve
 from `~/.config`.
 
 ## Building packages

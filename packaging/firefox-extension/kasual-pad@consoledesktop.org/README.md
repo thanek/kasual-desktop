@@ -75,6 +75,12 @@ The recipes of Prime Video and Apple TV (`src/sites/prime_video.js`, `src/sites/
 
 Signing in to Prime Video happens on Amazon's hosts, which have no recipe, so the browser bar is there.
 
+### YouTube
+
+A tile with `https://www.youtube.com/tv` opens the version YouTube makes for TVs, which has a navigation of its own. The launchers give that tile's profile the user agent of a TV (`apps/web/as_a_tv.js`), as any other browser is sent to the ordinary site. The recipe (`src/sites/youtube.js`) is therefore the simplest one: it turns the pad into the arrows, Enter and Escape, plays the cues and says what the hint bar shows. It is registered on `/tv` only; the rest of youtube.com is a web page like any other.
+
+`src/sites/youtube_ads.js` leaves the ads out of what YouTube's servers answer. What to leave out is not in the extension but in `apps/web/youtube_ads.json`, which the bridge passes on, so it can change without signing the extension again. Each entry is a path in the answer: `playerResponse.adSlots` removes that field, `[]` stands for every element of a list, and `[-]` before a name removes the elements which have it (`items.[-].adSlotRenderer`). Without the bridge the ads stay.
+
 ## Web pages
 
 The kiosk launcher (`apps/web/web.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bridge Firefox starts inherits it and asks the extension to browse the web. Only then does `src/background/site_registration.js` register the generic adapter (`src/sites/web.js`) on every page except the hosts with an adapter of their own (Netflix, Prime Video, Apple TV, the test page), in every frame. The bridge often answers after the kiosk's first page has started loading, so every page that finishes loading is also checked and given the adapter if it has none. An ordinary Firefox window never gets it.

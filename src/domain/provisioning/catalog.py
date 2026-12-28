@@ -18,12 +18,10 @@ from domain.provisioning.steam_games import STEAM_IN_BIG_PICTURE
 # by the launcher that starts them, because that is all a tile records about them.
 BUNDLED_WM_CLASS = {
     "file_browser.sh": "kasual-file-browser",
-    "yt.sh":           "kasual-youtube",
 }
 BUNDLED_LAUNCHERS = frozenset({*BUNDLED_WM_CLASS, "web.sh"})
 BUNDLED_SCRIPT_WM_CLASS = {
     "file_browser.py": BUNDLED_WM_CLASS["file_browser.sh"],
-    "yt.py":           BUNDLED_WM_CLASS["yt.sh"],
 }
 _WINDOWS_INTERPRETERS = frozenset({"python.exe", "pythonw.exe"})
 
@@ -39,7 +37,10 @@ class StreamingService:
     icon_names: tuple[str, ...]
 
 
+YOUTUBE = StreamingService("youtube", "YouTube", "https://www.youtube.com/tv",
+                           glyph="fa5b.youtube", color="#c0392b", order=30, icon_names=("youtube",))
 STREAMING_SERVICES = (
+    YOUTUBE,
     StreamingService("netflix", "Netflix", "https://www.netflix.com",
                      glyph="fa5s.film", color="#e50914", order=35, icon_names=("netflix",)),
     StreamingService("prime_video", "Prime Video", "https://www.primevideo.com",
@@ -53,6 +54,9 @@ STREAMING_SERVICES = (
 
 _EARLIER_WEB_KIOSK = PurePosixPath("vod", "vod.sh")
 _WEB_KIOSK = PurePosixPath("web", "web.sh")
+_WEB_KIOSK_ON_WINDOWS = PureWindowsPath("web", "web.py")
+_EARLIER_YOUTUBE = PurePosixPath("yt", "yt.sh")
+_EARLIER_YOUTUBE_ON_WINDOWS = PureWindowsPath("yt", "src", "yt.py")
 
 
 def with_the_current_web_kiosk(app: App) -> App:
@@ -60,6 +64,17 @@ def with_the_current_web_kiosk(app: App) -> App:
     if launcher.parts[-2:] != _EARLIER_WEB_KIOSK.parts:
         return app
     return replace(app, command=str(launcher.parent.parent / _WEB_KIOSK))
+
+
+def with_youtube_in_the_web_kiosk(app: App) -> App:
+    if PurePosixPath(app.command).parts[-2:] == _EARLIER_YOUTUBE.parts:
+        kiosk = PurePosixPath(app.command).parent.parent / _WEB_KIOSK
+        return replace(app, command=str(kiosk), args=(YOUTUBE.url,))
+    script = PureWindowsPath(app.args[0]) if app.args else PureWindowsPath()
+    if script.parts[-3:] == _EARLIER_YOUTUBE_ON_WINDOWS.parts:
+        kiosk = script.parents[2] / _WEB_KIOSK_ON_WINDOWS
+        return replace(app, args=(str(kiosk), YOUTUBE.url))
+    return app
 
 
 def is_bundled(command: str) -> bool:
@@ -82,7 +97,7 @@ def with_bundled_identity(app: App) -> App:
     """Tiles provisioned before Kasual Desktop's own apps announced an app_id carry no
     StartupWMClass, so those apps' windows look foreign to Kasual — it would offer to
     close "the window" rather than the app. Their identity is known; fill it in."""
-    app = with_the_current_web_kiosk(app)
+    app = with_youtube_in_the_web_kiosk(with_the_current_web_kiosk(app))
     if app.is_web_kiosk:
         return replace(app, wm_class=app.kiosk_window_class)
     wm_class = _bundled_wm_class(app)
@@ -147,18 +162,6 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
                 color="#5e81ac",
             ),
             order=40,
-            default_selected=True,
-        ),
-        CandidateApp(
-            key="youtube",
-            app=with_real_icon(App(
-                name="YouTube",
-                command=f"{bundled_base}/apps/yt/yt.sh",
-                wm_class=BUNDLED_WM_CLASS["yt.sh"],
-                icon="fa5b.youtube",
-                color="#c0392b",
-            ), "youtube"),
-            order=30,
             default_selected=True,
         ),
     ]

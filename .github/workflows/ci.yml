@@ -33,7 +33,6 @@ jobs:
             python3-pyqt6 \
             python3-pyqt6.sip \
             python3-pyqt6.qtmultimedia \
-            python3-pyqt6.qtwebengine \
             python3-qtawesome \
             python3-evdev \
             python3-xlib \

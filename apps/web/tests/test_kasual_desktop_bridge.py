@@ -233,3 +233,18 @@ def test_without_a_readable_wallpaper_there_is_none(monkeypatch, tmp_path):
     assert wallpaper_of_kasual_desktop() is None
     monkeypatch.delenv("KASUAL_DESKTOP_WALLPAPER")
     assert wallpaper_of_kasual_desktop() is None
+
+
+def test_the_paths_of_the_ads_go_to_the_extension():
+    from kasual_desktop_bridge import ads_of_youtube
+
+    assert "playerResponse.adPlacements" in ads_of_youtube()
+
+
+def test_unreadable_paths_of_the_ads_leave_the_ads_in(monkeypatch, tmp_path):
+    import kasual_desktop_bridge
+
+    broken = tmp_path / "youtube_ads.json"
+    broken.write_text("[", encoding="utf-8")
+    monkeypatch.setattr(kasual_desktop_bridge, "ADS_OF_YOUTUBE", broken)
+    assert kasual_desktop_bridge.ads_of_youtube() == []

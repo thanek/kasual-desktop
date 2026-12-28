@@ -19,6 +19,7 @@ from kasual_kit.pad_frame import PadFrame
 from hold_confirmation import HoldConfirmation
 
 APP_ID = "kasual-web"
+ADS_OF_YOUTUBE = Path(__file__).with_name("youtube_ads.json")
 LENGTH = struct.Struct("=I")
 
 logger = logging.getLogger(__name__)
@@ -132,6 +133,14 @@ def wallpaper_of_kasual_desktop() -> str | None:
     return "data:image/jpeg;base64," + base64.b64encode(picture).decode()
 
 
+def ads_of_youtube() -> list[str]:
+    try:
+        return json.loads(ADS_OF_YOUTUBE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        logger.warning("YouTube keeps its ads: %s", error)
+        return []
+
+
 def where_the_kiosk_starts() -> dict | None:
     if home_page := kiosk_home_page():
         return {"homePage": home_page}
@@ -162,6 +171,7 @@ def main() -> int:
     if kasual_desktop_is_under_test():
         tell_the_extension({"testApi": True})
     if firefox_is_the_kasual_desktop_kiosk():
+        tell_the_extension({"adsOfYouTube": ads_of_youtube()})
         tell_the_extension({"browseTheWeb": True})
     if wallpaper := wallpaper_of_kasual_desktop():
         tell_the_extension({"wallpaper": wallpaper})

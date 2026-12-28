@@ -138,7 +138,6 @@ def _tile_for(name: str, lnk: str, target: str) -> App:
 # Linux .sh launchers): name, script path under <root>/apps/, glyph, colour.
 _BUILTINS = [
     ("files",   "File Browser", "file_browser/src/file_browser.py", "fa5s.folder-open", "#5e81ac"),
-    ("youtube", "YouTube",      "yt/src/yt.py",                     "fa5b.youtube",     "#c0392b"),
 ]
 
 
@@ -148,11 +147,11 @@ def _windowless_python() -> str:
 
 
 def builtin_candidates() -> list[CandidateApp]:
-    """The bundled apps (File Browser, YouTube), always offered at onboarding
+    """The bundled apps (File Browser), always offered at onboarding
     (mirrors Linux 'bundled launchers are always offered').
 
-    Launched via the running interpreter's ``pythonw`` (the venv, so PyQt6/WebEngine
-    resolve) on their ``.py`` — no console window, no launcher file. The repo path
+    Launched via the running interpreter's ``pythonw`` (the venv, so PyQt6
+    resolves) on their ``.py`` — no console window, no launcher file. The repo path
     is used for now; a future installer can re-provision from its install location."""
     from infrastructure.common.bundled import project_root
     root = project_root()

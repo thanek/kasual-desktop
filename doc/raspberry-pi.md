@@ -23,7 +23,7 @@ Install the same Debian packages as any other Debian/Ubuntu host (see
 
 ```bash
 sudo apt install python3-pyqt6 python3-pyqt6.sip python3-pyqt6.qtmultimedia \
-    python3-pyqt6.qtwebengine python3-qtawesome python3-evdev python3-xlib \
+    python3-qtawesome python3-evdev python3-xlib \
     layer-shell-qt qt6-wayland brightnessctl
 ```
 
@@ -36,8 +36,6 @@ What to expect on a Pi:
 - **The wallpaper comes from the Raspberry Pi desktop** - the `wallpaper=` of
   pcmanfm's profile - else from `<config>/wallpaper` like anywhere else.
 - **No MangoHud**, so the in-game HUD toggle stays hidden.
-- **QtWebEngine is heavy on a Pi.** The bundled YouTube app runs, but expect a Pi
-  5 for anything comfortable.
 - **The screensaver is not held off.** The Raspberry Pi session runs no
   `org.freedesktop.ScreenSaver` service, so the inhibition Kasual Desktop takes
   everywhere else does nothing here.

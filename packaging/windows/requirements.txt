@@ -5,8 +5,6 @@ pycaw==20251023
 pygame-ce==2.5.9
 pypiwin32==223
 PyQt6-Qt6==6.11.1
-PyQt6-WebEngine-Qt6==6.11.1
-PyQt6-WebEngine==6.11.0
 PyQt6==6.11.0
 PyQt6_sip==13.11.1
 pywin32==312

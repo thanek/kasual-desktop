@@ -7,7 +7,7 @@ from domain.provisioning.heroic_games import HeroicInstall, heroic_shelf
 from domain.provisioning.steam_games import SteamInstall, steam_game
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import (
-    is_pinned, order_for_adding, pinned_index, starter_candidates,
+    is_pinned, order_for_adding, pinned_index, starter_candidates, with_bundled_identity,
 )
 from domain.provisioning.selection import AppSelection
 from domain.provisioning.provisioning import Provisioning, needs_provisioning
@@ -55,9 +55,8 @@ class TestStarterCandidates:
     def test_bundled_always_present_with_resolved_paths(self):
         cands = starter_candidates(FakeDiscovery(set()), bundled_base="/opt/kd")
         by_key = {c.key: c for c in cands}
-        assert "files" in by_key and "youtube" in by_key
+        assert "files" in by_key
         assert by_key["files"].app.command == "/opt/kd/apps/file_browser/file_browser.sh"
-        assert by_key["youtube"].app.command == "/opt/kd/apps/yt/yt.sh"
 
     def test_system_apps_filtered_by_availability(self):
         none = {c.key for c in starter_candidates(FakeDiscovery(set()), "/x")}
@@ -90,7 +89,7 @@ class TestStarterCandidates:
 
     def test_prefers_real_system_icon_keeping_glyph_fallback(self):
         cands = starter_candidates(
-            FakeDiscovery({"steam"}, icons={"steam", "youtube"}), "/x")
+            FakeDiscovery({"steam", "firefox"}, icons={"steam", "youtube"}), "/x")
         steam = next(c for c in cands if c.key == "steam")
         youtube = next(c for c in cands if c.key == "youtube")
         assert steam.app.icon_theme == "steam" and steam.app.icon == "fa5b.steam"
@@ -107,6 +106,13 @@ class TestStarterCandidates:
         assert netflix.app.command == "/opt/kd/apps/web/web.sh"
         assert netflix.app.args == ("https://www.netflix.com",)
         assert netflix.app.wm_class == "kasual-web-netflix-com"
+
+    def test_youtube_opens_its_tv_version_in_the_kiosk_only_with_firefox(self):
+        assert "youtube" not in {c.key for c in starter_candidates(FakeDiscovery(set()), "/opt/kd")}
+        youtube = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd") if c.key == "youtube")
+        assert youtube.app.command == "/opt/kd/apps/web/web.sh"
+        assert youtube.app.args == ("https://www.youtube.com/tv",)
+        assert youtube.app.wm_class == "kasual-web-youtube-com"
 
     def test_prime_video_is_an_app_of_its_own_in_the_same_launcher(self):
         prime_video = next(c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")
@@ -157,7 +163,7 @@ class TestAppSelection:
 
     def test_seeds_from_default_selected(self):
         sel = AppSelection(self._candidates())
-        assert sel.count == 4
+        assert sel.count == 3
         assert all(sel.is_selected(i) for i in range(sel.count))
 
     def test_toggle_flips_state(self):
@@ -172,7 +178,7 @@ class TestAppSelection:
         sel = AppSelection(cands)
         sel.toggle(1)   # drop the second candidate
         chosen = sel.chosen()
-        assert chosen == [cands[0], cands[2], cands[3]]
+        assert chosen == [cands[0], cands[2]]
 
     def test_chosen_empty_when_all_off(self):
         cands = self._candidates()
@@ -194,7 +200,7 @@ class TestProvisioningUseCase:
     def test_candidates_delegates_to_starter_list(self):
         uc = Provisioning(FakeProvisioning(), FakeDiscovery({"steam"}), "/opt/kd")
         keys = {c.key for c in uc.candidates()}
-        assert keys == {"files", "youtube", "steam"}
+        assert keys == {"files", "steam"}
 
     def test_complete_passes_exactly_the_chosen_candidates(self):
         fake = FakeProvisioning()
@@ -231,7 +237,8 @@ class TestPinnedIndex:
         existing = [App(name="File Browser",
                         command="/usr/share/kasual-desktop/apps/file_browser/file_browser.sh"),
                     App(name="YouTube", command="/usr/share/kasual-desktop/apps/yt/yt.sh")]
-        candidates = self._candidates()
+        candidates = {c.key: c for c in starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")}
+        existing = [with_bundled_identity(app) for app in existing]
         assert is_pinned(candidates["files"], existing)
         assert is_pinned(candidates["youtube"], existing)
 
@@ -340,7 +347,7 @@ class TestAppAdder:
 
     def test_recommends_the_onboarding_apps_in_their_order(self):
         offer = self._adder().offer()
-        assert [c.key for c in offer.recommended] == ["steam", "heroic", "youtube", "files"]
+        assert [c.key for c in offer.recommended] == ["steam", "heroic", "files"]
 
     def test_others_are_the_installed_apps_well_known_first(self):
         offer = self._adder([_installed("zed", "Zed", "zed"),
