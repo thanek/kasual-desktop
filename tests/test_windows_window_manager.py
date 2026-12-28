@@ -14,7 +14,8 @@ from domain.catalog.window_rules import active_window_not_owned_by
 from infrastructure.windows.wm.window_manager import (
     WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WindowsWindowManager, _exe_basename, _get_exe_path, _is_taskbar_eligible,
-    _app_pid_and_name_behind_window_process, _covers_screen, _resolve_uwp_pid, _SKIP_EXES,
+    _app_pid_and_name_behind_window_process, _covers_screen, _in_sight, _resolve_uwp_pid,
+    _SKIP_EXES,
 )
 
 
@@ -55,6 +56,20 @@ class TestIsTaskbarEligible:
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
             windll.user32.GetWindowLongW.side_effect = OSError("denied")
             assert _is_taskbar_eligible(0x100) is True
+
+
+class TestInSight:
+    @pytest.mark.parametrize("cloaked, on_screen, expected", [
+        (0, True, True), (2, True, False), (0, False, False),
+    ])
+    def test_only_a_window_the_user_can_see(self, cloaked, on_screen, expected):
+        module = "infrastructure.windows.wm.window_manager"
+        with patch(f"{module}.ctypes.windll") as windll, \
+             patch(f"{module}.ctypes.byref", lambda target: target), \
+             patch(f"{module}.foreground.is_on_screen", return_value=on_screen):
+            windll.dwmapi.DwmGetWindowAttribute.side_effect = (
+                lambda _hwnd, _attribute, target, _size: setattr(target, "value", cloaked))
+            assert _in_sight(0x100) is expected
 
 
 class TestCoversScreen:
@@ -454,6 +469,13 @@ class TestPerPidOps:
             wm.activate_window("100")
         assert windll.user32.ShowWindow.called is minimized
         windll.user32.SetForegroundWindow.assert_called_once_with(100)
+
+    @pytest.mark.parametrize("move, shown_as", [("put_away_window", 7), ("bring_back_window", 4)])
+    def test_other_windows_leave_and_return_without_taking_the_focus(self, wm, move, shown_as):
+        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
+            getattr(wm, move)("100")
+        hwnd, how = windll.user32.ShowWindowAsync.call_args.args
+        assert (hwnd.value, how) == (100, shown_as)
 
     def test_activate_window_swallows_exception(self, wm):
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:

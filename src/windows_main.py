@@ -78,6 +78,7 @@ def main():
     version = get_version()
 
     from infrastructure.common.qt.ui import top_surface
+    from infrastructure.common.qt.desktop.cede_depth import CedeDepthWatcher
     from infrastructure.common.qt.desktop.deferred_show import DeferredShow
     from infrastructure.windows.qt.desktop_surface import WindowsDesktopSurface, WindowsLaunchHide
     from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
@@ -230,9 +231,12 @@ def main():
                                        is_game_pid=RtssAppProbe().is_3d_app),
             app_adder=app_adder,
             transition_factories=TransitionFactories(
-                hide=lambda wm, pm, _on_cede, withdraw: WindowsLaunchHide.build(
-                    wm, pm, reveal_app=lambda: surface.hide_for_launch(withdraw)),
-                show=lambda wm, pm, on_show: DeferredShow(wm, pm, on_show=on_show)),
+                hide=lambda wm, pm, cede, withdraw: WindowsLaunchHide.build(
+                    wm, pm, on_cede=lambda: surface.give_way_to_launch(cede),
+                    on_hide=lambda: surface.give_way_to_launch(withdraw)),
+                show=lambda wm, pm, on_show: DeferredShow(wm, pm, on_show=on_show),
+                cede_depth=lambda wm, pm, on_sink, on_reveal: CedeDepthWatcher(
+                    wm, pm, on_sink=on_sink, on_reveal=on_reveal)),
             power_preference=power_preference,
             clock=ClockDisplay(DesktopClockPreference()),
             recall_shortcut=recall_shortcut,

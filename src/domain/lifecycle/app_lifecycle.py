@@ -512,11 +512,18 @@ class AppLifecycle(AppControl):
         if isinstance(target, AppTarget):
             self._wm.bring_cache_up_to_date()
             if not self._still_windowed(target.app_id):
+                if self._its_next_window_is_awaited(target.app_id):
+                    return False
                 self.on_app_windows_gone()
                 return True
             self._pending_return = target.app_id
         self.reactivate_desktop()
         return True
+
+    def _its_next_window_is_awaited(self, app_id: str) -> bool:
+        app = self._app_by_id(app_id)
+        return (app is not None and app.steam_app_id is None and self._app_manager.is_running(app_id)
+                and self._transitions.show.is_armed and self._transitions.show.has_seen_window)
 
     def _steam_still_owes_a_window(self) -> bool:
         app = self._app_by_id(self._starting) if self._starting is not None else None

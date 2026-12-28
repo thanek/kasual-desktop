@@ -14,6 +14,7 @@ from infrastructure.common.qt.polling_window_manager import PollingWindowManager
 from infrastructure.windows.epic import epic_app_name_of
 from infrastructure.windows.proc import arguments, environment, parent_pid
 from infrastructure.windows.steam import steam_app_id_of
+from infrastructure.windows.wm import foreground
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,9 @@ WS_EX_APPWINDOW  = 0x00040000
 WS_EX_NOACTIVATE = 0x08000000
 GWL_EXSTYLE      = -20
 GW_OWNER         = 4
+
+_SW_SHOWNOACTIVATE  = 4
+_SW_SHOWMINNOACTIVE = 7
 
 
 def _is_taskbar_eligible(hwnd: int) -> bool:
@@ -119,6 +123,16 @@ def _covers_screen(hwnd: int) -> bool:
 def _contains(outer: wintypes.RECT, inner: wintypes.RECT) -> bool:
     return (outer.left <= inner.left and outer.top <= inner.top
             and outer.right >= inner.right and outer.bottom >= inner.bottom)
+
+
+_DWMWA_CLOAKED = 14
+
+
+def _in_sight(hwnd: int) -> bool:
+    cloaked = wintypes.DWORD()
+    ctypes.windll.dwmapi.DwmGetWindowAttribute(
+        wintypes.HWND(hwnd), _DWMWA_CLOAKED, ctypes.byref(cloaked), ctypes.sizeof(cloaked))
+    return not cloaked.value and foreground.is_on_screen(hwnd)
 
 
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -282,6 +296,7 @@ class WindowsWindowManager(PollingWindowManager):
                             pid=win_pid,
                             active=False,
                             covers_screen=_covers_screen(int(hwnd)),
+                            in_sight=_in_sight(int(hwnd)),
                             desktop_file="",
                             resource_class=basename,
                         ))
@@ -316,6 +331,12 @@ class WindowsWindowManager(PollingWindowManager):
             logger.info("Activated window: %s", window_id)
         except Exception as e:
             logger.warning("Failed to activate window %s: %s", window_id, e)
+
+    def put_away_window(self, window_id: str) -> None:
+        ctypes.windll.user32.ShowWindowAsync(wintypes.HWND(int(window_id)), _SW_SHOWMINNOACTIVE)
+
+    def bring_back_window(self, window_id: str) -> None:
+        ctypes.windll.user32.ShowWindowAsync(wintypes.HWND(int(window_id)), _SW_SHOWNOACTIVATE)
 
     def close_window(self, window_id: str) -> None:
         try:

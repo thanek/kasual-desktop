@@ -41,7 +41,8 @@ from Linux:
   `EnumWindows` says what is there, from the top down.
 - **The focus** goes to KD's Home menu when it opens over a game, so the game is checked for
   staying right beneath KD rather than for keeping the focus.
-- **KD hides its Desktop** to reveal a plain window instead of sinking it under one.
+- **KD sinks its Desktop** beneath every other window by the window order, not by a layer. The
+  taskbar shows over it while a plain window has the focus.
 - **The fake game** runs in copies of `python.exe`, one named after each tile
   (`named_interpreter.py`), because KD knows a window's app by its executable. It reads the
   pad through XInput. The tile's process tells the launch nothing when it ends, so the

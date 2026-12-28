@@ -48,7 +48,7 @@ from infrastructure.linux.input.gamepad_watcher import GamepadWatcher
 from infrastructure.common.qt.desktop import (
     Desktop, GamepadAccessCheck, LaunchPolicy, ProcessFacts, TileStores, TransitionFactories, build_desktop,
 )
-from infrastructure.linux.qt.desktop.cede_depth import CedeDepthWatcher
+from infrastructure.common.qt.desktop.cede_depth import CedeDepthWatcher
 from infrastructure.common.qt.desktop.deferred_hide import DeferredHide
 from infrastructure.common.qt.desktop.deferred_show import DeferredShow
 from infrastructure.common.qt.cursor_auto_hide import CursorAutoHide

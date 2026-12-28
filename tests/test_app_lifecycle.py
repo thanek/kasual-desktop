@@ -11,6 +11,8 @@ from types import SimpleNamespace
 from dataclasses import replace
 from unittest.mock import ANY, MagicMock
 
+import pytest
+
 from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.lifecycle.app_lifecycle import AppLifecycle, _FORWARDER_CEDE_GRACE_MS
 from domain.lifecycle.foreground_inspector import ForegroundInspector
@@ -721,6 +723,15 @@ class TestOnAppFinished:
         c.wm.cached_windows.return_value = []
         c.lc.check_pending_return()
         assert c.fg.current.app_id == c.apps[1].id
+
+    @pytest.mark.parametrize("still_running", [True, False])
+    def test_a_gap_between_two_windows_of_a_running_app_brings_no_desktop_back(self, still_running):
+        c = _make(visible=False)
+        c.fg.set(AppTarget(index=0, app_id=c.apps[0].id, name=c.apps[0].name))
+        c.am.is_running.return_value = still_running
+        c.ds.has_seen_window = True
+        assert c.lc.return_unless_a_launch_is_due() is not still_running
+        assert c.view.shown == (0 if still_running else 1)
 
     def test_the_desktop_returns_from_an_app_that_never_shows_a_window_of_its_own(self):
         c, returned = self._steam_launch_with_the_bare_desktop_in_front(app=_app())

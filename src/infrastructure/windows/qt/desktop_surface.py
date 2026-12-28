@@ -6,10 +6,13 @@ widget is made its OWN frameless, always-on-top (WS_EX_TOPMOST) top-level window
 Because the widget *is* the surface, show/hide/activate/resume all operate on it
 directly and uniformly, exactly like the Linux layer-shell path.
 
-It also owns the *reactivation* trigger: when the Desktop is hidden to reveal a
+Ceding the screen to a launched app keeps the window shown beneath all others, so an
+app's plain window has the Desktop around it rather than the Windows one.
+
+It also owns the *reactivation* trigger: when the Desktop is ceded to a
 launched app, there is no reliable activation event for a topmost window, so this
 strategy polls the foreground window. When the Windows desktop itself
-(Progman/WorkerW) comes forward — i.e. the app it ceded focus to has gone — it
+(Progman/WorkerW) or the ceded Desktop comes forward — i.e. the app it ceded focus to has gone — it
 fires the reactivate callback, which the Desktop routes to
 ``AppLifecycle.reactivate_desktop`` (idempotent).
 
@@ -29,6 +32,7 @@ from domain.lifecycle.launch_hide import LaunchHide
 from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
 from infrastructure.common.qt.desktop.deferred_hide import DeferredHide
+from infrastructure.windows.qt.bottom_pin import BottomPin
 from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
 from infrastructure.windows.wm import foreground
 
@@ -50,6 +54,8 @@ class WindowsDesktopSurface:
         self._widget: QWidget | None = None
         self._restore_timer: QTimer | None = None
         self._on_reactivate: Callable[[], bool] | None = None
+        self._bottom = BottomPin()
+        self._ceded = False
 
     @property
     def widget(self) -> QWidget | None:
@@ -66,44 +72,50 @@ class WindowsDesktopSurface:
 
     def show_fullscreen(self) -> None:
         self._stop_restore_monitor()
+        self._ceded = False
+        self._bottom.release()
         self._widget.showFullScreen()
         self._widget.raise_()
         self._keeper.take(self._widget)
 
     def hide(self) -> None:
         # Plain hide (session disconnect / minimize): stays hidden, no auto-return.
+        self._keeper.leave(self._widget)
         self._widget.hide()
+        self._ceded = False
+        self._bottom.release()
 
     def drop_below(self) -> None:
-        # No layer-shell on Windows — ceding the screen is a plain hide; the
-        # launch path starts the foreground monitor via hide_for_launch().
-        self._widget.hide()
+        self._keeper.leave(self._widget)
+        if self._widget.isVisible():
+            self._ceded = True
+            self._bottom.pin(int(self._widget.winId()))
 
     def sink(self, under_windows: bool) -> None:
-        pass   # ceding already unmapped the window
+        pass   # ceding already put the window beneath all others
 
     def activate(self) -> None:
         self._keeper.take(self._widget)
 
     def is_visible(self) -> bool:
-        return self._widget.isVisible() if self._widget is not None else False
+        return self.is_on_screen() and not self._ceded
 
     def is_on_screen(self) -> bool:
-        return self.is_visible()   # ceding unmaps here
+        return self._widget.isVisible() if self._widget is not None else False
 
     def is_sunk(self) -> bool:
-        return False
+        return self._ceded
 
     def on_reactivate(self, callback: Callable[[], bool]) -> None:
         self._on_reactivate = callback
 
-    # ── Launch-hide (deferred hide when an app starts) ───────────────────────
+    # ── Launch ───────────────────────────────────────────────────────────────
 
-    def hide_for_launch(self, withdraw: Callable[[], None]) -> None:
-        """Withdraw the Desktop and its bars to reveal a freshly launched app, and
+    def give_way_to_launch(self, leave_the_front: Callable[[], None]) -> None:
+        """Take the Desktop and its bars from over a freshly launched app, and
         start watching so the Desktop returns when that app closes (the only restore
         signal for apps with no trackable process, e.g. ms-settings)."""
-        withdraw()
+        leave_the_front()
         QTimer.singleShot(1500, self._start_restore_monitor)
 
     # ── Foreground monitor ───────────────────────────────────────────────────
@@ -126,9 +138,13 @@ class WindowsDesktopSurface:
             self._stop_restore_monitor()
             return
         window = foreground.current_window()
-        win_class = foreground.window_class(window) if window else ""
-        if win_class in _DESKTOP_WIN_CLASSES and self._desktop_returned():
+        if self._nothing_but_a_desktop_shows(window) and self._desktop_returned():
             self._stop_restore_monitor()
+
+    def _nothing_but_a_desktop_shows(self, window: int) -> bool:
+        if not window or (self._ceded and window == int(self._widget.winId())):
+            return True
+        return foreground.window_class(window) in _DESKTOP_WIN_CLASSES
 
     def _desktop_returned(self) -> bool:
         return self._on_reactivate is None or self._on_reactivate()
@@ -147,9 +163,9 @@ class WindowsLaunchHide:
 
     @classmethod
     def build(cls, wm: WindowManager, app_manager: ProcessManager,
-              reveal_app: Callable[[], None]) -> "WindowsLaunchHide":
-        wait_for_window = partial(DeferredHide, wm, app_manager, on_cede=reveal_app,
-                                  on_hide=reveal_app, settle_ms=_WINDOW_SETTLE_MS)
+              on_cede: Callable[[], None], on_hide: Callable[[], None]) -> "WindowsLaunchHide":
+        wait_for_window = partial(DeferredHide, wm, app_manager, on_cede=on_cede,
+                                  on_hide=on_hide, settle_ms=_WINDOW_SETTLE_MS)
         return cls(
             for_a_store=wait_for_window(),
             for_an_app=wait_for_window(guard_ms=_APP_WINDOW_TIMEOUT_MS,

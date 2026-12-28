@@ -203,7 +203,7 @@ class TestWindowsLaunchHide:
     def test_the_desktop_stays_until_the_app_covers_the_screen(self, qapp):
         wm, processes, reveal = MagicMock(), MagicMock(), MagicMock()
         processes.running_pid.return_value = None
-        hide = WindowsLaunchHide.build(wm, processes, reveal_app=reveal)
+        hide = WindowsLaunchHide.build(wm, processes, on_cede=reveal, on_hide=MagicMock())
         hide.arm(App(name="Foo", command="foo", id="foo"))
         windows_updated = wm.on_windows_updated.call_args.args[0]
         with patch.object(desktop_surface.foreground, "current_window", return_value=0):
@@ -229,12 +229,55 @@ class TestAnotherAppInFront:
             assert desktop_surface.another_app_in_front() is expected
 
 
-class TestHideForLaunch:
-    def test_the_whole_desktop_view_withdraws_not_just_its_window(self, monkeypatch):
+class TestCeding:
+    @pytest.fixture
+    def surface(self, qapp):
+        surface = WindowsDesktopSurface(MagicMock())
+        surface._bottom = MagicMock()
+        widget = QWidget()
+        surface.install(widget)
+        widget.show()
+        yield surface
+        widget.close()
+
+    def test_the_ceded_desktop_stays_on_screen_beneath_the_app(self, surface):
+        surface.drop_below()
+        assert (surface.is_visible(), surface.is_on_screen(), surface.is_sunk()) == (False, True, True)
+        surface._bottom.pin.assert_called_once_with(int(surface.widget.winId()))
+        surface._keeper.leave.assert_called_once_with(surface.widget)
+
+    def test_it_comes_back_over_the_app(self, surface):
+        surface.drop_below()
+        surface.show_fullscreen()
+        assert (surface.is_visible(), surface.is_sunk()) == (True, False)
+        surface._bottom.release.assert_called_once_with()
+
+    def test_a_withdrawn_desktop_leaves_the_screen(self, surface):
+        surface.drop_below()
+        surface.hide()
+        assert (surface.is_on_screen(), surface.is_sunk()) == (False, False)
+
+    def test_a_hidden_desktop_does_not_show_up_by_ceding(self, surface):
+        surface.hide()
+        surface.drop_below()
+        assert (surface.is_on_screen(), surface.is_sunk()) == (False, False)
+
+    def test_it_returns_when_left_alone_in_front(self, surface):
+        surface.on_reactivate(returned := MagicMock())
+        surface.drop_below()
+        surface._restore_timer = MagicMock()
+        with patch.object(desktop_surface.foreground, "current_window",
+                          return_value=int(surface.widget.winId())):
+            surface._check_foreground()
+        returned.assert_called_once_with()
+
+
+class TestGiveWayToLaunch:
+    def test_the_whole_desktop_view_gives_way_not_just_its_window(self, monkeypatch):
         from infrastructure.windows.qt import desktop_surface as mod
         timer = MagicMock()
         monkeypatch.setattr(mod, "QTimer", timer)
-        surface, withdraw = _make_surface(), MagicMock()
-        surface.hide_for_launch(withdraw)
-        withdraw.assert_called_once_with()
+        surface, cede = _make_surface(), MagicMock()
+        surface.give_way_to_launch(cede)
+        cede.assert_called_once_with()
         timer.singleShot.assert_called_once_with(1500, surface._start_restore_monitor)

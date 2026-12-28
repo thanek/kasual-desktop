@@ -53,7 +53,7 @@ def cover_in_window_order(from_the_top: list[dict], kd_pid: int | None) -> Cover
 
 def _cover_known_to_kd(snapshot: dict) -> Cover:
     if sys.platform == 'win32':
-        return cover_in_kds_state(snapshot, cedes_by_sinking=False)
+        return cover_in_kds_state(snapshot, cedes_by_sinking=True)
     from infrastructure.linux.backend import backend_for
     from infrastructure.linux.compositor import detect_compositor
     return cover_in_kds_state(snapshot, backend_for(detect_compositor()).desktop_sinks_to_cede)

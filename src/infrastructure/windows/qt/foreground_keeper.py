@@ -52,6 +52,9 @@ class ForegroundKeeper:
         foreground.take_foreground(int(widget.winId()))
         self._start_checking()
 
+    def leave(self, widget: QWidget) -> None:
+        self._taken = [other for other in self._taken if other is not widget]
+
     def _remember_other_window_unless_ours_is_already_in_front(self) -> None:
         window = foreground.current_window()
         if window and not foreground.is_ours(window):

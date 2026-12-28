@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 from domain.catalog.app import App
 from domain.catalog.window import Window
-from infrastructure.linux.qt.desktop.cede_depth import CedeDepthWatcher
+from infrastructure.common.qt.desktop.cede_depth import CedeDepthWatcher
 
 
 def _make():
