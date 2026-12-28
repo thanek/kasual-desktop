@@ -41,11 +41,11 @@
 
   const isBelowTheScreen = (element) => element.getBoundingClientRect().top >= innerHeight;
 
-  const jumpToSection = (focus, step) => {
+  const jumpToSection = (focus, step, widgets) => {
     const start = PageSections.startNextTo(focus.current, step);
     if (start === null) return;
     scrollTo({ top: start - innerHeight * PageSections.READING_LINE_RATIO, behavior: "instant" });
-    const entry = PageSections.firstOf(KasualPad.widgetsIn(document), start);
+    const entry = PageSections.firstOf(widgets, start);
     if (entry && !isBelowTheScreen(entry)) focus.jumpTo(entry);
   };
 
@@ -68,8 +68,8 @@
       [Intent.CANCEL]: (focus) => this.#cancel(focus),
       [Intent.SECTION_PREV]: () => history.back(),
       [Intent.SECTION_NEXT]: () => history.forward(),
-      [Intent.VOLUME_DOWN]: (focus) => jumpToSection(focus, -1),
-      [Intent.VOLUME_UP]: (focus) => jumpToSection(focus, +1),
+      [Intent.VOLUME_DOWN]: (focus) => jumpToSection(focus, -1, this.#widgetsIn(document)),
+      [Intent.VOLUME_UP]: (focus) => jumpToSection(focus, +1, this.#widgetsIn(document)),
       [Intent.ZOOM_IN]: () => this.#zoom(+1),
       [Intent.ZOOM_OUT]: () => this.#zoom(-1),
     };
@@ -133,6 +133,10 @@
       if (this.#player.isOpen) return this.#player.navigableIn(scope);
       const widgets = this.#widgetsNotUnderAVideo(scope);
       return scope === this.#modal ? [...widgets, ...KasualPad.framesIn(scope)] : widgets;
+    }
+
+    isOutOfThePadsWay() {
+      return false;
     }
 
     sameSection() {
@@ -207,8 +211,12 @@
       if (!isTheTopFrame) browser.runtime.sendMessage({ cancelFromAFrame: true }).catch(() => {});
     }
 
+    #widgetsIn(scope) {
+      return KasualPad.widgetsIn(scope, { isOutOfThePadsWay: (widget) => this.isOutOfThePadsWay(widget) });
+    }
+
     #widgetsNotUnderAVideo(scope) {
-      const widgets = KasualPad.widgetsIn(scope);
+      const widgets = this.#widgetsIn(scope);
       if (!this.#player.coversThePage) return widgets;
       return widgets.filter((widget) => KasualPad.isOffTheScreen(widget) || KasualPad.isInSight(widget));
     }

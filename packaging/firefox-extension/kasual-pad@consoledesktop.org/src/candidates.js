@@ -96,10 +96,12 @@
 
   const MODAL_DIALOG = "dialog:modal";
 
-  KasualPad.widgetsIn = (scope) => {
+  KasualPad.widgetsIn = (scope, { isOutOfThePadsWay = () => false } = {}) => {
     const widgets = new Set(renderedElementsIn(scope).filter((element) => element.matches(WIDGET_SELECTOR)));
     const clickables = clickableRootsIn(scope).filter((element) => !widgets.has(element));
-    return innermostOnly([...widgets, ...clickables].filter(isReachable));
+    const withinThePadsReach = [...widgets, ...clickables]
+      .filter((element) => isReachable(element) && !isOutOfThePadsWay(element));
+    return innermostOnly(withinThePadsReach);
   };
 
   KasualPad.renderedVideos = () =>

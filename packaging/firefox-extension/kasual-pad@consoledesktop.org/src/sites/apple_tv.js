@@ -48,8 +48,8 @@
       super(addressToast, SELECTOR);
     }
 
-    navigableIn(scope) {
-      return super.navigableIn(scope).filter((widget) => !opensTheMenuOfATile(widget));
+    isOutOfThePadsWay(widget) {
+      return opensTheMenuOfATile(widget);
     }
 
     scrollRow(focused, step) {
