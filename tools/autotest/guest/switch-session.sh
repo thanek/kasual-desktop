@@ -131,8 +131,9 @@ session=$(pick_session "$@")
 info "$dm: autologin $user, session $session"
 end_other_sessions
 configure_autologin "$user" "$session"
+systemctl stop display-manager.service
 systemctl reset-failed "$dm.service" 2>/dev/null || true
-systemctl restart display-manager.service
+systemctl start display-manager.service
 
 for _ in $(seq 120); do
     if sid=$(graphical_session_of "$user"); then
