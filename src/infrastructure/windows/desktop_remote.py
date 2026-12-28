@@ -25,6 +25,7 @@ class DesktopRemotePipe(NamedPipeApi):
         show_menu: Callable[[], None],
         hide_menu: Callable[[], None],
         toggle_menu: Callable[[], None],
+        quit: Callable[[], None],
         parent: QObject | None = None,
         name: str = PIPE_NAME,
     ) -> None:
@@ -34,6 +35,7 @@ class DesktopRemotePipe(NamedPipeApi):
             "ShowMenu": _logged("show the Home menu", show_menu),
             "HideMenu": _logged("hide the Home menu", hide_menu),
             "ToggleMenu": _logged("toggle the Home menu", toggle_menu),
+            "Quit": _logged("quit", quit),
         }, parent, title="Desktop remote")
 
 

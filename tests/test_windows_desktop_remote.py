@@ -16,9 +16,24 @@ from infrastructure.common.remote_commands import REMOTE_COMMANDS
 
 _ROOT = Path(__file__).resolve().parent.parent
 _PIPE = "kasual-desktop-remote-unit-test"
+_PIPE_OF_A_QUITTING_DESKTOP = "kasual-desktop-remote-quit-unit-test"
+_DESKTOP_THAT_CAN_QUIT = f"""
+import sys
+sys.path[:0] = ["src", "lib"]
+from PyQt6.QtWidgets import QApplication
+from infrastructure.windows.desktop_remote import DesktopRemotePipe
+from session import quit_once_answered
+app = QApplication([])
+app.setQuitOnLastWindowClosed(False)
+others = dict.fromkeys(("show", "hide", "show_menu", "hide_menu", "toggle_menu"), lambda: None)
+remote = DesktopRemotePipe(**others, quit=quit_once_answered(app), name="{_PIPE_OF_A_QUITTING_DESKTOP}")
+print("listening", flush=True)
+sys.exit(app.exec())
+"""
 _HANDLERS = {
     "show": "show", "hide": "hide",
     "show-menu": "show_menu", "hide-menu": "hide_menu", "toggle-menu": "toggle_menu",
+    "quit": "quit",
 }
 
 
@@ -54,6 +69,19 @@ def test_each_command_reaches_its_own_handler(qtbot, handlers, command):
 
     assert telling.exit_code == 0
     assert [name for name, handler in handlers.items() if handler.called] == [_HANDLERS[command]]
+
+
+def test_quit_is_answered_before_the_desktop_ends():
+    from infrastructure.windows.desktop_remote import tell_running_desktop
+    desktop = subprocess.Popen([sys.executable, "-c", _DESKTOP_THAT_CAN_QUIT], cwd=_ROOT,
+                               stdout=subprocess.PIPE, text=True)
+    try:
+        assert desktop.stdout.readline().strip() == "listening"
+        assert tell_running_desktop("quit", _PIPE_OF_A_QUITTING_DESKTOP) == 0
+        assert desktop.wait(timeout=10) == 0
+    finally:
+        desktop.kill()
+        desktop.communicate()
 
 
 def test_a_garbage_collection_right_after_connecting_loses_no_command(qtbot, handlers, remote):

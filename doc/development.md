@@ -122,6 +122,7 @@ Options:
   already running, the same as Show in the tray menu or Minimize
   Kasual Desktop in the Home menu.
 - `show-menu` / `hide-menu` / `toggle-menu`: the same for its Home menu.
+- `quit`: closes the running Kasual Desktop, the same as Quit in the tray menu.
 
 Running from sources enables the test API automatically (`KD_TEST_API`), which
 the behavioral suite talks to.

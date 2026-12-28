@@ -35,8 +35,9 @@ from version import get_version, test_api_enabled
 from session import (
     build_controller, build_tray, draw_the_controls_in_hand, expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
-    minimize_if_visible, no_screensaver_while_shown, run_onboarding_or_start, setup_logging,
-    sound_follows_kasual, start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
+    minimize_if_visible, no_screensaver_while_shown, quit_once_answered, run_onboarding_or_start,
+    setup_logging, sound_follows_kasual, start_once_running_stop_on_quit, still_frame_of,
+    wire_notification_badge,
 )
 from look import (
     appearance_settings, background_sound, frost_what_lies_behind, wear_the_chosen_look,
@@ -441,7 +442,8 @@ def main() -> None:
         DesktopRemote(show=greeted_show(feedback, desktop),
                       hide=minimize_if_visible(desktop),
                       show_menu=controller.show_menu, hide_menu=controller.hide_menu,
-                      toggle_menu=controller.toggle_menu, parent=app)
+                      toggle_menu=controller.toggle_menu,
+                      quit=quit_once_answered(app), parent=app)
 
         draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
         apps_channel = AppsChannel(

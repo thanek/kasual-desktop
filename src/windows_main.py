@@ -28,8 +28,9 @@ def main():
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
         greeted_show, hide_idle_pointer_while_a_gamepad_drives, minimize_if_visible,
-        no_screensaver_while_shown, run_onboarding_or_start, setup_logging, sound_follows_kasual,
-        start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
+        no_screensaver_while_shown, quit_once_answered, run_onboarding_or_start, setup_logging,
+        sound_follows_kasual, start_once_running_stop_on_quit, still_frame_of,
+        wire_notification_badge,
     )
 
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "kasual-desktop"
@@ -270,7 +271,8 @@ def main():
         DesktopRemotePipe(show=greeted_show(feedback, desktop),
                           hide=minimize_if_visible(desktop),
                           show_menu=controller.show_menu, hide_menu=controller.hide_menu,
-                          toggle_menu=controller.toggle_menu, parent=app)
+                          toggle_menu=controller.toggle_menu,
+                          quit=quit_once_answered(app), parent=app)
 
         no_screensaver_while_shown(app, desktop, WindowsScreenSaverInhibitor())
         wire_notification_badge(notification_source, desktop)

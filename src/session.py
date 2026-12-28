@@ -129,6 +129,10 @@ def minimize_if_visible(desktop) -> Callable[[], None]:
     return minimize
 
 
+def quit_once_answered(app: QApplication) -> Callable[[], None]:
+    return lambda: QTimer.singleShot(0, app.quit)
+
+
 def build_tray(
     *,
     feedback,

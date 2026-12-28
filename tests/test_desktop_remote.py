@@ -11,7 +11,7 @@ import pytest
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="session bus remote is Linux-only")
 
 from domain.shared.feedback import Cue
-from session import greeted_show, minimize_if_visible
+from session import greeted_show, minimize_if_visible, quit_once_answered
 
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,7 +29,7 @@ def remote_for(qapp, bus):
     from infrastructure.linux.desktop_remote import DesktopRemote
 
     def build(**handlers):
-        commands = ("show", "hide", "show_menu", "hide_menu", "toggle_menu")
+        commands = ("show", "hide", "show_menu", "hide_menu", "toggle_menu", "quit")
         with patch("infrastructure.linux.desktop_remote.QDBusConnection.sessionBus",
                    return_value=bus):
             return DesktopRemote(**{command: handlers.get(command, MagicMock())
@@ -59,8 +59,9 @@ def test_show_and_hide_reach_their_handlers(remote_for):
 
 @pytest.mark.parametrize("method, handler", [
     ("ShowMenu", "show_menu"), ("HideMenu", "hide_menu"), ("ToggleMenu", "toggle_menu"),
+    ("Quit", "quit"),
 ])
-def test_each_menu_method_reaches_its_handler(remote_for, method, handler):
+def test_each_method_reaches_its_handler(remote_for, method, handler):
     asked = MagicMock()
 
     getattr(remote_for(**{handler: asked}), method)()
@@ -105,8 +106,17 @@ def test_hide_minimizes_only_a_desktop_on_screen(visible, minimized):
     assert desktop.pause.called is minimized
 
 
+def test_quit_leaves_time_to_answer_before_the_app_ends(qtbot):
+    app = MagicMock()
+
+    quit_once_answered(app)()
+
+    app.quit.assert_not_called()
+    qtbot.waitUntil(lambda: app.quit.called, timeout=1000)
+
+
 @pytest.mark.parametrize("arguments, recognized", [
-    (["show"], True), (["hide"], True), (["toggle-menu"], True), ([], False),
+    (["show"], True), (["hide"], True), (["toggle-menu"], True), (["quit"], True), ([], False),
     (["--version"], False), (["show", "extra"], False),
 ])
 def test_recognizes_only_a_lone_command(arguments, recognized):

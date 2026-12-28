@@ -194,8 +194,10 @@ a global shortcut in your desktop environment to get a Home button on the
 keyboard. A menu opened this way takes the keyboard, so the arrow keys, Enter and
 Escape drive it at once, and closing it gives the keyboard back to the application.
 
+`kasual-desktop quit` closes Kasual Desktop, like Quit in the tray menu.
+
 On Linux the same commands are available on the session bus as `Show`, `Hide`, `ShowMenu`,
-`HideMenu` and `ToggleMenu`:
+`HideMenu`, `ToggleMenu` and `Quit`:
 
 ```sh
 busctl --user call org.consoledesktop.KasualDesktop /Desktop \

@@ -5,7 +5,7 @@ $ErrorActionPreference = "SilentlyContinue"
 
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-if ($args[0] -in @('--version', 'show', 'hide', 'show-menu', 'hide-menu', 'toggle-menu')) {
+if ($args[0] -in @('--version', 'show', 'hide', 'show-menu', 'hide-menu', 'toggle-menu', 'quit')) {
     & "$ProjectRoot\venv\Scripts\python.exe" "$ProjectRoot\src\windows_main.py" $args[0]
     exit $LASTEXITCODE
 }

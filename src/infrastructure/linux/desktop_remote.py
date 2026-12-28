@@ -28,6 +28,7 @@ class DesktopRemote(QObject):
         show_menu: Callable[[], None],
         hide_menu: Callable[[], None],
         toggle_menu: Callable[[], None],
+        quit: Callable[[], None],
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -36,6 +37,7 @@ class DesktopRemote(QObject):
         self._show_menu = show_menu
         self._hide_menu = hide_menu
         self._toggle_menu = toggle_menu
+        self._quit = quit
         self._publish(QDBusConnection.sessionBus())
 
     def _publish(self, bus: QDBusConnection) -> None:
@@ -72,6 +74,11 @@ class DesktopRemote(QObject):
     def ToggleMenu(self) -> None:
         logger.info("Asked over the session bus to toggle the Home menu")
         self._toggle_menu()
+
+    @pyqtSlot()
+    def Quit(self) -> None:
+        logger.info("Asked over the session bus to quit")
+        self._quit()
 
 
 def tell_running_desktop(command: str) -> int:

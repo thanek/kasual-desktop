@@ -6,6 +6,7 @@ REMOTE_COMMANDS = {
     "show-menu": "ShowMenu",
     "hide-menu": "HideMenu",
     "toggle-menu": "ToggleMenu",
+    "quit": "Quit",
 }
 
 
