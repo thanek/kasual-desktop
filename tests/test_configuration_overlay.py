@@ -31,6 +31,8 @@ from kasual_kit.navigation import Event
 from domain.navigation import hints
 from kasual_kit.hints import Button
 from domain.system.actions import CONFIGURATION, ActionDeps
+from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
+from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.system.clock_display import ClockDisplay, ClockOption, UnsavedClockPreference
 from domain.system.runner import ActionRunner
 from tests.pointer import enter
@@ -171,7 +173,7 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, restarts=None,
              wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
              interface_effect_selection=None, hud_setup=None, interface_size_selection=None,
-             clock=None, return_to=None):
+             clock=None, recall_shortcut=None, return_to=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     restarts = restarts or RestartsBackTo()
     appearance = AppearanceSettings(
@@ -181,7 +183,8 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
     return ConfigurationOverlay(
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
-        libraries=libraries, hud_setup=hud_setup, clock=clock, return_to=return_to)
+        libraries=libraries, hud_setup=hud_setup, clock=clock,
+        recall_shortcut=recall_shortcut, return_to=return_to)
 
 
 def _labels(overlay):
@@ -494,6 +497,16 @@ class TestStartupSection:
         _open(overlay, "System")
         _press(overlay, Event.SELECT)
         assert self._switch(overlay).isChecked() is False
+
+
+class TestRecallShortcutSettings:
+    def test_choosing_works_at_once_and_stays_open(self, mock_gamepad):
+        shortcut = RecallShortcut(UnsavedRecallShortcut())
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), recall_shortcut=shortcut)
+        _open(overlay, "System")
+        _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
+        assert shortcut.over(GlobalTrigger.NOT_CHOSEN) is Trigger.SELECT_START_PRESS
+        assert overlay._handle_pad in mock_gamepad._stack
 
 
 class TestClockSettings:

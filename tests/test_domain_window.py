@@ -10,7 +10,7 @@ from domain.catalog.window_rules import (
     active_window_not_owned_by, app_window_present,
     external_windows, is_app_running, resolve_recall_trigger,
 )
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, Trigger
 
 
 def _win(resource_class="", desktop_file="", pid=0, game_identity=""):
@@ -251,7 +251,7 @@ class TestTargetAtIndex:
             Window(id="w2", title="Video", pid=2000)]
 
     def _no_trigger(self, pid):
-        return Trigger.CLICK
+        return GlobalTrigger.NOT_CHOSEN
 
     def test_static_index_yields_app_target(self):
         assert target_at_index(1, self.APPS, self.WINS, self._no_trigger) == \
@@ -264,13 +264,13 @@ class TestTargetAtIndex:
     def test_dynamic_index_yields_window_target(self):
         # index 3 == first window (after 2 apps + the add tile).
         assert target_at_index(3, self.APPS, self.WINS, self._no_trigger) == \
-            WindowTarget(window_id="w1", name="Doc", trigger=Trigger.CLICK, pid=1000)
+            WindowTarget(window_id="w1", name="Doc", trigger=GlobalTrigger.NOT_CHOSEN, pid=1000)
 
     def test_window_target_carries_resolved_trigger(self):
-        trigger_for = lambda pid: Trigger.HOLD_1S if pid == 2000 else Trigger.CLICK
+        trigger_for = lambda pid: Trigger.HOME_HOLD if pid == 2000 else GlobalTrigger.NOT_CHOSEN
         target = target_at_index(4, self.APPS, self.WINS, trigger_for)  # w2, pid 2000
         assert target == WindowTarget(
-            window_id="w2", name="Video", trigger=Trigger.HOLD_1S, pid=2000)
+            window_id="w2", name="Video", trigger=Trigger.HOME_HOLD, pid=2000)
 
     def test_out_of_range_yields_none(self):
         assert target_at_index(5, self.APPS, self.WINS, self._no_trigger) is None
@@ -287,26 +287,26 @@ class TestResolveRecallTrigger:
         return App(name="A", command="a", recall_menu_trigger=trigger)
 
     def test_pid_zero_defaults_to_click(self):
-        assert resolve_recall_trigger(0, {}, lambda p: None) == Trigger.CLICK
+        assert resolve_recall_trigger(0, {}, lambda p: None) == GlobalTrigger.NOT_CHOSEN
 
     def test_direct_owner(self):
-        apps = {1000: self._app(Trigger.HOLD_1S)}
-        assert resolve_recall_trigger(1000, apps, lambda p: None) == Trigger.HOLD_1S
+        apps = {1000: self._app(Trigger.HOME_HOLD)}
+        assert resolve_recall_trigger(1000, apps, lambda p: None) == Trigger.HOME_HOLD
 
     def test_inherits_through_parent_chain(self):
-        apps = {1000: self._app(Trigger.HOLD_1S)}
+        apps = {1000: self._app(Trigger.HOME_HOLD)}
         parent = {2000: 1000}.get
-        assert resolve_recall_trigger(2000, apps, parent) == Trigger.HOLD_1S
+        assert resolve_recall_trigger(2000, apps, parent) == Trigger.HOME_HOLD
 
     def test_unowned_defaults_to_click(self):
-        assert resolve_recall_trigger(7777, {}, lambda p: None) == Trigger.CLICK
+        assert resolve_recall_trigger(7777, {}, lambda p: None) == GlobalTrigger.NOT_CHOSEN
 
     def test_stops_on_cycle(self):
-        # A parent cycle must terminate (visited guard), defaulting to CLICK.
+        # A parent cycle must terminate (visited guard), defaulting to the global setting.
         parent = {5: 6, 6: 5}.get
-        assert resolve_recall_trigger(5, {}, parent) == Trigger.CLICK
+        assert resolve_recall_trigger(5, {}, parent) == GlobalTrigger.NOT_CHOSEN
 
     def test_stops_at_pid_1(self):
-        # Walking up to init (pid 1) without an owner → CLICK, no infinite loop.
+        # Walking up to init (pid 1) without an owner → the global setting, no infinite loop.
         parent = {10: 1}.get
-        assert resolve_recall_trigger(10, {}, parent) == Trigger.CLICK
+        assert resolve_recall_trigger(10, {}, parent) == GlobalTrigger.NOT_CHOSEN

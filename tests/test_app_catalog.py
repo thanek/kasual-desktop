@@ -13,19 +13,19 @@ from collections.abc import Sequence
 
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, Trigger
 
 
 def _app(name: str) -> App:
     return App(name=name, command=name.lower())
 
 
-def _steam_launcher(trigger=Trigger.HOLD_1S) -> App:
+def _steam_launcher(trigger=Trigger.HOME_HOLD) -> App:
     return App(name="Steam", command="steam", args=("steam://open/bigpicture",),
                recall_menu_trigger=trigger)
 
 
-def _steam_game(name="Witcher 3", appid="292030", trigger=Trigger.CLICK) -> App:
+def _steam_game(name="Witcher 3", appid="292030", trigger=GlobalTrigger.NOT_CHOSEN) -> App:
     return App(name=name, command="steam", args=(f"steam://rungameid/{appid}",),
                recall_menu_trigger=trigger)
 
@@ -65,56 +65,61 @@ class TestSteamRecallTriggerInheritance:
 
     def test_game_without_own_trigger_inherits_launcher(self):
         cat = AppCatalog.from_entries([
-            (1, "steam.desktop",   _steam_launcher(Trigger.HOLD_1S)),
-            (2, "witcher.desktop", _steam_game(trigger=Trigger.CLICK)),
+            (1, "steam.desktop",   _steam_launcher(Trigger.HOME_HOLD)),
+            (2, "witcher.desktop", _steam_game(trigger=GlobalTrigger.NOT_CHOSEN)),
         ])
         game = next(a for a in cat if a.steam_app_id == "292030")
-        assert game.recall_menu_trigger == Trigger.HOLD_1S
+        assert game.recall_menu_trigger == Trigger.HOME_HOLD
 
     def test_game_with_explicit_trigger_is_left_alone(self):
         cat = AppCatalog.from_entries([
-            (1, "steam.desktop",   _steam_launcher(Trigger.HOLD_1S)),
-            (2, "witcher.desktop", _steam_game(trigger=Trigger.CLICK)),
-            (3, "kcd.desktop",     _steam_game("KCD", "379430", Trigger.CLICK)),
+            (1, "steam.desktop",   _steam_launcher(Trigger.HOME_HOLD)),
+            (2, "witcher.desktop", _steam_game(trigger=GlobalTrigger.NOT_CHOSEN)),
+            (3, "kcd.desktop",     _steam_game("KCD", "379430", GlobalTrigger.NOT_CHOSEN)),
         ])
         # The launcher itself keeps its trigger.
         launcher = next(a for a in cat if a.steam_app_id is None and a.name == "Steam")
-        assert launcher.recall_menu_trigger == Trigger.HOLD_1S
+        assert launcher.recall_menu_trigger == Trigger.HOME_HOLD
 
     def test_explicit_game_trigger_not_overridden(self):
-        # CLICK is the "unset" sentinel; an explicit non-default trigger stays.
         cat = AppCatalog.from_entries([
-            (1, "steam.desktop", _steam_launcher(Trigger.HOLD_1S)),
-            (2, "game.desktop",  _steam_game(trigger=Trigger.HOLD_1S)),
+            (1, "steam.desktop", _steam_launcher(Trigger.HOME_HOLD)),
+            (2, "game.desktop",  _steam_game(trigger=Trigger.HOME_PRESS)),
         ])
-        # (Trivially HOLD_1S here, but the point is no replacement happens.)
         game = next(a for a in cat if a.steam_app_id == "292030")
-        assert game.recall_menu_trigger == Trigger.HOLD_1S
+        assert game.recall_menu_trigger == Trigger.HOME_PRESS
 
     def test_no_inheritance_when_launcher_is_default(self):
         cat = AppCatalog.from_entries([
-            (1, "steam.desktop",   _steam_launcher(Trigger.CLICK)),
-            (2, "witcher.desktop", _steam_game(trigger=Trigger.CLICK)),
+            (1, "steam.desktop",   _steam_launcher(GlobalTrigger.NOT_CHOSEN)),
+            (2, "witcher.desktop", _steam_game(trigger=GlobalTrigger.NOT_CHOSEN)),
         ])
         game = next(a for a in cat if a.steam_app_id == "292030")
-        assert game.recall_menu_trigger == Trigger.CLICK
+        assert game.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
+
+    def test_a_game_told_to_follow_the_global_setting_does_not_inherit(self):
+        cat = AppCatalog.from_entries([
+            (1, "steam.desktop", _steam_launcher(GlobalTrigger.LEAVING_HOME)),
+            (2, "game.desktop",  _steam_game(trigger=GlobalTrigger.AS_SET)),
+        ])
+        assert cat[1].recall_menu_trigger == GlobalTrigger.AS_SET
 
     def test_no_inheritance_without_launcher_tile(self):
         # A game tile but no Steam launcher tile present → unchanged.
         cat = AppCatalog.from_entries([
-            (2, "witcher.desktop", _steam_game(trigger=Trigger.CLICK)),
+            (2, "witcher.desktop", _steam_game(trigger=GlobalTrigger.NOT_CHOSEN)),
         ])
         game = next(a for a in cat if a.steam_app_id == "292030")
-        assert game.recall_menu_trigger == Trigger.CLICK
+        assert game.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
 
     def test_non_steam_apps_untouched(self):
         firefox = App(name="Firefox", command="firefox")
         cat = AppCatalog.from_entries([
-            (1, "steam.desktop",   _steam_launcher(Trigger.HOLD_1S)),
+            (1, "steam.desktop",   _steam_launcher(Trigger.HOME_HOLD)),
             (2, "firefox.desktop", firefox),
         ])
         ff = next(a for a in cat if a.name == "Firefox")
-        assert ff.recall_menu_trigger == Trigger.CLICK
+        assert ff.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
 
 
 class TestSwapped:
@@ -151,14 +156,14 @@ class TestWithRecallTrigger:
     def test_sets_trigger_on_one_app(self):
         from domain.input.vocabulary import Trigger
         cat = AppCatalog((_app("A"), _app("B")))
-        out = cat.with_recall_trigger(0, Trigger.HOLD_1S)
-        assert out[0].recall_menu_trigger == Trigger.HOLD_1S
+        out = cat.with_recall_trigger(0, Trigger.HOME_HOLD)
+        assert out[0].recall_menu_trigger == Trigger.HOME_HOLD
         assert out[1].recall_menu_trigger == _app("B").recall_menu_trigger
 
     def test_leaves_original_untouched(self):
         from domain.input.vocabulary import Trigger
         cat = AppCatalog((_app("A"),))
-        cat.with_recall_trigger(0, Trigger.HOLD_1S)
+        cat.with_recall_trigger(0, Trigger.HOME_HOLD)
         assert cat[0].recall_menu_trigger == _app("A").recall_menu_trigger
 
 

@@ -231,7 +231,7 @@ class VirtualPad:
 
     def home(self) -> None:
         """A short press — KD keeps the *hold* for itself over an app that asked for
-        HOLD_1S, so this one is the app's (in Steam: its main menu)."""
+        Home held, so this one is the app's (in Steam: its main menu)."""
         self.press(e.BTN_MODE)
 
     def hold_home(self, seconds: float = 1.2) -> None:

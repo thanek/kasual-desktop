@@ -17,6 +17,7 @@ from domain.catalog.window import Window
 from domain.catalog.window_rules import (
     ProcessTree, belongs_to_app, external_windows, is_app_running, resolve_recall_trigger,
 )
+from domain.input.vocabulary import TileTrigger
 from domain.lifecycle.process_manager import ProcessManager
 from domain.shell.introspection import TILE_ADD, TILE_APP, TILE_WINDOW
 from domain.shared.text import truncate
@@ -241,10 +242,6 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
 
     def painted_color(self, index: int) -> str:
         return self._tiles[index].painted_color()
-
-    def current_app_recall_trigger(self) -> str | None:
-        app = self._current_static_app()
-        return app.recall_menu_trigger if app else None
 
     def current_app_minimizes_on_launch(self) -> bool:
         app = self._current_static_app()
@@ -584,7 +581,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         return target_at_index(idx, self._apps, dyn_windows, self._find_trigger_for_pid,
                                self._apps.pinned_count)
 
-    def _find_trigger_for_pid(self, pid: int) -> str:
+    def _find_trigger_for_pid(self, pid: int) -> TileTrigger:
         running_ids = set(self._app_manager.running_app_ids())
         pid_to_app = {
             self._app_manager.running_pid(app.id): app

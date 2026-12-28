@@ -45,27 +45,18 @@ class PadInterpreter:
     def __init__(
         self,
         on_event: Callable[[str], None],
-        on_home_chord: Callable[[], None],
         repeat: DirectionRepeat | None = None,
     ) -> None:
         self._on_event = on_event
-        self._on_home_chord = on_home_chord
         self._repeat = repeat or DirectionRepeat()
-        self._held: set[PadButton] = set()
         self._tilted: dict[PadAxis, Event] = {}
         self._pulled: set[PadTrigger] = set()
         self._pending: list[Event] = []
 
     def press(self, button: PadButton) -> None:
-        self._held.add(button)
         event = BUTTON_EVENTS.get(button)
         if event is not None:
             self._on_event(event)
-        elif button is PadButton.START and PadButton.SELECT in self._held:
-            self._on_home_chord()
-
-    def release(self, button: PadButton) -> None:
-        self._held.discard(button)
 
     def tilt(self, axis: PadAxis, deflection: float) -> None:
         negative, positive = _AXIS_EVENTS[axis]
@@ -100,7 +91,6 @@ class PadInterpreter:
         return self._repeat.next_timeout(default)
 
     def reset(self) -> None:
-        self._held.clear()
         self._tilted.clear()
         self._pulled.clear()
         self._pending.clear()

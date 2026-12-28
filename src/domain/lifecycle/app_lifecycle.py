@@ -11,7 +11,7 @@ from domain.catalog.window import Window
 from domain.catalog.window_rules import (
     ProcessTree, belongs_to_app, is_app_running, runs_outside_the_process_of,
 )
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger
 from domain.shell.foreground import ForegroundState
 from domain.catalog.target import AppTarget, Target, WindowTarget
 from domain.input.pad_control import PadControl
@@ -525,11 +525,9 @@ class AppLifecycle(AppControl):
                 and not self._transitions.show.has_seen_window)
 
     def reactivate_desktop(self) -> None:
-        """Restore Desktop input control and surface it. Idempotent. Resets the
-        BTN_MODE trigger so no app-specific HOLD_1S lingers."""
         self._transitions.show.cancel()
         self._transitions.cede_depth.cancel()
-        self._gamepad.set_app_btn_mode_trigger(Trigger.CLICK)
+        self._gamepad.set_app_btn_mode_trigger(GlobalTrigger.NOT_CHOSEN)
         self._gamepad.push_handler(self._pad_handler)
         if self._is_put_away():
             return

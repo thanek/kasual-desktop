@@ -26,15 +26,10 @@ class Recorder:
     def __init__(self):
         self.clock = FakeClock()
         self.events = []
-        self.home_chords = 0
         self.interpreter = PadInterpreter(
             on_event=self.events.append,
-            on_home_chord=self._count_home_chord,
             repeat=DirectionRepeat(now=self.clock),
         )
-
-    def _count_home_chord(self):
-        self.home_chords += 1
 
     def tilted(self, axis, deflection):
         self.interpreter.tilt(axis, deflection)
@@ -65,26 +60,9 @@ class TestButtons:
         pad.interpreter.press(PadButton.WEST)
         assert pad.events == []
 
-    def test_release_emits_nothing(self, pad):
-        pad.interpreter.release(PadButton.SOUTH)
-        assert pad.events == []
-
     def test_start_alone_is_a_noop(self, pad):
         pad.interpreter.press(PadButton.START)
         assert pad.events == []
-        assert pad.home_chords == 0
-
-    def test_start_while_select_is_held_recalls_home(self, pad):
-        pad.interpreter.press(PadButton.SELECT)
-        pad.interpreter.press(PadButton.START)
-        assert pad.home_chords == 1
-
-    def test_start_after_select_was_released_is_a_noop(self, pad):
-        pad.interpreter.press(PadButton.SELECT)
-        pad.interpreter.release(PadButton.SELECT)
-        pad.interpreter.press(PadButton.START)
-        assert pad.home_chords == 0
-
 
 class TestTilt:
     @pytest.mark.parametrize("axis, deflection, event", [

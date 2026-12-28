@@ -12,6 +12,7 @@ from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.tile_settings_editor import TileSettingsEditor
 from domain.catalog.window_rules import ProcessTree
 from domain.input.pad_control import PadControl
+from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
 from domain.audio.kasual_output import OutputPicker
 from domain.audio.output import AudioOutputs
 from domain.display.selection import DisplaySelection
@@ -124,7 +125,9 @@ def build_desktop(
     launch_policy: LaunchPolicy = LaunchPolicy(),
     hud_setup: SetupReadiness | None = None,
     clock: ClockDisplay | None = None,
+    recall_shortcut: RecallShortcut | None = None,
 ) -> Desktop:
+    recall_shortcut = recall_shortcut or RecallShortcut(UnsavedRecallShortcut())
     processes = ProcessTree(process_facts.parent_of, process_facts.group_of, process_facts.runs)
     # Shared: the widget registers/forgets overlays; the coordinator pauses/
     # resumes the group as the surface hides and returns.
@@ -157,6 +160,7 @@ def build_desktop(
         gamepad_access=gamepad_access,
         hud_setup=hud_setup,
         clock=clock,
+        recall_shortcut=recall_shortcut,
     )
 
     nav = FocusNavigator(
@@ -237,7 +241,7 @@ def build_desktop(
     dialogs = DialogHostController(
         gamepad, feedback, overlays, parts.hintbar, nav,
         parts.surface, parts.tilebar,
-        TileSettingsEditor(live_apps, tile_stores.settings), widget,
+        TileSettingsEditor(live_apps, tile_stores.settings, recall_shortcut), widget,
         on_tile_select=lambda item: tile_menu.dispatch(item),
         sync_hint_visibility=lambda: chrome.sync(),
     )

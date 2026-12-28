@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from domain.input.pad_control import PadControl
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import TileTrigger
 from domain.menu.item import MenuItem
 from domain.menu.palette import TILE_COLORS
 from domain.catalog.target import LibraryTarget
@@ -167,7 +167,7 @@ class DialogHostController:
             self._tilebar.set_app_color(index, color)
             self._tile_settings_editor.set_color(index, color)
 
-        def _apply_trigger(trigger: str) -> None:
+        def _apply_trigger(trigger: TileTrigger) -> None:
             self._tile_settings_editor.set_recall_trigger(index, trigger)
 
         def _apply_minimize_on_launch(on: bool) -> None:
@@ -177,7 +177,7 @@ class DialogHostController:
             app_name=self._tilebar.current_app_name() or "",
             colors=TILE_COLORS,
             color=self._tilebar.current_app_color(),
-            trigger=self._tilebar.current_app_recall_trigger() or Trigger.CLICK,
+            recall_choices=lambda: self._tile_settings_editor.recall_choices(index),
             minimizes_on_launch=self._tilebar.current_app_minimizes_on_launch(),
             on_color_changed=_apply_color,
             on_trigger_changed=_apply_trigger,

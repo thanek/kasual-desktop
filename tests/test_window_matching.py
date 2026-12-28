@@ -10,7 +10,7 @@ import os
 import pytest
 from unittest.mock import MagicMock, patch
 
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.live_catalog import LiveCatalog
 from infrastructure.common.qt.desktop.tile_bar import TileBar
@@ -39,7 +39,7 @@ def app_manager():
 @pytest.fixture
 def apps():
     return [
-        App(name="Steam", command="steam", id="steam", recall_menu_trigger=Trigger.HOLD_1S),
+        App(name="Steam", command="steam", id="steam", recall_menu_trigger=Trigger.HOME_HOLD),
         App(name="Firefox", command="/usr/bin/firefox", id="firefox"),
     ]
 
@@ -111,20 +111,20 @@ class TestManagedWindowFiltering:
 
 class TestFindTriggerForPid:
     def test_pid_zero_defaults_to_click(self, bar):
-        assert bar._find_trigger_for_pid(0) == Trigger.CLICK
+        assert bar._find_trigger_for_pid(0) == GlobalTrigger.NOT_CHOSEN
 
     def test_owned_pid_inherits_app_trigger(self, bar, app_manager):
-        app_manager.running_app_ids.return_value = ["steam"]        # Steam (HOLD_1S)
+        app_manager.running_app_ids.return_value = ["steam"]        # Steam (HOME_HOLD)
         app_manager.running_pid.side_effect = lambda i: 1000 if i == "steam" else None
-        assert bar._find_trigger_for_pid(1000) == Trigger.HOLD_1S
+        assert bar._find_trigger_for_pid(1000) == Trigger.HOME_HOLD
 
     def test_inherits_through_parent_chain(self, bar, app_manager):
         app_manager.running_app_ids.return_value = ["steam"]
         app_manager.running_pid.side_effect = lambda i: 1000 if i == "steam" else None
         bar._processes = ProcessTree(parent_of=lambda pid: 1000)
-        assert bar._find_trigger_for_pid(2000) == Trigger.HOLD_1S
+        assert bar._find_trigger_for_pid(2000) == Trigger.HOME_HOLD
 
     def test_unowned_pid_defaults_to_click(self, bar, app_manager):
         app_manager.running_app_ids.return_value = []
         bar._processes = ProcessTree()
-        assert bar._find_trigger_for_pid(7777) == Trigger.CLICK
+        assert bar._find_trigger_for_pid(7777) == GlobalTrigger.NOT_CHOSEN

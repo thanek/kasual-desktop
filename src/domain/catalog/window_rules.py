@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from domain.catalog.app import App
 from domain.catalog.window import Window
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, TileTrigger
 
 
 def external_windows(
@@ -96,15 +96,12 @@ def resolve_recall_trigger(
     pid:        int,
     pid_to_app: Mapping[int, App],
     parent_of:  Callable[[int], int | None],
-) -> str:
-    """Walk the parent chain to the first pid owned by one of our apps and return
-    its ``recall_menu_trigger`` — so a game launched by Steam inherits Steam's
-    hold-to-recall. Falls back to CLICK when nothing owns it."""
+) -> TileTrigger:
     for current in walk_parent_chain(pid, parent_of):
         app = pid_to_app.get(current)
         if app is not None:
             return app.recall_menu_trigger
-    return Trigger.CLICK
+    return GlobalTrigger.NOT_CHOSEN
 
 
 @dataclass(frozen=True)

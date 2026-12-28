@@ -3,6 +3,7 @@
 import pytest
 
 from domain.catalog.app import App, ORDER_DEFAULT, _parse_env, _parse_exec
+from domain.input.vocabulary import GlobalTrigger, Trigger
 
 
 class TestCommandBasename:
@@ -22,7 +23,7 @@ class TestDefaults:
         assert app.icon is None
         assert app.icon_theme is None
         assert app.color == "#2e3440"
-        assert app.recall_menu_trigger == "BTN_MODE_CLICK"
+        assert app.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
         assert app.launch_hide_grace_ms == 0
         assert app.env == {}
         assert app.categories == ()
@@ -98,7 +99,7 @@ class TestFromDesktopEntry:
         assert app.args == ("steam://open/bigpicture",)
         assert app.icon == "fa5b.steam"
         assert app.color == "#1b2838"
-        assert app.recall_menu_trigger == "BTN_MODE_HOLD_1S"
+        assert app.recall_menu_trigger == GlobalTrigger.LEAVING_HOME
         assert app.launch_hide_grace_ms == 500
         assert app.env == {"MANGOHUD": "1"}
         assert app.categories == ("Game", "ActionGame")
@@ -112,7 +113,7 @@ class TestFromDesktopEntry:
         assert app.icon is None
         assert app.icon_theme is None
         assert app.color == "#2e3440"
-        assert app.recall_menu_trigger == "BTN_MODE_CLICK"
+        assert app.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
         assert app.launch_hide_grace_ms == 0
         assert app.env == {}
         assert app.categories == ()
@@ -173,14 +174,14 @@ class TestToDesktopEntry:
         app = App(
             name="Steam", command="steam", args=("steam://open/bigpicture",),
             icon="fa5b.steam", icon_theme="steam", color="#1b2838",
-            recall_menu_trigger="BTN_MODE_HOLD_1S", launch_hide_grace_ms=500,
+            recall_menu_trigger=Trigger.HOME_HOLD, launch_hide_grace_ms=500,
             env={"MANGOHUD": "1"}, categories=("Game",),
         )
         entry = app.to_desktop_entry(order=10)
         assert entry["Icon"] == "steam"
         assert entry["X-Kasual-Icon"] == "fa5b.steam"
         assert entry["X-Kasual-Color"] == "#1b2838"
-        assert entry["X-Kasual-RecallMenuTrigger"] == "BTN_MODE_HOLD_1S"
+        assert entry["X-Kasual-RecallMenuTrigger"] == "HOME_HOLD"
         assert entry["X-Kasual-HideGraceMs"] == "500"
         assert entry["X-Kasual-Env"] == "MANGOHUD=1"
         assert entry["Categories"] == "Game;"
@@ -210,7 +211,7 @@ class TestToDesktopEntry:
         app = App(
             name="Steam", command="steam", args=("steam://open/bigpicture",),
             icon="fa5b.steam", color="#1b2838",
-            recall_menu_trigger="BTN_MODE_HOLD_1S", launch_hide_grace_ms=500,
+            recall_menu_trigger=Trigger.HOME_HOLD, launch_hide_grace_ms=500,
             env={"MANGOHUD": "1"}, categories=("Game",),
         )
         order, parsed = App.from_desktop_entry(app.to_desktop_entry(order=10))

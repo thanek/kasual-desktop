@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from .app import App
 from .window import Window
-from ..input.vocabulary import Trigger
+from ..input.vocabulary import GlobalTrigger, TileTrigger
 from ..provisioning.candidate import CandidateApp
 
 
@@ -43,7 +43,7 @@ class WindowTarget:
 
     window_id: str
     name:      str
-    trigger:   str = Trigger.CLICK
+    trigger:   TileTrigger = GlobalTrigger.NOT_CHOSEN
     pid:       int = 0
 
 
@@ -65,7 +65,7 @@ def target_at_index(
     index:        int,
     apps:         Sequence[App],
     windows:      Sequence[Window],
-    trigger_for:  Callable[[int], str],
+    trigger_for:  Callable[[int], TileTrigger],
     pinned_count: int | None = None,
 ) -> Target | None:
     pinned = len(apps) if pinned_count is None else pinned_count

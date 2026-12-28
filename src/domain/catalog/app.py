@@ -6,10 +6,11 @@ import re
 import shlex
 from dataclasses import dataclass, field
 from collections.abc import Mapping
+from pathlib import PureWindowsPath
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from domain.catalog.web_kiosk import kiosk_arguments, kiosk_window_class
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, TileTrigger, tile_trigger_from
 
 # freedesktop Exec field codes — we pass no files/URLs, so they are stripped.
 _FIELD_CODES = {
@@ -29,6 +30,8 @@ _EPIC_LAUNCH_URL = "com.epicgames.launcher://apps/"
 _GAME_URLS_WITHOUT_A_KNOWN_WINDOW = (_HEROIC_LAUNCH_URL, _LUTRIS_LAUNCH_URL, _EPIC_LAUNCH_URL)
 HEROIC_CLIENT = "heroic"
 EPIC_CLIENT = "epicgameslauncher"
+RECALL_TRIGGER_KEY = "X-Kasual-RecallMenuTrigger"
+_CLIENT_WITH_ITS_OWN_HOME_MENU = "steam"
 MINIMIZES_ON_LAUNCH_KEY = "X-Kasual-MinimizeOnLaunch"
 _STORE_CLIENT_WINDOW_KEYS = (
     ("steam://", ("steam",)),
@@ -65,7 +68,7 @@ class App:
     icon:                 str | None        = None   # X-Kasual-Icon
     icon_theme:           str | None        = None   # freedesktop Icon
     color:                str               = "#2e3440"
-    recall_menu_trigger:  str               = Trigger.CLICK
+    recall_menu_trigger:  TileTrigger       = GlobalTrigger.NOT_CHOSEN
     launch_hide_grace_ms: int               = 0
     env:                  Mapping[str, str] = field(default_factory=dict)
     categories:           tuple[str, ...]   = ()      # freedesktop Categories
@@ -196,8 +199,8 @@ class App:
             icon=_str_entry(entry, "X-Kasual-Icon"),
             icon_theme=_str_entry(entry, "Icon"),
             color=_str_entry(entry, "X-Kasual-Color") or "#2e3440",
-            recall_menu_trigger=_str_entry(entry, "X-Kasual-RecallMenuTrigger")
-                                or Trigger.CLICK,
+            recall_menu_trigger=tile_trigger_from(
+                _str_entry(entry, RECALL_TRIGGER_KEY), app_answers_home=_answers_home(command)),
             launch_hide_grace_ms=_parse_int(entry.get("X-Kasual-HideGraceMs"), 0),
             env=_parse_env(entry.get("X-Kasual-Env")),
             categories=_parse_categories(entry.get("Categories")),
@@ -223,8 +226,8 @@ class App:
             entry["StartupWMClass"] = self.wm_class
         if self.color != "#2e3440":
             entry["X-Kasual-Color"] = self.color
-        if self.recall_menu_trigger != Trigger.CLICK:
-            entry["X-Kasual-RecallMenuTrigger"] = self.recall_menu_trigger
+        if self.recall_menu_trigger != GlobalTrigger.NOT_CHOSEN:
+            entry[RECALL_TRIGGER_KEY] = self.recall_menu_trigger
         if self.minimizes_on_launch:
             entry[MINIMIZES_ON_LAUNCH_KEY] = "true"
         if self.launch_hide_grace_ms:
@@ -235,6 +238,10 @@ class App:
             entry["Categories"] = ";".join(self.categories) + ";"
         entry["X-Kasual-Order"] = str(order)
         return entry
+
+
+def _answers_home(command: str) -> bool:
+    return PureWindowsPath(command).stem.lower() == _CLIENT_WITH_ITS_OWN_HOME_MENU
 
 
 def _bool_entry(entry: Mapping[str, str], key: str) -> bool:

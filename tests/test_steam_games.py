@@ -1,6 +1,7 @@
 import pytest
 
 from domain.catalog.app import App
+from domain.input.vocabulary import Trigger
 from domain.provisioning.steam_games import (
     STEAM_IN_BIG_PICTURE, SteamInstall, opening_big_picture, steam_game, steam_shelf,
 )
@@ -57,8 +58,8 @@ def test_a_tile_made_from_the_start_menu_shortcut_opens_big_picture():
 
 
 def test_such_a_tile_keeps_what_the_user_chose_for_it():
-    app = opening_big_picture(App(name="Gry", command=_SHORTCUT, color="#112233", recall_menu_trigger="CLICK"))
-    assert (app.name, app.color, app.recall_menu_trigger) == ("Gry", "#112233", "CLICK")
+    app = opening_big_picture(App(name="Gry", command=_SHORTCUT, color="#112233", recall_menu_trigger=Trigger.HOME_PRESS))
+    assert (app.name, app.color, app.recall_menu_trigger) == ("Gry", "#112233", Trigger.HOME_PRESS)
 
 
 @pytest.mark.parametrize("tile", [

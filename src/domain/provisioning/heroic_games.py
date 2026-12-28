@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from domain.catalog.app import HEROIC_CLIENT, App
-from domain.input.vocabulary import Trigger
 from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf
 
 HEROIC = Launcher("Heroic", "fa5s.gamepad", "#c0392b", "heroic://launch")
@@ -17,7 +16,6 @@ HEROIC_FULLSCREEN = App(
     args=("--fullscreen",),
     icon=HEROIC.glyph,
     color=HEROIC.color,
-    recall_menu_trigger=Trigger.CLICK,
     categories=("Game",),
 )
 

@@ -19,6 +19,8 @@ from domain.input.gamepad_events import (
 )
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.pad_control import PadControl
+from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
+from domain.input.vocabulary import GlobalTrigger, TileTrigger, Trigger
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from kasual_kit.pad_controls import PadFamily
 from infrastructure.common.qt._meta import ProtocolQtMeta
@@ -42,8 +44,10 @@ class BaseGamepadWatcher(
     _connected_hop    = pyqtSignal(object)
     _disconnected_hop = pyqtSignal()
 
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(self, recall_shortcut: RecallShortcut | None = None, parent: QObject | None = None) -> None:
         super().__init__(parent)
+        self._recall_shortcut = recall_shortcut or RecallShortcut(UnsavedRecallShortcut())
+        self._app_trigger: TileTrigger = GlobalTrigger.NOT_CHOSEN
         self._stack = InputFocusStack()   # who receives navigation events (LIFO)
         self._connected = False   # replayed to late subscribers, see on_connected
         self._family = PadFamily.XBOX
@@ -133,6 +137,12 @@ class BaseGamepadWatcher(
         return self._disconnected_emitter.subscribe(handler)
 
     # ── PadControl port ────────────────────────────────────────────────────────
+
+    def set_app_btn_mode_trigger(self, trigger: TileTrigger) -> None:
+        self._app_trigger = trigger
+
+    def _trigger_in_effect(self) -> Trigger:
+        return self._recall_shortcut.over(self._app_trigger)
 
     def push_handler(self, handler: Callable[[str], None]) -> None:
         self._stack.push(handler)

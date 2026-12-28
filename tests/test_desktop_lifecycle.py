@@ -475,9 +475,9 @@ class TestTileSettings:
         assert store.minimized_on_launch == {0: True}
 
     def test_a_picked_trigger_is_kept_after_closing(self, desktop, store, mock_gamepad):
-        for event in ("right", "cancel"):
+        for event in ("select", "down", "down", "select", "cancel"):
             mock_gamepad.inject(event)
-        assert store.triggers == {0: Trigger.HOLD_1S}
+        assert store.triggers == {0: Trigger.HOME_HOLD}
 
     def test_can_be_reopened_after_closing(self, desktop, mock_gamepad):
         mock_gamepad.inject("cancel")

@@ -100,7 +100,11 @@ def main():
     from infrastructure.windows.display.wallpaper import WindowsSystemWallpaper
     from infrastructure.windows.catalog.app_manager import WindowsAppManager
 
-    gamepad = WindowsGamepadWatcher()
+    from domain.input.recall_shortcut import RecallShortcut
+    from infrastructure.common.catalog.preferences import DesktopRecallShortcutPreference
+
+    recall_shortcut = RecallShortcut(DesktopRecallShortcutPreference())
+    gamepad = WindowsGamepadWatcher(recall_shortcut)
     gamepad.on_pad_holder_changed(foreground_keeper.pad_holder_changed)
     foreground_keeper.watch_guide(gamepad)
     keyboard = KeyboardPad(gamepad, app)
@@ -238,6 +242,7 @@ def main():
                 show=lambda wm, pm, on_show: DeferredShow(wm, pm, on_show=on_show)),
             power_preference=power_preference,
             clock=ClockDisplay(DesktopClockPreference()),
+            recall_shortcut=recall_shortcut,
         )
         restart_curtain.draw_from(lambda: still_frame_of(desktop))
         appearance.wallpaper.on_change(desktop.wear_wallpaper)

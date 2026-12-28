@@ -1,9 +1,8 @@
 """Windows gamepad implementation using pygame.
 
 Cooperative model — there is no exclusive grab on Windows without a kernel
-driver, so every app sees gamepad events simultaneously. BTN_MODE therefore
-always triggers the Home overlay rather than being intercepted, which is fine
-since Kasual is the only active shell anyway.
+driver, so every app sees gamepad events simultaneously, those that recall the
+Home menu included.
 
 The shared `PadControl` / `GamepadSignals` plumbing — the handler stack, the
 observer emitters and the background-thread → GUI-thread hops — lives in
@@ -20,8 +19,9 @@ from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadFrame, feed
 from kasual_kit.pad_interpreter import PadInterpreter
 from kasual_kit.pygame_pad import PygamePad
-from domain.input.recall import RecallTrigger
-from domain.input.vocabulary import Trigger
+from domain.input.recall import RecallChords, RecallTrigger
+from domain.input.recall_shortcut import RecallShortcut
+from domain.input.vocabulary import RecallKeys, Trigger
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
 from infrastructure.windows.input.steam_menu import SteamMenu
 
@@ -44,27 +44,19 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
     so events are surfaced via the base's GUI-thread hops but never intercepted.
     """
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
+    def __init__(self, recall_shortcut: RecallShortcut | None = None, parent=None):
+        super().__init__(recall_shortcut, parent)
         self._running = True
 
-        # BTN_MODE recall policy: per the foreground app's trigger, a quick guide
-        # press is left to the app (e.g. Steam's own menu — the controller is
-        # cooperative on Windows, so Steam sees it natively) and only a ~1.3 s HOLD
-        # opens the Kasual menu. When Kasual itself is in control (a handler on the
-        # stack) recall is always immediate. The hold timer fires on_recall on a
-        # background thread; the base's btn-mode hop marshals it to the GUI thread.
-        self._app_trigger = Trigger.CLICK
         self._awaiting_release: set[PadButton] = set()
         self._guide_held = False
         self._guide_released_at = float("-inf")
         self._steam_menu = SteamMenu()
-        self._recall = RecallTrigger(
-            on_recall=self._recall_kasual_desktop, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
+        self._home = RecallTrigger(
+            RecallKeys.HOME, on_recall=self._recall_kasual_desktop, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
+        self._chords = RecallChords(on_recall=self._hop_btn_mode)
 
-        self._interpreter = PadInterpreter(
-            on_event=self._hop_nav, on_home_chord=self._hop_btn_mode,
-        )
+        self._interpreter = PadInterpreter(on_event=self._hop_nav)
         self._pad = PygamePad(
             on_connected=self._take_connection,
             on_disconnected=self._take_disconnection,
@@ -97,7 +89,15 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._hop_disconnected()
 
     def _take_frame(self, frame: PadFrame) -> None:
+        self._watch_for_chords(frame)
         feed(self._interpreter, self._with_presses_an_app_could_still_see_held_back(frame))
+
+    def _watch_for_chords(self, frame: PadFrame) -> None:
+        kasual_active = bool(self._stack)
+        for button in frame.pressed:
+            self._chords.press(button, kasual_active=kasual_active, trigger=self._trigger_in_effect())
+        for button in frame.released:
+            self._chords.release(button, suppressed=kasual_active)
 
     def _with_presses_an_app_could_still_see_held_back(self, frame: PadFrame) -> PadFrame:
         held_back = _MAY_HAND_THE_SCREEN_TO_AN_APP.intersection(frame.pressed) if self._stack else set()
@@ -123,15 +123,15 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._guide_held = held
         if held:
             self._note_whose_press_it_is()
-            self._recall.press(kasual_active=bool(self._stack), trigger=self._app_trigger)
+            self._home.press(kasual_active=bool(self._stack), trigger=self._trigger_in_effect())
         else:
-            self._recall.release(suppressed=bool(self._stack))
+            self._home.release(suppressed=bool(self._stack))
 
     def _note_whose_press_it_is(self) -> None:
-        if self._stack or self._app_trigger == Trigger.CLICK:
-            self._steam_menu.forget_guide()
-        else:
+        if not self._stack and self._trigger_in_effect() is Trigger.HOME_HOLD:
             self._steam_menu.guide_went_down()
+        else:
+            self._steam_menu.forget_guide()
 
     def _recall_kasual_desktop(self) -> None:
         self._steam_menu.close_if_guide_opened_it()
@@ -140,16 +140,9 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
     def _forget_what_is_held(self) -> None:
         self._interpreter.reset()
         self._awaiting_release.clear()
-        self._recall.cancel()
+        self._home.cancel()
+        self._chords.cancel()
         self._guide_held = False
-
-    def set_app_btn_mode_trigger(self, trigger: str) -> None:
-        """Set how BTN_MODE recalls the Kasual menu for the current foreground:
-        ``Trigger.CLICK`` (immediate) or ``Trigger.HOLD_1S`` (require a ~1 s hold,
-        leaving a quick press to the app). Driven by AppLifecycle as apps come and
-        go; the trigger stays put for a whole app session (so a launcher's child
-        games inherit it) until the Desktop is reactivated (reset to CLICK)."""
-        self._app_trigger = trigger
 
     def refresh(self) -> None:
         self._forget_what_is_held()

@@ -43,7 +43,7 @@
 </context><context>
     <name>ConfigurationOverlay</name>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="154" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="156" />
         <source>System</source>
         <translation>System</translation>
     </message>
@@ -62,28 +62,28 @@
 </context><context>
     <name>Desktop</name>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="23" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="24" />
         <source>Are you sure you want to close
 "{0}"?</source>
         <translation>Are you sure you want to close
 "{0}"?</translation>
     </message>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="28" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="29" />
         <source>Are you sure you want to unpin
 "{0}"?</source>
         <translation>Are you sure you want to unpin
 "{0}"?</translation>
     </message>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="33" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="34" />
         <source>Failed to launch application:
 {0}</source>
         <translation>Failed to launch application:
 {0}</translation>
     </message>
     <message>
-        <location filename="../src/domain/lifecycle/prompts.py" line="38" />
+        <location filename="../src/domain/lifecycle/prompts.py" line="39" />
         <source>Web apps need a Firefox that is not a snap.
 A snap does not load the Kasual Desktop extension.</source>
         <translation>Web apps need a Firefox that is not a snap.
@@ -93,10 +93,10 @@ A snap does not load the Kasual Desktop extension.</translation>
         <location filename="../src/domain/lifecycle/prompts.py" line="46" />
         <source>Kasual Desktop works only on Wayland, and this is an X11 session.
 
-Log out and choose a Wayland session on the login screen, for example &quot;Cinnamon (Wayland)&quot;.</source>
+Log out and choose a Wayland session on the login screen, for example "Cinnamon (Wayland)".</source>
         <translation>Kasual Desktop works only on Wayland, and this is an X11 session.
 
-Log out and choose a Wayland session on the login screen, for example &quot;Cinnamon (Wayland)&quot;.</translation>
+Log out and choose a Wayland session on the login screen, for example "Cinnamon (Wayland)".</translation>
     </message>
     <message>
         <location filename="../src/domain/menu/tile.py" line="20" />
@@ -154,39 +154,46 @@ Log out and choose a Wayland session on the login screen, for example &quot;Cinn
         <translation>Add app</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="34" />
-        <source>Pressing</source>
-        <translation>Pressing</translation>
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="100" />
+        <source>Opening the Home Menu:</source>
+        <translation>Opening the Home Menu:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="35" />
-        <source>Holding</source>
-        <translation>Holding</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="135" />
-        <source>Call Kasual Desktop menu:</source>
-        <translation>Call Kasual Desktop menu:</translation>
-    </message>
-    <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="140" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="105" />
         <source>Tile color:</source>
         <translation>Tile color:</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="148" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="113" />
         <source>Settings — {0}</source>
         <translation>Settings — {0}</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="174" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="128" />
         <source>Minimize the home screen when launching this app</source>
         <translation>Minimize the home screen when launching this app</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="289" />
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="208" />
+        <source>Opening the Home Menu</source>
+        <translation>Opening the Home Menu</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/tile_settings.py" line="228" />
         <source>Tile color</source>
         <translation>Tile color</translation>
+    </message>
+    <message>
+        <source>Pressing</source>
+        <translation type="vanished">Pressing</translation>
+    </message>
+    <message>
+        <source>Holding</source>
+        <translation type="vanished">Holding</translation>
+    </message>
+    <message>
+        <source>Call Kasual Desktop menu:</source>
+        <translation type="vanished">Call Kasual Desktop menu:</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -603,6 +610,31 @@ Log out and choose a Wayland session on the login screen, for example &quot;Cinn
         <translation>/dev/uinput is closed to this user</translation>
     </message>
     <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="15" />
+        <source>Press Home</source>
+        <translation>Press Home</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="16" />
+        <source>Hold Home</source>
+        <translation>Hold Home</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="17" />
+        <source>Press SELECT + START</source>
+        <translation>Press SELECT + START</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="18" />
+        <source>Hold SELECT + START</source>
+        <translation>Hold SELECT + START</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="48" />
+        <source>Global setting ({0})</source>
+        <translation>Global setting ({0})</translation>
+    </message>
+    <message>
         <location filename="../src/domain/menu/home.py" line="21" />
         <source>Return to Home screen</source>
         <translation>Return to Home screen</translation>
@@ -1017,22 +1049,22 @@ Log out and choose a Wayland session on the login screen, for example &quot;Cinn
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/ui/tray.py" line="66" />
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="141" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="143" />
         <source>Screen</source>
         <translation>Screen</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="144" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="146" />
         <source>Sound</source>
         <translation>Sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="146" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="148" />
         <source>Personalization</source>
         <translation>Personalization</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="149" />
+        <location filename="../src/infrastructure/common/qt/overlays/configuration_overlay.py" line="151" />
         <source>Libraries</source>
         <translation>Libraries</translation>
     </message>
@@ -1068,83 +1100,88 @@ Log out and choose a Wayland session on the login screen, for example &quot;Cinn
         <translation>No notifications</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="94" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="95" />
         <source>Interface size</source>
         <translation>Interface size</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="101" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="102" />
         <source>Audio output</source>
         <translation>Audio output</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="103" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="104" />
         <source>Background sound</source>
         <translation>Background sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="111" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="113" />
+        <source>Opening the Home Menu over an app</source>
+        <translation>Opening the Home Menu over an app</translation>
+    </message>
+    <message>
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="115" />
         <source>Date and time</source>
         <translation>Date and time</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="113" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="117" />
         <source>Startup</source>
         <translation>Startup</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="121" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="125" />
         <source>Wallpaper</source>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="123" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="127" />
         <source>Interface effect</source>
         <translation>Interface effect</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="125" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="129" />
         <source>Fonts</source>
         <translation>Fonts</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="129" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="133" />
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="131" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="135" />
         <source>Rounded corners</source>
         <translation>Rounded corners</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="407" />
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="133" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="411" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="137" />
         <source>Accent colour</source>
         <translation>Accent colour</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="142" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="146" />
         <source>Changing the settings below restarts Kasual Desktop and brings you back here.</source>
         <translation>Changing the settings below restarts Kasual Desktop and brings you back here.</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="240" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="244" />
         <source>Own picture</source>
         <translation>Own picture</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="248" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="252" />
         <source>Own video</source>
         <translation>Own video</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="296" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="300" />
         <source>Own sound</source>
         <translation>Own sound</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="386" />
+        <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="390" />
         <source>Show library labels</source>
         <translation>Show library labels</translation>
     </message>
@@ -1226,12 +1263,12 @@ Log out and choose a Wayland session on the login screen, for example &quot;Cinn
         <translation>About…</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="118" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="121" />
         <source>gamepad connected</source>
         <translation>gamepad connected</translation>
     </message>
     <message>
-        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="119" />
+        <location filename="../src/infrastructure/common/qt/ui/tray.py" line="122" />
         <source>no gamepad</source>
         <translation>no gamepad</translation>
     </message>
@@ -1249,6 +1286,10 @@ Log out and choose a Wayland session on the login screen, for example &quot;Cinn
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop did not start</translation>
+    </message>
+    <message>
+        <source>As set globally ({0})</source>
+        <translation type="vanished">As set globally ({0})</translation>
     </message>
     <message>
         <source>Kasual Desktop has no recipe for installing LayerShellQt on this system. It will run, but its interface arrives scattered across the screen instead of anchored to it.</source>

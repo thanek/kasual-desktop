@@ -6,23 +6,32 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 import pytest
 
 from kasual_kit.navigation import Event
-from domain.input.vocabulary import Trigger
+from domain.shared.choice import Choice
+from domain.input.vocabulary import GlobalTrigger, Trigger
 from infrastructure.common.qt.overlays.tile_settings import TileSettings, _Group
 
+TRIGGERS = (GlobalTrigger.NOT_CHOSEN, *Trigger)
 COLORS = ["#aaaaaa", "#bbbbbb", "#cccccc", "#dddddd"]
 
 
-def _make(mock_gamepad, colors=COLORS, color="#aaaaaa", trigger=Trigger.CLICK,
+def _make(mock_gamepad, colors=COLORS, color="#aaaaaa", trigger=GlobalTrigger.NOT_CHOSEN,
           minimizes_on_launch=False, on_color_changed=None, on_trigger_changed=None,
           on_minimize_on_launch_changed=None, on_closed=None):
+    chosen = [trigger]
+
+    def choose(picked):
+        chosen[0] = picked
+        if on_trigger_changed is not None:
+            on_trigger_changed(picked)
+
     return TileSettings(
         app_name="Steam",
         colors=colors,
         color=color,
-        trigger=trigger,
+        recall_choices=lambda: [Choice(value, value, True, value == chosen[0]) for value in TRIGGERS],
         minimizes_on_launch=minimizes_on_launch,
         on_color_changed=on_color_changed or MagicMock(),
-        on_trigger_changed=on_trigger_changed or MagicMock(),
+        on_trigger_changed=choose,
         on_minimize_on_launch_changed=on_minimize_on_launch_changed or MagicMock(),
         on_closed=on_closed or MagicMock(),
         gamepad=mock_gamepad,
@@ -143,29 +152,42 @@ class TestColorField:
 
 
 class TestChoosingRecallTrigger:
-    def test_moving_to_the_other_option_applies_it_at_once(self, mock_gamepad):
-        on_trigger = MagicMock()
-        overlay = _make(mock_gamepad, on_trigger_changed=on_trigger)
-        _press(overlay, Event.RIGHT)
-        on_trigger.assert_called_once_with(Trigger.HOLD_1S)
+    def test_the_field_names_the_current_choice(self, mock_gamepad):
+        assert _make(mock_gamepad, trigger=Trigger.HOME_HOLD)._recall_field.label == Trigger.HOME_HOLD
 
-    def test_selecting_the_current_option_applies_nothing(self, mock_gamepad):
+    def test_picking_from_the_list_applies_it_and_renames_the_field(self, mock_gamepad):
         on_trigger = MagicMock()
         overlay = _make(mock_gamepad, on_trigger_changed=on_trigger)
-        _press(overlay, Event.SELECT)
+        _pad(mock_gamepad, Event.SELECT, Event.DOWN, Event.DOWN, Event.SELECT)
+        on_trigger.assert_called_once_with(Trigger.HOME_HOLD)
+        assert overlay._recall_field.label == Trigger.HOME_HOLD
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+
+    def test_the_list_starts_on_the_current_choice(self, mock_gamepad):
+        on_trigger = MagicMock()
+        _make(mock_gamepad, trigger=Trigger.HOME_HOLD, on_trigger_changed=on_trigger)
+        _pad(mock_gamepad, Event.SELECT, Event.DOWN, Event.SELECT)
+        on_trigger.assert_called_once_with(Trigger.SELECT_START_PRESS)
+
+    def test_picking_the_current_choice_applies_nothing(self, mock_gamepad):
+        on_trigger = MagicMock()
+        _make(mock_gamepad, on_trigger_changed=on_trigger)
+        _pad(mock_gamepad, Event.SELECT, Event.SELECT)
         on_trigger.assert_not_called()
 
-    def test_clicking_an_option_applies_it(self, mock_gamepad):
+    def test_backing_out_of_the_list_applies_nothing(self, mock_gamepad):
         on_trigger = MagicMock()
-        overlay = _make(mock_gamepad, trigger=Trigger.HOLD_1S, on_trigger_changed=on_trigger)
-        overlay._recall_buttons[0].click()
-        on_trigger.assert_called_once_with(Trigger.CLICK)
+        overlay = _make(mock_gamepad, on_trigger_changed=on_trigger)
+        _pad(mock_gamepad, Event.SELECT, Event.DOWN, Event.CANCEL)
+        on_trigger.assert_not_called()
+        assert mock_gamepad.top_handler() == overlay._handle_pad
 
-    def test_changing_the_trigger_leaves_the_color_alone(self, mock_gamepad):
-        on_color = MagicMock()
-        overlay = _make(mock_gamepad, on_color_changed=on_color)
-        _press(overlay, Event.RIGHT)
-        on_color.assert_not_called()
+    def test_clicking_a_row_applies_it(self, mock_gamepad):
+        on_trigger = MagicMock()
+        overlay = _make(mock_gamepad, on_trigger_changed=on_trigger)
+        overlay._recall_field.mousePressEvent(None)
+        overlay._above._rows[-1].mousePressEvent(None)
+        on_trigger.assert_called_once_with(Trigger.SELECT_START_HOLD)
 
 
 class TestMinimizeOnLaunch:

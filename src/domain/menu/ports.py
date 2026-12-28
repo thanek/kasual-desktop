@@ -4,6 +4,7 @@ from typing import Protocol
 
 from domain.catalog.app import App
 from domain.catalog.window import Window
+from domain.input.vocabulary import TileTrigger
 
 
 class TileOrderStore(Protocol):
@@ -18,7 +19,7 @@ class TileSettingsStore(Protocol):
 
     def set_color(self, index: int, color: str) -> None: ...
 
-    def set_recall_trigger(self, index: int, trigger: str) -> None: ...
+    def set_recall_trigger(self, index: int, trigger: TileTrigger) -> None: ...
 
     def set_minimize_on_launch(self, index: int, on: bool) -> None: ...
 

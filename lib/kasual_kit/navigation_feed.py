@@ -25,7 +25,7 @@ class NavigationFeed(QObject):
         self._frame_handlers: list[Callable[[PadFrame], None]] = []
         self._analogs: dict[PadAnalog, float] = {}
         self._steering = DPAD_AND_LEFT_STICK
-        self._interpreter = PadInterpreter(on_event=self._emit, on_home_chord=_kasual_desktop_owns_home)
+        self._interpreter = PadInterpreter(on_event=self._emit)
         self._repeat = QTimer(self)
         self._repeat.setSingleShot(True)
         self._repeat.timeout.connect(self._emit_due_repeat)
@@ -76,7 +76,3 @@ class NavigationFeed(QObject):
             self._repeat.start(max(1, round(wait_s * 1000)))
         else:
             self._repeat.stop()
-
-
-def _kasual_desktop_owns_home() -> None:
-    pass

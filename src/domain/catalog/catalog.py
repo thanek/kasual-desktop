@@ -8,22 +8,19 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
 from domain.catalog.app import App
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, TileTrigger
 
 
 def _inherit_steam_recall_trigger(apps: list[App]) -> list[App]:
-    """A Steam game left at the default recall trigger inherits the Steam launcher
-    tile's, so BTN_MODE behaves the same over a game as over Steam itself; a game
-    with its own trigger keeps it."""
     launcher = next(
         (a for a in apps if a.launches_through_steam and a.steam_app_id is None),
         None,
     )
-    if launcher is None or launcher.recall_menu_trigger == Trigger.CLICK:
+    if launcher is None or launcher.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN:
         return apps
     return [
         replace(app, recall_menu_trigger=launcher.recall_menu_trigger)
-        if app.steam_app_id is not None and app.recall_menu_trigger == Trigger.CLICK
+        if app.steam_app_id is not None and app.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
         else app
         for app in apps
     ]
@@ -59,7 +56,7 @@ class AppCatalog(Sequence[App]):
         apps[index] = replace(apps[index], color=color)
         return AppCatalog(tuple(apps))
 
-    def with_recall_trigger(self, index: int, trigger: str) -> "AppCatalog":
+    def with_recall_trigger(self, index: int, trigger: TileTrigger) -> "AppCatalog":
         apps = list(self.apps)
         apps[index] = replace(apps[index], recall_menu_trigger=trigger)
         return AppCatalog(tuple(apps))

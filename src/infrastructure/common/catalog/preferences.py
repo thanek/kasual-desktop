@@ -28,6 +28,8 @@ from domain.audio.background_sound import (
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
+from domain.input.recall_shortcut import DEFAULT_TRIGGER, RecallShortcutPreference
+from domain.input.vocabulary import Trigger
 from domain.menu.palette import TILE_COLORS
 from domain.provisioning.library_arrangement import LibraryPreference
 from domain.shell.background_hint import BackgroundHintMemory
@@ -57,6 +59,7 @@ _LIBRARY_ORDER_KEY = "library_order"
 _HIDDEN_LIBRARIES_KEY = "hidden_libraries"
 _LIBRARY_TITLES_KEY = "library_titles"
 _CLOCK_KEY_PREFIX = "clock_"
+_RECALL_SHORTCUT_KEY = "recall_shortcut"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _OWN_VIDEO_WALLPAPER_KEY = "own_video_wallpaper"
@@ -263,6 +266,14 @@ class DesktopClockPreference(ClockPreference):
 
     def set_on(self, option: ClockOption, on: bool) -> None:
         _store(_CLOCK_KEY_PREFIX + option, on)
+
+
+class DesktopRecallShortcutPreference(RecallShortcutPreference):
+    def chosen(self) -> str:
+        return _one_of(Trigger, _RECALL_SHORTCUT_KEY, DEFAULT_TRIGGER)
+
+    def set_chosen(self, trigger: str) -> None:
+        _store(_RECALL_SHORTCUT_KEY, trigger)
 
 
 class DesktopWallpaperPreference(WallpaperPreference):

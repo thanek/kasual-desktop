@@ -18,7 +18,8 @@ def mock_watcher(qapp):
          patch("infrastructure.windows.input.gamepad_watcher.PygamePad"):
         gw = WindowsGamepadWatcher()
     yield gw
-    gw._recall.cancel()
+    gw._home.cancel()
+    gw._chords.cancel()
     gw._interpreter.reset()
 
 
@@ -66,22 +67,29 @@ class TestPadFrames:
         qapp.processEvents()
         assert received == [Event.VOLUME_UP]
 
-    def test_start_with_select_held_recalls_kasual_desktop(self, mock_watcher, qapp):
+    @pytest.mark.parametrize("trigger, kasual_active, recalls", [
+        (Trigger.SELECT_START_PRESS, False, [True]), (Trigger.HOME_PRESS, False, []),
+        (Trigger.HOME_PRESS, True, [True]), (Trigger.SELECT_START_HOLD, False, [])])
+    def test_start_with_select_held_recalls_when_chosen_or_over_kasual_desktop(
+            self, mock_watcher, qapp, trigger, kasual_active, recalls):
         fired = []
+        mock_watcher.set_app_btn_mode_trigger(trigger)
+        if kasual_active:
+            mock_watcher.push_handler(lambda _event: None)
         mock_watcher.on_btn_mode(lambda: fired.append(True))
         mock_watcher._take_frame(PadFrame(pressed=[PadButton.SELECT]))
         mock_watcher._take_frame(PadFrame(pressed=[PadButton.START]))
         qapp.processEvents()
-        assert fired == [True]
+        assert fired == recalls
 
 
 class TestBtnModeTrigger:
-    def test_default_trigger_is_click(self, mock_watcher):
-        assert mock_watcher._app_trigger == Trigger.CLICK
+    def test_default_trigger_is_a_press_of_home(self, mock_watcher):
+        assert mock_watcher._trigger_in_effect() == Trigger.HOME_PRESS
 
     def test_set_app_btn_mode_trigger_stores_value(self, mock_watcher):
-        mock_watcher.set_app_btn_mode_trigger(Trigger.HOLD_1S)
-        assert mock_watcher._app_trigger == Trigger.HOLD_1S
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+        assert mock_watcher._trigger_in_effect() == Trigger.HOME_HOLD
 
     def test_recall_immediate_when_kasual_active(self, mock_watcher, qapp):
         """With a handler on the stack (Kasual active), BTN_MODE recalls the
@@ -89,24 +97,25 @@ class TestBtnModeTrigger:
         fired = []
         mock_watcher.on_btn_mode(lambda: fired.append(True))
         mock_watcher.push_handler(lambda e: None)   # Kasual active
-        mock_watcher.set_app_btn_mode_trigger(Trigger.HOLD_1S)
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
         mock_watcher._take_guide(True)
         qapp.processEvents()
         assert fired == [True]
 
     def test_recall_hold_arms_when_kasual_inactive(self, mock_watcher, qapp):
-        """No handler on the stack + HOLD_1S trigger → a press does NOT fire
+        """No handler on the stack + a held Home → a press does NOT fire
         btn_mode immediately; the hold timer (in RecallTrigger) is armed."""
         fired = []
         mock_watcher.on_btn_mode(lambda: fired.append(True))
-        mock_watcher.set_app_btn_mode_trigger(Trigger.HOLD_1S)
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
         # Stack is empty → kasual_active=False.
         mock_watcher._take_guide(True)
         qapp.processEvents()
         assert fired == []   # hold not elapsed
 
     @pytest.mark.parametrize("trigger, kasual_active, watched", [
-        (Trigger.HOLD_1S, False, True), (Trigger.HOLD_1S, True, False), (Trigger.CLICK, False, False)])
+        (Trigger.HOME_HOLD, False, True), (Trigger.HOME_HOLD, True, False), (Trigger.HOME_PRESS, False, False),
+        (Trigger.SELECT_START_HOLD, False, False)])
     def test_steams_answer_is_watched_only_for_a_hold_over_an_app(
             self, mock_watcher, trigger, kasual_active, watched):
         with patch.object(mock_watcher, "_steam_menu") as steam_menu:
@@ -118,16 +127,16 @@ class TestBtnModeTrigger:
 
     def test_a_hold_steam_still_answers_does_not_recall(self, mock_watcher):
         longest_hold_steam_was_seen_to_answer = 1.2
-        mock_watcher.set_app_btn_mode_trigger(Trigger.HOLD_1S)
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
         mock_watcher._take_guide(True)
-        assert mock_watcher._recall._timer.interval > longest_hold_steam_was_seen_to_answer
+        assert mock_watcher._home._timer.interval > longest_hold_steam_was_seen_to_answer
 
     def test_recall_click_when_kasual_inactive(self, mock_watcher, qapp):
         """No handler on the stack + CLICK trigger → a press fires btn_mode
         immediately (the app gets the press too — cooperative controller)."""
         fired = []
         mock_watcher.on_btn_mode(lambda: fired.append(True))
-        mock_watcher.set_app_btn_mode_trigger(Trigger.CLICK)
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_PRESS)
         mock_watcher._take_guide(True)
         qapp.processEvents()
         assert fired == [True]

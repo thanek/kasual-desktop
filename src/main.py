@@ -103,6 +103,7 @@ from infrastructure.common.catalog.preferences import (
     DesktopInterfaceSizePreference,
     DesktopLibraryPreference,
     DesktopPowerPreference,
+    DesktopRecallShortcutPreference,
 )
 from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
@@ -118,6 +119,7 @@ from domain.display.rescale import RescaleWhenIdle
 from domain.display.selection import DisplaySelection
 from domain.appearance.interface_size import InterfaceSizeSelection
 from domain.provisioning.library_arrangement import LibraryArrangement
+from domain.input.recall_shortcut import RecallShortcut
 from domain.system.clock_display import ClockDisplay
 from infrastructure.common.qt.ui import top_surface
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
@@ -340,7 +342,8 @@ def main() -> None:
     relaunch = AnnouncedRelaunch(FreedesktopNotifier(), QtScheduler(), session_restart)
     display_selection = follow_chosen_display(app, BACKEND.display_placement(relaunch))
 
-    gamepad = GamepadWatcher()
+    recall_shortcut = RecallShortcut(DesktopRecallShortcutPreference())
+    gamepad = GamepadWatcher(recall_shortcut)
     keyboard = KeyboardPad(gamepad, app)
     gamepad.on_activity(BACKEND.screensaver_waker().poke)
     hide_idle_pointer_while_a_gamepad_drives(app, gamepad, BACKEND.pointer_hiding())
@@ -408,6 +411,7 @@ def main() -> None:
             launch_policy=_launch_policy(hud, lambda: desktop.wallpaper_in_sight()),
             hud_setup=_hud_setup(hud),
             clock=ClockDisplay(DesktopClockPreference()),
+            recall_shortcut=recall_shortcut,
             transition_factories=_transition_factories(),
         )
         restart_curtain.draw_from(lambda: still_frame_of(desktop))

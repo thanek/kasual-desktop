@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from dataclasses import replace
 from unittest.mock import ANY, MagicMock
 
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.lifecycle.app_lifecycle import AppLifecycle, _FORWARDER_CEDE_GRACE_MS
 from domain.lifecycle.foreground_inspector import ForegroundInspector
 from domain.lifecycle.launch_transitions import LaunchTransitions
@@ -83,11 +83,11 @@ class FakeView:
         self.confirm = (question, on_confirmed, on_cancelled)
 
 
-def _app(command="prog", trigger=Trigger.CLICK, id="app0"):
+def _app(command="prog", trigger=GlobalTrigger.NOT_CHOSEN, id="app0"):
     return App(name="App", command=command, id=id, recall_menu_trigger=trigger)
 
 
-def _steam_game_app(appid="292030", trigger=Trigger.CLICK, id="witcher3"):
+def _steam_game_app(appid="292030", trigger=GlobalTrigger.NOT_CHOSEN, id="witcher3"):
     """A `steam steam://rungameid/<id>` tile — its window identity is
     steam_app_<id>, while its tracked process is the shared Steam client."""
     return App(name="Witcher 3", command="steam", id=id,
@@ -179,7 +179,7 @@ class TestCurrentApp:
     def test_a_window_steam_put_there_is_reported_instead(self):
         """Steam is the foreground tile and the game is in its own window: BTN_MODE
         should target the game, inheriting Steam's recall trigger."""
-        c = _make(apps=[_app(command="steam", trigger=Trigger.HOLD_1S)])
+        c = _make(apps=[_app(command="steam", trigger=Trigger.HOME_HOLD)])
         c.fg.set(AppTarget(index=0, app_id="app0", name="Steam"))
         c.wm.cached_windows.return_value = [
             Window(id="g1", title="Witcher 3", pid=200, active=True, fullscreen=True,
@@ -189,13 +189,13 @@ class TestCurrentApp:
         ]
         result = c.lc.current_app()
         assert result == WindowTarget(
-            window_id="g1", name="Witcher 3", trigger=Trigger.HOLD_1S, pid=200
+            window_id="g1", name="Witcher 3", trigger=Trigger.HOME_HOLD, pid=200
         )
 
     def test_a_pinned_game_under_steam_is_still_the_target(self):
         """The player has a tile for the game *and* started it from Big Picture: the
         window matches that other tile, but Steam is what is in front of the menu."""
-        c = _make(apps=[_app(command="steam", trigger=Trigger.HOLD_1S),
+        c = _make(apps=[_app(command="steam", trigger=Trigger.HOME_HOLD),
                         _steam_game_app(appid="379430", id="kcd")])
         c.fg.set(AppTarget(index=0, app_id="app0", name="Steam"))
         c.wm.cached_windows.return_value = [
@@ -203,7 +203,7 @@ class TestCurrentApp:
                    fullscreen=True, resource_class="steam_app_379430"),
         ]
         assert c.lc.current_app() == WindowTarget(
-            window_id="g1", name="Kingdom Come", trigger=Trigger.HOLD_1S, pid=200
+            window_id="g1", name="Kingdom Come", trigger=Trigger.HOME_HOLD, pid=200
         )
 
     def test_own_window_active_keeps_app_target(self):
@@ -229,7 +229,7 @@ class TestCurrentApp:
 
     def test_window_target_foreground_passes_through(self):
         c = _make()
-        target = WindowTarget(window_id="w1", name="Win", trigger=Trigger.CLICK)
+        target = WindowTarget(window_id="w1", name="Win", trigger=GlobalTrigger.NOT_CHOSEN)
         c.fg.set(target)
         assert c.lc.current_app() == target
 
@@ -239,7 +239,7 @@ class TestCurrentApp:
 class TestOnTileActivated:
     def test_window_target_restores(self):
         c = _make()
-        target = WindowTarget(window_id="w1", name="Win", trigger=Trigger.CLICK)
+        target = WindowTarget(window_id="w1", name="Win", trigger=GlobalTrigger.NOT_CHOSEN)
         c.lc.on_tile_activated(target)
         # restore path: foreground set, window activated, handler popped
         assert c.fg.current == target
@@ -317,13 +317,13 @@ class TestOnTileActivated:
         c.am.hand_over.assert_not_called()
 
     def test_idle_app_launches_and_arms_hide(self):
-        c = _make(apps=[_app(trigger=Trigger.HOLD_1S)])
+        c = _make(apps=[_app(trigger=Trigger.HOME_HOLD)])
         c.am.is_running.return_value = False
         c.am.launch.return_value = True
         c.lc.on_tile_activated(AppTarget(index=0, app_id="app0", name="App"))
         app = c.apps[0]
         c.am.launch.assert_called_once_with(app.id, app.command, app.args, app.env)
-        c.gamepad.set_app_btn_mode_trigger.assert_called_with(Trigger.HOLD_1S)
+        c.gamepad.set_app_btn_mode_trigger.assert_called_with(Trigger.HOME_HOLD)
         c.gamepad.pop_handler.assert_called_once_with(c.pad)
         c.dh.arm.assert_called_once_with(app)
         c.ds.arm.assert_called_once_with(app)
@@ -433,19 +433,19 @@ class TestDispatchTileAction:
 
 class TestRestoreApp:
     def test_app_target_uses_app_trigger_and_arranges(self):
-        c = _make(apps=[_app(trigger=Trigger.HOLD_1S)])
+        c = _make(apps=[_app(trigger=Trigger.HOME_HOLD)])
         c.am.running_pid.return_value = 4321
         c.lc.restore_app(AppTarget(index=0, app_id="app0", name="App"))
-        c.gamepad.set_app_btn_mode_trigger.assert_called_once_with(Trigger.HOLD_1S)
+        c.gamepad.set_app_btn_mode_trigger.assert_called_once_with(Trigger.HOME_HOLD)
         c.wm.activate_windows_for_pids.assert_called_once_with({4321})
         c.gamepad.pop_handler.assert_called_once_with(c.pad)
         assert (c.view.hidden, c.view.withdrawn) == (1, 0)
 
     def test_window_target_uses_own_trigger(self):
         c = _make()
-        target = WindowTarget(window_id="w9", name="Win", trigger=Trigger.HOLD_1S)
+        target = WindowTarget(window_id="w9", name="Win", trigger=Trigger.HOME_HOLD)
         c.lc.restore_app(target)
-        c.gamepad.set_app_btn_mode_trigger.assert_called_once_with(Trigger.HOLD_1S)
+        c.gamepad.set_app_btn_mode_trigger.assert_called_once_with(Trigger.HOME_HOLD)
         c.wm.activate_window.assert_called_once_with("w9")
         assert c.view.withdrawn == 1  # non-fullscreen → truly hidden
 
@@ -1109,7 +1109,7 @@ class TestDeferredShow:
 
     def test_restoring_dynamic_window_does_not_arm(self):
         c = _make()
-        c.lc.restore_app(WindowTarget(window_id="w1", name="Win", trigger=Trigger.CLICK))
+        c.lc.restore_app(WindowTarget(window_id="w1", name="Win", trigger=GlobalTrigger.NOT_CHOSEN))
         c.ds.arm.assert_not_called()
 
     def test_windows_gone_reactivates_desktop(self):

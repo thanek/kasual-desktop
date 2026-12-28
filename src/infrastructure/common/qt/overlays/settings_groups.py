@@ -21,6 +21,7 @@ from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
+from domain.input.recall_shortcut import RecallShortcut
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.shared.choice import Choice
@@ -106,8 +107,11 @@ def audio_groups(audio_output: OutputPicker,
     return _offered_only(offered)
 
 
-def system_groups(clock: ClockDisplay | None, autostart: Autostart | None) -> Offered:
+def system_groups(recall_shortcut: RecallShortcut | None, clock: ClockDisplay | None,
+                  autostart: Autostart | None) -> Offered:
     return _offered_only([
+        (Heading(translate("Kasual Desktop", "Opening the Home Menu over an app")),
+         WornAtOnceGroup(recall_shortcut) if recall_shortcut is not None else None),
         (Heading(translate("Kasual Desktop", "Date and time")),
          ClockGroup(clock) if clock is not None else None),
         (Heading(translate("Kasual Desktop", "Startup")),

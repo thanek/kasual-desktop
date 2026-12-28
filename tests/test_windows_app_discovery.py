@@ -7,7 +7,7 @@ Covers the onboarding source for the Windows port:
   - ``discover_candidates`` — the curated Start Menu scan: skip-name/target/folder
     filters, dedupe by target basename keeping the shallowest, sort (games first
     via ``looks_like_game``, then depth, then name), ``limit`` cap, and the
-    ``HOLD_1S`` recall trigger for Steam.
+    recall trigger that leaves a press of Home for Steam.
   - ``_slug`` / ``_depth`` — the helper functions.
   - ``builtin_candidates`` — the bundled File Browser / YouTube apps launched via
     the running interpreter's ``pythonw``; missing scripts are skipped.
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 from domain.catalog.app import App
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger
 from infrastructure.windows.catalog.app_discovery import (
     WindowsAppDiscovery, _BUILTINS, _default_candidates, _depth, _slug,
     builtin_candidates, discover_candidates,
@@ -231,8 +231,8 @@ class TestDiscoverCandidatesSort:
             cands = discover_candidates()
         steam = next(c for c in cands if c.app.name == "Steam")
         notepad = next(c for c in cands if c.app.name == "Notepad")
-        assert steam.app.recall_menu_trigger == Trigger.HOLD_1S
-        assert notepad.app.recall_menu_trigger == Trigger.CLICK
+        assert steam.app.recall_menu_trigger == GlobalTrigger.LEAVING_HOME
+        assert notepad.app.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
 
     @pytest.mark.parametrize("name, args", [
         ("steam", ("steam://open/bigpicture",)), ("heroic", ("--fullscreen",))])

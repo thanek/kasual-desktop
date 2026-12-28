@@ -15,6 +15,7 @@ Windows uses WindowsGamepadWatcher (pygame) with its own tests.
 
 import sys
 import types
+from unittest.mock import MagicMock, call
 
 import pytest
 
@@ -25,6 +26,7 @@ pytestmark = pytest.mark.skipif(
 
 from evdev import ecodes
 
+from domain.input.vocabulary import Trigger
 from kasual_kit.navigation import Event
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
@@ -123,6 +125,13 @@ def _events_after(watcher, *events):
     return received
 
 
+def _take(watcher, *events):
+    virtual_pad = MagicMock()
+    for event in events:
+        watcher._take(event, virtual_pad)
+    return virtual_pad
+
+
 def key(code, value=1):
     return ev(ecodes.EV_KEY, code, value)
 
@@ -195,7 +204,8 @@ class TestButtons:
     def test_select_then_start_recalls_home(self, ds4):
         fired = []
         ds4.on_btn_mode(lambda: fired.append(True))
-        _events_after(ds4, key(ecodes.BTN_SELECT), key(ecodes.BTN_START))
+        ds4.push_handler(lambda _event: None)
+        _take(ds4, key(ecodes.BTN_SELECT), key(ecodes.BTN_START))
         assert fired == [True]
 
     def test_xpad_top_button_opens_actions(self, xpad):
@@ -222,7 +232,8 @@ class TestButtons:
     def test_generic_select_then_start_recalls_home(self, generic):
         fired = []
         generic.on_btn_mode(lambda: fired.append(True))
-        _events_after(generic, key(ecodes.BTN_BASE3), key(ecodes.BTN_BASE4))
+        generic.push_handler(lambda _event: None)
+        _take(generic, key(ecodes.BTN_BASE3), key(ecodes.BTN_BASE4))
         assert fired == [True]
 
     def test_pro_controller_digital_triggers_change_the_volume(self, pro_controller):
@@ -342,7 +353,6 @@ class TestAppFrames:
 # ── Wybór urządzenia do przejęcia ─────────────────────────────────────────────
 
 def _device(capabilities, name="pad", path="/dev/input/event99"):
-    from unittest.mock import MagicMock
     device = MagicMock()
     device.name = name
     device.path = path
@@ -381,24 +391,80 @@ class TestGrabbableLayout:
         assert [device.name for device, _ in pads] == ["ds4", "generic"]
 
 
-# ── BTN_MODE — logika triggera ─────────────────────────────────────────────────
+# ── Skróty przywołujące Home Menu ─────────────────────────────────────────────────
 
-class TestBtnModeLogic:
-    """Tylko per-app setter triggera (logika CLICK/HOLD żyje w RecallTrigger —
-    patrz test_recall_trigger.py; tu sprawdzamy, że firing recall emituje sygnał)."""
-
-    def test_set_app_btn_mode_trigger_stores_value(self, mock_gamepad):
-        mock_gamepad.set_app_btn_mode_trigger("BTN_MODE_HOLD_1S")
-        assert mock_gamepad._app_btn_mode_trigger == "BTN_MODE_HOLD_1S"
-
-    def test_set_app_btn_mode_trigger_default_is_click(self, mock_gamepad):
-        assert mock_gamepad._app_btn_mode_trigger == "BTN_MODE_CLICK"
-
-    def test_recall_is_wired_to_btn_mode_signal(self, mock_gamepad):
+class TestRecallShortcuts:
+    @pytest.fixture
+    def recalls(self, ds4):
         fired = []
-        mock_gamepad.on_btn_mode(lambda: fired.append(True))
-        mock_gamepad._recall.press(kasual_active=True, trigger="BTN_MODE_HOLD_1S")
-        assert fired == [True]
+        ds4.on_btn_mode(lambda: fired.append(True))
+        yield fired
+        ds4._forget_the_pad_state()
+
+    def _frames(self, watcher):
+        frames = []
+        watcher.on_app_frame(frames.append)
+        return frames
+
+    def test_a_press_of_home_by_default(self, ds4, recalls):
+        pad = _take(ds4, key(ecodes.BTN_MODE), key(ecodes.BTN_MODE, 0))
+        assert recalls == [True]
+        assert pad.method_calls == []
+
+    def test_the_chord_belongs_to_the_app_by_default(self, ds4, recalls):
+        events = [key(ecodes.BTN_SELECT), key(ecodes.BTN_START), key(ecodes.BTN_START, 0)]
+        pad = _take(ds4, *events)
+        assert recalls == []
+        assert pad.method_calls == [call.forward(event) for event in events]
+
+    def test_a_short_press_of_a_held_home_reaches_the_app(self, ds4, recalls):
+        ds4.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+        pad = _take(ds4, key(ecodes.BTN_MODE), key(ecodes.BTN_MODE, 0))
+        assert recalls == []
+        assert pad.method_calls == [call.click(ecodes.BTN_MODE)]
+
+    def test_home_belongs_to_the_app_when_the_chord_is_chosen(self, ds4, recalls):
+        ds4.set_app_btn_mode_trigger(Trigger.SELECT_START_PRESS)
+        events = [key(ecodes.BTN_MODE), key(ecodes.BTN_MODE, 0)]
+        pad = _take(ds4, *events)
+        assert recalls == []
+        assert pad.method_calls == [call.forward(event) for event in events]
+
+    def test_the_chosen_chord_recalls_and_keeps_its_last_button(self, ds4, recalls):
+        ds4.set_app_btn_mode_trigger(Trigger.SELECT_START_PRESS)
+        frames = self._frames(ds4)
+        select = key(ecodes.BTN_SELECT)
+        pad = _take(ds4, select, key(ecodes.BTN_START), key(ecodes.BTN_START, 0))
+        ds4._finish_frame()
+        assert recalls == [True]
+        assert pad.method_calls == [call.forward(select)]
+        assert [(frame.pressed, frame.released) for frame in frames] == [([PadButton.SELECT], [])]
+
+    def test_a_chord_let_go_too_early_is_replayed_for_the_app(self, ds4, recalls):
+        ds4.set_app_btn_mode_trigger(Trigger.SELECT_START_HOLD)
+        frames = self._frames(ds4)
+        select = key(ecodes.BTN_SELECT)
+        pad = _take(ds4, select)
+        ds4._finish_frame()
+        pad = _take(ds4, key(ecodes.BTN_START), key(ecodes.BTN_START, 0))
+        assert recalls == []
+        assert pad.method_calls == [call.click(ecodes.BTN_START)]
+        assert [(frame.pressed, frame.released) for frame in frames] == [
+            ([PadButton.SELECT], []), ([PadButton.START], []), ([], [PadButton.START])]
+
+    @pytest.mark.parametrize("codes", [(ecodes.BTN_MODE,), (ecodes.BTN_SELECT, ecodes.BTN_START)])
+    def test_every_shortcut_works_over_kasual_desktop(self, ds4, recalls, codes):
+        ds4.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+        ds4.push_handler(lambda _event: None)
+        _take(ds4, *map(key, codes))
+        assert recalls == [True]
+
+    def test_a_new_global_choice_works_at_once(self, ds4, recalls):
+        ds4._recall_shortcut.choose(Trigger.SELECT_START_PRESS)
+        _take(ds4, key(ecodes.BTN_MODE))
+        assert recalls == []
+        _take(ds4, key(ecodes.BTN_SELECT), key(ecodes.BTN_START))
+        assert recalls == [True]
 
 
 # ── Stan połączenia: odtwarzanie dla spóźnionego subskrybenta ──────────────────

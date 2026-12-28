@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from pathlib import PureWindowsPath
 
 from domain.catalog.app import App
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf, game_tile
 
@@ -17,7 +17,7 @@ STEAM_IN_BIG_PICTURE = App(
     args=("steam://open/bigpicture",),
     icon=STEAM.glyph,
     color=STEAM.color,
-    recall_menu_trigger=Trigger.HOLD_1S,
+    recall_menu_trigger=GlobalTrigger.LEAVING_HOME,
     launch_hide_grace_ms=500,
     categories=("Game",),
 )

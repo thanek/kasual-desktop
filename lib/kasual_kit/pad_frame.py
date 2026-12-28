@@ -81,8 +81,6 @@ _ANALOG_NAMES = frozenset(analog.value for analog in PadAnalog)
 def feed(interpreter: PadInterpreter, frame: PadFrame) -> None:
     for button in frame.pressed:
         interpreter.press(button)
-    for button in frame.released:
-        interpreter.release(button)
     for analog, value in frame.analogs.items():
         if analog in _NAVIGATION_AXES:
             interpreter.tilt(_NAVIGATION_AXES[analog], value)

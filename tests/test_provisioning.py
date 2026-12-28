@@ -79,7 +79,7 @@ class TestStarterCandidates:
         steam = next(c for c in starter_candidates(FakeDiscovery({"steam"}), "/x")
                      if c.key == "steam")
         assert steam.app.is_game
-        assert steam.app.recall_menu_trigger == "BTN_MODE_HOLD_1S"
+        assert steam.app.recall_menu_trigger == "GLOBAL_LEAVING_HOME"
         assert steam.order == 10
 
     def test_falls_back_to_glyph_when_system_has_no_real_icon(self):

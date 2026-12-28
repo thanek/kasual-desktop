@@ -5,6 +5,7 @@ import sys
 
 import pytest
 
+from domain.input.vocabulary import Trigger
 from domain.system.clock_display import ClockOption
 from domain.system.actions import SLEEP, RESTART, SHUTDOWN
 from domain.audio.output import AudioOutput
@@ -12,7 +13,8 @@ from infrastructure.common.catalog.preferences import (
     DesktopAccentPreference, DesktopBackgroundHintMemory, DesktopBackgroundSoundPreference,
     DesktopBorrowedOutputMemory,
     DesktopClockPreference, DesktopDisplayPreference, DesktopFontPreference, DesktopLibraryPreference,
-    DesktopOutputPreference, DesktopPowerPreference, DesktopRoundnessPreference,
+    DesktopOutputPreference, DesktopPowerPreference,
+    DesktopRecallShortcutPreference, DesktopRoundnessPreference,
     DesktopThemePreference, DesktopWallpaperPreference,
 )
 from domain.appearance.animation_tuning import Setting, Tuning
@@ -236,6 +238,15 @@ class TestLibraryPreference:
         assert DesktopLibraryPreference().titles_shown()
         DesktopLibraryPreference().set_titles_shown(False)
         assert not DesktopLibraryPreference().titles_shown()
+
+
+class TestRecallShortcutPreference:
+    def test_is_a_press_of_home_until_chosen(self, cfg):
+        assert DesktopRecallShortcutPreference().chosen() is Trigger.HOME_PRESS
+
+    def test_is_remembered(self, cfg):
+        DesktopRecallShortcutPreference().set_chosen(Trigger.SELECT_START_HOLD)
+        assert DesktopRecallShortcutPreference().chosen() is Trigger.SELECT_START_HOLD
 
 
 class TestClockPreference:

@@ -16,6 +16,7 @@ from domain.audio.background_sound import BackgroundSoundSelection
 from domain.audio.kasual_output import OutputPicker
 from domain.display.selection import DisplaySelection
 from domain.input.pad_control import PadControl
+from domain.input.recall_shortcut import RecallShortcut
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.setup.readiness import SetupReadiness
@@ -94,6 +95,7 @@ class ConfigurationOverlay(BaseOverlay):
         libraries: LibraryArrangement | None = None,
         hud_setup: SetupReadiness | None = None,
         clock: ClockDisplay | None = None,
+        recall_shortcut: RecallShortcut | None = None,
         return_to: SettingsPlace | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
@@ -150,7 +152,7 @@ class ConfigurationOverlay(BaseOverlay):
                 (None, LibrariesGroup(libraries)), (None, LibraryTitlesGroup(libraries))])
         if hud_setup is not None:
             self._add_section("MangoHud", _HUD_ICON, [(None, HudSetupGroup(hud_setup))])
-        if system := system_groups(clock, autostart):
+        if system := system_groups(recall_shortcut, clock, autostart):
             self._add_section(translate("ConfigurationOverlay", "System"), _SYSTEM_ICON, system)
         self._tabs.addStretch()
 

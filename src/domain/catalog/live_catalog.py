@@ -4,6 +4,7 @@ from collections.abc import Iterator, Sequence
 
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
+from domain.input.vocabulary import TileTrigger
 
 
 class LiveCatalog(Sequence[App]):
@@ -28,7 +29,7 @@ class LiveCatalog(Sequence[App]):
     def recolour(self, index: int, color: str) -> None:
         self._catalog = self._catalog.with_color(index, color)
 
-    def set_recall_trigger(self, index: int, trigger: str) -> None:
+    def set_recall_trigger(self, index: int, trigger: TileTrigger) -> None:
         self._catalog = self._catalog.with_recall_trigger(index, trigger)
 
     def set_minimize_on_launch(self, index: int, on: bool) -> None:

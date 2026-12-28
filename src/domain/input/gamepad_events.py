@@ -7,7 +7,7 @@ from kasual_kit.pad_controls import PadFamily
 
 @dataclass(frozen=True)
 class BtnModePressed:
-    """BTN_MODE (or the Start+Select chord) was activated."""
+    """BTN_MODE (or a chord that stands in for it) was activated."""
 
 
 @dataclass(frozen=True)

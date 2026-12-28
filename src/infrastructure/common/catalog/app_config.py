@@ -16,9 +16,9 @@ from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
-from domain.catalog.app import MINIMIZES_ON_LAUNCH_KEY, App
+from domain.catalog.app import MINIMIZES_ON_LAUNCH_KEY, RECALL_TRIGGER_KEY, App
 from domain.catalog.catalog import AppCatalog
-from domain.input.vocabulary import Trigger
+from domain.input.vocabulary import GlobalTrigger, TileTrigger
 from domain.menu.ports import TileSettingsStore, TileOrderStore
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import with_bundled_identity
@@ -218,7 +218,7 @@ class DesktopTileSettingsStore(TileSettingsStore):
         except OSError as exc:
             logger.error("Cannot rewrite colour in %s: %s", ordered[index], exc)
 
-    def set_recall_trigger(self, index: int, trigger: str) -> None:
+    def set_recall_trigger(self, index: int, trigger: TileTrigger) -> None:
         ordered = _ordered_desktop_paths()
         if not (0 <= index < len(ordered)):
             logger.warning("Tile recall trigger set out of range: %d of %d",
@@ -226,10 +226,10 @@ class DesktopTileSettingsStore(TileSettingsStore):
             return
         path = ordered[index]
         try:
-            if trigger == Trigger.CLICK:
-                _remove_key(path, "X-Kasual-RecallMenuTrigger")
+            if trigger == GlobalTrigger.NOT_CHOSEN:
+                _remove_key(path, RECALL_TRIGGER_KEY)
             else:
-                _rewrite_key(path, "X-Kasual-RecallMenuTrigger", trigger)
+                _rewrite_key(path, RECALL_TRIGGER_KEY, trigger)
         except OSError as exc:
             logger.error("Cannot rewrite recall trigger in %s: %s", path, exc)
 
@@ -288,12 +288,6 @@ def _rewrite_key(path: Path, key: str, value: str) -> None:
 
 
 def _remove_key(path: Path, key: str) -> None:
-    """Drop every assignment of *key* from *path*, preserving every other line.
-
-    Used to keep a default-valued setting out of the file (e.g.
-    ``X-Kasual-RecallMenuTrigger`` left at the ``Trigger.CLICK`` default): the
-    domain omits defaults when serialising, so the adapter mirrors that on a
-    rewrite-by-edit. Idempotent — a key already absent is a no-op."""
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     out = [line for line in lines if not _is_key_line(line, key)]
     if len(out) == len(lines):

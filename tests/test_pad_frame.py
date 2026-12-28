@@ -40,7 +40,7 @@ class TestFeed:
 
     @pytest.fixture
     def interpreter(self, events):
-        return PadInterpreter(on_event=events.append, on_home_chord=lambda: None)
+        return PadInterpreter(on_event=events.append)
 
     @pytest.mark.parametrize("analog, value, event", [
         (PadAnalog.DPAD_X, 1.0, Event.RIGHT),

@@ -4,6 +4,7 @@ import threading
 import time
 
 from collections.abc import Callable
+from functools import partial
 
 from PyQt6.QtCore import QObject, pyqtSignal
 from evdev import InputDevice, InputEvent, ecodes, list_devices
@@ -11,8 +12,9 @@ from evdev import InputDevice, InputEvent, ecodes, list_devices
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from kasual_kit.pad_frame import PadFrame, feed
 from kasual_kit.pad_interpreter import PadInterpreter
-from domain.input.recall import RecallTrigger
-from domain.input.vocabulary import Trigger
+from domain.input.recall import Forwarding, RecallChords, RecallTrigger
+from domain.input.recall_shortcut import RecallShortcut
+from domain.input.vocabulary import RecallKeys
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
 from infrastructure.linux.input.pad_layout import DPAD_KEYS, NO_PAD, PadLayout, read_pad_layout
 from infrastructure.linux.input.virtual_pad import VIRTUAL_DEVICE_NAME, VirtualPad
@@ -39,27 +41,23 @@ class GamepadWatcher(BaseGamepadWatcher):
     The shared `PadControl` / `GamepadSignals` plumbing lives in
     :class:`BaseGamepadWatcher`; this adapter adds the Linux device handling.
 
-    The gamepad is always grabbed exclusively. All events except BTN_MODE are
-    forwarded to a virtual gamepad (UInput, name: VIRTUAL_DEVICE_NAME), which
-    external applications (e.g. Steam) consume. Navigation events are translated
-    and surfaced via the base's GUI-thread hops; BTN_MODE is observed separately
-    (not forwarded to the stack or virtual gamepad).
+    The gamepad is always grabbed exclusively. Its events are forwarded to a virtual
+    gamepad (UInput, name: VIRTUAL_DEVICE_NAME), which external applications (e.g.
+    Steam) consume, except for the buttons that recall the Home menu.
     """
 
     _app_frame_hop = pyqtSignal(object)
 
-    def __init__(self, parent: QObject | None = None):
-        super().__init__(parent)
+    def __init__(self, recall_shortcut: RecallShortcut | None = None, parent: QObject | None = None):
+        super().__init__(recall_shortcut, parent)
         self._app_frame_emitter = EventEmitter[PadFrame]()
         self._app_frame_hop.connect(self._on_app_frame_hop)
         self._frame = PadFrame()
-        self._recall = RecallTrigger(on_recall=self._hop_btn_mode)
-        self._interpreter = PadInterpreter(
-            on_event=self._hop_nav, on_home_chord=self._hop_btn_mode,
-        )
+        self._home = RecallTrigger(RecallKeys.HOME, on_recall=self._hop_btn_mode)
+        self._chords = RecallChords(on_recall=self._hop_btn_mode)
+        self._interpreter = PadInterpreter(on_event=self._hop_nav)
 
         self._lock = threading.Lock()
-        self._app_btn_mode_trigger: str               = Trigger.CLICK
         self._device: InputDevice | None              = None
         self._refresh_requested: bool                 = False
         self._layout: PadLayout                       = NO_PAD
@@ -73,15 +71,6 @@ class GamepadWatcher(BaseGamepadWatcher):
 
     def _on_app_frame_hop(self, frame: PadFrame) -> None:
         self._app_frame_emitter.emit(frame)
-
-    def set_app_btn_mode_trigger(self, trigger: str) -> None:
-        """Set the BTN_MODE recall trigger for the currently active app.
-
-        trigger: Trigger.CLICK   — fire immediately on press (default)
-                 Trigger.HOLD_1S — require a hold (see RecallTrigger.HOLD_SECONDS)
-        """
-        with self._lock:
-            self._app_btn_mode_trigger = trigger
 
     def refresh(self) -> None:
         """Force the watcher thread to drop the current device and rescan.
@@ -161,7 +150,6 @@ class GamepadWatcher(BaseGamepadWatcher):
                                 refresh_now = False
                         if refresh_now:
                             logger.info("Gamepad refresh — closing %s and rescanning", device.path)
-                            self._recall.cancel()
                             self._forget_the_pad_state()
                             refresh_started_at = time.monotonic()
                             try:
@@ -191,35 +179,12 @@ class GamepadWatcher(BaseGamepadWatcher):
                                 self._finish_frame()
                                 virtual_pad.end_frame()
 
-                            elif ev.type == ecodes.EV_KEY and ev.code == ecodes.BTN_MODE:
-                                # Never forwarded in real-time; the recall policy decides
-                                # press → menu now / hold / nothing. A short press that
-                                # didn't recall is forwarded on release as a synthetic
-                                # press+release, so Steam still reacts to it.
-                                if ev.value == 1:
-                                    with self._lock:
-                                        trigger = self._app_btn_mode_trigger
-                                    self._recall.press(
-                                        kasual_active=self._stack.suppressed,
-                                        trigger=trigger,
-                                    )
-                                elif ev.value == 0:
-                                    forward = self._recall.release(
-                                        suppressed=self._stack.suppressed
-                                    )
-                                    if forward:
-                                        virtual_pad.click(ecodes.BTN_MODE)
-
                             else:
-                                # Forward to virtual gamepad (unless our UI is active)
-                                if not self._stack.suppressed:
-                                    virtual_pad.forward(ev)
-                                self._translate(ev)
+                                self._take(ev, virtual_pad)
 
                         self._emit_due_repeat_while_kasual_owns_the_pad()
 
                 except OSError:
-                    self._recall.cancel()
                     self._forget_the_pad_state()
                     logger.info("Gamepad disconnected")
                     device = None
@@ -280,6 +245,42 @@ class GamepadWatcher(BaseGamepadWatcher):
         except Exception as exc:
             logger.debug("Releasing %s failed: %s", device.path, exc)
 
+    def _take(self, ev: InputEvent, virtual_pad: VirtualPad) -> None:
+        forwarding = self._forwarding_of(ev)
+        if forwarding is Forwarding.AS_IT_HAPPENS:
+            if not self._stack.suppressed:
+                virtual_pad.forward(ev)
+            self._translate(ev)
+        elif forwarding is Forwarding.AS_A_CLICK:
+            virtual_pad.click(ev.code)
+            self._click_in_the_app_frames(ev.code)
+
+    def _forwarding_of(self, ev: InputEvent) -> Forwarding:
+        if ev.type != ecodes.EV_KEY:
+            return Forwarding.AS_IT_HAPPENS
+        if ev.code == ecodes.BTN_MODE:
+            return self._forwarding_by(self._home.press, self._home.release, ev.value)
+        button = self._layout.buttons.get(ev.code)
+        if button is None:
+            return Forwarding.AS_IT_HAPPENS
+        return self._forwarding_by(
+            partial(self._chords.press, button), partial(self._chords.release, button), ev.value)
+
+    def _forwarding_by(self, press: Callable[..., Forwarding], release: Callable[..., Forwarding],
+                       value: int) -> Forwarding:
+        kasual_active = self._stack.suppressed
+        if value == 1:
+            return press(kasual_active=kasual_active, trigger=self._trigger_in_effect())
+        if value == 0:
+            return release(suppressed=kasual_active)
+        return Forwarding.AS_IT_HAPPENS
+
+    def _click_in_the_app_frames(self, code: int) -> None:
+        button = self._layout.buttons.get(code)
+        if button is not None:
+            self._app_frame_hop.emit(PadFrame(pressed=[button]))
+            self._app_frame_hop.emit(PadFrame(released=[button]))
+
     def _translate(self, ev: InputEvent) -> None:
         if ev.type == ecodes.EV_KEY:
             self._translate_key(ev)
@@ -316,3 +317,5 @@ class GamepadWatcher(BaseGamepadWatcher):
     def _forget_the_pad_state(self) -> None:
         self._frame = PadFrame()
         self._interpreter.reset()
+        self._home.cancel()
+        self._chords.cancel()

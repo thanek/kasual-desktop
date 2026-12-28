@@ -15,6 +15,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 from domain.catalog.app import App
+from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.provisioning.candidate import CandidateApp
 from infrastructure.common.catalog.app_config import (
     DesktopAppProvisioning, DesktopTileOrderStore, config_root, load_apps,
@@ -76,7 +77,7 @@ class TestLoadApps:
         assert a.icon == "fa5b.steam"
         assert a.icon_theme is None
         assert a.color == "#1b2838"
-        assert a.recall_menu_trigger == "BTN_MODE_HOLD_1S"
+        assert a.recall_menu_trigger == GlobalTrigger.LEAVING_HOME
         assert a.launch_hide_grace_ms == 500
         assert a.env == {"MANGOHUD": "1"}
 
@@ -114,7 +115,7 @@ class TestLoadApps:
         assert a.icon is None
         assert a.icon_theme is None
         assert a.color == "#2e3440"
-        assert a.recall_menu_trigger == "BTN_MODE_CLICK"
+        assert a.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
         assert a.launch_hide_grace_ms == 0
         assert a.env == {}
 
@@ -199,7 +200,7 @@ class TestDesktopAppProvisioning:
             app=App(
                 name="Steam", command="steam", args=("steam://open/bigpicture",),
                 icon="fa5b.steam", color="#1b2838",
-                recall_menu_trigger="BTN_MODE_HOLD_1S", launch_hide_grace_ms=500,
+                recall_menu_trigger=Trigger.HOME_HOLD, launch_hide_grace_ms=500,
                 categories=("Game",),
             ),
             order=10,
@@ -226,7 +227,7 @@ class TestDesktopAppProvisioning:
         assert a.args == ("steam://open/bigpicture",)
         assert a.icon == "fa5b.steam"
         assert a.color == "#1b2838"
-        assert a.recall_menu_trigger == "BTN_MODE_HOLD_1S"
+        assert a.recall_menu_trigger == Trigger.HOME_HOLD
         assert a.launch_hide_grace_ms == 500
         assert a.is_game
 
@@ -391,26 +392,26 @@ class TestTileRecallTriggerStore:
         self._write_app(apps_root, "a.desktop", "A", 0)   # no trigger key
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, "BTN_MODE_HOLD_1S")
+        DesktopTileSettingsStore().set_recall_trigger(0, Trigger.HOME_HOLD)
 
-        assert load_apps()[0].recall_menu_trigger == "BTN_MODE_HOLD_1S"
+        assert load_apps()[0].recall_menu_trigger == Trigger.HOME_HOLD
 
     def test_rewrites_existing_hold_trigger(self, apps_root):
         self._write_app(apps_root, "a.desktop", "A", 0, trigger="BTN_MODE_HOLD_1S")
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, "BTN_MODE_CLICK")
+        DesktopTileSettingsStore().set_recall_trigger(0, GlobalTrigger.NOT_CHOSEN)
 
         # Default trigger means the key must NOT live in the file.
         text = (apps_root / "a.desktop").read_text(encoding="utf-8")
         assert "X-Kasual-RecallMenuTrigger" not in text
-        assert load_apps()[0].recall_menu_trigger == "BTN_MODE_CLICK"
+        assert load_apps()[0].recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
 
     def test_default_removes_key_even_when_present(self, apps_root):
         self._write_app(apps_root, "a.desktop", "A", 0, trigger="BTN_MODE_HOLD_1S")
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, "BTN_MODE_CLICK")
+        DesktopTileSettingsStore().set_recall_trigger(0, GlobalTrigger.NOT_CHOSEN)
 
         text = (apps_root / "a.desktop").read_text(encoding="utf-8")
         assert "X-Kasual-RecallMenuTrigger" not in text
@@ -427,18 +428,18 @@ class TestTileRecallTriggerStore:
         ))
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, "BTN_MODE_CLICK")
+        DesktopTileSettingsStore().set_recall_trigger(0, GlobalTrigger.NOT_CHOSEN)
 
         a = load_apps()[0]
         assert a.color == "#123456"
-        assert a.recall_menu_trigger == "BTN_MODE_CLICK"
+        assert a.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
 
     def test_out_of_range_is_a_noop(self, apps_root):
         self._write_app(apps_root, "a.desktop", "A", 0,
                         trigger="BTN_MODE_HOLD_1S")
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(5, "BTN_MODE_CLICK")
-        assert load_apps()[0].recall_menu_trigger == "BTN_MODE_HOLD_1S"
+        DesktopTileSettingsStore().set_recall_trigger(5, GlobalTrigger.NOT_CHOSEN)
+        assert load_apps()[0].recall_menu_trigger == Trigger.HOME_HOLD
 
 
 class TestTileMinimizeOnLaunchStore:

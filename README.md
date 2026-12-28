@@ -211,9 +211,18 @@ busctl --user call org.consoledesktop.KasualDesktop /Desktop \
 - A running app that has no tile gets a temporary one; **Pin to menu** in its
   actions (Y) keeps it.
 - The actions of a pinned tile (Y) let you **Move** it, **Unpin** it, or open its
-  **Settings**: the tile colour, and whether the Home menu opens on pressing or
-  on holding the Home button (holding is handy for games that use Home
-  themselves, such as Steam Big Picture).
+  **Settings**: the tile colour, and the shortcut that opens the Home menu over
+  this app, when it should differ from the global one.
+
+### The Home menu shortcut
+
+**Configuration → System** sets which shortcut opens the Home menu over an app:
+pressing or holding Home, or pressing or holding SELECT + START. The other
+shortcuts are left to the app. Steam answers a press of Home itself, so while
+the global shortcut is a press of Home, its tiles use holding Home instead,
+unless you pick another one in their settings. On Kasual
+Desktop's own screens every shortcut works. On Windows an app also sees the
+buttons of the chosen shortcut.
 
 ### By hand
 
@@ -233,7 +242,7 @@ Exec=steam steam://rungameid/292030
 Categories=Game
 X-Kasual-Icon=fa5s.dragon
 X-Kasual-Color=#8b0000
-X-Kasual-RecallMenuTrigger=BTN_MODE_HOLD_1S
+X-Kasual-RecallMenuTrigger=HOME_HOLD
 X-Kasual-Order=20
 ```
 
@@ -245,7 +254,7 @@ X-Kasual-Order=20
 | `Icon` | System icon name, used when `X-Kasual-Icon` is not given. |
 | `X-Kasual-Icon` | A [QtAwesome](https://github.com/spyder-ide/qtawesome) icon name, e.g. `fa5s.gamepad`, `fa5b.steam`. |
 | `X-Kasual-Color` | Tile colour (default `#2e3440`). |
-| `X-Kasual-RecallMenuTrigger` | `BTN_MODE_CLICK` (default): Home opens the menu on press; `BTN_MODE_HOLD_1S`: on holding Home for a second. |
+| `X-Kasual-RecallMenuTrigger` | The shortcut that opens the Home menu over this app: `HOME_PRESS`, `HOME_HOLD`, `SELECT_START_PRESS` or `SELECT_START_HOLD` (held for a second). `GLOBAL`: always the global setting. `GLOBAL_LEAVING_HOME`: the global setting, except that a press of Home becomes holding it. Without the key the tile follows the global setting, and a Steam game follows the Steam tile. |
 | `X-Kasual-MinimizeOnLaunch` | `true`: Kasual Desktop minimizes its home screen when the app starts in a window, so your desktop environment's own desktop shows around it. By default the home screen stays behind the window. Set from the tile's settings. |
 | `X-Kasual-Order` | Position on the bar; lower goes first. |
 | `X-Kasual-Env` | Extra environment variables, `KEY=value;KEY2=value2`. |
