@@ -83,10 +83,10 @@
     </message>
     <message>
         <location filename="../src/domain/lifecycle/prompts.py" line="38" />
-        <source>Web apps need Firefox built by your distribution.
-A snap or Mozilla's own build does not load the Kasual Desktop extension.</source>
-        <translation>Aplikacje WWW wymagają Firefoksa zbudowanego przez Twoją dystrybucję.
-Snap ani kompilacja samej Mozilli nie wczytują rozszerzenia Kasual Desktop.</translation>
+        <source>Web apps need a Firefox that is not a snap.
+A snap does not load the Kasual Desktop extension.</source>
+        <translation>Aplikacje WWW wymagają Firefoksa, który nie jest snapem.
+Snap nie wczytuje rozszerzenia Kasual Desktop.</translation>
     </message>
     <message>
         <location filename="../src/domain/menu/tile.py" line="20" />

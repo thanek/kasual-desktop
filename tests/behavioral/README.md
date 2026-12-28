@@ -531,7 +531,7 @@ run on one of them reports it as `SKIPPED`, which fails nothing, even when it is
 work on the feature starts by taking the desktop off that list. `notification_popups`
 and `pointer_hiding` skip COSMIC. A scenario can also name a machine it does not support at all in
 `unsupported_when`, a check that returns why: `web_kiosk` skips where Firefox is a snap
-(Ubuntu's default) or Mozilla's own build (Linux Mint's), which Kasual Desktop refuses to run its web kiosk with  -  it shows the user why
+(Ubuntu's default), which Kasual Desktop refuses to run its web kiosk with  -  it shows the user why
 instead of launching the tile. `only_kd_on_screen` skips COSMIC where grim predates
 ext-image-copy-capture (before 1.5, Ubuntu 26.04's), the only capture cosmic-comp offers.
 
@@ -648,7 +648,8 @@ tools leave behind). Every run states which Kasual Desktop it tested, its versio
 where it runs from, on screen and in the event log. Which of the two that is, is read
 from the running KD's own command line, so `run` takes no flag; testing the repo
 also requires the GNOME Shell extension to be the repo's. The Firefox extension may be
-the repo's or, failing that, the system's: `web_kiosk` reports which one it drove.
+the repo's or, failing that, the system's, and Mozilla's own build of Firefox (Linux Mint's)
+gets the signed one: `web_kiosk` reports which one it drove.
 
 The seed holds just the tiles the scenarios touch (plus YouTube), so they are
 present whatever the machine's own catalog looks like, and KD's writes land in the

@@ -2,6 +2,8 @@ import os
 import re
 import shutil
 
+from kasual_kit.signed_pad_extension import SIGNED_PAD_EXTENSION
+
 _SNAP_PREFIX = "/snap/"
 _SNAP_FIREFOX = b"/snap/bin/firefox"
 _SCRIPT_HEAD_BYTES = 4096
@@ -10,7 +12,13 @@ _MOZILLA_SIGNATURE = "libxul.so.sig"
 
 
 def firefox_cannot_load_the_pad_extension() -> bool:
-    return firefox_is_a_snap() or firefox_is_mozillas_own_build()
+    return firefox_is_a_snap() or (
+        firefox_is_mozillas_own_build() and not SIGNED_PAD_EXTENSION.is_file())
+
+
+def pad_extension_for_the_profile() -> str | None:
+    needs_the_signed_one = firefox_is_mozillas_own_build() and SIGNED_PAD_EXTENSION.is_file()
+    return str(SIGNED_PAD_EXTENSION) if needs_the_signed_one else None
 
 
 def firefox_is_a_snap() -> bool:

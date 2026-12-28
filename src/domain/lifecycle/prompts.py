@@ -37,6 +37,6 @@ class LocalizedPrompts(Prompts):
     def web_kiosk_needs_a_firefox_for_the_pad(self) -> str:
         return translate(
             "Desktop",
-            "Web apps need Firefox built by your distribution.\n"
-            "A snap or Mozilla's own build does not load the Kasual Desktop extension.",
+            "Web apps need a Firefox that is not a snap.\n"
+            "A snap does not load the Kasual Desktop extension.",
         )

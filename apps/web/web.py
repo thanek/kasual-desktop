@@ -14,7 +14,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from kasual_kit.firefox_on_windows import PAD_EXTENSION, installed_firefox
+from kasual_kit.firefox_on_windows import installed_firefox
+from kasual_kit.signed_pad_extension import SIGNED_PAD_EXTENSION
 
 START_PAGE = "data:text/html,<body bgcolor=black>"
 BROWSER_WINDOW_NAME = "kasual-web"
@@ -57,7 +58,7 @@ def profile_dir(window_name: str) -> Path:
     return data / "kasual-desktop" / "web-profiles" / window_name
 
 
-def prepare_profile(profile: Path, extension: Path = PAD_EXTENSION) -> None:
+def prepare_profile(profile: Path, extension: Path = SIGNED_PAD_EXTENSION) -> None:
     extensions = profile / "extensions"
     extensions.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(HERE / "user.js", profile / "user.js")

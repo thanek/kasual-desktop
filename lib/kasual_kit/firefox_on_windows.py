@@ -1,4 +1,4 @@
-"""Where Firefox is installed on Windows, and the signed Kasual Desktop Pad it is given."""
+"""Where Firefox is installed on Windows, and whether the pad can drive it."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ import shutil
 import winreg
 from pathlib import Path
 
+from kasual_kit.signed_pad_extension import SIGNED_PAD_EXTENSION
+
 _APP_PATH = r"Software\Microsoft\Windows\CurrentVersion\App Paths\firefox.exe"
-PAD_EXTENSION = (Path(__file__).resolve().parents[2]
-                 / "packaging" / "firefox-extension" / "signed" / "kasual-pad@consoledesktop.org.xpi")
 
 
 def installed_firefox() -> str | None:
@@ -23,4 +23,4 @@ def installed_firefox() -> str | None:
 
 
 def firefox_takes_the_pad() -> bool:
-    return PAD_EXTENSION.is_file() and installed_firefox() is not None
+    return SIGNED_PAD_EXTENSION.is_file() and installed_firefox() is not None

@@ -9,6 +9,8 @@ readonly WINDOW_NAME="${KASUAL_DESKTOP_WINDOW_CLASS:-$BROWSER_WINDOW_NAME}"
 readonly DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kasual-desktop"
 readonly PROFILE_DIR="$DATA_DIR/web-profiles/$WINDOW_NAME"
 readonly PROFILE_SHARED_BY_EARLIER_VERSIONS="$DATA_DIR/vod-profile"
+readonly PAD_EXTENSION="${KASUAL_DESKTOP_PAD_EXTENSION:-}"
+readonly PAD_EXTENSION_IN_PROFILE="$PROFILE_DIR/extensions/kasual-pad@consoledesktop.org.xpi"
 readonly LANGPACK_DIRS=(/usr/lib64/firefox/langpacks /usr/lib/firefox/langpacks)
 
 system_locale() {
@@ -34,6 +36,14 @@ link_langpack() {
     done
 }
 
+only_a_firefox_that_needs_it_gets_the_signed_extension() {
+    if [[ -z "$PAD_EXTENSION" ]]; then
+        rm -f "$PAD_EXTENSION_IN_PROFILE"
+    elif ! cmp -s "$PAD_EXTENSION" "$PAD_EXTENSION_IN_PROFILE"; then
+        cp "$PAD_EXTENSION" "$PAD_EXTENSION_IN_PROFILE"
+    fi
+}
+
 browser_takes_over_the_shared_profile() {
     if [[ "$WINDOW_NAME" == "$BROWSER_WINDOW_NAME" && -d "$PROFILE_SHARED_BY_EARLIER_VERSIONS" && ! -e "$PROFILE_DIR" ]]; then
         mkdir -p "$(dirname "$PROFILE_DIR")"
@@ -44,6 +54,7 @@ browser_takes_over_the_shared_profile() {
 browser_takes_over_the_shared_profile
 mkdir -p "$PROFILE_DIR"
 link_langpack
+only_a_firefox_that_needs_it_gets_the_signed_extension
 
 cp "$APP_DIR/user.js" "$PROFILE_DIR/user.js"
 

@@ -271,8 +271,8 @@ has its own profile, so its logins and settings are separate from the other tile
 and from your everyday Firefox.
 
 On Windows any Firefox will do, from the Microsoft Store or from Mozilla. On Linux
-they need a Firefox built by your distribution. With a snap (Ubuntu's default) or
-with Mozilla's own build (Linux Mint's) Kasual Desktop does not offer them.
+any Firefox will do except a snap (Ubuntu's default): with a snap Kasual Desktop
+does not offer them.
 
 > **Note:** The Netflix, Prime Video, Apple TV and YouTube tiles are not official
 > apps of these services. They open the services' public websites, so they may

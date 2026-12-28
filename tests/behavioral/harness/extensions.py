@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import zipfile
 from pathlib import Path
 
+from infrastructure.linux.firefox import pad_extension_for_the_profile
 from tests.behavioral.harness.product import REPO_ROOT
 
 GNOME_UUID = 'kasual-helper@consoledesktop.org'
@@ -33,10 +35,17 @@ def firefox_extension_is_the_repos() -> bool:
 
 
 def firefox_extension_in_use() -> str:
+    if signed := pad_extension_for_the_profile():
+        return f'the signed one, {_version_of_the_packed(Path(signed))} from {signed}'
     if firefox_extension_is_the_repos():
         return f'the repo\'s, bridge {_REPO_BRIDGE}'
     bridges = ', '.join(str(bridge) for bridge in _bridges())
     return f'the system\'s from {_FIREFOX_INSTALLED}, bridge {bridges}'
+
+
+def _version_of_the_packed(extension: Path) -> str:
+    with zipfile.ZipFile(extension) as archive:
+        return json.loads(archive.read('manifest.json'))['version']
 
 
 def gnome_helper_is_the_repos() -> bool:

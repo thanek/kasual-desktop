@@ -7,6 +7,7 @@ WEB_BROWSER_WINDOW_CLASS = "kasual-web"
 SERVICE_WINDOW_CLASS_PREFIX = "kasual-web-"
 WINDOW_CLASS_VARIABLE = "KASUAL_DESKTOP_WINDOW_CLASS"
 WALLPAPER_VARIABLE = "KASUAL_DESKTOP_WALLPAPER"
+PAD_EXTENSION_VARIABLE = "KASUAL_DESKTOP_PAD_EXTENSION"
 
 _NOT_A_CLASS_CHARACTER = re.compile(r"[^a-z0-9]+")
 
@@ -35,9 +36,14 @@ def kiosk_window_class(args: tuple[str, ...]) -> str:
 
 
 def kiosk_launch_env(window_class: str | None,
-                     save_wallpaper: Callable[[], str | None] = lambda: None) -> Mapping[str, str]:
+                     save_wallpaper: Callable[[], str | None] = lambda: None,
+                     pad_extension_for_the_profile: Callable[[], str | None] = lambda: None,
+                     ) -> Mapping[str, str]:
     if not window_class:
         return {}
-    wallpaper = save_wallpaper()
-    return {WINDOW_CLASS_VARIABLE: window_class,
-            **({WALLPAPER_VARIABLE: wallpaper} if wallpaper else {})}
+    handed_over = {
+        WINDOW_CLASS_VARIABLE: window_class,
+        WALLPAPER_VARIABLE: save_wallpaper(),
+        PAD_EXTENSION_VARIABLE: pad_extension_for_the_profile(),
+    }
+    return {variable: value for variable, value in handed_over.items() if value}

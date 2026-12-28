@@ -78,11 +78,38 @@ class TestFirefoxIsMozillasOwnBuild:
         assert firefox.firefox_is_mozillas_own_build() is False
 
 
+@pytest.fixture
+def signed_extension(monkeypatch, tmp_path):
+    extension = tmp_path / "kasual-pad.xpi"
+    extension.write_bytes(b"signed")
+    monkeypatch.setattr(firefox, "SIGNED_PAD_EXTENSION", extension)
+    return extension
+
+
 class TestFirefoxCannotLoadThePadExtension:
     def test_a_distribution_build_loads_it(self, monkeypatch, tmp_path):
         _on_path(monkeypatch, str(_install(tmp_path, signed=False) / "firefox"))
         assert firefox.firefox_cannot_load_the_pad_extension() is False
 
-    def test_mozillas_build_does_not(self, monkeypatch, tmp_path):
+    def test_mozillas_build_loads_the_signed_one(self, monkeypatch, tmp_path, signed_extension):
+        _on_path(monkeypatch, str(_install(tmp_path, signed=True) / "firefox"))
+        assert firefox.firefox_cannot_load_the_pad_extension() is False
+
+    def test_mozillas_build_loads_nothing_without_the_signed_one(self, monkeypatch, tmp_path, signed_extension):
+        signed_extension.unlink()
         _on_path(monkeypatch, str(_install(tmp_path, signed=True) / "firefox"))
         assert firefox.firefox_cannot_load_the_pad_extension() is True
+
+    def test_a_snap_does_not_load_even_the_signed_one(self, monkeypatch, signed_extension):
+        _on_path(monkeypatch, "/snap/bin/firefox")
+        assert firefox.firefox_cannot_load_the_pad_extension() is True
+
+
+class TestPadExtensionForTheProfile:
+    def test_mozillas_build_gets_the_signed_one(self, monkeypatch, tmp_path, signed_extension):
+        _on_path(monkeypatch, str(_install(tmp_path, signed=True) / "firefox"))
+        assert firefox.pad_extension_for_the_profile() == str(signed_extension)
+
+    def test_a_distribution_build_keeps_the_systems(self, monkeypatch, tmp_path, signed_extension):
+        _on_path(monkeypatch, str(_install(tmp_path, signed=False) / "firefox"))
+        assert firefox.pad_extension_for_the_profile() is None
