@@ -11,6 +11,7 @@ pywin32
 comtypes
 pycaw>=20251023
 psutil
+screen_brightness_control
 
 # WinRT projection — Action Center notifications (UserNotificationListener).
 # Split packages of Microsoft's Python/WinRT; winrt-runtime is the shared base.

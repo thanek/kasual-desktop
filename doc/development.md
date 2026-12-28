@@ -169,8 +169,11 @@ python -m venv venv
 
 `requirements-windows.txt` adds the Windows adapters' deps: `pywin32` (Win32
 window/app/brightness), `comtypes` (Core Audio volume), `psutil` (network /
-process discovery) and Microsoft's `winrt-*` projection (Action Center
-notifications). `kasual.ps1` clears the Python bytecode cache and launches
+process discovery), `screen_brightness_control` (built-in panel) and Microsoft's
+`winrt-*` projection (Action Center notifications).
+`packaging/windows/requirements.txt` pins the versions the installer ships.
+
+`kasual.ps1` clears the Python bytecode cache and launches
 `src\windows_main.py` with the venv's interpreter; it takes the same options as
 `kasual.sh`. The commands for a running Kasual Desktop reach it over a named pipe.
 
