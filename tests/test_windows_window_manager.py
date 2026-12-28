@@ -447,6 +447,14 @@ class TestPerPidOps:
         }
 
 
+    @pytest.mark.parametrize("minimized", [True, False])
+    def test_only_a_minimized_window_is_restored(self, wm, minimized):
+        with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
+            windll.user32.IsIconic.return_value = minimized
+            wm.activate_window("100")
+        assert windll.user32.ShowWindow.called is minimized
+        windll.user32.SetForegroundWindow.assert_called_once_with(100)
+
     def test_activate_window_swallows_exception(self, wm):
         with patch("infrastructure.windows.wm.window_manager.ctypes.windll") as windll:
             windll.user32.SetForegroundWindow.side_effect = OSError

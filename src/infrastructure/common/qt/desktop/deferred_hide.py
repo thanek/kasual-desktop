@@ -28,12 +28,19 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         on_cede:     Callable[[], None],
         on_hide:     Callable[[], None],
         parent:      QObject | None = None,
+        *,
+        guard_ms:    int = _GUARD_TIMEOUT_MS,
+        settle_ms:   int = 0,
+        unattributed_window_in_front: Callable[[], bool] = lambda: False,
     ) -> None:
         super().__init__(parent)
         self._wm          = wm
         self._app_manager = app_manager
         self._on_cede     = on_cede
         self._on_hide     = on_hide
+        self._guard_ms    = guard_ms
+        self._settle_ms   = settle_ms
+        self._unattributed_window_in_front = unattributed_window_in_front
 
         self._app:      App | None         = None
         self._grace_ms: int                = 0
@@ -47,6 +54,9 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         self._guard = QTimer(self)
         self._guard.setSingleShot(True)
         self._guard.timeout.connect(self._force)
+        self._settle = QTimer(self)
+        self._settle.setSingleShot(True)
+        self._settle.timeout.connect(self._window_settled)
         self._grace = QTimer(self)
         self._grace.setSingleShot(True)
         self._grace.timeout.connect(self._act_now)
@@ -61,7 +71,7 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
         self._grace_ms = app.launch_hide_grace_ms
         self._unsub = self._wm.on_windows_updated(self._on_windows)
         self._poll.start()
-        self._guard.start(_GUARD_TIMEOUT_MS)
+        self._guard.start(self._guard_ms)
         self._wm.refresh_now()
 
     def cancel(self) -> None:
@@ -73,10 +83,20 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
 
     def _on_windows(self, windows: list[Window]) -> None:
         app = self._app
-        if app is None or not has_mapped_window(app, windows, self._app_manager):
+        if app is None:
+            return
+        if not (has_mapped_window(app, windows, self._app_manager)
+                or self._unattributed_window_in_front()):
+            self._settle.stop()
             return
         self._fullscreen = app_window_fullscreen(app, windows, self._app_manager)
         self._known_by_identity = [w.id for w in windows if w.matches_app(app)]
+        if self._fullscreen or self._settle_ms == 0:
+            self._window_settled()
+        elif not self._settle.isActive():
+            self._settle.start(self._settle_ms)
+
+    def _window_settled(self) -> None:
         self._stop_watch()
         if self._grace_ms > 0:
             self._grace.start(self._grace_ms)
@@ -105,6 +125,7 @@ class DeferredHide(QObject, LaunchHide, metaclass=ProtocolQtMeta):
     def _stop_watch(self) -> None:
         self._poll.stop()
         self._guard.stop()
+        self._settle.stop()
         if self._unsub is not None:
             self._unsub()
             self._unsub = None

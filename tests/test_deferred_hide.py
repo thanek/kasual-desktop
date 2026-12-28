@@ -162,3 +162,50 @@ class TestCedeHideTrigger:
         on_cede.assert_called_once()
         on_hide.assert_not_called()
         assert dh.is_armed is False
+
+
+class TestSettling:
+    def _armed(self, in_front=lambda: False):
+        app = App(name="Foo", command="foo", id="foo")
+        wm, am, on_cede = MagicMock(), MagicMock(), MagicMock()
+        am.running_pid.return_value = None
+        dh = DeferredHide(wm, am, on_cede=on_cede, on_hide=MagicMock(), settle_ms=700,
+                          unattributed_window_in_front=in_front)
+        dh.arm(app)
+        return dh, on_cede
+
+    def test_a_window_smaller_than_the_screen_is_given_time_to_grow(self, qapp):
+        dh, on_cede = self._armed()
+        dh._on_windows([_win(pid=1, rc="foo")])
+        on_cede.assert_not_called()
+        dh._on_windows([_win(pid=1, rc="foo", fullscreen=True)])
+        on_cede.assert_called_once()
+
+    def test_a_window_that_stays_small_is_revealed_once_settled(self, qapp):
+        dh, on_cede = self._armed()
+        dh._on_windows([_win(pid=1, rc="foo")])
+        dh._window_settled()
+        on_cede.assert_called_once()
+        assert dh.is_armed is False
+
+    def test_a_window_that_vanishes_does_not_settle(self, qapp):
+        dh, on_cede = self._armed()
+        dh._on_windows([_win(pid=1, rc="foo")])
+        dh._on_windows([])
+        assert not dh._settle.isActive()
+        assert dh.is_armed is True
+
+    def test_a_window_of_no_known_app_counts_once_in_front(self, qapp):
+        in_front = MagicMock(return_value=False)
+        dh, _ = self._armed(in_front)
+        dh._on_windows([])
+        assert not dh._settle.isActive()
+        in_front.return_value = True
+        dh._on_windows([])
+        assert dh._settle.isActive()
+
+    def test_cancel_stops_settling(self, qapp):
+        dh, _ = self._armed()
+        dh._on_windows([_win(pid=1, rc="foo")])
+        dh.cancel()
+        assert not dh._settle.isActive()

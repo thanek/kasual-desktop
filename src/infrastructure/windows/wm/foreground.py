@@ -7,6 +7,7 @@ from ctypes import wintypes
 logger = logging.getLogger(__name__)
 
 _INPUT_MOUSE = 0
+_MONITOR_DEFAULTTONULL = 0
 _EVENT_SYSTEM_FOREGROUND = 0x0003
 _WINEVENT_SKIPOWNPROCESS = 0x0002
 
@@ -55,6 +56,18 @@ def is_ours(hwnd: int) -> bool:
     pid = wintypes.DWORD()
     ctypes.windll.user32.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(pid))
     return pid.value == os.getpid()
+
+
+def window_class(hwnd: int) -> str:
+    name = ctypes.create_unicode_buffer(256)
+    ctypes.windll.user32.GetClassNameW(wintypes.HWND(hwnd), name, 256)
+    return name.value
+
+
+def is_on_screen(hwnd: int) -> bool:
+    user32 = ctypes.windll.user32
+    return bool(user32.IsWindowVisible(wintypes.HWND(hwnd))
+                and user32.MonitorFromWindow(wintypes.HWND(hwnd), _MONITOR_DEFAULTTONULL))
 
 
 def follow_other_windows(on_front: Callable[[int], None]) -> None:

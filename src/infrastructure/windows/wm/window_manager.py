@@ -310,7 +310,8 @@ class WindowsWindowManager(PollingWindowManager):
         try:
             user32 = ctypes.windll.user32
             hwnd = int(window_id)
-            user32.ShowWindow(hwnd, 9)
+            if user32.IsIconic(hwnd):
+                user32.ShowWindow(hwnd, 9)
             user32.SetForegroundWindow(hwnd)
             logger.info("Activated window: %s", window_id)
         except Exception as e:

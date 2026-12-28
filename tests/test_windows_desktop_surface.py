@@ -11,8 +11,10 @@ pytestmark = pytest.mark.skipif(
 )
 
 from domain.catalog.app import App
+from domain.catalog.window import Window
+from infrastructure.windows.qt import desktop_surface
 from infrastructure.windows.qt.desktop_surface import (
-    _DESKTOP_WIN_CLASSES, WindowsDesktopSurface, WindowsLaunchHide, TimedLaunchHide,
+    _DESKTOP_WIN_CLASSES, WindowsDesktopSurface, WindowsLaunchHide,
 )
 
 
@@ -79,8 +81,8 @@ class TestCheckForeground:
         surface._on_reactivate = cb
         surface._restore_timer = MagicMock()
         buf = MagicMock(value="Progman")
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll, \
-             patch("infrastructure.windows.qt.desktop_surface.ctypes.create_unicode_buffer",
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll, \
+             patch("infrastructure.windows.wm.foreground.ctypes.create_unicode_buffer",
                    return_value=buf):
             windll.user32.GetForegroundWindow.return_value = 0x100
             surface._check_foreground()
@@ -92,8 +94,8 @@ class TestCheckForeground:
         surface._on_reactivate = cb
         surface._restore_timer = MagicMock()
         buf = MagicMock(value="WorkerW")
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll, \
-             patch("infrastructure.windows.qt.desktop_surface.ctypes.create_unicode_buffer",
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll, \
+             patch("infrastructure.windows.wm.foreground.ctypes.create_unicode_buffer",
                    return_value=buf):
             windll.user32.GetForegroundWindow.return_value = 0x100
             surface._check_foreground()
@@ -105,8 +107,8 @@ class TestCheckForeground:
         surface._on_reactivate = cb
         surface._restore_timer = MagicMock()
         buf = MagicMock(value="Shell_TrayWnd")
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll, \
-             patch("infrastructure.windows.qt.desktop_surface.ctypes.create_unicode_buffer",
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll, \
+             patch("infrastructure.windows.wm.foreground.ctypes.create_unicode_buffer",
                    return_value=buf):
             windll.user32.GetForegroundWindow.return_value = 0x100
             surface._check_foreground()
@@ -118,7 +120,7 @@ class TestCheckForeground:
         cb = MagicMock()
         surface._on_reactivate = cb
         surface._restore_timer = MagicMock()
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll:
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll:
             windll.user32.GetForegroundWindow.return_value = 0
             surface._check_foreground()
         cb.assert_called_once()
@@ -129,8 +131,8 @@ class TestCheckForeground:
         surface._on_reactivate = cb
         surface._restore_timer = MagicMock()
         buf = MagicMock(value="NotDesktopClass")
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll, \
-             patch("infrastructure.windows.qt.desktop_surface.ctypes.create_unicode_buffer",
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll, \
+             patch("infrastructure.windows.wm.foreground.ctypes.create_unicode_buffer",
                    return_value=buf):
             windll.user32.GetForegroundWindow.return_value = 0x100
             surface._check_foreground()
@@ -142,8 +144,8 @@ class TestCheckForeground:
         timer = MagicMock()
         surface._restore_timer = timer
         buf = MagicMock(value="Progman")
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll, \
-             patch("infrastructure.windows.qt.desktop_surface.ctypes.create_unicode_buffer",
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll, \
+             patch("infrastructure.windows.wm.foreground.ctypes.create_unicode_buffer",
                    return_value=buf):
             windll.user32.GetForegroundWindow.return_value = 0x100
             surface._check_foreground()
@@ -153,7 +155,7 @@ class TestCheckForeground:
         surface = _make_surface(visible=False)
         surface._on_reactivate = MagicMock(return_value=False)
         surface._restore_timer = timer = MagicMock()
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll:
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll:
             windll.user32.GetForegroundWindow.return_value = 0
             surface._check_foreground()
         timer.stop.assert_not_called()
@@ -172,60 +174,59 @@ class TestCheckForeground:
         surface = _make_surface(visible=False)
         surface._restore_timer = MagicMock()
         buf = MagicMock(value="Progman")
-        with patch("infrastructure.windows.qt.desktop_surface.ctypes.windll") as windll, \
-             patch("infrastructure.windows.qt.desktop_surface.ctypes.create_unicode_buffer",
+        with patch("infrastructure.windows.wm.foreground.ctypes.windll") as windll, \
+             patch("infrastructure.windows.wm.foreground.ctypes.create_unicode_buffer",
                    return_value=buf):
             windll.user32.GetForegroundWindow.return_value = 0x100
             surface._check_foreground()
 
 
-class TestTimedLaunchHide:
-    def test_is_armed_false_initially(self, qapp):
-        assert TimedLaunchHide(on_hide=MagicMock()).is_armed is False
-
-    def test_arm_sets_is_armed(self, qapp):
-        tlh = TimedLaunchHide(on_hide=MagicMock())
-        tlh.arm(0)
-        assert tlh.is_armed is True
-
-    def test_cancel_clears_is_armed(self, qapp):
-        tlh = TimedLaunchHide(on_hide=MagicMock())
-        tlh.arm(0)
-        tlh.cancel()
-        assert tlh.is_armed is False
-
-    def test_cancel_noop_when_not_armed(self, qapp):
-        TimedLaunchHide(on_hide=MagicMock()).cancel()
-
-
-    def test_fire_calls_on_hide_and_clears_armed(self, qapp):
-        on_hide = MagicMock()
-        tlh = TimedLaunchHide(on_hide=on_hide)
-        tlh.arm(0)
-        tlh._fire()
-        on_hide.assert_called_once()
-        assert tlh.is_armed is False
-
-
 class TestWindowsLaunchHide:
     def _armed_for(self, command, *args):
-        mapped, delayed = MagicMock(), MagicMock()
+        store, other = MagicMock(), MagicMock()
         app = App(name="Foo", command=command, args=args, id="foo")
-        WindowsLaunchHide(once_the_window_maps=mapped, after_a_delay=delayed).arm(app)
-        return [watch.arm.called for watch in (mapped, delayed)]
-
-    def test_a_steam_launch_waits_for_its_window(self):
-        assert self._armed_for("steam") == [True, False]
+        WindowsLaunchHide(for_a_store=store, for_an_app=other).arm(app)
+        return [watch.arm.called for watch in (store, other)]
 
     @pytest.mark.parametrize("command, url", [
+        ("steam", "steam://rungameid/1"),
         ("heroic", "heroic://launch?appName=Min&runner=gog"),
         ("epicgameslauncher", "com.epicgames.launcher://apps/ns%3Aitem%3AMin?action=launch"),
     ])
-    def test_a_game_of_another_store_waits_for_its_window(self, command, url):
+    def test_a_store_launch(self, command, url):
         assert self._armed_for(command, url) == [True, False]
 
-    def test_any_other_app_gets_the_fixed_delay(self):
-        assert self._armed_for("ms-settings:") == [False, True]
+    @pytest.mark.parametrize("command", ["ms-settings:", "firefox"])
+    def test_any_other_app(self, command):
+        assert self._armed_for(command) == [False, True]
+
+    def test_the_desktop_stays_until_the_app_covers_the_screen(self, qapp):
+        wm, processes, reveal = MagicMock(), MagicMock(), MagicMock()
+        processes.running_pid.return_value = None
+        hide = WindowsLaunchHide.build(wm, processes, reveal_app=reveal)
+        hide.arm(App(name="Foo", command="foo", id="foo"))
+        windows_updated = wm.on_windows_updated.call_args.args[0]
+        with patch.object(desktop_surface.foreground, "current_window", return_value=0):
+            windows_updated([])
+            reveal.assert_not_called()
+            windows_updated([Window(id="1", title="Foo", pid=9, resource_class="foo", covers_screen=True)])
+        reveal.assert_called_once_with()
+
+
+class TestAnotherAppInFront:
+    @pytest.mark.parametrize("window, ours, on_screen, window_class, expected", [
+        (1, False, True, "ApplicationFrameWindow", True),
+        (0, False, True, "ApplicationFrameWindow", False),
+        (1, True, True, "Qt", False),
+        (1, False, False, "MozillaWindowClass", False),
+        (1, False, True, "Progman", False),
+    ])
+    def test_only_a_visible_window_of_another_app_counts(
+            self, window, ours, on_screen, window_class, expected):
+        with patch.multiple(desktop_surface.foreground, current_window=lambda: window,
+                            is_ours=lambda _w: ours, is_on_screen=lambda _w: on_screen,
+                            window_class=lambda _w: window_class):
+            assert desktop_surface.another_app_in_front() is expected
 
 
 class TestHideForLaunch:

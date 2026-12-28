@@ -17,22 +17,29 @@ This is the Windows half of the ``DesktopSurface`` seam; the Linux half is
 ``LayerShellSurface``. Together they let the whole Qt UI stay shared.
 """
 
-import ctypes
 import logging
 from collections.abc import Callable
+from functools import partial
 
-from PyQt6.QtCore import Qt, QObject, QTimer
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import QWidget
 
 from domain.catalog.app import App
 from domain.lifecycle.launch_hide import LaunchHide
+from domain.lifecycle.process_manager import ProcessManager
+from domain.lifecycle.window_manager import WindowManager
+from infrastructure.common.qt.desktop.deferred_hide import DeferredHide
 from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
+from infrastructure.windows.wm import foreground
 
 logger = logging.getLogger(__name__)
 
 # Foreground window classes that mean "the bare Windows desktop is showing" —
 # i.e. nothing the Desktop ceded focus to is in front any more.
 _DESKTOP_WIN_CLASSES = frozenset({"Progman", "WorkerW", "Shell_TrayWnd", ""})
+
+_WINDOW_SETTLE_MS = 700
+_APP_WINDOW_TIMEOUT_MS = 15_000
 
 
 class WindowsDesktopSurface:
@@ -118,14 +125,8 @@ class WindowsDesktopSurface:
         if self.is_visible():
             self._stop_restore_monitor()
             return
-        user32 = ctypes.windll.user32
-        hwnd = user32.GetForegroundWindow()
-        if hwnd:
-            buf = ctypes.create_unicode_buffer(256)
-            user32.GetClassNameW(hwnd, buf, 256)
-            win_class = buf.value
-        else:
-            win_class = ""
+        window = foreground.current_window()
+        win_class = foreground.window_class(window) if window else ""
         if win_class in _DESKTOP_WIN_CLASSES and self._desktop_returned():
             self._stop_restore_monitor()
 
@@ -133,62 +134,36 @@ class WindowsDesktopSurface:
         return self._on_reactivate is None or self._on_reactivate()
 
 
-class WindowsLaunchHide:
-    """Waits for the window of whatever a game store opens; everything else is hidden for
-    after a fixed delay."""
+def another_app_in_front() -> bool:
+    window = foreground.current_window()
+    return (bool(window) and not foreground.is_ours(window) and foreground.is_on_screen(window)
+            and foreground.window_class(window) not in _DESKTOP_WIN_CLASSES)
 
-    def __init__(self, once_the_window_maps: LaunchHide, after_a_delay: LaunchHide) -> None:
-        self._once_the_window_maps = once_the_window_maps
-        self._after_a_delay = after_a_delay
+
+class WindowsLaunchHide:
+    def __init__(self, for_a_store: LaunchHide, for_an_app: LaunchHide) -> None:
+        self._for_a_store = for_a_store
+        self._for_an_app = for_an_app
+
+    @classmethod
+    def build(cls, wm: WindowManager, app_manager: ProcessManager,
+              reveal_app: Callable[[], None]) -> "WindowsLaunchHide":
+        wait_for_window = partial(DeferredHide, wm, app_manager, on_cede=reveal_app,
+                                  on_hide=reveal_app, settle_ms=_WINDOW_SETTLE_MS)
+        return cls(
+            for_a_store=wait_for_window(),
+            for_an_app=wait_for_window(guard_ms=_APP_WINDOW_TIMEOUT_MS,
+                                       unattributed_window_in_front=another_app_in_front))
 
     @property
     def is_armed(self) -> bool:
-        return self._once_the_window_maps.is_armed or self._after_a_delay.is_armed
+        return self._for_a_store.is_armed or self._for_an_app.is_armed
 
     def arm(self, app: App) -> None:
         self.cancel()
         a_store_opens_it = app.launches_through_steam or app.opens_a_game_without_a_known_window
-        (self._once_the_window_maps if a_store_opens_it else self._after_a_delay).arm(app)
+        (self._for_a_store if a_store_opens_it else self._for_an_app).arm(app)
 
     def cancel(self) -> None:
-        self._once_the_window_maps.cancel()
-        self._after_a_delay.cancel()
-
-
-class TimedLaunchHide(QObject):
-    """Time-based deferred hide for Windows (a ``LaunchHide``).
-
-    The Linux ``DeferredHide`` waits for the launched app's window to map before
-    hiding the Desktop. On Windows that detection is unreliable — protocol apps
-    such as ``ms-settings:`` are hosted by ApplicationFrameHost and never surface
-    a window we can attribute to the tile — so we hide after a short, fixed delay
-    and let the surface's foreground monitor handle the return trip.
-    """
-
-    def __init__(self, on_hide: Callable[[], None], delay_ms: int = 500,
-                 parent: QObject | None = None) -> None:
-        super().__init__(parent)
-        self._on_hide = on_hide
-        self._delay_ms = delay_ms
-        self._timer: QTimer | None = None
-
-    @property
-    def is_armed(self) -> bool:
-        return self._timer is not None
-
-    def arm(self, _app: App) -> None:
-        self.cancel()
-        self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(self._fire)
-        self._timer.start(self._delay_ms)
-
-    def cancel(self) -> None:
-        if self._timer is not None:
-            self._timer.stop()
-            self._timer.deleteLater()
-            self._timer = None
-
-    def _fire(self) -> None:
-        self.cancel()
-        self._on_hide()
+        self._for_a_store.cancel()
+        self._for_an_app.cancel()
