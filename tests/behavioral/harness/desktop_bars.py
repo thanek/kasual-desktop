@@ -13,6 +13,7 @@ _GNOME_HELPER = ('org.consoledesktop.GnomeHelper', '/org/consoledesktop/GnomeHel
                  'org.consoledesktop.GnomeHelper')
 _CINNAMON_HELPER = ('org.consoledesktop.CinnamonHelper', '/org/consoledesktop/CinnamonHelper',
                     'org.consoledesktop.CinnamonHelper')
+_KD_DESKTOP_TITLE = 'Kasual Desktop'
 _POLL_S = 0.2
 _STEP = 'no desktop bar over KD under the {what}'
 _NO_WAY_TO_PUT_BARS_AWAY = 'this desktop offers no way to put its bars away'
@@ -30,9 +31,21 @@ def _answer(target: tuple[str, str, str], method: str) -> dict:
     return json.loads(reply.arguments()[0])
 
 
+def bars_over_kd(shell_state: dict) -> list[str]:
+    desktops = [w['frame'] for w in shell_state['stack']
+                if w['wm_class'] == shell_state['appClass'] and w['title'] == _KD_DESKTOP_TITLE]
+    return [bar['name'] for bar in shell_state['panels']
+            if bar['visible'] and any(_overlap(bar, desktop) for desktop in desktops)]
+
+
+def _overlap(a: dict, b: dict) -> bool:
+    return (a['x'] < b['x'] + b['width'] and b['x'] < a['x'] + a['width']
+            and a['y'] < b['y'] + b['height'] and b['y'] < a['y'] + a['height'])
+
+
 class _GnomeBars:
     def shown(self) -> list[str]:
-        return [bar['name'] for bar in _answer(_GNOME_HELPER, 'Debug')['panels'] if bar['visible']]
+        return bars_over_kd(_answer(_GNOME_HELPER, 'Debug'))
 
 
 class _CinnamonPanels:
