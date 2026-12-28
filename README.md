@@ -163,6 +163,9 @@ which takes about 600 MB on disk.
 The installer is not signed, so Windows SmartScreen may say that it protected your
 PC. Choose **More info**, then **Run anyway**.
 
+The Netflix, Prime Video, Apple TV and web tiles need Firefox. If you do not have
+it, the installer can download and install it for you.
+
 Then start **Kasual Desktop** from the Start menu. Without a gamepad turned on it
 waits in the system tray.
 

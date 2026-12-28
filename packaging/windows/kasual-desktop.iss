@@ -1,4 +1,6 @@
 #define AppName "Kasual Desktop"
+#define FirefoxSetup "firefox-setup.exe"
+#define FirefoxAppPath "Software\Microsoft\Windows\CurrentVersion\App Paths\firefox.exe"
 
 [Setup]
 AppId={{8E0F6C52-5B0B-4C39-9E43-6D1B7A1C2F58}
@@ -32,9 +34,22 @@ en.StillRunning=Kasual Desktop is still running. Close it and try again.
 pl.StillRunning=Kasual Desktop nadal działa. Zamknij go i spróbuj ponownie.
 en.RemoveSettings=Do you also want to delete your Kasual Desktop tiles, settings and web app sign-ins?
 pl.RemoveSettings=Czy usunąć także kafle, ustawienia i logowania w aplikacjach WWW Kasual Desktop?
+en.Streaming=Netflix, Prime Video, Apple TV and the web:
+pl.Streaming=Netflix, Prime Video, Apple TV i strony WWW:
+en.InstallFirefox=Install Mozilla Firefox, which these tiles need (downloads about 100 MB)
+pl.InstallFirefox=Zainstaluj przeglądarkę Mozilla Firefox, której wymagają te kafle (pobierze ok. 100 MB)
+en.DownloadingFirefox=Downloading Mozilla Firefox
+pl.DownloadingFirefox=Pobieranie przeglądarki Mozilla Firefox
+en.InstallingFirefox=Installing Mozilla Firefox...
+pl.InstallingFirefox=Instalowanie przeglądarki Mozilla Firefox...
+en.FirefoxNotDownloaded=Mozilla Firefox could not be downloaded. Kasual Desktop will be installed without it; you can install Firefox later from firefox.com.
+pl.FirefoxNotDownloaded=Nie udało się pobrać przeglądarki Mozilla Firefox. Kasual Desktop zainstaluje się bez niej; możesz doinstalować ją później ze strony firefox.com.
+en.FirefoxLanguage=en-US
+pl.FirefoxLanguage=pl
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+Name: "firefox"; Description: "{cm:InstallFirefox}"; GroupDescription: "{cm:Streaming}"; Flags: unchecked; Check: not FirefoxIsInstalled
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\python"
@@ -54,6 +69,7 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Paramet
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\src\windows_main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\icons\kasual-desktop.ico"; AppUserModelID: "org.consoledesktop.KasualDesktop"; Tasks: desktopicon
 
 [Run]
+Filename: "{tmp}\{#FirefoxSetup}"; Parameters: "/S"; StatusMsg: "{cm:InstallingFirefox}"; Check: FirefoxIsDownloaded
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\src\windows_main.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
@@ -66,6 +82,56 @@ Type: filesandordirs; Name: "{app}\lib"
 Type: filesandordirs; Name: "{app}\apps"
 
 [Code]
+var
+  FirefoxDownload: TDownloadWizardPage;
+
+function FirefoxIsRegisteredIn(RootKey: Integer): Boolean;
+var
+  Path: String;
+begin
+  Result := RegQueryStringValue(RootKey, '{#FirefoxAppPath}', '', Path) and FileExists(RemoveQuotes(Path));
+end;
+
+function FirefoxIsInstalled: Boolean;
+begin
+  Result := FirefoxIsRegisteredIn(HKCU) or FirefoxIsRegisteredIn(HKLM);
+end;
+
+function FirefoxIsDownloaded: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{tmp}\{#FirefoxSetup}'));
+end;
+
+procedure InitializeWizard;
+begin
+  FirefoxDownload := CreateDownloadPage(CustomMessage('DownloadingFirefox'), '', nil);
+end;
+
+procedure DownloadFirefox;
+begin
+  FirefoxDownload.Clear;
+  FirefoxDownload.Add('https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang='
+    + CustomMessage('FirefoxLanguage'), '{#FirefoxSetup}', '');
+  FirefoxDownload.Show;
+  try
+    try
+      FirefoxDownload.Download;
+    except
+      Log('Firefox: ' + GetExceptionMessage);
+      SuppressibleMsgBox(CustomMessage('FirefoxNotDownloaded'), mbInformation, MB_OK, IDOK);
+    end;
+  finally
+    FirefoxDownload.Hide;
+  end;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID = wpReady) and WizardIsTaskSelected('firefox') and not FirefoxIsDownloaded then
+    DownloadFirefox;
+end;
+
 function StopInstalled(Script: String): Boolean;
 var
   ExitCode: Integer;
