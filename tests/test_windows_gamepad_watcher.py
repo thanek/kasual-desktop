@@ -69,8 +69,9 @@ class TestPadFrames:
 
     @pytest.mark.parametrize("trigger, kasual_active, recalls", [
         (Trigger.SELECT_START_PRESS, False, [True]), (Trigger.HOME_PRESS, False, []),
-        (Trigger.HOME_PRESS, True, [True]), (Trigger.SELECT_START_HOLD, False, [])])
-    def test_start_with_select_held_recalls_when_chosen_or_over_kasual_desktop(
+        (Trigger.SELECT_START_PRESS, True, [True]),
+        (Trigger.HOME_PRESS, True, []), (Trigger.SELECT_START_HOLD, False, [])])
+    def test_start_with_select_held_recalls_only_when_chosen(
             self, mock_watcher, qapp, trigger, kasual_active, recalls):
         fired = []
         mock_watcher.set_app_btn_mode_trigger(trigger)
@@ -91,13 +92,11 @@ class TestBtnModeTrigger:
         mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
         assert mock_watcher._trigger_in_effect() == Trigger.HOME_HOLD
 
-    def test_recall_immediate_when_kasual_active(self, mock_watcher, qapp):
-        """With a handler on the stack (Kasual active), BTN_MODE recalls the
-        menu immediately regardless of the app trigger."""
+    def test_a_press_of_home_recalls_over_kasual_desktop(self, mock_watcher, qapp):
         fired = []
         mock_watcher.on_btn_mode(lambda: fired.append(True))
         mock_watcher.push_handler(lambda e: None)   # Kasual active
-        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_PRESS)
         mock_watcher._take_guide(True)
         qapp.processEvents()
         assert fired == [True]

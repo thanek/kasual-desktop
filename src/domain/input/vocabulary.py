@@ -8,10 +8,14 @@ from kasual_kit.pad_controls import PadButton
 class RecallKeys(Enum):
     HOME         = auto()
     SELECT_START = auto()
+    START        = auto()
+    SELECT       = auto()
 
 
 CHORDS: dict[RecallKeys, frozenset[PadButton]] = {
     RecallKeys.SELECT_START: frozenset({PadButton.SELECT, PadButton.START}),
+    RecallKeys.START:        frozenset({PadButton.START}),
+    RecallKeys.SELECT:       frozenset({PadButton.SELECT}),
 }
 
 
@@ -20,6 +24,8 @@ class Trigger(StrEnum):
     HOME_HOLD          = "HOME_HOLD"
     SELECT_START_PRESS = "SELECT_START_PRESS"
     SELECT_START_HOLD  = "SELECT_START_HOLD"
+    START_HOLD         = "START_HOLD"
+    SELECT_HOLD        = "SELECT_HOLD"
 
     @property
     def keys(self) -> RecallKeys:
@@ -35,9 +41,13 @@ _KEYS: dict[Trigger, RecallKeys] = {
     Trigger.HOME_HOLD:          RecallKeys.HOME,
     Trigger.SELECT_START_PRESS: RecallKeys.SELECT_START,
     Trigger.SELECT_START_HOLD:  RecallKeys.SELECT_START,
+    Trigger.START_HOLD:         RecallKeys.START,
+    Trigger.SELECT_HOLD:        RecallKeys.SELECT,
 }
 
-_HOLDS = frozenset({Trigger.HOME_HOLD, Trigger.SELECT_START_HOLD})
+_HOLDS = frozenset({
+    Trigger.HOME_HOLD, Trigger.SELECT_START_HOLD, Trigger.START_HOLD, Trigger.SELECT_HOLD,
+})
 
 
 class GlobalTrigger(StrEnum):

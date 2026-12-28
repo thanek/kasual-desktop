@@ -112,7 +112,7 @@ def audio_groups(audio_output: OutputPicker,
 def system_groups(recall_shortcut: RecallShortcut | None, clock: ClockDisplay | None,
                   autostart: Autostart | None) -> Offered:
     return _offered_only([
-        (Heading(translate("Kasual Desktop", "Opening the Home Menu over an app")),
+        (Heading(translate("Kasual Desktop", "Opening the Home Menu")),
          WornAtOnceGroup(recall_shortcut) if recall_shortcut is not None else None),
         (Heading(translate("Kasual Desktop", "Date and time")),
          ClockGroup(clock) if clock is not None else None),

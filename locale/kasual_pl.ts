@@ -629,7 +629,17 @@ Wyloguj się i wybierz na ekranie logowania sesję Wayland, na przykład „Cinn
         <translation>Przytrzymaj SELECT + START</translation>
     </message>
     <message>
-        <location filename="../src/domain/input/recall_shortcut.py" line="48" />
+        <location filename="../src/domain/input/recall_shortcut.py" line="19" />
+        <source>Hold START</source>
+        <translation>Przytrzymaj START</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="20" />
+        <source>Hold SELECT</source>
+        <translation>Przytrzymaj SELECT</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="50" />
         <source>Global setting ({0})</source>
         <translation>Globalne ustawienie ({0})</translation>
     </message>
@@ -1120,8 +1130,8 @@ Wyloguj się i wybierz na ekranie logowania sesję Wayland, na przykład „Cinn
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="115" />
-        <source>Opening the Home Menu over an app</source>
-        <translation>Otwieranie menu głównego nad aplikacją</translation>
+        <source>Opening the Home Menu</source>
+        <translation>Otwieranie menu głównego</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="117" />
@@ -1295,6 +1305,10 @@ Wyloguj się i wybierz na ekranie logowania sesję Wayland, na przykład „Cinn
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop nie został uruchomiony</translation>
+    </message>
+    <message>
+        <source>Opening the Home Menu over an app</source>
+        <translation type="vanished">Otwieranie menu głównego nad aplikacją</translation>
     </message>
     <message>
         <source>As set globally ({0})</source>

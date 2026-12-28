@@ -59,14 +59,15 @@ class TestClick:
         assert trig.release(suppressed=False) is Forwarding.HELD_BACK
 
 
-# ── Kasual active overrides the policy ───────────────────────────────────────
+# ── Kasual Desktop's own screens go by the same shortcut ───────────────────────────────────────
 
 class TestKasualActive:
-    def test_hold_policy_recalls_immediately_when_kasual_active(self):
+    def test_a_hold_is_needed_there_too(self):
         trig, recalls, timers = _make()
         trig.press(kasual_active=True, trigger=Trigger.HOME_HOLD)
+        assert recalls == []
+        timers[0].fire()
         assert recalls == [True]
-        assert timers == []
 
 
 # ── A hold ───────────────────────────────────────────────────────────
@@ -136,10 +137,10 @@ class TestAnotherShortcut:
         assert trig.release(suppressed=False) is Forwarding.AS_IT_HAPPENS
         assert (recalls, timers) == ([], [])
 
-    def test_home_still_recalls_over_kasual_desktop(self):
-        trig, recalls, _ = _make()
-        assert trig.press(kasual_active=True, trigger=Trigger.SELECT_START_HOLD) is Forwarding.HELD_BACK
-        assert recalls == [True]
+    def test_home_does_nothing_over_kasual_desktop(self):
+        trig, recalls, timers = _make()
+        trig.press(kasual_active=True, trigger=Trigger.SELECT_START_HOLD)
+        assert (recalls, timers) == ([], [])
 
 
 SELECT, START = PadButton.SELECT, PadButton.START
@@ -165,6 +166,9 @@ class Chords:
 
     def cancel(self):
         self._chords.cancel()
+
+    def hand_the_screen_to(self, *, kasual_active):
+        self._kasual_active = kasual_active
 
 
 class TestChords:
@@ -209,12 +213,13 @@ class TestChords:
         assert chords.release(START) is Forwarding.AS_IT_HAPPENS
         assert (chords.recalls, chords.timers) == ([], [])
 
-    @pytest.mark.parametrize("trigger", list(Trigger))
-    def test_over_kasual_desktop_the_chord_always_recalls_at_once(self, trigger):
+    @pytest.mark.parametrize("trigger, recalls", [
+        (Trigger.SELECT_START_PRESS, [True]), (Trigger.HOME_PRESS, []), (Trigger.HOME_HOLD, [])])
+    def test_over_kasual_desktop_the_chord_recalls_only_when_chosen(self, trigger, recalls):
         chords = Chords(trigger, kasual_active=True)
         chords.press(SELECT)
         chords.press(START)
-        assert chords.recalls == [True]
+        assert (chords.recalls, chords.timers) == (recalls, [])
 
     def test_a_button_released_before_the_other_makes_no_chord(self):
         chords = Chords(Trigger.SELECT_START_PRESS)
@@ -228,3 +233,39 @@ class TestChords:
         chords.press(SELECT)
         chords.cancel()
         assert chords.press(START) is Forwarding.AS_IT_HAPPENS
+
+
+class TestSingleButtons:
+    @pytest.mark.parametrize("trigger, button", [(Trigger.START_HOLD, START), (Trigger.SELECT_HOLD, SELECT)])
+    def test_held_long_enough_recalls(self, trigger, button):
+        chords = Chords(trigger)
+        assert chords.press(button) is Forwarding.HELD_BACK
+        assert chords.recalls == []
+        chords.timers[0].fire()
+        assert chords.recalls == [True]
+        assert chords.release(button) is Forwarding.HELD_BACK
+
+    def test_a_short_press_reaches_the_app(self):
+        chords = Chords(Trigger.START_HOLD)
+        chords.press(START)
+        assert chords.release(START) is Forwarding.AS_A_CLICK
+
+    @pytest.mark.parametrize("trigger, other", [(Trigger.START_HOLD, SELECT), (Trigger.SELECT_HOLD, START)])
+    def test_the_other_button_belongs_to_the_app(self, trigger, other):
+        chords = Chords(trigger)
+        assert chords.press(other) is Forwarding.AS_IT_HAPPENS
+        assert chords.release(other) is Forwarding.AS_IT_HAPPENS
+        assert chords.timers == []
+
+    @pytest.mark.parametrize("trigger, armed", [
+        (Trigger.START_HOLD, 1), (Trigger.SELECT_HOLD, 0), (Trigger.HOME_PRESS, 0)])
+    def test_over_kasual_desktop_a_button_counts_only_when_chosen(self, trigger, armed):
+        chords = Chords(trigger, kasual_active=True)
+        chords.press(START)
+        assert (chords.recalls, len(chords.timers)) == ([], armed)
+
+    def test_a_button_pressed_over_kasual_desktop_is_never_replayed_for_the_app(self):
+        chords = Chords(Trigger.SELECT_HOLD, kasual_active=True)
+        chords.press(SELECT)
+        chords.hand_the_screen_to(kasual_active=False)
+        assert chords.release(SELECT) is Forwarding.HELD_BACK

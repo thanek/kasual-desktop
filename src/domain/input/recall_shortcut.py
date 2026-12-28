@@ -16,6 +16,8 @@ def trigger_label(trigger: Trigger) -> str:
         Trigger.HOME_HOLD: translate("Kasual Desktop", "Hold Home"),
         Trigger.SELECT_START_PRESS: translate("Kasual Desktop", "Press SELECT + START"),
         Trigger.SELECT_START_HOLD: translate("Kasual Desktop", "Hold SELECT + START"),
+        Trigger.START_HOLD: translate("Kasual Desktop", "Hold START"),
+        Trigger.SELECT_HOLD: translate("Kasual Desktop", "Hold SELECT"),
     }[trigger]
 
 

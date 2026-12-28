@@ -204,6 +204,7 @@ class TestButtons:
     def test_select_then_start_recalls_home(self, ds4):
         fired = []
         ds4.on_btn_mode(lambda: fired.append(True))
+        ds4.set_app_btn_mode_trigger(Trigger.SELECT_START_PRESS)
         ds4.push_handler(lambda _event: None)
         _take(ds4, key(ecodes.BTN_SELECT), key(ecodes.BTN_START))
         assert fired == [True]
@@ -232,6 +233,7 @@ class TestButtons:
     def test_generic_select_then_start_recalls_home(self, generic):
         fired = []
         generic.on_btn_mode(lambda: fired.append(True))
+        generic.set_app_btn_mode_trigger(Trigger.SELECT_START_PRESS)
         generic.push_handler(lambda _event: None)
         _take(generic, key(ecodes.BTN_BASE3), key(ecodes.BTN_BASE4))
         assert fired == [True]
@@ -452,12 +454,18 @@ class TestRecallShortcuts:
         assert [(frame.pressed, frame.released) for frame in frames] == [
             ([PadButton.SELECT], []), ([PadButton.START], []), ([], [PadButton.START])]
 
-    @pytest.mark.parametrize("codes", [(ecodes.BTN_MODE,), (ecodes.BTN_SELECT, ecodes.BTN_START)])
-    def test_every_shortcut_works_over_kasual_desktop(self, ds4, recalls, codes):
-        ds4.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+    @pytest.mark.parametrize("chosen, codes, expected", [
+        (Trigger.HOME_PRESS, (ecodes.BTN_MODE,), [True]),
+        (Trigger.HOME_PRESS, (ecodes.BTN_SELECT, ecodes.BTN_START), []),
+        (Trigger.SELECT_START_PRESS, (ecodes.BTN_MODE,), []),
+        (Trigger.SELECT_START_PRESS, (ecodes.BTN_SELECT, ecodes.BTN_START), [True]),
+    ])
+    def test_only_the_chosen_shortcut_works_over_kasual_desktop(self, ds4, recalls, chosen, codes, expected):
+        ds4._recall_shortcut.choose(chosen)
         ds4.push_handler(lambda _event: None)
-        _take(ds4, *map(key, codes))
-        assert recalls == [True]
+        pad = _take(ds4, *map(key, codes))
+        assert recalls == expected
+        assert pad.method_calls == []
 
     def test_a_new_global_choice_works_at_once(self, ds4, recalls):
         ds4._recall_shortcut.choose(Trigger.SELECT_START_PRESS)

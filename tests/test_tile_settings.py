@@ -187,7 +187,7 @@ class TestChoosingRecallTrigger:
         overlay = _make(mock_gamepad, on_trigger_changed=on_trigger)
         overlay._recall_field.mousePressEvent(None)
         overlay._above._rows[-1].mousePressEvent(None)
-        on_trigger.assert_called_once_with(Trigger.SELECT_START_HOLD)
+        on_trigger.assert_called_once_with(TRIGGERS[-1])
 
 
 class TestMinimizeOnLaunch:

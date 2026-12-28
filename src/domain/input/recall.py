@@ -34,16 +34,16 @@ class RecallTrigger:
         self._hold_seconds  = hold_seconds
         self._timer_factory = timer_factory
         self._timer         = None
-        self._recalled      = False
         self._held_back     = False
+        self._owed_to_app   = False
 
     def press(self, *, kasual_active: bool, trigger: Trigger) -> Forwarding:
         self._disarm()
-        self._recalled = False
-        self._held_back = kasual_active or trigger.keys is self._keys
+        self._held_back = trigger.keys is self._keys
+        self._owed_to_app = self._held_back and not kasual_active
         if not self._held_back:
             return Forwarding.AS_IT_HAPPENS
-        if kasual_active or not trigger.is_hold:
+        if not trigger.is_hold:
             self._fire_recall()
         else:
             self._timer = self._timer_factory(self._hold_seconds, self._fire_recall)
@@ -55,15 +55,15 @@ class RecallTrigger:
         if not self._held_back:
             return Forwarding.AS_IT_HAPPENS
         self._held_back = False
-        return Forwarding.HELD_BACK if self._recalled or suppressed else Forwarding.AS_A_CLICK
+        return Forwarding.AS_A_CLICK if self._owed_to_app and not suppressed else Forwarding.HELD_BACK
 
     def break_off(self) -> None:
         self._disarm()
 
     def cancel(self) -> None:
         self._disarm()
-        self._recalled = False
         self._held_back = False
+        self._owed_to_app = False
 
     def _disarm(self) -> None:
         if self._timer is not None:
@@ -71,7 +71,7 @@ class RecallTrigger:
             self._timer = None
 
     def _fire_recall(self) -> None:
-        self._recalled = True
+        self._owed_to_app = False
         self._on_recall()
 
 
@@ -84,11 +84,11 @@ class RecallChords:
 
     def press(self, button: PadButton, *, kasual_active: bool, trigger: Trigger) -> Forwarding:
         self._down.add(button)
-        completed = next((keys for keys, chord in CHORDS.items() if button in chord and chord <= self._down), None)
-        if completed is None:
+        chord = CHORDS.get(trigger.keys, frozenset())
+        if button not in chord or not chord <= self._down:
             return Forwarding.AS_IT_HAPPENS
-        self._completed_by[button] = self._recalls[completed]
-        return self._recalls[completed].press(kasual_active=kasual_active, trigger=trigger)
+        completed = self._completed_by[button] = self._recalls[trigger.keys]
+        return completed.press(kasual_active=kasual_active, trigger=trigger)
 
     def release(self, button: PadButton, *, suppressed: bool) -> Forwarding:
         self._down.discard(button)

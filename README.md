@@ -216,10 +216,11 @@ busctl --user call org.consoledesktop.KasualDesktop /Desktop \
 
 ### The Home menu shortcut
 
-**Configuration → System** sets which shortcut opens the Home menu over an app:
-pressing or holding Home, or pressing or holding SELECT + START. The other
-shortcuts are left to the app. On Kasual Desktop's own screens every shortcut
-works. On Windows an app also sees the buttons of the chosen shortcut.
+**Configuration → System** sets which shortcut opens the Home menu:
+pressing or holding Home, pressing or holding SELECT + START, or holding START or
+SELECT alone. Only that one works, on Kasual Desktop's own screens too; over an
+app the others are left to the app. Without a pad button for it, the menu opens
+with the mouse or the keyboard. On Windows an app also sees the buttons of the chosen shortcut.
 
 Two narrower settings go before the global one:
 
@@ -260,7 +261,7 @@ X-Kasual-Order=20
 | `Icon` | System icon name, used when `X-Kasual-Icon` is not given. |
 | `X-Kasual-Icon` | A [QtAwesome](https://github.com/spyder-ide/qtawesome) icon name, e.g. `fa5s.gamepad`, `fa5b.steam`. |
 | `X-Kasual-Color` | Tile colour (default `#2e3440`). |
-| `X-Kasual-RecallMenuTrigger` | The shortcut that opens the Home menu over this app: `HOME_PRESS`, `HOME_HOLD`, `SELECT_START_PRESS` or `SELECT_START_HOLD` (held for a second). `GLOBAL`: always the global setting. `GLOBAL_LEAVING_HOME`: the global setting, except that a press of Home becomes holding it. Without the key a game follows its library's setting, and any other tile the global one. |
+| `X-Kasual-RecallMenuTrigger` | The shortcut that opens the Home menu over this app: `HOME_PRESS`, `HOME_HOLD`, `SELECT_START_PRESS`, `SELECT_START_HOLD`, `START_HOLD` or `SELECT_HOLD` (held for a second). `GLOBAL`: always the global setting. `GLOBAL_LEAVING_HOME`: the global setting, except that a press of Home becomes holding it. Without the key a game follows its library's setting, and any other tile the global one. |
 | `X-Kasual-MinimizeOnLaunch` | `true`: Kasual Desktop minimizes its home screen when the app starts in a window, so your desktop environment's own desktop shows around it. By default the home screen stays behind the window. Set from the tile's settings. |
 | `X-Kasual-Order` | Position on the bar; lower goes first. |
 | `X-Kasual-Env` | Extra environment variables, `KEY=value;KEY2=value2`. |

@@ -630,7 +630,17 @@ Log out and choose a Wayland session on the login screen, for example "Cinnamon 
         <translation>Hold SELECT + START</translation>
     </message>
     <message>
-        <location filename="../src/domain/input/recall_shortcut.py" line="48" />
+        <location filename="../src/domain/input/recall_shortcut.py" line="19" />
+        <source>Hold START</source>
+        <translation>Hold START</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="20" />
+        <source>Hold SELECT</source>
+        <translation>Hold SELECT</translation>
+    </message>
+    <message>
+        <location filename="../src/domain/input/recall_shortcut.py" line="50" />
         <source>Global setting ({0})</source>
         <translation>Global setting ({0})</translation>
     </message>
@@ -1121,8 +1131,8 @@ Log out and choose a Wayland session on the login screen, for example "Cinnamon 
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="115" />
-        <source>Opening the Home Menu over an app</source>
-        <translation>Opening the Home Menu over an app</translation>
+        <source>Opening the Home Menu</source>
+        <translation>Opening the Home Menu</translation>
     </message>
     <message>
         <location filename="../src/infrastructure/common/qt/overlays/settings_groups.py" line="117" />
@@ -1296,6 +1306,10 @@ Log out and choose a Wayland session on the login screen, for example "Cinnamon 
         <location filename="../src/infrastructure/common/single_instance.py" line="64" />
         <source>Kasual Desktop did not start</source>
         <translation>Kasual Desktop did not start</translation>
+    </message>
+    <message>
+        <source>Opening the Home Menu over an app</source>
+        <translation type="vanished">Opening the Home Menu over an app</translation>
     </message>
     <message>
         <source>As set globally ({0})</source>
