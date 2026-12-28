@@ -27,6 +27,7 @@ from domain.provisioning.catalog import web_kiosk_candidates
 from domain.provisioning.heroic_games import HEROIC_FULLSCREEN
 from domain.provisioning.ports import AppDiscovery
 from domain.provisioning.steam_games import STEAM_IN_BIG_PICTURE
+from infrastructure.windows.own_interpreter import runs_on_our_interpreter
 from infrastructure.windows.store_clients import store_client
 
 logger = logging.getLogger(__name__)
@@ -89,7 +90,7 @@ def discover_candidates(limit: int | None = None) -> list[CandidateApp]:
     for name, lnk, target in rows:
         if _SKIP_NAME.search(name) or _SKIP_FOLDER.search(lnk):
             continue
-        if not target.lower().endswith(".exe"):
+        if not target.lower().endswith(".exe") or runs_on_our_interpreter(target):
             continue
         base = os.path.splitext(os.path.basename(target))[0].lower()
         if not base or base in _SKIP_TARGET:

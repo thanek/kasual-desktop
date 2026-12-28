@@ -23,6 +23,7 @@ from ``sys.executable``.
 """
 
 import sys
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -152,6 +153,16 @@ class TestDiscoverCandidatesCuration:
         with _patch_scan(rows):
             names = [c.app.name for c in discover_candidates()]
         assert names == ["App"]
+
+    def test_kasual_desktop_does_not_offer_itself(self):
+        rows = _rows(
+            ("Kasual Desktop", "C:\\Programs\\Kasual Desktop.lnk",
+             str(Path(sys.executable).with_name("pythonw.exe"))),
+            ("Another Python app", "C:\\Programs\\other.lnk", "C:\\Python\\pythonw.exe"),
+        )
+        with _patch_scan(rows):
+            names = [c.app.name for c in discover_candidates()]
+        assert names == ["Another Python app"]
 
     def test_non_exe_target_skipped(self):
         rows = _rows(

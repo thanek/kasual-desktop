@@ -33,6 +33,11 @@ class WindowsAutostart(Autostart):
         except OSError as exc:
             logger.error("Cannot change autostart in the registry: %s", exc)
 
+    def withdraw(self) -> None:
+        if (_read(_RUN_KEY) or "").casefold() == self._command.casefold():
+            self.set_enabled(False)
+            _delete(_TASK_MANAGER_KEY)
+
 
 def command_running(script: Path) -> str:
     return subprocess.list2cmdline([_interpreter_without_console(), str(script)])

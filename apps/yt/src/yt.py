@@ -1,4 +1,6 @@
+import os
 import sys
+from collections.abc import MutableMapping
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
@@ -16,6 +18,7 @@ from kasual_kit.pad_source import pad_source_for
 from kasual_kit.screen import show_fullscreen_where_kasual_is
 
 APP_ID = "kasual-youtube"
+_QT_SCALE = "QT_SCALE_FACTOR"
 
 _KEYS = {
     Event.SELECT: Key.ENTER,
@@ -25,6 +28,11 @@ _KEYS = {
     Event.UP:     Key.UP,
     Event.DOWN:   Key.DOWN,
 }
+
+
+def keep_webengine_from_cutting_the_page_off(environment: MutableMapping[str, str]) -> None:
+    if float(environment.get(_QT_SCALE, 1)) < 1:
+        del environment[_QT_SCALE]
 
 
 def drive_with_the_pad(window: QMainWindow) -> None:
@@ -43,6 +51,7 @@ def _press_the_key_for(event: Event, window: QMainWindow) -> None:
 # ── Entrypoint ─────────────────────────────────────────────────────────────
 
 def main() -> None:
+    keep_webengine_from_cutting_the_page_off(os.environ)
     app = QApplication(sys.argv)
     # Wayland takes the window's app_id from here; without it the window reports
     # "python3" and Kasual Desktop cannot tell its own app from a foreign one.

@@ -22,6 +22,7 @@ BROWSER_WINDOW_NAME = "kasual-web"
 BRIDGE_NAME = "org.consoledesktop.kasual_desktop"
 EXTENSION_ID = "kasual-pad@consoledesktop.org"
 _BRIDGE_KEY = rf"Software\Mozilla\NativeMessagingHosts\{BRIDGE_NAME}"
+_STARTER_NAME = "kasual_desktop_bridge.bat"
 _EXTENDED_LIMIT_INFORMATION = 9
 _KILL_ON_JOB_CLOSE = 0x2000
 
@@ -68,11 +69,19 @@ def prepare_profile(profile: Path, extension: Path = SIGNED_PAD_EXTENSION) -> No
         logger.warning("No signed Kasual Desktop Pad in %s: the pad will not drive the pages", extension)
 
 
+def bridge_folder() -> Path:
+    return local_data() / "kasual-desktop" / "native-messaging"
+
+
+def _starter_text() -> str:
+    return (f'@"{sys.executable.replace("pythonw.exe", "python.exe")}" '
+            f'"{HERE / "kasual_desktop_bridge.py"}" %*\n')
+
+
 def write_bridge_manifest(folder: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    starter = folder / "kasual_desktop_bridge.bat"
-    starter.write_text(f'@"{sys.executable.replace("pythonw.exe", "python.exe")}" '
-                       f'"{HERE / "kasual_desktop_bridge.py"}" %*\n', encoding="oem")
+    starter = folder / _STARTER_NAME
+    starter.write_text(_starter_text(), encoding="oem")
     manifest = folder / f"{BRIDGE_NAME}.json"
     manifest.write_text(json.dumps({
         "name": BRIDGE_NAME,
@@ -85,8 +94,22 @@ def write_bridge_manifest(folder: Path) -> Path:
 
 
 def register_bridge() -> None:
-    manifest = write_bridge_manifest(local_data() / "kasual-desktop" / "native-messaging")
+    manifest = write_bridge_manifest(bridge_folder())
     winreg.SetValue(winreg.HKEY_CURRENT_USER, _BRIDGE_KEY, winreg.REG_SZ, str(manifest))
+
+
+def starts_this_copy(starter: Path) -> bool:
+    return starter.is_file() and starter.read_text(encoding="oem").casefold() == _starter_text().casefold()
+
+
+def unregister_own_bridge() -> None:
+    if not starts_this_copy(bridge_folder() / _STARTER_NAME):
+        return
+    shutil.rmtree(bridge_folder())
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, _BRIDGE_KEY)
+    except FileNotFoundError:
+        logger.info("The bridge was not registered")
 
 
 def end_with_this_process(firefox: subprocess.Popen) -> None:

@@ -177,6 +177,16 @@ process discovery), `screen_brightness_control` (built-in panel) and Microsoft's
 `src\windows_main.py` with the venv's interpreter; it takes the same options as
 `kasual.sh`. The commands for a running Kasual Desktop reach it over a named pipe.
 
+### Installer
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+```
+
+The script writes `build\dist\kasual-desktop-<version>-setup.exe`. It downloads
+its own Python and Inno Setup into `build\windows`, so nothing has to be
+installed first. The version comes from the git tag; `-Version` overrides it.
+
 ## Configuration files
 
 | | Linux | Windows |

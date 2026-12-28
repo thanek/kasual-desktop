@@ -46,6 +46,31 @@ def test_firefox_starts_the_bridge_through_its_manifest(tmp_path):
     assert "pythonw" not in starter
 
 
+@pytest.fixture
+def deleted_keys(monkeypatch, tmp_path):
+    deleted = []
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(web.winreg, "DeleteKey", lambda _root, key: deleted.append(key))
+    return deleted
+
+
+def test_unregistering_removes_the_bridge_of_this_copy(deleted_keys):
+    web.write_bridge_manifest(web.bridge_folder())
+    web.unregister_own_bridge()
+
+    assert not web.bridge_folder().exists()
+    assert deleted_keys == [r"Software\Mozilla\NativeMessagingHosts\org.consoledesktop.kasual_desktop"]
+
+
+def test_unregistering_spares_the_bridge_of_another_copy(deleted_keys, monkeypatch):
+    web.write_bridge_manifest(web.bridge_folder())
+    monkeypatch.setattr(sys, "executable", r"C:\elsewhere\python.exe")
+    web.unregister_own_bridge()
+
+    assert web.bridge_folder().exists()
+    assert deleted_keys == []
+
+
 def test_only_a_kiosk_with_an_address_has_a_home_page(monkeypatch):
     monkeypatch.delenv("KASUAL_DESKTOP_HOME_PAGE", raising=False)
     assert web.kiosk_environment("https://example.org")["KASUAL_DESKTOP_HOME_PAGE"] == "https://example.org"

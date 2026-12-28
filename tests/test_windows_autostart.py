@@ -113,6 +113,16 @@ class TestWindowsAutostart:
         autostart.set_enabled(True)
         assert autostart.is_enabled() is False
 
+    def test_withdrawing_leaves_no_trace_of_its_own_command(self, autostart, registry):
+        registry.keys = {RUN: {NAME: "RUN Kasual"}, TASK_MANAGER: {NAME: SWITCHED_OFF}}
+        autostart.withdraw()
+        assert registry.keys == {RUN: {}, TASK_MANAGER: {}}
+
+    def test_withdrawing_spares_another_copy_of_kasual_desktop(self, autostart, registry):
+        registry.keys[RUN] = {NAME: "run another kasual"}
+        autostart.withdraw()
+        assert registry.keys[RUN] == {NAME: "run another kasual"}
+
 
 class TestCommand:
     def test_runs_without_a_console_when_possible(self, adapter, monkeypatch, tmp_path):

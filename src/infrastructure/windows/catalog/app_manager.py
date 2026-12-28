@@ -4,7 +4,6 @@ import ctypes
 import logging
 import os
 import subprocess
-import sys
 from collections.abc import Mapping, Sequence
 from ctypes import wintypes
 from pathlib import PureWindowsPath
@@ -13,6 +12,7 @@ from domain.lifecycle.app_events import AppStarted
 from infrastructure.common.lifecycle.base_app_manager import BaseAppManager, Proc
 from infrastructure.windows._win32 import SEE_MASK_NOCLOSEPROCESS, _SHELLEXECUTEINFO
 from infrastructure.windows.display.scaling import leave_the_scale_to_windows, scale_left_to_windows
+from infrastructure.windows.own_interpreter import runs_on_our_interpreter
 from infrastructure.windows.proc import is_steam, process_tree, steam_is_running
 from infrastructure.windows.steam import STEAM_COMMAND
 from infrastructure.windows.store_clients import store_client
@@ -31,10 +31,6 @@ def _starts_steam(command: str) -> bool:
 
 def _program_of(command: str) -> str:
     return store_client(command) or command
-
-
-def _runs_on_our_interpreter(command: str) -> bool:
-    return PureWindowsPath(command).parent == PureWindowsPath(sys.executable).parent
 
 
 class _WinHandle:
@@ -196,7 +192,7 @@ class WindowsAppManager(BaseAppManager):
         return process_tree(pid)
 
     def _prepare_env(self, command: str, proc_env: dict[str, str]) -> None:
-        if not _runs_on_our_interpreter(command):
+        if not runs_on_our_interpreter(command):
             leave_the_scale_to_windows(proc_env)
 
     def terminate_if_it_stays(self, app_id: str) -> None:
