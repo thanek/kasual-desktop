@@ -16,8 +16,9 @@ if is_remote_command(sys.argv[1:]):
     from infrastructure.linux.desktop_remote import tell_running_desktop
     sys.exit(tell_running_desktop(sys.argv[1]))
 
-from infrastructure.linux.backend import backend_for
+from infrastructure.linux.backend import CompositorBackend, backend_for
 from infrastructure.linux.compositor import Compositor, detect_compositor
+from infrastructure.linux.x11_session import in_an_x11_session, let_qt_draw_on_x11
 
 COMPOSITOR = detect_compositor()
 BACKEND = backend_for(COMPOSITOR)
@@ -69,6 +70,7 @@ from domain.input_access.recipes import all_recipes as input_access_recipes
 from domain.input_access.requirement import GamepadAccess
 from domain.setup.gate import SetupGate
 from domain.setup.readiness import SetupReadiness
+from infrastructure.common.qt.overlays.info_dialog import InfoDialog
 from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 from infrastructure.linux.input.access import RULE_FILE, LinuxDeviceAccess
 from infrastructure.linux.system_facts import LinuxSystemFacts
@@ -296,6 +298,24 @@ def _pass_gates_then(gates: list[Callable[[], SetupGate | None]], start: Callabl
         gate.ensure(rest)
 
 
+def _say_that_wayland_is_needed(version: str, install_root: Path, log_file: Path,
+                                interface_size: InterfaceSizeSelection) -> None:
+    logger.error("Kasual Desktop works only on Wayland, and this is an X11 session")
+    let_qt_draw_on_x11(os.environ)
+    app = _create_application(version, install_root, interface_size)
+    QuitOnSignals(app)
+    single_instance_lock_held_while_running = _quit_if_already_running(app, log_file)  # noqa: F841
+    install_bundled_fontawesome5()
+    wear_the_chosen_look(app, BACKEND.look_family, PortalAppearance(parent=app), CompositorBackend().backdrop)
+    gamepad = GamepadWatcher()
+    KeyboardPad(gamepad, app)
+    feedback = SoundFeedback()
+    dialog = InfoDialog(LocalizedPrompts().needs_a_wayland_session(), app.quit, gamepad, feedback)
+    dialog.activateWindow()
+    QTimer.singleShot(0, feedback.init)
+    app.exec()
+
+
 def main() -> None:
     log_file = setup_logging(Path.home() / ".local" / "cache" / "kasual")
     version = get_version()
@@ -304,6 +324,9 @@ def main() -> None:
 
     install_root = Path(__file__).parent.parent
     interface_size = InterfaceSizeSelection(DesktopInterfaceSizePreference())
+    if in_an_x11_session():
+        _say_that_wayland_is_needed(version, install_root, log_file, interface_size)
+        sys.exit(1)
     app = _create_application(version, install_root, interface_size)
     QuitOnSignals(app)
     single_instance_lock_held_while_running = _quit_if_already_running(app, log_file)  # noqa: F841

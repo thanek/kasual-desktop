@@ -13,6 +13,7 @@ class Prompts(Protocol):
     def unpin_confirm(self, name: str) -> str: ...
     def launch_failed(self, error: str) -> str: ...
     def web_kiosk_needs_a_firefox_for_the_pad(self) -> str: ...
+    def needs_a_wayland_session(self) -> str: ...
 
 
 class LocalizedPrompts(Prompts):
@@ -39,4 +40,12 @@ class LocalizedPrompts(Prompts):
             "Desktop",
             "Web apps need a Firefox that is not a snap.\n"
             "A snap does not load the Kasual Desktop extension.",
+        )
+
+    def needs_a_wayland_session(self) -> str:
+        return translate(
+            "Desktop",
+            "Kasual Desktop works only on Wayland, and this is an X11 session.\n\n"
+            "Log out and choose a Wayland session on the login screen, "
+            "for example \"Cinnamon (Wayland)\".",
         )

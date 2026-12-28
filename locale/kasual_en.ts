@@ -90,6 +90,15 @@ A snap does not load the Kasual Desktop extension.</source>
 A snap does not load the Kasual Desktop extension.</translation>
     </message>
     <message>
+        <location filename="../src/domain/lifecycle/prompts.py" line="46" />
+        <source>Kasual Desktop works only on Wayland, and this is an X11 session.
+
+Log out and choose a Wayland session on the login screen, for example &quot;Cinnamon (Wayland)&quot;.</source>
+        <translation>Kasual Desktop works only on Wayland, and this is an X11 session.
+
+Log out and choose a Wayland session on the login screen, for example &quot;Cinnamon (Wayland)&quot;.</translation>
+    </message>
+    <message>
         <location filename="../src/domain/menu/tile.py" line="20" />
         <source>Add to favorites</source>
         <translation>Add to favorites</translation>

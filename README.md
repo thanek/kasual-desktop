@@ -97,12 +97,13 @@ No keyboard or mouse needed.
 | Sway | Full | |
 | Hyprland | Full | |
 | COSMIC | Full | |
-| Cinnamon 6 | Full | In its Wayland session only, which is not the default one. No streaming and web tiles on Linux Mint. |
+| Cinnamon 6 | Full | In its Wayland session only, which is not the default one. |
 | Raspberry Pi OS (labwc) | Full | See [Raspberry Pi OS](doc/raspberry-pi.md). Older releases on wayfire are untested. |
 | LXQt, other wlroots compositors | Partial | Window switching only where the compositor offers it. |
 | Windows 10 / 11 | Experimental | Run from source, no installer yet. |
 
-On Linux, Kasual Desktop needs a Wayland session; X11 sessions are not supported.
+On Linux, Kasual Desktop needs a Wayland session; X11 sessions are not supported,
+and there Kasual Desktop only shows a message saying so.
 Technical details for each desktop are in [doc/compositors.md](doc/compositors.md).
 
 ## Supported gamepads

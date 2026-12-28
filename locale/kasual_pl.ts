@@ -89,6 +89,15 @@ A snap does not load the Kasual Desktop extension.</source>
 Snap nie wczytuje rozszerzenia Kasual Desktop.</translation>
     </message>
     <message>
+        <location filename="../src/domain/lifecycle/prompts.py" line="46" />
+        <source>Kasual Desktop works only on Wayland, and this is an X11 session.
+
+Log out and choose a Wayland session on the login screen, for example &quot;Cinnamon (Wayland)&quot;.</source>
+        <translation>Kasual Desktop działa tylko na Waylandzie, a to jest sesja X11.
+
+Wyloguj się i wybierz na ekranie logowania sesję Wayland, na przykład „Cinnamon (Wayland)”.</translation>
+    </message>
+    <message>
         <location filename="../src/domain/menu/tile.py" line="20" />
         <source>Add to favorites</source>
         <translation>Dodaj do ulubionych</translation>

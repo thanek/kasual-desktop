@@ -296,6 +296,16 @@ class WaylandClient(QObject):
                     del self._globals[interface]
 
 
+def wayland_answers() -> bool:
+    if os.environ.get("WAYLAND_SOCKET"):
+        return True
+    try:
+        _connect().close()
+    except WaylandError:
+        return False
+    return True
+
+
 def _connect() -> socket.socket:
     """Connect the way libwayland does: an inherited fd first, then the socket
     path — absolute display names are used as-is."""
