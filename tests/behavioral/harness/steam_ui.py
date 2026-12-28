@@ -33,6 +33,8 @@ from tests.behavioral.harness.window_source import WindowSource
 
 ENDPOINT = 'http://127.0.0.1:8080'
 
+MAX_REPEATED_CONFIRMS = 2
+
 MAX_HOME_ROW = 20   # games on Big Picture's home row before the run gives up
 
 BIG_PICTURE_USER_AGENT = 'useragent=Valve%20Steam%20Gamepad'
@@ -518,10 +520,23 @@ def expect_pad_moves_the_focus(steam: SteamUI, session: Session) -> None:
     raise ScenarioAborted('the pad does not move the focus in Big Picture')
 
 
-def open_game_page(steam: SteamUI, pad: VirtualPad, name: str) -> None:
-    """Open the game's page, where Steam puts the focus on Play by itself."""
+def _confirm_until_play_has_the_focus(steam: SteamUI, pad: VirtualPad) -> str | None:
+    tile = steam.focused()
     pad.confirm()
-    focused = steam.wait_focus_in(PLAY_LABELS, timeouts.STEAM_PAGE)
+    for _ in range(MAX_REPEATED_CONFIRMS):
+        focused = steam.wait_focus_in(PLAY_LABELS, timeouts.STEAM_TAKES_A_PRESS)
+        if focused is not None:
+            return focused
+        if steam.focused() != tile:
+            break
+        report('A pressed again in Steam', 'INFO',
+               f'{timeouts.STEAM_TAKES_A_PRESS:.0f} s after the press the focus still sits on {tile}')
+        pad.confirm()
+    return steam.wait_focus_in(PLAY_LABELS, timeouts.STEAM_PAGE)
+
+
+def open_game_page(steam: SteamUI, pad: VirtualPad, name: str) -> None:
+    focused = _confirm_until_play_has_the_focus(steam, pad)
     if focused is not None:
         report(f'{name} page open in Steam', 'PASS', f'{focused!r} has the focus')
         return

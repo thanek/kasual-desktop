@@ -205,6 +205,8 @@ screen to a game and stays out of the way, so it barely exercises that path.
 Driving Big Picture blind would indeed be the most brittle step imaginable. Driving it
 with a read-back is not: Steam is asked after every press where its focus went, and a
 press that lands nowhere fails the run on the spot instead of launching the wrong game.
+The one exception is A on the game's tile: Steam loses a press made during its intro, so
+while the focus still sits on the tile A is pressed again, and the run reports it.
 
 ## The splash / launcher case  -  what the right assertion is
 

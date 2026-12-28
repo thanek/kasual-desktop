@@ -132,6 +132,40 @@ class TestStepPastTheIntro:
         assert steam.presses == 1
 
 
+class TestOpenGamePage:
+    @pytest.fixture(autouse=True)
+    def no_waiting(self, no_pumping, monkeypatch):
+        monkeypatch.setattr(timeouts, 'STEAM_TAKES_A_PRESS', 0.0)
+        monkeypatch.setattr(timeouts, 'STEAM_PAGE', 0.0)
+
+    @staticmethod
+    def _open(steam: _ScriptedSteam) -> None:
+        steam_ui.open_game_page(steam, SimpleNamespace(confirm=steam.press), 'Portal')
+
+    def test_a_press_that_opens_the_page_is_pressed_once(self):
+        steam = _ScriptedSteam(['Portal', 'Play'])
+        self._open(steam)
+        assert steam.presses == 1
+
+    def test_a_press_steam_lost_is_pressed_again_and_reported(self, capsys):
+        steam = _ScriptedSteam(['Portal', 'Portal', 'Play'])
+        self._open(steam)
+        assert steam.presses == 2
+        assert 'A pressed again in Steam' in capsys.readouterr().out
+
+    def test_a_press_is_not_repeated_once_the_focus_left_the_tile(self):
+        steam = _ScriptedSteam(['Portal', 'Install'])
+        with pytest.raises(ScenarioAborted):
+            self._open(steam)
+        assert steam.presses == 1
+
+    def test_a_steam_that_never_answers_is_given_up_on(self):
+        steam = _ScriptedSteam(['Portal'])
+        with pytest.raises(ScenarioAborted):
+            self._open(steam)
+        assert steam.presses == 1 + steam_ui.MAX_REPEATED_CONFIRMS
+
+
 class _SteamHoldingFocus(_ScriptedSteam):
     def __init__(self, holds: bool) -> None:
         super().__init__([''])
