@@ -17,10 +17,12 @@ from domain.display.selection import DisplaySelection
 from domain.input.controls_in_hand import ControlsInHand, GlyphsView
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.pointer_hiding import PointerHiding
+from domain.notifications.notifier import DesktopNotifier
 from domain.notifications.popups import NotificationPopups
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.provisioning import needs_provisioning
 from domain.shared.feedback import Cue
+from domain.shell.background_hint import BackgroundHint, DesktopPresence
 from domain.system.actions import ActionDeps
 from domain.system.autostart import Autostart, AutostartChoice
 from infrastructure.common.qt.overlays.about_overlay import AboutOverlay
@@ -28,9 +30,11 @@ from infrastructure.common.qt.overlays.onboarding_overlay import OnboardingOverl
 from infrastructure.common.audio.background import AudioWorker, BackgroundKasualOutput
 from infrastructure.common.audio.patience import PollingPatience
 from infrastructure.common.catalog.preferences import (
-    DesktopBorrowedOutputMemory, DesktopDisplayPreference, DesktopOutputPreference,
+    DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopDisplayPreference,
+    DesktopOutputPreference,
 )
 from infrastructure.common.display.screensaver import ScreenSaverHold, VisibilityInhibitor
+from infrastructure.common.qt.scheduler import QtScheduler
 from infrastructure.common.qt.ui.curtain_window import StillFrame
 from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
 from infrastructure.common.qt.ui.screen_placement import QtDisplays
@@ -127,6 +131,10 @@ def minimize_if_visible(desktop) -> Callable[[], None]:
         if desktop.is_visible():
             desktop.pause()
     return minimize
+
+
+def offer_background_hint(notifier: DesktopNotifier, desktop: DesktopPresence) -> None:
+    BackgroundHint(notifier, DesktopBackgroundHintMemory(), desktop, QtScheduler()).offer()
 
 
 def quit_once_answered(app: QApplication) -> Callable[[], None]:

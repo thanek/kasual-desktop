@@ -50,8 +50,8 @@ Source: "{#Stage}\stop_installed.ps1"; Flags: dontcopy
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\src\windows_main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\icons\kasual-desktop.ico"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\src\windows_main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\icons\kasual-desktop.ico"; Tasks: desktopicon
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\src\windows_main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\icons\kasual-desktop.ico"; AppUserModelID: "org.consoledesktop.KasualDesktop"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\src\windows_main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\icons\kasual-desktop.ico"; AppUserModelID: "org.consoledesktop.KasualDesktop"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\src\windows_main.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: postinstall nowait skipifsilent

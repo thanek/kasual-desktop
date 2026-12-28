@@ -35,9 +35,9 @@ from version import get_version, test_api_enabled
 from session import (
     build_controller, build_tray, draw_the_controls_in_hand, expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
-    minimize_if_visible, no_screensaver_while_shown, quit_once_answered, run_onboarding_or_start,
-    setup_logging, sound_follows_kasual, start_once_running_stop_on_quit, still_frame_of,
-    wire_notification_badge,
+    minimize_if_visible, no_screensaver_while_shown, offer_background_hint, quit_once_answered,
+    run_onboarding_or_start, setup_logging, sound_follows_kasual, start_once_running_stop_on_quit,
+    still_frame_of, wire_notification_badge,
 )
 from look import (
     appearance_settings, background_sound, frost_what_lies_behind, wear_the_chosen_look,
@@ -99,7 +99,6 @@ from infrastructure.linux.network.network_manager import NMNetworkControl, NMNet
 from domain.notifications.center import NotificationCenter
 from domain.notifications.popups import NotificationPopups
 from infrastructure.common.catalog.preferences import (
-    DesktopBackgroundHintMemory,
     DesktopClockPreference,
     DesktopInterfaceSizePreference,
     DesktopLibraryPreference,
@@ -107,7 +106,6 @@ from infrastructure.common.catalog.preferences import (
     DesktopPowerPreference,
     DesktopRecallShortcutPreference,
 )
-from domain.shell.background_hint import BackgroundHint
 from domain.shell.desktop_control import DesktopControl
 from infrastructure.common.qt.i18n import install_translations
 from infrastructure.common.lifecycle.settings_bookmark import EnvironmentSettingsBookmark
@@ -471,12 +469,7 @@ def main() -> None:
 
     def start_session_then_offer_background_hint() -> None:
         desktop = start_session()
-        BackgroundHint(
-            notifier=FreedesktopNotifier(),
-            memory=DesktopBackgroundHintMemory(),
-            desktop=desktop,
-            scheduler=QtScheduler(),
-        ).offer()
+        offer_background_hint(FreedesktopNotifier(), desktop)
 
     def start() -> None:
         run_onboarding_or_start(

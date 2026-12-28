@@ -23,14 +23,17 @@ logger = logging.getLogger(__name__)
 
 
 def main():
+    from infrastructure.windows.app_identity import introduce_ourselves_to_windows
+    introduce_ourselves_to_windows()
+
     from PyQt6.QtWidgets import QApplication
 
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
         greeted_show, hide_idle_pointer_while_a_gamepad_drives, minimize_if_visible,
-        no_screensaver_while_shown, quit_once_answered, run_onboarding_or_start, setup_logging,
-        sound_follows_kasual, start_once_running_stop_on_quit, still_frame_of,
-        wire_notification_badge,
+        no_screensaver_while_shown, offer_background_hint, quit_once_answered,
+        run_onboarding_or_start, setup_logging, sound_follows_kasual,
+        start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
     )
 
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "kasual-desktop"
@@ -298,6 +301,7 @@ def main():
         app.aboutToQuit.connect(desktop.leave_for_good)
         app.aboutToQuit.connect(controller.shutdown)
         app.aboutToQuit.connect(log_window.close)
+        offer_background_hint(tray, desktop)
         logger.info("Kasual Desktop running (background; waiting for gamepad)")
 
     run_onboarding_or_start(
