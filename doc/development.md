@@ -187,6 +187,9 @@ The script writes `build\dist\kasual-desktop-<version>-setup.exe`. It downloads
 its own Python and Inno Setup into `build\windows`, so nothing has to be
 installed first. The version comes from the git tag; `-Version` overrides it.
 
+`packaging\windows\try_installer.ps1 <setup.exe>` installs the result into a
+temporary folder, checks it and uninstalls it. The release workflow runs both.
+
 ## Configuration files
 
 | | Linux | Windows |

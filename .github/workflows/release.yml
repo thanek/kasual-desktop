@@ -1,6 +1,6 @@
 name: Release packages
 
-# Builds the .deb and .rpm and attaches them to the GitHub Release.
+# Builds the Linux packages and the Windows installer and attaches them to the GitHub Release.
 on:
   release:
     types: [published]
@@ -56,3 +56,36 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${{ github.event.release.tag_name }}" build/dist/* --clobber
+
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build the installer
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: .\packaging\windows\build.ps1 -Version ($env:RELEASE_TAG -replace '^v', '')
+
+      - name: Install, check and uninstall it
+        run: .\packaging\windows\try_installer.ps1 (Get-Item build\dist\*-setup.exe).FullName
+
+      - name: Upload the build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: build/dist/*-setup.exe
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload $env:RELEASE_TAG (Get-Item build\dist\*-setup.exe).FullName --clobber
