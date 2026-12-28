@@ -8,7 +8,7 @@ from collections.abc import Callable
 from PyQt6.QtCore import QObject
 from PyQt6.QtNetwork import QLocalSocket
 
-from infrastructure.common.remote_commands import REMOTE_COMMANDS
+from infrastructure.common.remote_commands import REMOTE_COMMANDS, SHOW
 from kasual_kit.named_pipe_api import NamedPipeApi
 
 logger = logging.getLogger(__name__)
@@ -63,3 +63,7 @@ def tell_running_desktop(command: str, name: str = PIPE_NAME) -> int:
 def _failed(why: str) -> int:
     print(f"Kasual Desktop did not answer: {why}", file=sys.stderr)
     return 1
+
+
+def show_running_desktop() -> bool:
+    return tell_running_desktop(SHOW) == 0

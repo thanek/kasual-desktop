@@ -1,7 +1,8 @@
 """The commands `kasual-desktop <command>` gives to the Kasual Desktop that is already running."""
 
+SHOW = "show"
 REMOTE_COMMANDS = {
-    "show": "Show",
+    SHOW: "Show",
     "hide": "Hide",
     "show-menu": "ShowMenu",
     "hide-menu": "HideMenu",

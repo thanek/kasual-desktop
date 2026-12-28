@@ -112,7 +112,7 @@ from infrastructure.common.lifecycle.settings_bookmark import EnvironmentSetting
 from infrastructure.linux.quit_signals import QuitOnSignals
 from infrastructure.linux.restart_curtain import RestartCurtain
 from infrastructure.linux.session_restart import ExecSessionRestart, replace_this_process
-from infrastructure.linux.desktop_remote import DesktopRemote
+from infrastructure.linux.desktop_remote import DesktopRemote, show_running_desktop
 from domain.display.launched_apps_screen import LaunchedAppsFollowKasual
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.display.rescale import RescaleWhenIdle
@@ -219,7 +219,7 @@ def _create_application(version: str, install_root: Path,
 
 
 def _quit_if_already_running(app: QApplication, log_file: Path) -> SingleInstanceGuard:
-    guard = SingleInstanceGuard(log_file.parent, FreedesktopNotifier())
+    guard = SingleInstanceGuard(log_file.parent, show_running_desktop, FreedesktopNotifier())
     if not guard.try_lock():
         sys.exit(0)
     app.aboutToQuit.connect(guard.release)

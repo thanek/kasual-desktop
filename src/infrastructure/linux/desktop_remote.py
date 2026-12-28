@@ -9,7 +9,7 @@ from collections.abc import Callable
 from PyQt6.QtCore import QObject, pyqtClassInfo, pyqtSlot
 from PyQt6.QtDBus import QDBus, QDBusConnection, QDBusMessage
 
-from infrastructure.common.remote_commands import REMOTE_COMMANDS
+from infrastructure.common.remote_commands import REMOTE_COMMANDS, SHOW
 from kasual_kit.kasual_bus import SERVICE
 
 logger = logging.getLogger(__name__)
@@ -84,7 +84,7 @@ class DesktopRemote(QObject):
 def tell_running_desktop(command: str) -> int:
     from PyQt6.QtCore import QCoreApplication
 
-    _app = QCoreApplication(sys.argv)
+    _app = QCoreApplication.instance() or QCoreApplication(sys.argv)
     call = QDBusMessage.createMethodCall(
         SERVICE, DESKTOP_PATH, DESKTOP_INTERFACE, REMOTE_COMMANDS[command])
     reply = QDBusConnection.sessionBus().call(
@@ -93,3 +93,7 @@ def tell_running_desktop(command: str) -> int:
         print(f"Kasual Desktop did not answer: {reply.errorMessage()}", file=sys.stderr)
         return 1
     return 0
+
+
+def show_running_desktop() -> bool:
+    return tell_running_desktop(SHOW) == 0

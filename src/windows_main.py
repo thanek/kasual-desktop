@@ -57,7 +57,8 @@ def main():
     scale_to_the_screens(app, interface_size.worn_tile_share, hand_over_to_a_successor)
 
     from infrastructure.common.single_instance import SingleInstanceGuard
-    guard = SingleInstanceGuard(log_file.parent)
+    from infrastructure.windows.desktop_remote import show_running_desktop
+    guard = SingleInstanceGuard(log_file.parent, show_running_desktop)
     if not guard.try_lock():
         sys.exit(0)
     app.aboutToQuit.connect(guard.release)

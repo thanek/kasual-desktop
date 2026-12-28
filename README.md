@@ -202,7 +202,8 @@ in the commands below:
 ```
 
 `kasual-desktop show` and `kasual-desktop hide` bring up or minimize an already
-running Kasual Desktop, e.g. from a keyboard shortcut.
+running Kasual Desktop, e.g. from a keyboard shortcut. Starting Kasual Desktop again
+while it runs, e.g. from its icon, brings it up too.
 
 `kasual-desktop show-menu`, `hide-menu` and `toggle-menu` do the same for the
 Home menu, also over a running application. Bind `kasual-desktop toggle-menu` to
