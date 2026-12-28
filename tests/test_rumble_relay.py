@@ -8,7 +8,7 @@ import pytest
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="force feedback goes through evdev")
 
-from evdev import ecodes as e
+from evdev import UInputError, ecodes as e
 
 from infrastructure.linux.input.rumble_relay import RumbleRelay
 
@@ -17,21 +17,35 @@ class _AskingUInput:
     def __init__(self):
         self.requests = []
         self.answered = []
+        self.probed = False
+        self.unannounced = {}
+        self.no_longer_waiting = set()
 
     def read(self):
         pending, self.requests = self.requests, []
         return iter(pending)
 
     def begin_upload(self, request_id):
+        self._refuse_unless_waiting("upload", request_id)
         return SimpleNamespace(effect=SimpleNamespace(id=request_id), retval=None)
 
     def begin_erase(self, request_id):
+        self._refuse_unless_waiting("erase", request_id)
         return SimpleNamespace(effect_id=request_id, retval=None)
 
     def end_upload(self, upload):
         self.answered.append(upload)
 
     end_erase = end_upload
+
+    def lose_the_announcement_of(self, kind):
+        self.unannounced[kind] = True
+
+    def _refuse_unless_waiting(self, kind, request_id):
+        if self.probed and not self.unannounced.pop(kind, False):
+            raise UInputError("nothing waits")
+        if request_id in self.no_longer_waiting:
+            raise UInputError("no longer waits")
 
 
 def _upload(effect):
@@ -109,3 +123,54 @@ def test_app_is_told_when_the_pad_refuses_the_effect(ask, uinput, motors):
 def test_unplugged_pad_does_not_break_the_relay(ask, motors):
     motors.write.side_effect = OSError(19, "No such device")
     ask(_upload(0), _play(0))
+
+
+class TestUnannouncedRequests:
+    @pytest.fixture
+    def now(self):
+        return SimpleNamespace(seconds=100.0)
+
+    @pytest.fixture
+    def relay(self, uinput, motors, now):
+        uinput.probed = True
+        return RumbleRelay(uinput, motors, clock=lambda: now.seconds)
+
+    def test_lost_upload_is_answered(self, relay, uinput, motors):
+        uinput.lose_the_announcement_of("upload")
+        relay.answer_unannounced()
+        assert [answer.retval for answer in uinput.answered] == [0]
+        motors.upload_effect.assert_called_once()
+
+    def test_lost_erase_stops_the_effect(self, relay, uinput, motors, now):
+        uinput.lose_the_announcement_of("upload")
+        relay.answer_unannounced()
+        now.seconds += 1
+        uinput.lose_the_announcement_of("erase")
+        relay.answer_unannounced()
+        motors.erase_effect.assert_called_once_with(7)
+
+    def test_nothing_is_answered_when_nothing_waits(self, relay, uinput):
+        relay.answer_unannounced()
+        assert uinput.answered == []
+
+    def test_checks_are_spaced_out(self, relay, uinput, now):
+        relay.answer_unannounced()
+        uinput.lose_the_announcement_of("upload")
+        relay.answer_unannounced()
+        assert uinput.answered == []
+        now.seconds += 1
+        relay.answer_unannounced()
+        assert len(uinput.answered) == 1
+
+
+def test_late_announcement_does_not_hold_up_the_next_request(ask, uinput):
+    uinput.no_longer_waiting = {3}
+    ask(_upload(3), _upload(0))
+    assert [answer.effect.id for answer in uinput.answered] == [0]
+
+
+def test_failed_play_does_not_leave_the_next_request_unanswered(ask, uinput, motors):
+    ask(_upload(0))
+    motors.write.side_effect = OSError(5, "Input/output error")
+    ask(_play(0), _upload(1))
+    assert [answer.effect.id for answer in uinput.answered] == [0, 1]

@@ -61,6 +61,9 @@ class VirtualPad:
     def relay_rumble(self) -> None:
         self._rumble.relay_pending()
 
+    def answer_unannounced_rumble(self) -> None:
+        self._rumble.answer_unannounced()
+
     def close(self) -> None:
         try:
             self._uinput.close()

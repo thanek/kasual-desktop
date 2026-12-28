@@ -180,6 +180,8 @@ class GamepadWatcher(BaseGamepadWatcher):
                         readable, _, _ = select.select([device, virtual_pad], [], [], timeout)
                         if virtual_pad in readable:
                             virtual_pad.relay_rumble()
+                        else:
+                            virtual_pad.answer_unannounced_rumble()
                         if device not in readable:
                             self._emit_due_repeat_while_kasual_owns_the_pad()
                             continue
