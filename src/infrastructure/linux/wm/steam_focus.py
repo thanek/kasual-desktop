@@ -7,33 +7,41 @@ from typing import Protocol, TypeVar
 
 from PyQt6.QtCore import QObject, QTimer
 
+from domain.catalog.window import Window
+
 logger = logging.getLogger(__name__)
 
-STEAM_CLASS = 'steam'
+_STEAM_CLASS = 'steam'
 
 _CHECK_EVERY_MS = 500
 _CHECKS_PER_HANDOVER = 20
 _CHECKS_BEFORE_IT_COUNTS_AS_STUCK = 2
+_COMPOSITOR_GIVES_IT_BACK_MS = 200
 
 T = TypeVar('T')
 
 
 class SteamFocus(Protocol):
     def is_stuck_outside_the_interface(self) -> bool: ...
-    def make_steam_pass_it_on(self) -> None: ...
+    def take_away(self) -> None: ...
+    def give_back_if_nobody_did(self) -> None: ...
 
 
 class SteamFocusRecovery(QObject):
-    def __init__(self, steam_is_open: Callable[[], bool], focus: SteamFocus,
+    def __init__(self, windows: Callable[[], list[Window]], focus: SteamFocus,
                  parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self._steam_is_open = steam_is_open
+        self._windows = windows
         self._focus = focus
         self._checks_left = 0
         self._stuck_checks = 0
         self._timer = QTimer(self)
         self._timer.setInterval(_CHECK_EVERY_MS)
         self._timer.timeout.connect(self.check)
+        self._giving_back = QTimer(self)
+        self._giving_back.setSingleShot(True)
+        self._giving_back.setInterval(_COMPOSITOR_GIVES_IT_BACK_MS)
+        self._giving_back.timeout.connect(focus.give_back_if_nobody_did)
 
     def start(self) -> None:
         self._checks_left = _CHECKS_PER_HANDOVER
@@ -42,6 +50,7 @@ class SteamFocusRecovery(QObject):
 
     def stop(self) -> None:
         self._timer.stop()
+        self._giving_back.stop()
 
     def is_watching(self) -> bool:
         return self._timer.isActive()
@@ -56,16 +65,31 @@ class SteamFocusRecovery(QObject):
         self._stuck_checks += 1
         if self._stuck_checks == _CHECKS_BEFORE_IT_COUNTS_AS_STUCK:
             logger.info('Steam kept the focus from its own interface; making it pass it on')
-            self._focus.make_steam_pass_it_on()
-            self.stop()
+            self._make_steam_pass_it_on()
+
+    def _steam_is_open(self) -> bool:
+        return any(window.resource_class.lower() == _STEAM_CLASS for window in self._windows())
+
+    def _make_steam_pass_it_on(self) -> None:
+        self.stop()
+        self._focus.take_away()
+        self._giving_back.start()
 
 
 class XWaylandSteamFocus(SteamFocus):
+    def __init__(self) -> None:
+        self._taken_from: int | None = None
+
     def is_stuck_outside_the_interface(self) -> bool:
         return _ask_xwayland(_steam_holds_the_focus_outside_its_interface, otherwise=False)
 
-    def make_steam_pass_it_on(self) -> None:
-        _ask_xwayland(_drop_the_focus_for_kwin_to_give_back, otherwise=None)
+    def take_away(self) -> None:
+        self._taken_from = _ask_xwayland(_take_the_focus_away, otherwise=None)
+
+    def give_back_if_nobody_did(self) -> None:
+        window_id, self._taken_from = self._taken_from, None
+        if window_id is not None:
+            _ask_xwayland(lambda connection: _focus_if_nothing_is(connection, window_id), otherwise=None)
 
 
 def _ask_xwayland(question: Callable[[object], T], otherwise: T) -> T:
@@ -90,7 +114,7 @@ def _steam_holds_the_focus_outside_its_interface(connection) -> bool:
         return False
     return (_belongs_to_steam(focused)
             and _has_a_visible_child(focused)
-            and not _is_under_the_pointer(focused, connection))
+            and not _has_the_pointer_over_a_child(focused))
 
 
 def _active_window_id(connection) -> int | None:
@@ -102,7 +126,7 @@ def _active_window_id(connection) -> int | None:
 
 def _belongs_to_steam(window) -> bool:
     names = window.get_wm_class()
-    return bool(names) and names[1].lower() == STEAM_CLASS
+    return bool(names) and names[1].lower() == _STEAM_CLASS
 
 
 def _has_a_visible_child(window) -> bool:
@@ -111,12 +135,26 @@ def _has_a_visible_child(window) -> bool:
                for child in window.query_tree().children)
 
 
-def _is_under_the_pointer(window, connection) -> bool:
-    beneath = connection.screen().root.query_pointer().child
-    return bool(beneath) and beneath.id == window.id
+def _has_the_pointer_over_a_child(window) -> bool:
+    return bool(window.query_pointer().child)
 
 
-def _drop_the_focus_for_kwin_to_give_back(connection) -> None:
+def _take_the_focus_away(connection) -> int | None:
     from Xlib import X
-    connection.set_input_focus(X.NONE, X.RevertToParent, X.CurrentTime)
+    focused = connection.get_input_focus().focus
+    if isinstance(focused, int):
+        return None
+    _set_focus(connection, X.NONE)
+    return focused.id
+
+
+def _focus_if_nothing_is(connection, window_id: int) -> None:
+    from Xlib import X
+    if connection.get_input_focus().focus == X.NONE:
+        _set_focus(connection, connection.create_resource_object('window', window_id))
+
+
+def _set_focus(connection, target) -> None:
+    from Xlib import X
+    connection.set_input_focus(target, X.RevertToParent, X.CurrentTime)
     connection.sync()

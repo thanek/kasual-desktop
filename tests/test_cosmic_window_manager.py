@@ -226,3 +226,20 @@ class TestForeignWindows:
         wm.put_away_window("id-a")
         wm.bring_back_window("id-a")
         assert (mirror.minimized, mirror.unminimized) == ([100], [100])
+
+
+class TestSteamFocus:
+    def test_is_watched_while_an_app_has_the_screen(self, manager_for):
+        wm, _, _client = manager_for([])
+        wm.screen_given_to_app()
+        assert wm._steam_focus.is_watching()
+        wm.raise_self()
+        assert not wm._steam_focus.is_watching()
+
+    def test_is_watched_again_once_the_menu_closes(self, manager_for):
+        wm, _, _client = manager_for([])
+        wm.screen_given_to_app()
+        wm.keyboard_lent_to_menu()
+        assert not wm._steam_focus.is_watching()
+        wm.keyboard_back_from_menu()
+        assert wm._steam_focus.is_watching()

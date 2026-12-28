@@ -16,10 +16,8 @@ from PyQt6.QtDBus import QDBusConnection
 
 from domain.catalog.window import Window
 from infrastructure.kde.kwin_scripts import KWinScripts
-from infrastructure.kde.wm.steam_focus import (
-    STEAM_CLASS, SteamFocusRecovery, XWaylandSteamFocus,
-)
 from infrastructure.linux.wm.base import LinuxPollingWindowManager
+from infrastructure.linux.wm.steam_focus import SteamFocusRecovery, XWaylandSteamFocus
 
 logger = logging.getLogger(__name__)
 
@@ -178,7 +176,7 @@ class KWinWindowManager(LinuxPollingWindowManager):
         self._listing: str | None = None
 
         self._steam_focus = SteamFocusRecovery(
-            self._steam_is_open, XWaylandSteamFocus(), parent=self)
+            self.cached_windows, XWaylandSteamFocus(), parent=self)
 
         self._timeout_guard = QTimer(self)
         self._timeout_guard.setSingleShot(True)
@@ -230,9 +228,6 @@ class KWinWindowManager(LinuxPollingWindowManager):
 
     def keyboard_back_from_menu(self) -> None:
         self._steam_focus.start()
-
-    def _steam_is_open(self) -> bool:
-        return any(window.resource_class.lower() == STEAM_CLASS for window in self.cached_windows())
 
     def raise_self(self) -> None:
         self._steam_focus.stop()

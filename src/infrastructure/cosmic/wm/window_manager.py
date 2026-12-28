@@ -33,6 +33,7 @@ from infrastructure.cosmic.wm.toplevels import CosmicToplevels
 from infrastructure.cosmic.wm.xwayland import XWaylandWindows
 from infrastructure.linux.wayland.client import WaylandClient
 from infrastructure.linux.wm.base import LinuxPollingWindowManager
+from infrastructure.linux.wm.steam_focus import SteamFocusRecovery, XWaylandSteamFocus
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,8 @@ class CosmicWindowManager(LinuxPollingWindowManager):
         self._fullscreen = ForegroundFullscreen(self._xwayland)
         self._focus = ForegroundFocus(self._activate_toplevel, self._recheck_focus_later,
                                       ceded_surface_keeps_the_keyboard)
+        self._steam_focus = SteamFocusRecovery(
+            self.cached_windows, XWaylandSteamFocus(), parent=self)
         self._candidate_pids: dict[str, frozenset[int]] = {}
         self._client.start(on_disconnect=self._on_disconnect)
 
@@ -148,19 +151,24 @@ class CosmicWindowManager(LinuxPollingWindowManager):
     def screen_given_to_app(self) -> None:
         self._fullscreen.screen_given_to_app()
         self._focus.screen_given_to_app()
+        self._steam_focus.start()
 
     def raise_self(self) -> None:
         super().raise_self()
         self._fullscreen.screen_taken_back()
         self._focus.screen_taken_back()
+        self._steam_focus.stop()
 
     def keyboard_lent_to_menu(self) -> None:
         self._focus.keyboard_lent_to_menu()
+        self._steam_focus.stop()
 
     def keyboard_back_from_menu(self) -> None:
         self._focus.keyboard_back_from_menu()
+        self._steam_focus.start()
         QTimer.singleShot(_MENU_LETS_THE_KEYBOARD_GO_MS, self._request_list_refresh)
 
     def close(self) -> None:
         super().close()
+        self._steam_focus.stop()
         self._client.close()

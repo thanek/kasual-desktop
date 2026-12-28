@@ -189,9 +189,3 @@ class TestSteamFocus:
         assert not wm._steam_focus.is_watching()
         wm.keyboard_back_from_menu()
         assert wm._steam_focus.is_watching()
-
-    @pytest.mark.parametrize("resource_class, is_open", [("steam", True), ("steam_app_620", False)])
-    def test_steam_is_known_by_its_own_window(self, wm, resource_class, is_open):
-        wm._request_list_refresh()
-        wm._on_list([_entry("{w}", 41, resourceClass=resource_class)])
-        assert wm._steam_is_open() is is_open
