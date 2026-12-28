@@ -42,6 +42,10 @@ def test_the_profile_gets_the_settings(open_kiosk):
     assert "media.eme.enabled" in (open_kiosk() / "user.js").read_text()
 
 
+def test_firefox_does_not_offer_to_reopen_previous_tabs(open_kiosk):
+    assert '"browser.startup.couldRestoreSession.count", -1' in (open_kiosk() / "user.js").read_text()
+
+
 def test_the_profile_gets_the_signed_extension_it_was_given(open_kiosk, signed):
     profile = open_kiosk(KASUAL_DESKTOP_PAD_EXTENSION=str(signed))
     assert in_profile(profile).read_bytes() == b"signed"

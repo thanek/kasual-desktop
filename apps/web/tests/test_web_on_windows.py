@@ -31,6 +31,12 @@ def test_the_profile_gets_the_settings_and_the_signed_extension(tmp_path):
     assert (tmp_path / "profile" / "extensions" / "kasual-pad@consoledesktop.org.xpi").read_bytes() == b"xpi"
 
 
+def test_firefox_does_not_offer_to_reopen_previous_tabs(tmp_path):
+    web.prepare_profile(tmp_path / "profile")
+
+    assert '"browser.startup.couldRestoreSession.count", -1' in (tmp_path / "profile" / "user.js").read_text()
+
+
 def test_firefox_starts_the_bridge_through_its_manifest(tmp_path):
     manifest = json.loads(web.write_bridge_manifest(tmp_path / "host").read_text(encoding="utf-8"))
 

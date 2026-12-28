@@ -12,6 +12,7 @@ user_pref("ui.key.menuAccessKey", 0);
 user_pref("extensions.autoDisableScopes", 0);
 user_pref("extensions.startupScanScopes", 15);
 user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("browser.startup.couldRestoreSession.count", -1);
 user_pref("toolkit.startup.max_resumed_crashes", -1);
 user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.aboutwelcome.enabled", false);
