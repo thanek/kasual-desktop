@@ -49,6 +49,9 @@ STREAMING_SERVICES = (
     StreamingService("apple_tv", "Apple TV", "https://tv.apple.com",
                      glyph="fa5b.apple", color="#a2aaad", order=37,
                      icon_names=("appletv", "apple-tv")),
+    StreamingService("hbo_max", "HBO Max", "https://www.hbomax.com",
+                     glyph="fa5s.tv", color="#5822b4", order=38,
+                     icon_names=("hbomax", "hbo-max")),
 )
 
 
@@ -139,7 +142,7 @@ def web_kiosk_candidates(discovery: AppDiscovery, command: str,
             icon="fa5b.firefox",
             color="#e66000",
         ), ("firefox", "internet-web-browser", "internet")),
-        order=38,
+        order=39,
         default_selected=True,
         stands_in_for=("firefox",),
     )

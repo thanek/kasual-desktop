@@ -78,8 +78,8 @@ No keyboard or mouse needed.
   from the pad on Linux (see [Personalization](#personalization-linux)).
 - **Steam the way you like it.** The Steam tile opens Big Picture, and switches
   a Steam that is already running on the desktop to Big Picture too.
-- **Streaming and the web.** YouTube, Netflix, Prime Video, Apple TV and any other
-  web page, driven with the pad in your installed Firefox (see
+- **Streaming and the web.** YouTube, Netflix, Prime Video, Apple TV, HBO Max and
+  any other web page, driven with the pad in your installed Firefox (see
   [Streaming and the web](#streaming-and-the-web)).
 - **Bundled apps.** File Browser, made for the pad.
 - **Stays out of your way.** The mouse pointer hides while the pad is in use,
@@ -163,8 +163,8 @@ which takes about 600 MB on disk.
 The installer is not signed, so Windows SmartScreen may say that it protected your
 PC. Choose **More info**, then **Run anyway**.
 
-The YouTube, Netflix, Prime Video, Apple TV and web tiles need Firefox. If you do not have
-it, the installer can download and install it for you.
+The YouTube, Netflix, Prime Video, Apple TV, HBO Max and web tiles need Firefox.
+If you do not have it, the installer can download and install it for you.
 
 Then start **Kasual Desktop** from the Start menu. Without a gamepad turned on it
 waits in the system tray.
@@ -182,10 +182,10 @@ To run the latest code from the repository instead, see
 On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 
 - **Linux**: File Browser, plus Steam and Heroic when installed,
-  and YouTube, Netflix, Prime Video, Apple TV and Firefox when your Firefox can
-  [take the pad](#streaming-and-the-web).
+  and YouTube, Netflix, Prime Video, Apple TV, HBO Max and Firefox when your
+  Firefox can [take the pad](#streaming-and-the-web).
 - **Windows**: File Browser, plus Steam and Heroic when installed, and YouTube,
-  Netflix, Prime Video, Apple TV and Firefox when Firefox is installed.
+  Netflix, Prime Video, Apple TV, HBO Max and Firefox when Firefox is installed.
   Steam opens in Big Picture and Heroic in full screen.
 
 There you can also choose to start Kasual Desktop at system startup; the option
@@ -311,8 +311,8 @@ screen, in what order, and whether the games' names are shown under their covers
 
 ## Streaming and the web
 
-The Netflix, Prime Video, Apple TV and Firefox tiles open your installed Firefox
-in full screen, with an extension that lets the pad drive the pages. Each tile
+The Netflix, Prime Video, Apple TV, HBO Max and Firefox tiles open your installed
+Firefox in full screen, with an extension that lets the pad drive the pages. Each tile
 has its own profile, so its logins and settings are separate from the other tiles
 and from your everyday Firefox.
 
@@ -320,11 +320,11 @@ On Windows any Firefox will do, from the Microsoft Store or from Mozilla. On Lin
 any Firefox will do except a snap (Ubuntu's default): with a snap Kasual Desktop
 does not offer them.
 
-> **Note:** The Netflix, Prime Video, Apple TV and YouTube tiles are not official
+> **Note:** The Netflix, Prime Video, Apple TV, HBO Max and YouTube tiles are not official
 > apps of these services. They open the services' public websites, so they may
 > look and behave differently from the apps released by the brands' owners. Kasual
 > Desktop is not affiliated with, endorsed by or supported by Netflix, Amazon,
-> Apple or Google; all names and trademarks belong to their respective owners.
+> Apple, HBO or Google; all names and trademarks belong to their respective owners.
 > Please report problems with these tiles to
 > [Kasual Desktop](https://github.com/thanek/kasual-desktop/issues), not to the
 > services.

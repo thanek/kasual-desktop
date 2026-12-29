@@ -1,6 +1,6 @@
 # Kasual Desktop Pad (Firefox extension)
 
-Gamepad navigation for streaming services and web pages opened by Kasual Desktop in a Firefox kiosk window. Netflix, Prime Video and Apple TV have their own adapters; any other page gets the generic one described under [Web pages](#web-pages).
+Gamepad navigation for streaming services and web pages opened by Kasual Desktop in a Firefox kiosk window. Netflix, Prime Video, Apple TV and HBO Max have their own adapters; any other page gets the generic one described under [Web pages](#web-pages).
 
 In a tile started by Kasual Desktop, the pad comes from Kasual Desktop over the bridge described below: buttons already named by position, whatever pad is in hand and however it is remapped in Kasual Desktop. `src/kasual_desktop_pad.js` hands it on in the shape of a standard-mapped Gamepad, so intents, auto-repeat, stick scrolling and the diagnostics panel read it as they read any pad.
 
@@ -53,7 +53,7 @@ A tile is one of three things, and each step up is taken only when the one befor
 
 1. The web browser: `web.sh` with no address. Starts on the bookmarks, goes anywhere.
 2. A tile with an address: `web.sh <address>`. An app of its own with its own profile, still navigated generically; no code needed.
-3. A tile with an address whose site has a recipe: an adapter (and styles) in `src/sites/`, like Netflix, Prime Video and Apple TV, for what the generic navigation cannot do there.
+3. A tile with an address whose site has a recipe: an adapter (and styles) in `src/sites/`, like Netflix, Prime Video, Apple TV and HBO Max, for what the generic navigation cannot do there.
 
 `src/kiosk_shell.js` holds what every page in the kiosk gets, whatever its adapter: the browser bar, the address bar, the name of a new host, and the questions about passwords and permissions. `src/pad_navigation.js` puts it in front of the page's adapter, so a new recipe has all of it from the start and describes only its own site. An adapter says through `isAnApp()` whether it is a recipe. In a tile with an address, a page with a recipe passes for an app: no browser bar and no host name. The web browser shows both everywhere, on Netflix too, and so does a service tile once it leaves for a page without a recipe, where Home leads back. X is the recipe's own search, if it is one, and the address bar on any other page.
 
