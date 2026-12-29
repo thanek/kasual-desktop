@@ -40,4 +40,5 @@ def _centre(button: QWidget) -> QPoint:
 
 
 def _on_screen(button: QWidget | None) -> bool:
-    return button is not None and not sip.isdeleted(button) and button.isVisible()
+    return (button is not None and not sip.isdeleted(button)
+            and button.isVisible() and not button.size().isEmpty())

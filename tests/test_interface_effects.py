@@ -111,6 +111,18 @@ def test_a_deleted_button_does_not_react(board, spy):
     assert spy.seen == []
 
 
+@pytest.mark.parametrize("width, height", [(0, 60), (80, 0)])
+def test_a_button_folded_to_nothing_does_not_react(board, width, height):
+    effects.wear(GEL)
+    trail, folded = FocusTrail(), button_at(board, 0, 0)
+    trail.move_to(folded)
+    folded.resize(width, height)
+    trail.press()
+    trail.move_to(button_at(board, 100, 0))
+    assert folded.isVisible()
+    assert folded.graphicsEffect() is None
+
+
 def test_a_press_reaches_the_focused_button(board, spy):
     trail, button = FocusTrail(), button_at(board, 0, 0)
     trail.press()
