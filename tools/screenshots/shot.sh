@@ -18,6 +18,32 @@ lend_game_libraries() {
     done
 }
 
+show_every_hud_reading() {
+    mkdir -p "$WORK/home/.config/MangoHud"
+    cat > "$WORK/home/.config/MangoHud/MangoHud.conf" <<EOF
+preset=3
+fps_limit=60
+font_size=24
+round_corners=10
+background_alpha=0.6
+EOF
+    cat > "$WORK/home/.config/MangoHud/presets.conf" <<EOF
+[preset 3]
+table_columns=3
+gpu_stats
+gpu_core_clock
+gpu_temp
+gpu_power
+vram
+cpu_stats
+cpu_mhz
+cpu_temp
+ram
+fps
+frame_timing
+EOF
+}
+
 users_icon_theme() {
     gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'" || echo Adwaita
 }
@@ -34,6 +60,7 @@ refuse_beside_a_running_desktop() {
 refuse_beside_a_running_desktop
 mkdir -p "$WORK/logs" "$WORK/out" "$WORK/home"
 lend_game_libraries
+show_every_hud_reading
 export ICON_THEME="${ICON_THEME:-$(users_icon_theme)}"
 rm -rf "$WORK/cfg-$NAME"
 python3 "$HERE/make_config.py" "$WORK/cfg-$NAME" "$PREFS" >/dev/null || exit 1

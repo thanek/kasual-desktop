@@ -4,12 +4,13 @@ import os
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
 for path in (REPO, REPO / 'src', REPO / 'lib'):
     sys.path.insert(0, str(path))
 
 PALETTE_PICTURE = '_palette_picture'
-SHOWN_ONCE = {"background_hint_shown": True, "wallpaper": "system"}
+DEFAULTS = {"background_hint_shown": True, "wallpaper": "system", "hidden_libraries": ["Recommended apps"]}
 
 
 def provision_starter_tiles() -> None:
@@ -28,6 +29,13 @@ def provision_starter_tiles() -> None:
     QIcon.setThemeName(os.environ.get('ICON_THEME', 'Adwaita'))
     DesktopAppProvisioning().provision(starter_candidates(EveryStarterApp(), str(REPO)))
     del app
+
+
+def add_game_tile(apps: Path, game: Path) -> None:
+    icon = game / 'data' / 'supertuxkart_256.png'
+    (apps / 'supertuxkart.desktop').write_text(
+        f"[Desktop Entry]\nType=Application\nName=SuperTuxKart\nExec={HERE / 'supertuxkart.sh'}\n"
+        f"Icon={icon}\nCategories=Game;\nX-Kasual-Order=1\n")
 
 
 def with_palette_from_picture(prefs: dict) -> dict:
@@ -49,7 +57,7 @@ def with_palette_from_picture(prefs: dict) -> dict:
 def write_preferences(target: Path, prefs: dict) -> None:
     pref_file = target / 'preferences.json'
     current = json.loads(pref_file.read_text()) if pref_file.exists() else {}
-    pref_file.write_text(json.dumps({**current, **SHOWN_ONCE, **with_palette_from_picture(prefs)}, indent=2))
+    pref_file.write_text(json.dumps({**current, **DEFAULTS, **with_palette_from_picture(prefs)}, indent=2))
 
 
 def main() -> None:
@@ -58,6 +66,8 @@ def main() -> None:
     target.mkdir(parents=True, exist_ok=True)
     os.environ['KD_CONFIG_DIR'] = str(target)
     provision_starter_tiles()
+    if 'SUPERTUXKART' in os.environ:
+        add_game_tile(target / 'apps', Path(os.environ['SUPERTUXKART']))
     write_preferences(target, prefs)
 
 

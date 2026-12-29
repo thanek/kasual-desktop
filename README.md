@@ -18,30 +18,44 @@ No keyboard or mouse needed.
 <table align="center">
   <tr>
     <td align="center" width="33%">
-      <a href="doc/screenshots/glass-system.jpg"><img src="doc/screenshots/thumbs/glass-system.jpg" width="280" alt="Glass theme with the system wallpaper and a tile's actions menu" /></a>
-      <br /><sub>Glass theme, tile actions</sub>
+      <a href="doc/screenshots/home-over-game.jpg"><img src="doc/screenshots/thumbs/home-over-game.jpg" width="280" alt="The Home menu over a running game with the MangoHud overlay" /></a>
+      <br /><sub>Home menu over a game, MangoHud</sub>
     </td>
     <td align="center" width="33%">
-      <a href="doc/screenshots/system-waves.jpg"><img src="doc/screenshots/thumbs/system-waves.jpg" width="280" alt="System theme with the light waves animation and PlayStation button glyphs" /></a>
-      <br /><sub>System theme, PlayStation pad glyphs</sub>
+      <a href="doc/screenshots/home-over-window.jpg"><img src="doc/screenshots/thumbs/home-over-window.jpg" width="280" alt="The Home menu over the GNOME desktop and an app in a window" /></a>
+      <br /><sub>Home menu over your usual desktop</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/apple-tv.jpg"><img src="doc/screenshots/thumbs/apple-tv.jpg" width="280" alt="Apple TV driven with a gamepad" /></a>
+      <br /><sub>Apple TV on the gamepad</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/glass-system.jpg"><img src="doc/screenshots/thumbs/glass-system.jpg" width="280" alt="Glass theme with the system wallpaper and a tile's actions menu" /></a>
+      <br /><sub>Glass theme, tile actions</sub>
     </td>
     <td align="center" width="33%">
       <a href="doc/screenshots/glass-library.jpg"><img src="doc/screenshots/thumbs/glass-library.jpg" width="280" alt="Steam library on the main screen, light waves coloured from a picture" /></a>
       <br /><sub>Game library, wallpaper colours from a picture</sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="doc/screenshots/glass-nebula.jpg"><img src="doc/screenshots/thumbs/glass-nebula.jpg" width="280" alt="Nebula animation, Outfit font and a library game's menu" /></a>
-      <br /><sub>Nebula wallpaper, Outfit font</sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="doc/screenshots/simple-drifting.jpg"><img src="doc/screenshots/thumbs/simple-drifting.jpg" width="280" alt="Simple theme without rounded corners and the power menu" /></a>
-      <br /><sub>Simple theme, square corners, power menu</sub>
-    </td>
     <td align="center" width="33%">
       <a href="doc/screenshots/glass-config.jpg"><img src="doc/screenshots/thumbs/glass-config.jpg" width="280" alt="Configuration window open on Personalization" /></a>
       <br /><sub>Configuration: Personalization</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/system-waves.jpg"><img src="doc/screenshots/thumbs/system-waves.jpg" width="280" alt="System theme at the large interface size, with the light waves animation and PlayStation button glyphs" /></a>
+      <br /><sub>Large interface, PlayStation pad glyphs</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/simple-drifting.jpg"><img src="doc/screenshots/thumbs/simple-drifting.jpg" width="280" alt="Simple theme at the compact interface size, without rounded corners, with the power menu open" /></a>
+      <br /><sub>Compact interface, Simple theme</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="doc/screenshots/glass-nebula.jpg"><img src="doc/screenshots/thumbs/glass-nebula.jpg" width="280" alt="Nebula animation, Outfit font and a library game's menu" /></a>
+      <br /><sub>Nebula wallpaper, Outfit font</sub>
     </td>
   </tr>
 </table>

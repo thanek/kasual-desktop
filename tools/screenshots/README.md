@@ -12,21 +12,28 @@ their own Kasual Desktop configuration.
 ## Requirements
 
 GNOME Shell (it supplies `gnome-shell --headless`), `bwrap`, `dbus-run-session`,
-ImageMagick (`magick`) for `readme_set.sh`, and write access to `/dev/uinput`, the
+ImageMagick (`magick`) for `make_screenshots.sh`, and write access to `/dev/uinput`, the
 same as the behavioral tests need. A virtual gamepad drives Kasual Desktop. Your
 own session sees it for a moment too.
 
 ## The README set
 
 ```bash
-PALETTE_PICTURE=~/Pictures/some-picture.jpg tools/screenshots/readme_set.sh
+PALETTE_PICTURE=~/Pictures/some-picture.jpg SUPERTUXKART=~/SuperTuxKart-1.5-linux-x86_64 \
+    tools/screenshots/make_screenshots.sh
 ```
 
-This takes the six screenshots shown in the README and writes them as JPEG to
+This takes the nine screenshots shown in the README and writes them as JPEG to
 `doc/screenshots/`, with 640 px thumbnails in `doc/screenshots/thumbs/`.
 `PALETTE_PICTURE` is the picture two of the animated wallpapers take their colours
 from (by default a GNOME wallpaper). Moves marked `rand` pick a different library
 tile every time, so no two runs come out the same.
+
+`SUPERTUXKART` is an unpacked [SuperTuxKart](https://supertuxkart.net) release for
+Linux, the game behind the Home Menu: a free one, which starts straight into a race
+and drives itself. That screenshot also needs MangoHud and the system's SDL2 (the
+one in the release has no Wayland). Without `SUPERTUXKART` it is skipped. The Apple
+TV one needs Firefox and the network, but no account.
 
 ## One screenshot
 
@@ -42,7 +49,9 @@ tools/screenshots/shot.sh NAME 'PREFERENCES' 'STEPS' WALLPAPER_URI
   the way *Take colours from a picture* does.
 - `STEPS`: the pad presses, separated by commas. Use the method names of
   `tests/behavioral/harness/virtual_pad.py` (`up`, `down`, `left`, `right`,
-  `confirm`, `back`, `north`, `home`, ...). `wN` waits N seconds. `randN` makes 1 to N
+  `confirm`, `back`, `north`, `home`, ...). `wN` waits N seconds, `snap` takes an extra
+  picture (`NAME-1.png`, `NAME-2.png`, ...), `app` starts the command in `APP`, and
+  `show`, `hide`, `show-menu` and `hide-menu` are Kasual Desktop's own commands. `randN` makes 1 to N
   random moves sideways.
 - `WALLPAPER_URI`: the system wallpaper of the sandboxed session.
 
