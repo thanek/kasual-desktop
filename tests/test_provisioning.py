@@ -448,6 +448,11 @@ class TestAppAdder:
         assert [shelf.launcher for shelf in adder.shelves()] == ["Heroic"]
         assert [shelf.launcher for shelf in adder.offer().libraries] == ["Heroic", "Steam"]
 
+    def test_without_a_scanner_of_installed_apps_the_starters_are_still_offered(self):
+        starters = [_installed("steam", "Steam", "steam")]
+        offer = AppAdder(None, FakeStarters(starters), FakePinnedApps()).offer()
+        assert (offer.recommended, offer.others) == (starters, [])
+
     def test_a_library_game_pinned_from_its_shortcut_counts_as_pinned(self):
         adder = self._adder(libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])])
         game = adder.offer().libraries[0].games[0]

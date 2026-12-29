@@ -6,9 +6,10 @@ from PyQt6.QtCore import (Qt, QRect, QSize, QPoint,
                           QSequentialAnimationGroup, QPauseAnimation,
                           pyqtSignal)
 from PyQt6.QtGui import QFont, QFontMetrics
-from PyQt6.QtWidgets import QWidget, QToolButton, QLabel
+from PyQt6.QtWidgets import QWidget, QLabel
 
 from domain.catalog.app_status import AppStatus
+from infrastructure.common.qt.desktop.add_button import AddButton
 from infrastructure.common.qt.desktop.glass_tile import GlassTile
 from infrastructure.common.qt.desktop.heartbeat import Heartbeat
 from infrastructure.common.qt.desktop.status_light import StatusLight
@@ -313,14 +314,12 @@ def _known_glyph(icon_name: str) -> str:
 
 
 class AddTile(HoverReporting, QWidget):
-    """The synthetic ``[＋]`` "Add app" tile that ends the pinned section —
-    deliberately unlike a real app tile, so it never reads as one."""
-
-    clicked = pyqtSignal()
+    clicked   = pyqtSignal()
+    abandoned = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._btn = QToolButton(self)
+        self._btn = AddButton(self)
         self._btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self._btn.setStyleSheet(styles.add_tile(selected=False))
         self._btn.clicked.connect(self.clicked)
@@ -343,6 +342,20 @@ class AddTile(HoverReporting, QWidget):
         self._btn.setStyleSheet(styles.add_tile(selected=selected))
         self._apply_icon(selected=selected)
         self._animate_scale(to_selected=selected)
+        if not selected:
+            self._abandon()
+
+    def set_busy(self, busy: bool) -> None:
+        self._btn.set_busy(busy)
+
+    def hideEvent(self, event) -> None:
+        self._abandon()
+        super().hideEvent(event)
+
+    def _abandon(self) -> None:
+        if self._btn.is_busy:
+            self._btn.set_busy(False)
+            self.abandoned.emit()
 
     def _apply_icon(self, selected: bool) -> None:
         color = styles.colors().accent if selected else styles.colors().outline_idle

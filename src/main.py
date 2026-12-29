@@ -54,6 +54,7 @@ from infrastructure.common.qt.desktop.deferred_hide import DeferredHide
 from infrastructure.common.qt.desktop.deferred_show import DeferredShow
 from infrastructure.common.qt.cursor_auto_hide import CursorAutoHide
 from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
+from infrastructure.common.qt.gui_thread import GuiThread
 from infrastructure.common.qt.icons import install_bundled_fontawesome5
 from infrastructure.common.catalog.app_config import (
     DesktopAppProvisioning, DesktopTileSettingsStore, DesktopTileOrderStore,
@@ -352,7 +353,7 @@ def main() -> None:
     autostart = BACKEND.autostart(launcher_for(install_root))
     provisioning = DesktopAppProvisioning()
     provisioning_uc = Provisioning(
-        provisioning, WhichAppDiscovery(), bundled_base=str(install_root),
+        provisioning, WhichAppDiscovery(on_gui_thread=GuiThread().call), bundled_base=str(install_root),
     )
     app_adder = _app_adder(provisioning, provisioning_uc)
     gamepad_access_view = QtSetupView(gamepad, feedback)

@@ -49,6 +49,7 @@ def _monotonic_ms() -> float:
 class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclass=ProtocolQtMeta):
     activated         = pyqtSignal(object)
     add_requested     = pyqtSignal()
+    add_abandoned     = pyqtSignal()
     windows_changed   = pyqtSignal()
     tile_hovered      = pyqtSignal(int)
     tile_context_menu = pyqtSignal()
@@ -110,6 +111,7 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._add_tile = AddTile()
         self._add_tile.clicked.connect(self._on_sender_clicked)
         self._add_tile.hovered.connect(self._on_sender_hovered)
+        self._add_tile.abandoned.connect(self.add_abandoned)
         self._tile_layout.insertWidget(self._apps.pinned_count, self._add_tile)
 
         self._separator = QWidget()
@@ -258,6 +260,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         self._pinned_window_ids.add(window_id)
         self._rebuild_dynamic_tiles()
         self._focus(tile)
+
+    def show_picker_on_its_way(self, on_its_way: bool) -> None:
+        self._add_tile.set_busy(on_its_way)
 
     def add_app(self, app: App) -> None:
         self._focus(self._seat_pinned(app))

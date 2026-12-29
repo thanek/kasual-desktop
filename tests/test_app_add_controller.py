@@ -53,15 +53,41 @@ class FakeTileBar:
     def unpin_app(self, index):
         self._apps.remove(index)
 
+    def show_picker_on_its_way(self, on_its_way):
+        self.picker_on_its_way = on_its_way
 
-def _controller(mock_gamepad, pinned=(), recommended=(STEAM,), others=(GIMP,)):
+
+class LookupWaiting:
+    def __init__(self):
+        self.is_running = False
+
+    def start(self, look_up, then):
+        self.is_running = True
+        self._look_up, self._then = look_up, then
+
+    def abandon(self):
+        self.is_running = False
+
+    def finish(self):
+        if self.is_running:
+            self.is_running = False
+            self._then(self._look_up())
+
+
+class LookupAnsweringAtOnce(LookupWaiting):
+    def start(self, look_up, then):
+        super().start(look_up, then)
+        self.finish()
+
+
+def _controller(mock_gamepad, pinned=(), recommended=(STEAM,), others=(GIMP,), lookup=None):
     apps = LiveCatalog(AppCatalog(tuple(pinned)))
     store = FakeStore()
     restored = []
     controller = AppAddController(
         apps, AppAdder(FakeSource(others), FakeSource(recommended), store),
         mock_gamepad, MagicMock(), FakeTileBar(apps), MagicMock(), MagicMock(),
-        restore_hints=lambda: restored.append(1),
+        restore_hints=lambda: restored.append(1), lookup=lookup or LookupAnsweringAtOnce(),
     )
     return controller, apps, store, restored
 
@@ -103,3 +129,43 @@ class TestAppAddController:
         controller, _, _, _ = _controller(mock_gamepad, recommended=(), others=())
         controller.show()
         assert controller._picker is None
+
+
+class TestPickerOnItsWay:
+    def test_the_tile_shows_it_until_the_picker_opens(self, mock_gamepad):
+        lookup = LookupWaiting()
+        controller, _, _, _ = _controller(mock_gamepad, lookup=lookup)
+        controller.show()
+        assert controller._tilebar.picker_on_its_way is True
+        assert controller._picker is None
+        lookup.finish()
+        assert controller._tilebar.picker_on_its_way is False
+        assert controller._picker is not None
+
+    def test_nothing_to_offer_calms_the_tile(self, mock_gamepad):
+        controller, _, _, _ = _controller(mock_gamepad, recommended=(), others=())
+        controller.show()
+        assert controller._tilebar.picker_on_its_way is False
+
+    def test_a_failed_lookup_calms_the_tile(self, mock_gamepad):
+        controller, _, _, _ = _controller(mock_gamepad)
+        controller._open(None)
+        assert controller._tilebar.picker_on_its_way is False
+        assert controller._picker is None
+
+    def test_an_abandoned_picker_never_opens(self, mock_gamepad):
+        lookup = LookupWaiting()
+        controller, _, _, _ = _controller(mock_gamepad, lookup=lookup)
+        controller.show()
+        controller.abandon()
+        lookup.finish()
+        assert controller._picker is None
+
+    def test_dismissing_overlays_calls_the_picker_off(self, mock_gamepad):
+        lookup = LookupWaiting()
+        controller, _, _, _ = _controller(mock_gamepad, lookup=lookup)
+        controller.show()
+        controller.cancel()
+        lookup.finish()
+        assert controller._picker is None
+        assert controller._tilebar.picker_on_its_way is False

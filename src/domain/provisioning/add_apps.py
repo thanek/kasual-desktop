@@ -25,7 +25,7 @@ class AppOffer:
 
 
 class AppAdder:
-    def __init__(self, installed: InstalledApps, starters: StarterApps, store: PinnedApps,
+    def __init__(self, installed: InstalledApps | None, starters: StarterApps, store: PinnedApps,
                  libraries: Sequence[GameLibrary] = (),
                  arrangement: LibraryArrangement | None = None) -> None:
         self._installed = installed
@@ -44,9 +44,12 @@ class AppAdder:
         if self._arrangement is not None:
             shelves = self._arrangement.ordered(shelves)
         offered_above = [*recommended, *(game for shelf in shelves for game in shelf.games)]
-        others = [c for c in self._installed.scan()
+        others = [c for c in self._installed_apps()
                   if not any(offered.makes_redundant(c.app) for offered in offered_above)]
         return AppOffer(recommended, order_for_adding(others), shelves)
+
+    def _installed_apps(self) -> list[CandidateApp]:
+        return self._installed.scan() if self._installed is not None else []
 
     def shelves(self) -> list[GameShelf]:
         shelves = self._scanned_shelves()

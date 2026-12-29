@@ -405,6 +405,27 @@ class TestAddTile:
         assert requested == [1]
         assert activated == []                        # not a launch/restore
 
+    def test_leaving_the_busy_add_tile_abandons_the_picker(self, bar_with_tiles):
+        bar = bar_with_tiles
+        abandoned = []
+        bar.add_abandoned.connect(lambda: abandoned.append(1))
+        bar._tile_index = len(bar._tiles)
+        bar._render_tiles()
+        bar.show_picker_on_its_way(True)
+        bar._tile_index = 0
+        bar._render_tiles()
+        assert abandoned == [1]
+
+    def test_leaving_the_calm_add_tile_abandons_nothing(self, bar_with_tiles):
+        bar = bar_with_tiles
+        abandoned = []
+        bar.add_abandoned.connect(lambda: abandoned.append(1))
+        bar._tile_index = len(bar._tiles)
+        bar._render_tiles()
+        bar._tile_index = 0
+        bar._render_tiles()
+        assert abandoned == []
+
     def test_activating_app_tile_still_emits_activated(self, bar_with_tiles):
         bar = bar_with_tiles
         activated = []

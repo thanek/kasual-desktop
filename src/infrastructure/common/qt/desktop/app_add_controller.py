@@ -7,10 +7,11 @@ from domain.catalog.library_games import seat_among_favorites
 from domain.catalog.live_catalog import LiveCatalog
 from domain.input.pad_control import PadControl
 from domain.navigation import hints as home_hints
-from domain.provisioning.add_apps import AppAdder
+from domain.provisioning.add_apps import AppAdder, AppOffer
 from domain.provisioning.candidate import CandidateApp
 from domain.shared.feedback import Cue, Feedback
 from domain.shell.open_overlays import OpenOverlays
+from infrastructure.common.qt.background_lookup import BackgroundLookup
 from infrastructure.common.qt.overlays.add_app_overlay import AddAppOverlay
 
 if TYPE_CHECKING:
@@ -29,6 +30,7 @@ class AppAddController:
         overlays: OpenOverlays,
         hint_bar: HintBar,
         restore_hints: Callable[[], None],
+        lookup: BackgroundLookup | None = None,
     ) -> None:
         self._apps = apps
         self._app_adder = app_adder
@@ -38,13 +40,24 @@ class AppAddController:
         self._overlays = overlays
         self._hint_bar = hint_bar
         self._restore_hints = restore_hints
+        self._lookup = lookup or BackgroundLookup()
         self._picker: AddAppOverlay | None = None
 
     def show(self) -> None:
-        if self._app_adder is None or self._picker is not None:
+        if self._app_adder is None or self._picker is not None or self._lookup.is_running:
             return
-        offer = self._app_adder.offer()
-        if offer.is_empty():
+        self._tilebar.show_picker_on_its_way(True)
+        self._lookup.start(self._app_adder.offer, then=self._open)
+
+    def abandon(self) -> None:
+        self._lookup.abandon()
+
+    def _open(self, offer: AppOffer | None) -> None:
+        self._open_picker(offer)
+        self._tilebar.show_picker_on_its_way(False)
+
+    def _open_picker(self, offer: AppOffer | None) -> None:
+        if offer is None or offer.is_empty():
             self._feedback.play(Cue.EXIT)
             return
         self._picker = AddAppOverlay(
@@ -73,4 +86,6 @@ class AppAddController:
         self._restore_hints()
 
     def cancel(self) -> None:
+        self._lookup.abandon()
+        self._tilebar.show_picker_on_its_way(False)
         self._picker = None

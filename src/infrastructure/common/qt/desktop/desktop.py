@@ -174,6 +174,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             restore_hints=lambda: self._nav.render() if self._nav else None,
         )
         self._tilebar.add_requested.connect(self._app_add.show)
+        self._tilebar.add_abandoned.connect(self._app_add.abandon)
         main.addWidget(self._shelf_page, 1)
 
         # Domain coordinators and dialog/popover hosts are assembled by the
