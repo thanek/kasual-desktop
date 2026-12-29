@@ -4,7 +4,7 @@ from functools import partial
 
 import qtawesome as qta
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from domain.setup.plan import Readiness, ReadinessReport, StatusLine, StepStatus
 from domain.setup.readiness import SetupReadiness
@@ -14,11 +14,10 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import MARK_SIZE, choice_row, choice_row_label
 from infrastructure.common.qt.ui.command_field import command_field
 from .settings_groups import SettingsHost
-from .settings_rows import Row
+from .settings_rows import Row, refresh_caption
 
 _MET_GLYPH = "fa5s.check-circle"
 _UNMET_GLYPH = "fa5s.exclamation-circle"
-_CHECK_AGAIN_GLYPH = "fa5s.sync-alt"
 _DONE_MARK = "✓"
 _PENDING_MARK = "○"
 _TEXT_PX = 16
@@ -54,7 +53,7 @@ class HudSetupGroup:
         self._status_text.setStyleSheet(choice_row_label())
         layout.addWidget(self._status_icon)
         layout.addWidget(self._status_text, 1)
-        layout.addWidget(self._check_again_label())
+        layout.addWidget(refresh_caption(translate("Kasual Desktop", "Check again")))
         host.add_row(section, Row(frame, activate=partial(self._check_again, host)))
 
         self._body = QWidget()
@@ -64,16 +63,6 @@ class HudSetupGroup:
         self._body_layout.setSpacing(_PARAGRAPH_SPACING)
         host.add_widget(section, self._body)
         self._show(self._readiness.report())
-
-    @staticmethod
-    def _check_again_label() -> QWidget:
-        caption_color = styles.colors().text_caption
-        icon = QLabel()
-        icon.setStyleSheet("background: transparent;")
-        icon.setPixmap(qta.icon(_CHECK_AGAIN_GLYPH, color=caption_color).pixmap(MARK_SIZE, MARK_SIZE))
-        caption = QLabel(translate("Kasual Desktop", "Check again"))
-        caption.setStyleSheet(styles.label(_TEXT_PX, caption_color))
-        return _side_by_side(icon, caption)
 
     def _check_again(self, host: SettingsHost) -> None:
         self._show(self._readiness.report())
@@ -92,17 +81,6 @@ class HudSetupGroup:
         glyph, color = (_MET_GLYPH, colors.running) if met else (_UNMET_GLYPH, colors.text)
         self._status_icon.setPixmap(qta.icon(glyph, color=color).pixmap(MARK_SIZE, MARK_SIZE))
         self._status_text.setText(status.text if status is not None else "")
-
-
-def _side_by_side(*widgets: QWidget) -> QWidget:
-    holder = QWidget()
-    holder.setStyleSheet("background: transparent;")
-    layout = QHBoxLayout(holder)
-    layout.setContentsMargins(0, 0, 0, 0)
-    layout.setSpacing(8)
-    for widget in widgets:
-        layout.addWidget(widget)
-    return holder
 
 
 def _body_of(report: ReadinessReport) -> list[QWidget]:

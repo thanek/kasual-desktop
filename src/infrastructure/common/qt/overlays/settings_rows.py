@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import qtawesome as qta
-from PyQt6.QtWidgets import QFrame, QLabel
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
 
 from domain.shared.choice import Choice
 from domain.shared.text import truncate
@@ -14,6 +14,8 @@ from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 
 _MAX_LABEL_CHARS = 44
 _MARK_GLYPH = "fa5s.check"
+_REFRESH_GLYPH = "fa5s.sync-alt"
+_CAPTION_PX = 16
 
 
 @dataclass(frozen=True)
@@ -80,3 +82,20 @@ def labelled_switch(text: str, on: bool) -> tuple[QFrame, QLabel, ToggleSwitch]:
     layout.addWidget(label, 1)
     layout.addWidget(switch)
     return frame, label, switch
+
+
+def refresh_caption(text: str) -> QWidget:
+    color = styles.colors().text_caption
+    icon = QLabel()
+    icon.setStyleSheet("background: transparent;")
+    icon.setPixmap(qta.icon(_REFRESH_GLYPH, color=color).pixmap(MARK_SIZE, MARK_SIZE))
+    caption = QLabel(text)
+    caption.setStyleSheet(styles.label(_CAPTION_PX, color))
+    holder = QWidget()
+    holder.setStyleSheet("background: transparent;")
+    layout = QHBoxLayout(holder)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(8)
+    layout.addWidget(icon)
+    layout.addWidget(caption)
+    return holder

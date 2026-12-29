@@ -333,6 +333,51 @@ Log out and choose a Wayland session on the login screen, for example "Cinnamon 
 </context><context>
     <name>Kasual Desktop</name>
     <message>
+        <location filename="..\src\infrastructure\common\qt\overlays\updates_group.py" line="22" />
+        <source>New versions</source>
+        <translation>New versions</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\updates\view.py" line="12" />
+        <source>Notify about new versions</source>
+        <translation>Notify about new versions</translation>
+    </message>
+    <message>
+        <location filename="..\src\infrastructure\common\qt\overlays\updates_group.py" line="35" />
+        <source>Check now</source>
+        <translation>Check now</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\updates\view.py" line="18" />
+        <source>Checking for a new version…</source>
+        <translation>Checking for a new version…</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\updates\view.py" line="20" />
+        <source>Could not check for a new version</source>
+        <translation>Could not check for a new version</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\updates\view.py" line="24" />
+        <source>You have the latest version: {0}</source>
+        <translation>You have the latest version: {0}</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\updates\view.py" line="40" />
+        <source>Version {0} is available</source>
+        <translation>Version {0} is available</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\updates\view.py" line="44" />
+        <source>Installed version: {0}</source>
+        <translation>Installed version: {0}</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\updates\view.py" line="48" />
+        <source>Download it from {0}</source>
+        <translation>Download it from {0}</translation>
+    </message>
+    <message>
         <location filename="..\src\domain\appearance\theme.py" line="28" />
         <location filename="..\src\domain\appearance\font.py" line="21" />
         <location filename="..\src\domain\appearance\accent.py" line="27" />

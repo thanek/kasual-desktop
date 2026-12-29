@@ -44,6 +44,7 @@ from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.settings import AppearanceSettings, SettingsPlace
 from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
+from domain.updates.watch import UpdateWatch
 from domain.system.clock_display import ClockDisplay
 from domain.system.desktop_shell import DesktopShell
 from domain.appearance.wallpaper import AnimatedWallpaper, AnyWallpaper, VideoWallpaper, WornWallpaper
@@ -91,6 +92,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         clock: ClockDisplay | None = None,
         recall_shortcut: RecallShortcut | None = None,
         library_shortcuts: LibraryShortcuts | None = None,
+        updates: UpdateWatch | None = None,
     ):
         super().__init__()
         self._apps        = apps
@@ -110,6 +112,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._clock = clock
         self._recall_shortcut = recall_shortcut
         self._library_shortcuts = library_shortcuts
+        self._updates = updates
         self._background_sound_player = (
             BackgroundSoundPlayer(self, remember=background_sound.remember_playback)
             if background_sound is not None else None)
@@ -611,7 +614,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             background_sound=self._background_sound,
             libraries=self._app_adder.arrangement if self._app_adder is not None else None,
             hud_setup=self._hud_setup, clock=self._clock, recall_shortcut=self._recall_shortcut,
-            library_shortcuts=self._library_shortcuts, return_to=return_to, parent=self, dim=False,
+            library_shortcuts=self._library_shortcuts, updates=self._updates, return_to=return_to, parent=self, dim=False,
         )
         overlay.hints_changed.connect(self._dialogs.show_overlay_hints)
         overlay.libraries_changed.connect(self._refresh_libraries)

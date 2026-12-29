@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from domain.system.autostart import AutostartChoice
+from domain.shared.switch import OfferedSwitch
 from infrastructure.linux.autostart import XdgAutostart, launcher_for
 from infrastructure.linux.backend import backend_for
 from infrastructure.linux.compositor import Compositor
@@ -43,30 +43,6 @@ def _value(entry, key):
     parser = configparser.ConfigParser(interpolation=None)
     parser.read(entry)
     return parser["Desktop Entry"][key]
-
-
-class TestAutostartChoice:
-    @pytest.mark.parametrize("enabled", [True, False])
-    def test_starts_from_the_current_state(self, enabled):
-        assert AutostartChoice(FakeAutostart(enabled)).is_on is enabled
-
-    def test_changes_nothing_until_applied(self):
-        autostart = FakeAutostart()
-        AutostartChoice(autostart).toggle()
-        assert autostart.changes == []
-
-    def test_applies_the_toggled_state(self):
-        autostart = FakeAutostart()
-        choice = AutostartChoice(autostart)
-        choice.toggle()
-        choice.apply()
-        assert autostart.changes == [True]
-
-    @pytest.mark.parametrize("enabled", [True, False])
-    def test_leaves_an_untouched_setting_alone(self, enabled):
-        autostart = FakeAutostart(enabled)
-        AutostartChoice(autostart).apply()
-        assert autostart.changes == []
 
 
 class TestXdgAutostart:
@@ -176,7 +152,8 @@ class TestFirstRun:
         start_session = MagicMock()
         run_onboarding_or_start(
             provisioning, use_case, mock_gamepad, MagicMock(), start_session,
-            autostart, keep_alive=overlays.append)
+            [OfferedSwitch("Autostart", autostart)] if autostart is not None else [],
+            keep_alive=overlays.append)
         for event in events:
             overlays[0]._handle_pad(event)
         return start_session

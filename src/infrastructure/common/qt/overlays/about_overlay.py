@@ -11,12 +11,12 @@ from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout
 from domain.input.pad_control import PadControl
 from kasual_kit.navigation import Event
 from domain.shared.feedback import Cue, Feedback
+from domain.updates.project_page import PROJECT_URL
 from infrastructure.common.qt.brand_icon import kasual_desktop_icon
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.layer_shell import Keyboard
 from .base_overlay import BaseOverlay
 
-_GITHUB_URL = "https://github.com/thanek/kasual-desktop"
 _AUTHOR = "thanek"
 _AUTHOR_EMAIL = "xis@schowek.net"
 _LICENSE_NAME = "GNU General Public License v3.0"
@@ -57,7 +57,7 @@ class AboutOverlay(BaseOverlay):
             f'style="color: {styles.colors().accent};">{_AUTHOR_EMAIL}</a>&gt;<br>'
             f'{self.tr("License")}: <a href="{_LICENSE_URL}" '
             f'style="color: {styles.colors().accent};">{_LICENSE_NAME}</a><br>'
-            f'<a href="{_GITHUB_URL}" style="color: {styles.colors().accent};">{_GITHUB_URL}</a>'
+            f'<a href="{PROJECT_URL}" style="color: {styles.colors().accent};">{PROJECT_URL}</a>'
             f'</div>'
         )
         info.setAlignment(Qt.AlignmentFlag.AlignCenter)

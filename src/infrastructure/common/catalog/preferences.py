@@ -38,6 +38,7 @@ from domain.shell.background_hint import BackgroundHintMemory
 from domain.system.actions import POWER_ACTIONS, SLEEP
 from domain.system.clock_display import ClockOption, ClockPreference
 from domain.system.power_preference import PowerPreference
+from domain.updates.watch import UpdateMemory
 
 from infrastructure.common.catalog.app_config import config_root
 
@@ -63,6 +64,10 @@ _LIBRARY_TITLES_KEY = "library_titles"
 _CLOCK_KEY_PREFIX = "clock_"
 _RECALL_SHORTCUT_KEY = "recall_shortcut"
 _LIBRARY_SHORTCUTS_KEY = "library_recall_shortcuts"
+_UPDATE_NOTICES_KEY = "update_notices"
+_UPDATE_CHECKED_AT_KEY = "update_checked_at"
+_UPDATE_LATEST_KEY = "update_latest"
+_UPDATE_ANNOUNCED_KEY = "update_announced"
 _WALLPAPER_SOURCE_KEY = "wallpaper"
 _OWN_WALLPAPER_KEY = "own_wallpaper"
 _OWN_VIDEO_WALLPAPER_KEY = "own_video_wallpaper"
@@ -289,6 +294,30 @@ class DesktopLibraryShortcutPreference(LibraryShortcutPreference):
 
     def set_chosen(self, triggers: dict[str, TileTrigger]) -> None:
         _store(_LIBRARY_SHORTCUTS_KEY, triggers)
+
+
+class DesktopUpdateMemory(UpdateMemory):
+    def is_enabled(self) -> bool:
+        return _read().get(_UPDATE_NOTICES_KEY) is not False
+
+    def set_enabled(self, enabled: bool) -> None:
+        _store(_UPDATE_NOTICES_KEY, enabled)
+
+    def checked_at(self) -> float | None:
+        stored = _read().get(_UPDATE_CHECKED_AT_KEY)
+        return stored if isinstance(stored, int | float) else None
+
+    def latest(self) -> str | None:
+        return _stored_text(_UPDATE_LATEST_KEY)
+
+    def remember_check(self, at: float, latest: str) -> None:
+        _write(_read() | {_UPDATE_CHECKED_AT_KEY: at, _UPDATE_LATEST_KEY: latest})
+
+    def announced(self) -> str | None:
+        return _stored_text(_UPDATE_ANNOUNCED_KEY)
+
+    def set_announced(self, version: str) -> None:
+        _store(_UPDATE_ANNOUNCED_KEY, version)
 
 
 class DesktopWallpaperPreference(WallpaperPreference):

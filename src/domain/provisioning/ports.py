@@ -1,12 +1,12 @@
 """The ports the provisioning use-case drives — implemented in infrastructure."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf
-from domain.system.autostart import AutostartChoice
+from domain.shared.switch import OfferedSwitch
 
 
 class AppProvisioning(Protocol):
@@ -68,5 +68,5 @@ class ProvisioningView(Protocol):
         self,
         candidates: list[CandidateApp],
         on_confirm: Callable[[list[CandidateApp]], None],
-        autostart: AutostartChoice | None = None,
+        switches: Sequence[OfferedSwitch] = (),
     ) -> None: ...

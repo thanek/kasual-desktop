@@ -27,6 +27,7 @@ from domain.menu.cursor import MenuCursor
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from domain.system.autostart import Autostart
+from domain.updates.watch import UpdateWatch
 from domain.system.clock_display import ClockDisplay
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.hover import ParkedCursorGate, bind_hover
@@ -42,6 +43,7 @@ from .settings_groups import (
     audio_groups, personalization_groups, screen_groups, system_groups,
 )
 from .settings_rows import Row, Side
+from .updates_group import updates_groups
 
 _CARD_WIDTH = 1100
 _CARD_HEIGHT = 620
@@ -98,6 +100,7 @@ class ConfigurationOverlay(BaseOverlay):
         clock: ClockDisplay | None = None,
         recall_shortcut: RecallShortcut | None = None,
         library_shortcuts: LibraryShortcuts | None = None,
+        updates: UpdateWatch | None = None,
         return_to: SettingsPlace | None = None,
         parent: QWidget | None = None,
         dim: bool = True,
@@ -154,7 +157,7 @@ class ConfigurationOverlay(BaseOverlay):
                 (None, LibrariesGroup(libraries, library_shortcuts)), (None, LibraryTitlesGroup(libraries))])
         if hud_setup is not None:
             self._add_section("MangoHud", _HUD_ICON, [(None, HudSetupGroup(hud_setup))])
-        if system := system_groups(recall_shortcut, clock, autostart):
+        if system := [*system_groups(recall_shortcut, clock, autostart), *updates_groups(updates)]:
             self._add_section(translate("ConfigurationOverlay", "System"), _SYSTEM_ICON, system)
         self._tabs.addStretch()
 

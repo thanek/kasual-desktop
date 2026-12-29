@@ -35,10 +35,10 @@ from version import get_version, test_api_enabled
 from session import (
     build_controller, build_tray, draw_the_controls_in_hand, draw_the_menu_shortcut,
     expire_popups_while_a_gamepad_drives,
-    follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
+    first_run_switches, follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
     minimize_if_visible, no_screensaver_while_shown, offer_background_hint, quit_once_answered,
     run_onboarding_or_start, setup_logging, sound_follows_kasual, start_once_running_stop_on_quit,
-    still_frame_of, wire_notification_badge,
+    still_frame_of, tell_about_new_versions, update_watch, wire_notification_badge,
 )
 from look import (
     appearance_settings, background_sound, frost_what_lies_behind, wear_the_chosen_look,
@@ -353,6 +353,7 @@ def main() -> None:
     feedback = SoundFeedback()
 
     autostart = BACKEND.autostart(launcher_for(install_root))
+    updates = update_watch(version)
     provisioning = DesktopAppProvisioning()
     provisioning_uc = Provisioning(
         provisioning, WhichAppDiscovery(on_gui_thread=GuiThread().call), bundled_base=str(install_root),
@@ -416,6 +417,7 @@ def main() -> None:
             clock=ClockDisplay(DesktopClockPreference()),
             recall_shortcut=recall_shortcut,
             library_shortcut_preference=DesktopLibraryShortcutPreference(),
+            updates=updates,
             transition_factories=_transition_factories(),
         )
         restart_curtain.draw_from(lambda: still_frame_of(desktop))
@@ -423,6 +425,7 @@ def main() -> None:
         sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
         wire_notification_badge(notification_monitor, desktop)
+        tell_about_new_versions(app, updates, notification_center, desktop)
         BACKEND.let_launched_windows_follow_kasual(wm, desktop.is_paused, app)
         no_screensaver_while_shown(app, desktop, ScreenSaverInhibitor())
         _show_network_status(app, desktop)
@@ -478,7 +481,7 @@ def main() -> None:
     def start() -> None:
         run_onboarding_or_start(
             provisioning, provisioning_uc, gamepad, feedback,
-            start_session_then_offer_background_hint, autostart)
+            start_session_then_offer_background_hint, first_run_switches(autostart, updates))
 
     def pass_the_other_gates() -> None:
         _catch_up_with_the_extension(look.worn_theme, display_selection)

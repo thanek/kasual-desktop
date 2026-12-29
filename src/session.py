@@ -3,7 +3,9 @@
 import faulthandler
 import logging
 import os
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Sequence
+from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer
@@ -18,23 +20,28 @@ from domain.input.controls_in_hand import ControlsInHand, GlyphsView
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.menu_shortcut import MenuShortcutView, menu_shortcut_of
 from domain.input.pointer_hiding import PointerHiding
+from domain.notifications.center import NotificationCenter
 from domain.notifications.notifier import DesktopNotifier
 from domain.notifications.popups import NotificationPopups
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.provisioning import needs_provisioning
 from domain.shared.feedback import Cue
+from domain.shared.switch import OfferedSwitch
 from domain.shell.background_hint import BackgroundHint, DesktopPresence
 from domain.system.actions import ActionDeps
-from domain.system.autostart import Autostart, AutostartChoice
+from domain.system.autostart import Autostart, autostart_label
+from domain.updates.view import new_version_notification, updates_label
+from domain.updates.watch import UpdateWatch
 from infrastructure.common.qt.overlays.about_overlay import AboutOverlay
 from infrastructure.common.qt.overlays.onboarding_overlay import OnboardingOverlayFactory
 from infrastructure.common.audio.background import AudioWorker, BackgroundKasualOutput
 from infrastructure.common.audio.patience import PollingPatience
 from infrastructure.common.catalog.preferences import (
     DesktopBackgroundHintMemory, DesktopBorrowedOutputMemory, DesktopDisplayPreference,
-    DesktopOutputPreference,
+    DesktopOutputPreference, DesktopUpdateMemory,
 )
 from infrastructure.common.display.screensaver import ScreenSaverHold, VisibilityInhibitor
+from infrastructure.common.qt.background_lookup import BackgroundLookup
 from infrastructure.common.qt.scheduler import QtScheduler
 from infrastructure.common.qt.ui.curtain_window import StillFrame
 from infrastructure.common.qt.ui.keyboard_pad import KeyboardPad
@@ -42,6 +49,8 @@ from infrastructure.common.qt.ui.screen_placement import QtDisplays
 from infrastructure.common.qt.ui.screen_watcher import ScreenWatcher
 from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.tray import SystemTray, TrayIconFor, glyph_icon
+from infrastructure.common.updates.github_releases import GitHubReleases
+from version import is_packaged
 
 logger = logging.getLogger(__name__)
 
@@ -88,19 +97,17 @@ def run_onboarding_or_start(
     gamepad,
     feedback,
     start_session: Callable[[], None],
-    autostart: Autostart | None,
+    switches: Sequence[OfferedSwitch] = (),
     keep_alive: Callable[[object], None] = _no_keep_alive,
 ) -> None:
     if not needs_provisioning(provisioning):
         start_session()
         return
 
-    autostart_choice = AutostartChoice(autostart) if autostart is not None else None
-
     def complete_onboarding(chosen: list[CandidateApp]) -> None:
         provisioning_uc.complete(chosen)
-        if autostart_choice is not None:
-            autostart_choice.apply()
+        for switch in switches:
+            switch.apply()
         DesktopBackgroundHintMemory().forget()
         start_session()
 
@@ -110,8 +117,28 @@ def run_onboarding_or_start(
     onboarding.present(
         provisioning_uc.candidates(),
         on_confirm=complete_onboarding,
-        autostart=autostart_choice,
+        switches=switches,
     )
+
+
+def first_run_switches(autostart: Autostart | None, updates: UpdateWatch) -> list[OfferedSwitch]:
+    startup = [OfferedSwitch(autostart_label(), autostart)] if autostart is not None else []
+    return [*startup, OfferedSwitch(updates_label(), updates)]
+
+
+def update_watch(version: str) -> UpdateWatch:
+    return UpdateWatch(version, GitHubReleases(), DesktopUpdateMemory(), BackgroundLookup(), QtScheduler(),
+                       time.time, looks_by_itself=is_packaged())
+
+
+def tell_about_new_versions(app: QApplication, updates: UpdateWatch, notifications: NotificationCenter,
+                            desktop) -> None:
+    def tell(version: str) -> None:
+        notifications.record(new_version_notification(version, datetime.now()))
+        desktop.refresh_notification_badge()
+
+    updates.on_new_version(tell)
+    start_once_running_stop_on_quit(app, updates)
 
 
 def follow_chosen_display(app: QApplication, placement: DisplayPlacement) -> DisplaySelection:

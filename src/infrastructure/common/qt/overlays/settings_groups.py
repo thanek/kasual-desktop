@@ -32,6 +32,7 @@ from domain.provisioning.recommended_apps import library_name
 from domain.shared.choice import Choice
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
+from domain.shared.switch import Switch
 from domain.system.autostart import Autostart, autostart_label
 from domain.system.clock_display import ClockDisplay, ClockOption, clock_option_label
 from infrastructure.common.qt.ui.color_field import ColorField
@@ -122,7 +123,7 @@ def system_groups(recall_shortcut: RecallShortcut | None, clock: ClockDisplay | 
         (Heading(translate("Kasual Desktop", "Date and time")),
          ClockGroup(clock) if clock is not None else None),
         (Heading(translate("Kasual Desktop", "Startup")),
-         StartupGroup(autostart) if autostart is not None else None),
+         SwitchGroup(autostart_label(), autostart) if autostart is not None else None),
     ])
 
 
@@ -371,17 +372,18 @@ class ClockGroup:
         host.feedback.play(Cue.SELECT)
 
 
-class StartupGroup:
-    def __init__(self, autostart: Autostart) -> None:
-        self._autostart = autostart
+class SwitchGroup:
+    def __init__(self, label: str, setting: Switch) -> None:
+        self._label = label
+        self._setting = setting
 
     def fill(self, host: SettingsHost, section: object) -> None:
-        frame, _label, switch = labelled_switch(autostart_label(), self._autostart.is_enabled())
+        frame, _label, switch = labelled_switch(self._label, self._setting.is_enabled())
         host.add_row(section, Row(frame, activate=partial(self._flip, host, switch)))
 
     def _flip(self, host: SettingsHost, switch: ToggleSwitch) -> None:
-        self._autostart.set_enabled(not self._autostart.is_enabled())
-        switch.set_on(self._autostart.is_enabled())
+        self._setting.set_enabled(not self._setting.is_enabled())
+        switch.set_on(self._setting.is_enabled())
         host.feedback.play(Cue.SELECT)
 
 

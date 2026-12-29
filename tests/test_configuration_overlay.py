@@ -175,7 +175,7 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
              accent_selection=None, roundness_selection=None, theme_selection=None, restarts=None,
              wallpaper_selection=None, background_sound=None, font_selection=None, libraries=None,
              interface_effect_selection=None, hud_setup=None, interface_size_selection=None,
-             clock=None, recall_shortcut=None, library_shortcuts=None, return_to=None):
+             clock=None, recall_shortcut=None, library_shortcuts=None, updates=None, return_to=None):
     from infrastructure.common.qt.overlays.configuration_overlay import ConfigurationOverlay
     restarts = restarts or RestartsBackTo()
     appearance = AppearanceSettings(
@@ -186,7 +186,8 @@ def _overlay(mock_gamepad, displays, audio_output=None, autostart=None,
         mock_gamepad, displays, audio_output or FakeOutputPicker(), MagicMock(),
         autostart=autostart, appearance=appearance, background_sound=background_sound,
         libraries=libraries, hud_setup=hud_setup, clock=clock,
-        recall_shortcut=recall_shortcut, library_shortcuts=library_shortcuts, return_to=return_to)
+        recall_shortcut=recall_shortcut, library_shortcuts=library_shortcuts, updates=updates,
+        return_to=return_to)
 
 
 def _labels(overlay):
@@ -468,6 +469,37 @@ class TestLibrariesSection:
         assert preference.stored_titles_shown is False
         assert self._labels_switch(overlay).isChecked() is False
         assert changes == [True]
+
+
+class TestNewVersionsSection:
+    def _opened(self, mock_gamepad, **about):
+        from tests.test_update_watch import build
+        updates = build(**about)
+        overlay = _overlay(mock_gamepad, FakeDisplays(), updates=updates.watch)
+        _open(overlay, "System")
+        return overlay, updates
+
+    def test_the_switch_turns_the_notices_off(self, mock_gamepad):
+        overlay, updates = self._opened(mock_gamepad)
+        _press(overlay, Event.SELECT)
+        assert updates.watch.is_enabled() is False
+
+    def test_check_now_shows_what_it_found(self, mock_gamepad):
+        overlay, updates = self._opened(mock_gamepad, latest="1.6.0")
+        assert "Installed version: 1.5.0" in _labels(overlay)
+        _press(overlay, Event.DOWN, Event.SELECT)
+        assert "Checking for a new version…" in _labels(overlay)
+        updates.lookup.finish()
+        assert "Version 1.6.0 is available" in _labels(overlay)
+        assert any("github.com/thanek/kasual-desktop/releases" in label for label in _labels(overlay))
+
+    def test_an_answer_after_the_window_is_gone_does_no_harm(self, mock_gamepad):
+        from PyQt6 import sip
+        overlay, updates = self._opened(mock_gamepad, latest="1.6.0")
+        updates.watch.check_now()
+        sip.delete(overlay)
+        updates.lookup.finish()
+        assert updates.watch.available == "1.6.0"
 
 
 class TestStartupSection:

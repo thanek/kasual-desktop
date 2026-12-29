@@ -30,11 +30,12 @@ def main():
 
     from session import (
         build_controller, build_tray, draw_the_controls_in_hand, draw_the_menu_shortcut,
-        follow_chosen_display,
+        first_run_switches, follow_chosen_display,
         greeted_show, hide_idle_pointer_while_a_gamepad_drives, minimize_if_visible,
         no_screensaver_while_shown, offer_background_hint, quit_once_answered,
         run_onboarding_or_start, setup_logging, sound_follows_kasual,
-        start_once_running_stop_on_quit, still_frame_of, wire_notification_badge,
+        start_once_running_stop_on_quit, still_frame_of, tell_about_new_versions, update_watch,
+        wire_notification_badge,
     )
 
     log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "kasual-desktop"
@@ -166,6 +167,7 @@ def main():
     from infrastructure.windows.autostart import WindowsAutostart, command_running
     autostart = WindowsAutostart(command_running(Path(__file__).resolve()))
 
+    updates = update_watch(version)
     provisioning = DesktopAppProvisioning()
     provisioning_uc = ProvisioningUseCase(
         provisioning,
@@ -248,6 +250,7 @@ def main():
             clock=ClockDisplay(DesktopClockPreference()),
             recall_shortcut=recall_shortcut,
             library_shortcut_preference=DesktopLibraryShortcutPreference(),
+            updates=updates,
         )
         restart_curtain.draw_from(lambda: still_frame_of(desktop))
         appearance.wallpaper.on_change(desktop.wear_wallpaper)
@@ -287,6 +290,7 @@ def main():
 
         no_screensaver_while_shown(app, desktop, WindowsScreenSaverInhibitor())
         wire_notification_badge(notification_source, desktop)
+        tell_about_new_versions(app, updates, notification_center, desktop)
         _refs["notification_source"] = notification_source
         start_once_running_stop_on_quit(app, notification_source)
 
@@ -313,7 +317,8 @@ def main():
         logger.info("Kasual Desktop running (background; waiting for gamepad)")
 
     run_onboarding_or_start(
-        provisioning, provisioning_uc, gamepad, feedback, start_session, autostart,
+        provisioning, provisioning_uc, gamepad, feedback, start_session,
+        first_run_switches(autostart, updates),
         keep_alive=lambda o: _refs.__setitem__("onboarding", o),
     )
 

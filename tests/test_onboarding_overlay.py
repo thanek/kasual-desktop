@@ -13,7 +13,7 @@ from PyQt6.QtGui import QEnterEvent
 
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
-from domain.system.autostart import AutostartChoice
+from domain.shared.switch import OfferedSwitch
 from infrastructure.common.qt.overlays.onboarding_overlay import OnboardingOverlay
 
 
@@ -140,11 +140,11 @@ class TestHover:
         assert overlay._cursor.index == 1
 
 
-class TestAutostartRow:
+class TestSwitchRows:
     def _present(self, mock_gamepad, on_confirm=lambda chosen: None):
-        autostart = AutostartChoice(MagicMock(is_enabled=lambda: False))
+        autostart = OfferedSwitch("Autostart", MagicMock(is_enabled=lambda: False))
         overlay = OnboardingOverlay(gamepad=mock_gamepad, feedback=MagicMock())
-        overlay.present(_candidates(), on_confirm=on_confirm, autostart=autostart)
+        overlay.present(_candidates(), on_confirm=on_confirm, switches=[autostart])
         return overlay, autostart
 
     def test_is_left_out_unless_offered(self, mock_gamepad):
@@ -154,6 +154,14 @@ class TestAutostartRow:
         overlay, _ = self._present(mock_gamepad)
         assert len(overlay._rows) == len(_candidates()) + 1
         assert overlay._rows[-1].toggle.isChecked() is False
+
+    def test_every_offered_switch_gets_a_row_with_its_label(self, mock_gamepad):
+        overlay = OnboardingOverlay(gamepad=mock_gamepad, feedback=MagicMock())
+        overlay.present(_candidates(), on_confirm=lambda chosen: None, switches=[
+            OfferedSwitch("Off", MagicMock(is_enabled=lambda: False)),
+            OfferedSwitch("On", MagicMock(is_enabled=lambda: True))])
+        assert [(row.text().strip(), row.toggle.isChecked()) for row in overlay._rows[-2:]] == [
+            ("Off", False), ("On", True)]
 
     def test_selecting_it_turns_it_on_and_leaves_the_apps_alone(self, mock_gamepad):
         chosen = []

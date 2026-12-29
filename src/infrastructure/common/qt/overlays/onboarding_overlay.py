@@ -1,7 +1,7 @@
 """First-run app picker — the Qt side of provisioning."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 
 from PyQt6.QtCore import Qt
@@ -15,7 +15,7 @@ from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import ProvisioningView
 from domain.provisioning.selection import AppSelection
 from domain.shared.feedback import Cue, Feedback
-from domain.system.autostart import AutostartChoice, autostart_label
+from domain.shared.switch import OfferedSwitch
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.layer_shell import Keyboard
@@ -87,14 +87,14 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
         self,
         candidates: list[CandidateApp],
         on_confirm: Callable[[list[CandidateApp]], None],
-        autostart: AutostartChoice | None = None,
+        switches: Sequence[OfferedSwitch] = (),
     ) -> None:
         self._candidates = list(candidates)
         self._selection = AppSelection(self._candidates)
         self._on_confirm = on_confirm
         self._build_app_rows()
-        if autostart is not None:
-            self._build_autostart_row(autostart)
+        if switches:
+            self._build_switch_rows(switches)
         self._bind_hover(self._confirm, len(self._rows))
         fit_list_height(self._scroll, rows_height(len(self._candidates)))
         self._cursor.reset(0)
@@ -112,18 +112,17 @@ class OnboardingOverlay(BaseOverlay, ProvisioningView, metaclass=ProtocolQtMeta)
                           flip=partial(self._selection.toggle, i))
             self._add_row(row, self._rows_layout)
 
-    def _build_autostart_row(self, autostart: AutostartChoice) -> None:
+    def _build_switch_rows(self, switches: Sequence[OfferedSwitch]) -> None:
         self._settings_layout.addSpacing(_SPACE_AROUND_SEPARATOR)
         self._settings_layout.addWidget(styles.separator())
         self._settings_layout.addSpacing(_SPACE_AROUND_SEPARATOR)
-        row = ToggleRow(
-            autostart_label(),
-            is_on=lambda: autostart.is_on,
-            flip=autostart.toggle,
-            font_px=_SETTING_FONT_PX,
-        )
-        self._add_row(row, self._settings_layout)
+        for switch in switches:
+            self._add_row(self._switch_row(switch), self._settings_layout)
         self._settings_layout.addSpacing(_SPACE_AROUND_SEPARATOR)
+
+    @staticmethod
+    def _switch_row(switch: OfferedSwitch) -> ToggleRow:
+        return ToggleRow(switch.label, is_on=lambda: switch.is_on, flip=switch.toggle, font_px=_SETTING_FONT_PX)
 
     def _add_row(self, row: ToggleRow, layout: QVBoxLayout) -> None:
         index = len(self._rows)

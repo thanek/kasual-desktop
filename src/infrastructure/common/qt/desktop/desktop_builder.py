@@ -49,6 +49,7 @@ from domain.system.actions import ActionDeps
 from domain.appearance.settings import AppearanceSettings
 from domain.setup.readiness import SetupReadiness
 from domain.system.autostart import Autostart
+from domain.updates.watch import UpdateWatch
 from domain.system.clock_display import ClockDisplay
 from domain.system.power_control import PowerControl
 from domain.system.power_menu import PowerMenu
@@ -130,6 +131,7 @@ def build_desktop(
     clock: ClockDisplay | None = None,
     recall_shortcut: RecallShortcut | None = None,
     library_shortcut_preference: LibraryShortcutPreference = UnsavedLibraryShortcuts(),
+    updates: UpdateWatch | None = None,
 ) -> Desktop:
     recall_shortcut = recall_shortcut or RecallShortcut(UnsavedRecallShortcut())
     library_shortcuts = LibraryShortcuts(library_shortcut_preference, recall_shortcut)
@@ -167,6 +169,7 @@ def build_desktop(
         clock=clock,
         recall_shortcut=recall_shortcut,
         library_shortcuts=library_shortcuts,
+        updates=updates,
     )
 
     nav = FocusNavigator(

@@ -192,6 +192,14 @@ There you can also choose to start Kasual Desktop at system startup; the option
 is available later under Configuration → System too, next to the settings of the
 clock: 24-hour time, seconds, the date and the day of the week.
 
+The second switch there is **Notify about new versions**, on unless you turn it
+off. Once a day Kasual Desktop then asks GitHub for the number of the latest
+release, sending nothing about you or your computer beyond what every web request
+carries, such as your IP address. A newer release shows up once in the
+notifications and stays visible under Configuration → System, where **Check now**
+looks at once. Kasual Desktop only tells you about it; installing it is up to you.
+A copy run from sources never looks by itself.
+
 To see the list again, quit Kasual Desktop and run `kasual-desktop --provisioning`.
 
 On Windows `kasual-desktop` is not on the `PATH`, so give its full path, here and
