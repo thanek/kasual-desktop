@@ -184,8 +184,8 @@ On first launch Kasual Desktop offers a list of apps to put on the tile bar:
 - **Linux**: File Browser, plus Steam and Heroic when installed,
   and YouTube, Netflix, Prime Video, Apple TV and Firefox when your Firefox can
   [take the pad](#streaming-and-the-web).
-- **Windows**: File Browser, plus YouTube, Netflix, Prime Video, Apple TV and
-  Firefox when Firefox is installed, and apps found in the Start Menu.
+- **Windows**: File Browser, plus Steam and Heroic when installed, and YouTube,
+  Netflix, Prime Video, Apple TV and Firefox when Firefox is installed.
   Steam opens in Big Picture and Heroic in full screen.
 
 There you can also choose to start Kasual Desktop at system startup; the option

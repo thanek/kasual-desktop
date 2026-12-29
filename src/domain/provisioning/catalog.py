@@ -212,6 +212,7 @@ _WELL_KNOWN: tuple[str, ...] = (
     "bottles", "com.usebottles.bottles",
     "prismlauncher", "org.prismlauncher.PrismLauncher",
     "com.gog.Galaxy", "legendary",
+    "epic-games-launcher", "gog-galaxy", "ubisoft-connect", "ea", "battle.net", "playnite",
     "discord", "com.discordapp.Discord",
 )
 

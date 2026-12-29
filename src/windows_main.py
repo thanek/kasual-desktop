@@ -160,6 +160,7 @@ def main():
         DesktopTileOrderStore, DesktopTileSettingsStore,
     )
     from infrastructure.windows.catalog.app_discovery import WindowsAppDiscovery
+    from infrastructure.windows.catalog.installed_apps import StartMenuApps
 
     from infrastructure.windows.autostart import WindowsAutostart, command_running
     autostart = WindowsAutostart(command_running(Path(__file__).resolve()))
@@ -175,7 +176,7 @@ def main():
     from domain.provisioning.library_arrangement import LibraryArrangement
     libraries = [steam_library(), heroic_library(), EpicLibrary()]
     app_adder = AppAdder(
-        None, provisioning_uc, provisioning, libraries=libraries,
+        StartMenuApps(), provisioning_uc, provisioning, libraries=libraries,
         arrangement=LibraryArrangement(
             DesktopLibraryPreference(), [library.launcher for library in libraries]))
 
