@@ -169,6 +169,12 @@ CONFIGURATION_WITH_OPTIONS = Hints(
     bumpers=_SECTION,
 )
 
+CONFIGURATION_SWITCH_WITH_OPTIONS = replace(
+    CONFIGURATION_WITH_OPTIONS,
+    actions=tuple(replace(hint, pad_only=hint.button is Button.Y)
+                  for hint in CONFIGURATION_WITH_OPTIONS.actions),
+)
+
 CONFIGURATION_WITH_BUTTONS = Hints(
     directions=(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
     overlay=_HOME_MENU,

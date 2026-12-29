@@ -33,6 +33,7 @@ class ButtonHint:
     button: Button
     label:  str
     key:    str | None = None
+    pad_only: bool = False
 
 
 @dataclass(frozen=True)

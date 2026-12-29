@@ -12,6 +12,10 @@ class FocusTrail:
     def __init__(self) -> None:
         self._focused: QWidget | None = None
 
+    @property
+    def focused(self) -> QWidget | None:
+        return None if self._focused is None or sip.isdeleted(self._focused) else self._focused
+
     def start_at(self, button: QWidget) -> None:
         self._focused = button
 

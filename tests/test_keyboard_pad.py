@@ -119,3 +119,50 @@ def test_the_configuration_walks_its_tabs_and_sections_from_the_keyboard(
     for key in (Qt.Key.Key_Down, Qt.Key.Key_Up, Qt.Key.Key_Right, Qt.Key.Key_Down):
         _press(overlay.focusWidget() or overlay, key)
     assert (overlay._tab_cursor.index, overlay._in_section, overlay._row_cursor.index) == (0, True, 1)
+
+
+class TestSpaceOnASwitch:
+    def _press_space(self, overlay, qapp):
+        _press(_shown(overlay, qapp), Qt.Key.Key_Space)
+
+    def test_flips_an_app_to_add_and_leaves_the_list_open(self, keyboard, mock_gamepad, qapp):
+        from tests.test_add_app_overlay import _overlay as add_app_overlay
+        overlay, shelf = add_app_overlay(mock_gamepad)
+        self._press_space(overlay, qapp)
+        assert shelf.flips == ["steam"]
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+
+    def test_flips_the_switch_among_the_tile_settings_only(self, keyboard, mock_gamepad, qapp):
+        from tests.test_tile_settings import _make
+        flipped = []
+        overlay = _make(mock_gamepad, on_minimize_on_launch_changed=flipped.append)
+        self._press_space(overlay, qapp)
+        assert (flipped, overlay.picker) == ([], None)
+        mock_gamepad.inject(Event.DOWN)
+        self._press_space(overlay, qapp)
+        assert flipped == [True]
+
+    def test_flips_a_library_whose_options_stay_behind_the_button(
+            self, keyboard, mock_gamepad, qapp):
+        from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
+        from domain.provisioning.library_shortcuts import LibraryShortcuts, UnsavedLibraryShortcuts
+        from tests.test_configuration_overlay import TestLibrariesSection
+        shortcuts = LibraryShortcuts(UnsavedLibraryShortcuts(), RecallShortcut(UnsavedRecallShortcut()))
+        overlay, _preference = TestLibrariesSection()._overlay(mock_gamepad, shortcuts=shortcuts)
+        was_on = overlay.focus_is_on_a_switch() and TestLibrariesSection._shown(overlay)[0][1]
+        self._press_space(overlay, qapp)
+        assert was_on and TestLibrariesSection._shown(overlay)[0][1] is False
+        assert overlay.hints is hints.CONFIGURATION_SWITCH_WITH_OPTIONS
+
+        mock_gamepad.inject(Event.RIGHT)
+        assert overlay.hints is hints.CONFIGURATION_WITH_OPTIONS
+        self._press_space(overlay, qapp)
+        assert mock_gamepad.top_handler() != overlay._handle_pad
+
+    def test_the_pad_button_still_means_actions(self, keyboard, mock_gamepad, qapp):
+        from tests.test_add_app_overlay import _overlay as add_app_overlay
+        closed = []
+        overlay, shelf = add_app_overlay(mock_gamepad, closed=closed)
+        _shown(overlay, qapp)
+        mock_gamepad._hop_nav(Event.ACTIONS)
+        assert (shelf.flips, closed) == ([], [1])

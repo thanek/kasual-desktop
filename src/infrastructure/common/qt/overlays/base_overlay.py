@@ -16,6 +16,7 @@ from infrastructure.common.qt.ui.layer_shell import Layer, Anchor, Keyboard
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.pointer_shield import PointerShield
 from infrastructure.common.qt.ui.screen_cover import ScreenCover
+from infrastructure.common.qt.ui.toggle_switch import ToggleSwitch
 from infrastructure.common.qt.ui.top_surface import promote_overlay_surface
 
 logger = logging.getLogger(__name__)
@@ -102,6 +103,10 @@ class BaseOverlay(QWidget):
             self.setFocus()
         if top_surface.in_use().pad_follows_focus:
             top_surface.in_use().take_keyboard(self)
+
+    def focus_is_on_a_switch(self) -> bool:
+        focused = self._trail.focused
+        return focused is not None and focused.findChild(ToggleSwitch) is not None
 
     def open_above(self, child: "BaseOverlay") -> None:
         self._above = child

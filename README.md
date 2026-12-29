@@ -403,7 +403,7 @@ of pad buttons.
 | Arrows | Move |
 | Enter | Select |
 | Esc | Back |
-| Space | Actions (like Y on the pad) |
+| Space | Flips the switch in focus; elsewhere Actions (like Y on the pad) |
 | `[` / `]` | Previous / next section |
 | `-` / `=` | Volume down / up |
 | Page Up / Page Down | Scroll |

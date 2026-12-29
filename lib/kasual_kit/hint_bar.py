@@ -117,13 +117,17 @@ class HintBarWidget(QWidget):
         if hints.overlay is not None:
             self._row.addWidget(self._hint(hints.overlay))
         self._row.addStretch(1)
-        for index, action in enumerate(hints.actions):
+        for index, action in enumerate(self._actions_now(hints)):
             if index:
                 self._row.addSpacing(_ACTION_GAP)
             self._row.addWidget(self._hint(action))
         self._show_the_new_glyphs_before_painting()
         self._row.activate()
         self.repaint()
+
+    def _actions_now(self, hints: Hints) -> list[ButtonHint]:
+        return [hint for hint in hints.actions
+                if not (hint.pad_only and self._glyphs_now() is KEYBOARD)]
 
     def _show_the_new_glyphs_before_painting(self) -> None:
         for index in range(self._row.count()):

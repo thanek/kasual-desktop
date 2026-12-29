@@ -184,3 +184,12 @@ def test_an_app_that_names_its_keys_keeps_the_pad_glyphs_on_the_pad(bar):
     bar.show_hints(APP_HINTS_WITH_KEYS, keys_are_ours=False)
     assert {"A", "X", "LB"} <= set(texts(bar))
     assert "Q" not in texts(bar)
+
+
+def test_a_hint_for_the_pad_only_is_left_out_for_the_keyboard(bar):
+    bar.show_hints(Hints(directions=(), overlay=None, actions=(
+        ButtonHint(Button.A, "Select"), ButtonHint(Button.Y, "Options", pad_only=True))))
+    assert {"SELECT", "OPTIONS"} <= set(texts(bar))
+    bar.use_family(KEYBOARD)
+    assert "SELECT" in texts(bar)
+    assert "OPTIONS" not in texts(bar)

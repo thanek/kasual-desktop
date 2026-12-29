@@ -1,6 +1,7 @@
 """The keyboard as one more pad: every key Kasual Desktop understands reaches the screens as the pad event it stands for."""
 
 from collections.abc import Callable
+from typing import Protocol, runtime_checkable
 
 from PyQt6.QtCore import QEvent, QObject
 from PyQt6.QtWidgets import QApplication, QLineEdit, QPlainTextEdit, QTextEdit
@@ -11,6 +12,11 @@ from kasual_kit.keyboard import KEY_EVENTS
 from kasual_kit.navigation import Event
 
 _TYPING_WIDGETS = (QLineEdit, QTextEdit, QPlainTextEdit)
+
+
+@runtime_checkable
+class ScreenWithSwitches(Protocol):
+    def focus_is_on_a_switch(self) -> bool: ...
 
 
 class KeyboardPad(QObject):
@@ -37,8 +43,19 @@ class KeyboardPad(QObject):
         if pad_event is None:
             return False
         self._keys_used.emit(None)
-        self._pad.inject(self._escape_means() if pad_event is Event.CANCEL else pad_event)
+        self._pad.inject(self._meaning_here(pad_event))
         return True
+
+    def _meaning_here(self, pad_event: Event) -> Event:
+        if pad_event is Event.CANCEL:
+            return self._escape_means()
+        if pad_event is Event.ACTIONS and self._a_switch_is_focused():
+            return Event.SELECT
+        return pad_event
+
+    def _a_switch_is_focused(self) -> bool:
+        screen = getattr(self._pad.top_handler(), "__self__", None)
+        return isinstance(screen, ScreenWithSwitches) and screen.focus_is_on_a_switch()
 
     @staticmethod
     def _someone_is_typing() -> bool:

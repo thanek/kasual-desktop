@@ -470,7 +470,8 @@ class ConfigurationOverlay(BaseOverlay):
         if self._row.adjust is not None:
             return home_hints.CONFIGURATION_SLIDER
         if self._row.options is not None:
-            return home_hints.CONFIGURATION_WITH_OPTIONS
+            return (home_hints.CONFIGURATION_SWITCH_WITH_OPTIONS if self.focus_is_on_a_switch()
+                    else home_hints.CONFIGURATION_WITH_OPTIONS)
         if self._row.sides:
             return home_hints.CONFIGURATION_WITH_BUTTONS
         return home_hints.CONFIGURATION
