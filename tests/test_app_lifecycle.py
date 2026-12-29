@@ -879,17 +879,37 @@ class TestRequestCloseApp:
         c.am.terminate.assert_called_once_with("app0")
 
     def test_confirm_closes_windows_when_no_live_process(self):
-        c = _make(apps=[_app(command="/usr/bin/steam")])
+        c = _make(apps=[_app(command="/usr/bin/player")])
         c.am.is_running.return_value = False
         c.wm.cached_windows.return_value = [
-            Window(id="win1", title="", resource_class="Steam"),
+            Window(id="win1", title="", resource_class="Player"),
             Window(id="win2", title="", resource_class="other"),
         ]
-        c.lc.request_close_app(AppTarget(index=0, app_id="app0", name="Steam"))
+        c.lc.request_close_app(AppTarget(index=0, app_id="app0", name="Player"))
         _, on_confirmed, _ = c.view.confirm
         on_confirmed()
         c.am.terminate.assert_not_called()
         c.wm.close_window.assert_called_once_with("win1")
+
+    def _close_steam_started_by_a_game_tile(self, *windows):
+        c = _make(apps=[_app(command="steam", id="steam"), _steam_game_app()], visible=True)
+        c.am.is_running.side_effect = lambda app_id: app_id == "witcher3"
+        c.wm.cached_windows.return_value = list(windows)
+        c.lc.request_close_app(AppTarget(index=0, app_id="steam", name="Steam"))
+        _, on_confirmed, _ = c.view.confirm
+        on_confirmed()
+        return c
+
+    def test_steam_started_by_a_game_tile_is_asked_to_exit(self):
+        c = self._close_steam_started_by_a_game_tile(
+            Window(id="s1", title="Steam", pid=100, resource_class="steam"))
+        c.am.hand_over.assert_called_once_with("steam", ("-shutdown",))
+        c.wm.close_window.assert_not_called()
+        c.am.terminate.assert_not_called()
+
+    def test_steam_gone_before_the_confirmation_is_not_started_by_its_exit_command(self):
+        c = self._close_steam_started_by_a_game_tile()
+        c.am.hand_over.assert_not_called()
 
     def test_steam_game_close_closes_window_and_spares_steam(self):
         # Even with the shared Steam client alive, closing a game must close the

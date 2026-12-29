@@ -36,6 +36,8 @@ logger = logging.getLogger(__name__)
 # ceded this long so Steam's own progress keeps the screen.
 _FORWARDER_CEDE_GRACE_MS = 120_000
 
+_STEAM_EXIT = ("-shutdown",)
+
 
 class AppLifecycle(AppControl):
     def __init__(
@@ -177,7 +179,7 @@ class AppLifecycle(AppControl):
 
     def _steam_client_runs_without_big_picture(self, idx: int) -> bool:
         app = self._apps[idx]
-        if not app.launches_through_steam or app.steam_app_id is not None:
+        if not app.is_steam_client:
             return False
         return self._is_running(idx) and not any(
             w.holds_screen for w in self._wm.cached_windows() if w.matches_app(app))
@@ -266,12 +268,18 @@ class AppLifecycle(AppControl):
                 self._close_app_windows(idx)
             elif self._app_manager.is_running(app.id) and not self._runs_in_another_client(app):
                 self._end_process_of(app)
+            elif app.is_steam_client and self._is_running(idx):
+                self._ask_untracked_steam_to_exit(app)
             else:
                 self._close_app_windows(idx)
         else:
             self._foreground.clear()
             self._wm.close_window(target.window_id)
             self._scheduler.call_later(1000, self._wm.refresh_now)
+
+    def _ask_untracked_steam_to_exit(self, app: App) -> None:
+        self._app_manager.hand_over(app.command, _STEAM_EXIT)
+        self._scheduler.call_later(1500, self._wm.refresh_now)
 
     def _end_process_of(self, app: App) -> None:
         if self._app_manager.terminates_without_warning:

@@ -107,6 +107,10 @@ class App:
         return None
 
     @property
+    def is_steam_client(self) -> bool:
+        return self.launches_through_steam and self.steam_app_id is None
+
+    @property
     def heroic_app_name(self) -> str | None:
         url = next((token for token in self.args if token.startswith(_HEROIC_LAUNCH_URL)), None)
         if url is None:
