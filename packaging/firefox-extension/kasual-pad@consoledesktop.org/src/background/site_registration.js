@@ -7,8 +7,16 @@
   const PRIME_VIDEO_HOST = "www.primevideo.com";
   const APPLE_TV_HOST = "tv.apple.com";
   const HBO_MAX_HOST = "www.hbomax.com";
+  const CANAL_PLUS_HOST = "www.canalplus.com";
   const YOUTUBE_FOR_TVS = "*://www.youtube.com/tv*";
-  const HOSTS_WITH_THEIR_OWN_ADAPTER = ["www.netflix.com", PRIME_VIDEO_HOST, APPLE_TV_HOST, HBO_MAX_HOST, TEST_PAGE_HOST];
+  const HOSTS_WITH_THEIR_OWN_ADAPTER = [
+    "www.netflix.com",
+    PRIME_VIDEO_HOST,
+    APPLE_TV_HOST,
+    HBO_MAX_HOST,
+    CANAL_PLUS_HOST,
+    TEST_PAGE_HOST,
+  ];
 
   const everyPageOn = (host) => `*://${host}/*`;
 
@@ -49,6 +57,7 @@
       atTheStart: ["src/sites/apple_tv_home_page.js"],
     })],
     [HBO_MAX_HOST, streamingSite(HBO_MAX_HOST, "hbo_max")],
+    [CANAL_PLUS_HOST, streamingSite(CANAL_PLUS_HOST, "canal_plus")],
   ]);
 
   const YOUTUBE = {

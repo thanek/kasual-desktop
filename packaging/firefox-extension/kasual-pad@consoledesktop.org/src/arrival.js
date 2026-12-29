@@ -25,14 +25,16 @@
 
   KasualPad.Arrival = class {
     #entry;
+    #currentPage;
     #page = null;
     #pageBefore = null;
     #settlesAt = -Infinity;
     #isReturning = wasLoadedByGoingBack();
     #placesLeft = placesLeftInThisTab();
 
-    constructor(entry) {
+    constructor(entry, currentPage) {
       this.#entry = entry;
+      this.#currentPage = currentPage;
     }
 
     expectAReturn() {
@@ -44,7 +46,8 @@
     }
 
     follow(now, focus) {
-      if (location.pathname !== this.#page) this.#arriveAt(location.pathname, now);
+      const page = this.#currentPage();
+      if (page !== this.#page) this.#arriveAt(page, now);
       if (now < this.#settlesAt) this.#holdTheFocus(focus);
       else this.#rememberThePlaceOf(focus.current);
     }

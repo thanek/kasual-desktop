@@ -34,7 +34,7 @@
     #anyArrow;
     #reachedOtherwise;
     #section;
-    #arrival = new KasualPad.Arrival(() => this.mainButton());
+    #arrival = new KasualPad.Arrival(() => this.entry(), () => this.currentPage());
     #focused = null;
     #movingPart = null;
     #movingUntil = -Infinity;
@@ -55,6 +55,10 @@
       return false;
     }
 
+    currentPage() {
+      return location.pathname;
+    }
+
     isOnHome() {
       return this.#homeLink()?.pathname === location.pathname;
     }
@@ -64,6 +68,10 @@
       return Array.from(document.querySelectorAll(TOP_OF_A_PAGE))
         .flatMap((top) => Array.from(top.querySelectorAll(MAIN_BUTTON)))
         .find((button) => KasualPad.isReachable(button) && !KasualPad.isFadedOut(button)) ?? null;
+    }
+
+    entry() {
+      return this.mainButton();
     }
 
     currentTab() {
@@ -133,8 +141,12 @@
       return KasualPad.waitFor(() => firstReachable(SEARCH_INPUT), SEARCH_REVEAL_TIMEOUT_MS);
     }
 
-    stepBack(focus) {
+    expectAReturn() {
       this.#arrival.expectAReturn();
+    }
+
+    stepBack(focus) {
+      this.expectAReturn();
       if (!isTheTopFrame) super.stepBack(focus);
       else if (this.isOnHome()) this.#returnToTheMenu(focus);
       else if (canGoBack()) history.back();

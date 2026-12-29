@@ -1,0 +1,12 @@
+[data-kasual-pad-focus] {
+  outline: 3px solid #f5f5f5 !important;
+  outline-offset: 2px;
+}
+
+footer[role="contentinfo"] {
+  display: none !important;
+}
+
+[class*="ContentRowScroller__list"] {
+  scroll-padding-inline: 48px !important;
+}
