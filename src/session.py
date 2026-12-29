@@ -154,8 +154,19 @@ def build_tray(
     keep_alive: Callable[[object], None] = _no_keep_alive,
     icon_for: TrayIconFor = glyph_icon,
 ) -> SystemTray:
+    about: AboutOverlay | None = None
+
     def on_about() -> None:
-        keep_alive(AboutOverlay(version, gamepad, feedback))
+        nonlocal about
+        if about is not None:
+            return
+        about = AboutOverlay(version, gamepad, feedback)
+        about.gone.connect(forget_about)
+        keep_alive(about)
+
+    def forget_about() -> None:
+        nonlocal about
+        about = None
 
     return SystemTray(
         on_show=greeted_show(feedback, desktop),

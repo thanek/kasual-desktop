@@ -537,3 +537,31 @@ class TestQuestionOverTheConfiguration:
         assert hints.CONFIGURATION not in shown
         mock_gamepad.inject("cancel")
         assert shown[-1] is hints.CONFIGURATION
+
+
+class TestOneTopBarOverlayAtATime:
+    _OPENERS = ("open_notifications_overlay", "open_network_overlay", "open_configuration_overlay")
+
+    @pytest.mark.parametrize("first", _OPENERS)
+    @pytest.mark.parametrize("second", _OPENERS)
+    def test_another_does_not_open_over_it(self, mock_gamepad, first, second):
+        desktop = _make_desktop(mock_gamepad)
+        getattr(desktop, first)()
+        shown, holds_the_pad = desktop._dialogs.active_topbar_overlay, mock_gamepad.top_handler()
+        getattr(desktop, second)()
+        assert desktop._dialogs.active_topbar_overlay is shown
+        assert mock_gamepad.top_handler() == holds_the_pad
+
+    @pytest.mark.parametrize("opener", _OPENERS)
+    @pytest.mark.parametrize("dismissed", [True, False])
+    def test_it_opens_again_once_gone(self, mock_gamepad, opener, dismissed):
+        desktop = _make_desktop(mock_gamepad)
+        getattr(desktop, opener)()
+        first = desktop._dialogs.active_topbar_overlay
+        if dismissed:
+            desktop.dismiss_overlays()
+        else:
+            mock_gamepad.inject("cancel")
+        assert desktop._dialogs.active_topbar_overlay is None
+        getattr(desktop, opener)()
+        assert desktop._dialogs.active_topbar_overlay not in (None, first)

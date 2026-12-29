@@ -110,3 +110,19 @@ class TestStayingAboveTheDesktopOnWindows:
         TopmostOverlays(MagicMock(), lambda: None).lift(
             surface, Layer.OVERLAY, Anchor.ALL, -1, keyboard)
         assert surface.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating) is waits
+
+
+class TestClicksBesideTheCard:
+    def _backdrop_alpha(self, mock_gamepad, surfaces, dim):
+        from infrastructure.common.qt.overlays.base_overlay import BaseOverlay
+        with patch.object(top_surface, "_surfaces", surfaces):
+            overlay = BaseOverlay(mock_gamepad, lambda _: None, MagicMock(), dim=dim)
+        overlay.resize(400, 300)
+        return overlay.grab().toImage().pixelColor(390, 290).alpha()
+
+    def test_on_windows_an_undimmed_overlay_keeps_them(self, mock_gamepad):
+        surfaces = TopmostOverlays(MagicMock(), lambda: None)
+        assert self._backdrop_alpha(mock_gamepad, surfaces, dim=False) == 1
+
+    def test_elsewhere_the_backdrop_stays_clear(self, mock_gamepad):
+        assert self._backdrop_alpha(mock_gamepad, OverlaySurfaces(), dim=False) == 0

@@ -599,6 +599,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._chrome.update_network_status(status)
 
     def open_configuration_overlay(self, return_to: SettingsPlace | None = None) -> None:
+        if self._dialogs.active_topbar_overlay is not None:
+            return
         overlay = ConfigurationOverlay(
             self._gamepad, self._displays, self._audio_output, self._feedback,
             autostart=self._autostart, appearance=self._appearance_settings,
@@ -619,6 +621,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self.open_configuration_overlay(return_to=place)
 
     def open_network_overlay(self) -> None:
+        if self._dialogs.active_topbar_overlay is not None:
+            return
         overlay = NetworkOverlay(
             self._gamepad, self._chrome.network_status, self._chrome.network_icon,
             self._network_control, self._feedback, parent=self, dim=False,
@@ -629,6 +633,8 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         self._gamepad_access.show()
 
     def open_notifications_overlay(self) -> None:
+        if self._dialogs.active_topbar_overlay is not None:
+            return
         self._chrome.open_notifications()
 
     def show_notifications_view(self) -> None:

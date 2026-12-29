@@ -31,6 +31,9 @@ class OverlaySurfaces:
     scanout plane with nothing behind it to blend — Mutter blends it onto black — so a
     dimming backdrop would hide the screen instead of shading it.
 
+    ``clicks_fall_through_clear_areas``: a click on a fully transparent pixel goes to the
+    window below, so an undimmed backdrop would not keep the pointer off the Desktop.
+
     ``unmap_waits_for_frame_callback``: see :mod:`.surface_hiding`.
     """
 
@@ -38,6 +41,7 @@ class OverlaySurfaces:
     fullscreen_loses_translucency = False
     unmap_waits_for_frame_callback = False
     pad_follows_focus = False
+    clicks_fall_through_clear_areas = False
 
     def lift(self, widget: QWidget, layer: Layer, anchors: Anchor,
              exclusive_zone: int, keyboard: Keyboard) -> None:

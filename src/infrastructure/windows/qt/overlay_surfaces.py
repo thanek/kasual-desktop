@@ -10,6 +10,7 @@ from infrastructure.windows.qt.foreground_keeper import ForegroundKeeper
 
 class TopmostOverlays(OverlaySurfaces):
     pad_follows_focus = True
+    clicks_fall_through_clear_areas = True
 
     def __init__(self, keeper: ForegroundKeeper, desktop: Callable[[], QWidget | None]) -> None:
         self._keeper = keeper

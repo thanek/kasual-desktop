@@ -4,6 +4,7 @@ from PyQt6.QtCore import QEvent, QObject, QSize, QTimer
 from PyQt6.QtWidgets import QWidget
 
 from infrastructure.common.qt.ui import top_surface
+from infrastructure.common.qt.ui.click_catcher import ClickCatcher
 from infrastructure.common.qt.ui.screen_change import ScreenChange
 from infrastructure.common.qt.ui.surface_hiding import SurfaceHiding
 from infrastructure.common.qt.ui.target_screen import target_size_at_scale
@@ -16,6 +17,8 @@ class ScreenCover(QObject):
         self._hiding = hiding
         ScreenChange(window).happened.connect(self._fill_soon)
         window.installEventFilter(self)
+        if top_surface.in_use().clicks_fall_through_clear_areas:
+            ClickCatcher(window)
 
     def cover(self) -> None:
         """Fill the screen, staying an ordinary window where fullscreen would cost
