@@ -71,7 +71,11 @@ change the timeouts and the libvirt settings. `KD_AUTOTEST_CONFIG` points at ano
 ```sh
 tools/autotest/autotest.sh --full
 tools/autotest/autotest.sh --vm fedora --accounts kde,gnome -- pointer_hiding
+tools/autotest/autotest.sh --full -- --shuffle
 tools/autotest/autotest.sh --help
 ```
+
+With `--shuffle` each account draws an order of its own, printed at the top of the
+scenarios' output in its `run.log`.
 
 Results land in `tools/autotest/results/<date>/`.

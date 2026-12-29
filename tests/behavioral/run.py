@@ -8,6 +8,7 @@
                                                run every one the pattern matches
     python3 tests/behavioral/run.py --game w3  the game scenarios play The Witcher 3,
                                                not Sheepy
+    python3 tests/behavioral/run.py --shuffle  in a random order, printed so it can be repeated
     python3 tests/behavioral/run.py --list     what there is, and what each one needs
 
 Kasual Desktop has to be up first, with the test API on, on a seeded throwaway
@@ -27,6 +28,7 @@ import argparse
 import fnmatch
 import importlib
 import pkgutil
+import random
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -77,6 +79,12 @@ def names_matching(patterns: list[str], names: list[str]) -> list[str]:
             raise ValueError(f'no scenario matches {pattern!r} (choose from {", ".join(names)})')
         matched.update(dict.fromkeys(found))
     return list(matched)
+
+
+def shuffled(scenarios: list[Scenario]) -> list[Scenario]:
+    order = random.sample(scenarios, len(scenarios))
+    print(f'shuffled, to repeat this order: run.py {" ".join(s.name for s in order)}', flush=True)
+    return order
 
 
 def _print_list(scenarios: dict[str, Scenario]) -> None:
@@ -147,8 +155,12 @@ def main() -> int:
     parser.add_argument('--notify', action='store_true',
                         help='raise a desktop notification when a long wait begins, so a '
                              'watcher away from the terminal can decide to wait or abort')
+    parser.add_argument('--shuffle', action='store_true',
+                        help='run them in a random order, printed first as the names to '
+                             'pass back to repeat it')
     _add_game_option(parser)
     args = parser.parse_args()
+    arrange = shuffled if args.shuffle else list
 
     progress.configure(notify=args.notify)
 
@@ -160,16 +172,17 @@ def main() -> int:
             names = names_matching(args.scenario, list(scenarios))
         except ValueError as unknown:
             parser.error(str(unknown))
-        return _run_without_left_out([scenarios[name] for name in names], _skipped)
-    return _run_without_left_out(list(scenarios.values()), _left_out)
+        return _run_without_left_out([scenarios[name] for name in names], _skipped, arrange)
+    return _run_without_left_out(list(scenarios.values()), _left_out, arrange)
 
 
 def _run_without_left_out(
     candidates: list[Scenario],
     leaves_out: Callable[[Scenario], tuple[str, Scenario, str] | None],
+    arrange: Callable[[list[Scenario]], list[Scenario]],
 ) -> int:
     left_out = {scenario.name: leaves_out(scenario) for scenario in candidates}
-    return _run([s for s in candidates if left_out[s.name] is None],
+    return _run(arrange([s for s in candidates if left_out[s.name] is None]),
                 [entry for entry in left_out.values() if entry is not None])
 
 

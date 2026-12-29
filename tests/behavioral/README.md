@@ -672,9 +672,17 @@ Then, in another terminal, `run`  -  its arguments pass straight to `run.py`:
 ./tests_behav.sh run steam_game steam_game_cold
                                     # these, in this order, with a summary at the end
 ./tests_behav.sh run 'fake_game_*'  # every one the pattern matches; quote it from the shell
+./tests_behav.sh run --shuffle      # in a random order; combines with names and patterns
 ./tests_behav.sh run --game w3      # the game scenarios play The Witcher 3, not Sheepy
 ./tests_behav.sh run --list         # what there is and what it needs; runs nothing
 ```
+
+The scenarios run alphabetically, and that fixed order is the reference to run before a
+release. `--shuffle` is for the ordinary runs: it brings out what one scenario leaves
+behind for the next (the pointer's position, the tiles' configuration, remains of Steam)
+and lets any of them be the first after logging in. It draws the order once the skipped
+and ignored scenarios are left out, and prints it first as a `run.py` command to repeat
+it with. After a failure repeat that order, then run the failed scenario alone.
 
 The run's virtual pad is what brings KD up: it appears as a controller, KD's device
 scan grabs it, and the Home view comes on screen. That is also the first thing the
