@@ -1,6 +1,6 @@
 # Themes and appearance
 
-Kasual Desktop's look is set in **Configuration → Personalization** (Linux). This
+Kasual Desktop's look is set in **Configuration → Personalization**. This
 page covers four of its settings:
 
 - the **theme**: Simple, Glass or System;
@@ -12,9 +12,7 @@ Picking a theme or an accent colour restarts Kasual Desktop at once and brings i
 back to the same row of the settings, now in the new look. The corners slider waits
 until it has rested for a second, or until the settings are left. While Kasual
 Desktop restarts, a curtain with its wallpaper covers the screen, so the desktop
-environment underneath stays hidden. On
-Windows there is no Personalization section: Kasual Desktop wears the theme saved in
-its preferences, which is Simple unless set by hand.
+environment underneath stays hidden.
 
 ## The themes
 
@@ -24,7 +22,7 @@ its preferences, which is Simple unless set by hand.
 | Panes (menus, dialogs, bars) | solid, with a drop shadow | glass; see [what each desktop gives it](#glass-on-each-desktop) | solid, in the desktop's own colours |
 | Tiles | coloured cards | glass lenses over the wallpaper, tinted with the tile's colour; the focused tile bends and blurs more | panels in the desktop's own colours, lit with the icon's colours; the focused tile is tinted and outlined with the accent |
 | Light from the edges | none | a rim of light around every pane, button and tile | none |
-| Own accent | Kasual Desktop's default (`#88c0d0`) | a light ice blue (`#a8dcff`) | the desktop family's (Adwaita blue, Breeze blue, COSMIC teal) |
+| Own accent | Kasual Desktop's default (`#88c0d0`) | a light ice blue (`#a8dcff`) | the desktop family's (Adwaita blue, Breeze blue, COSMIC teal, Windows blue) |
 
 ### Simple
 
@@ -61,7 +59,7 @@ so there it is all down to the compositor.
 | **Sway** | Frosted | no | no | yes | yes | Sway has no blur; panes are translucent, so a very bright scene behind them lowers the contrast of white text |
 | **Cinnamon** | Frosted | no | no | yes | yes | as Sway |
 | **labwc, wayfire** (Raspberry Pi OS) | Frosted | no | no | yes | yes | as Sway |
-| **Windows** | - | - | - | - | - | themes are not offered |
+| **Windows** | Frosted | no | no | yes | yes | as Sway |
 
 **Levels**, from most to least glass:
 
@@ -81,9 +79,11 @@ Kasual Desktop dressed as the desktop it runs under, always in dark mode:
 |---|---|
 | KDE Plasma | Breeze |
 | COSMIC | COSMIC |
+| Windows | Fluent (Windows 11) |
 | GNOME, Cinnamon, Sway, Hyprland and the others | Adwaita |
 
-Its accent colour is the desktop's own (read from the XDG desktop portal). When
+Its accent colour is the desktop's own (read from the XDG desktop portal, on
+Windows from the registry). When
 it changes in the desktop's settings while Kasual Desktop runs, Kasual Desktop
 offers to restart to follow it.
 
@@ -92,7 +92,7 @@ offers to restart to follow it.
 The accent marks what has the focus: the chosen button, the slider, the toggle.
 
 - **System** (the default): the desktop's own accent colour, from the XDG
-  desktop portal. Where the desktop publishes none, the theme's own accent
+  desktop portal or the Windows settings. Where the desktop publishes none, the theme's own accent
   is used.
 - **Default**: Kasual Desktop's own accent, `#88c0d0`, in every theme.
 - **A tile colour**: any colour from the tile palette.

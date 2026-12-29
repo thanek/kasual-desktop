@@ -78,7 +78,7 @@ No keyboard or mouse needed.
 - **Made for the TV.** The interface scales so that a tile always takes the same
   part of the screen, whatever the resolution, and adjusts itself when you switch
   the TV to a different mode (see
-  [Screen and interface size](#screen-and-interface-size-linux)).
+  [Screen and interface size](#screen-and-interface-size)).
 - **Home menu over games.** Switch apps, close a game, change volume and
   brightness, read notifications, and set the in-game performance overlay
   ([HUD](doc/hud.md)) without leaving the game.
@@ -89,7 +89,7 @@ No keyboard or mouse needed.
   [Audio output](#audio-output)).
 - **Your look and sound.** Choose the theme, the wallpaper (including animated
   ones and your own videos), background music, fonts and interface effects, all
-  from the pad on Linux (see [Personalization](#personalization-linux)).
+  from the pad (see [Personalization](#personalization)).
 - **Steam the way you like it.** The Steam tile opens Big Picture, and switches
   a Steam that is already running on the desktop to Big Picture too.
 - **Streaming and the web.** YouTube, Netflix, Prime Video, Apple TV, HBO Max,
@@ -325,8 +325,9 @@ Kasual Desktop reads the folder at startup, so restart it after adding a file.
 
 Below the tile bar, Kasual Desktop shows a section called **Recommended apps**:
 the same apps the [first run](#first-run) offers, ready to start whether or not
-they are on the tile bar. Next comes a section for each game launcher it finds: **Steam**, **Heroic** and **Lutris** on Linux, **Steam**, **Heroic** and
-**Epic Games** on Windows. Every installed game gets a tile with its cover (games
+they are on the tile bar. Next comes a
+section for each game launcher it finds: **Steam**, **Heroic** and **Lutris** on
+Linux, **Steam**, **Heroic** and **Epic Games** on Windows. Every installed game gets a tile with its cover (games
 from Epic Games get the launcher's icon); pick it to start the game through its
 launcher. A favourite tile that comes from a library carries the library's badge.
 
@@ -336,10 +337,10 @@ The **[＋]** tile lists the same libraries in the same order, hidden ones inclu
 
 ## Streaming and the web
 
-The Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox tiles open your
-installed Firefox in full screen, with an extension that lets the pad drive the pages. Each tile
-has its own profile, so its logins and settings are separate from the other tiles
-and from your everyday Firefox.
+The YouTube, Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox tiles open
+your installed Firefox in full screen, with an extension that lets the pad drive the
+pages. Each tile has its own profile, so its logins and settings are separate from
+the other tiles and from your everyday Firefox.
 
 On Windows any Firefox will do, from the Microsoft Store or from Mozilla. On Linux
 any Firefox will do except a snap (Ubuntu's default): with a snap Kasual Desktop
@@ -384,7 +385,7 @@ place of `you`:
 Exec="C:\\Users\\you\\AppData\\Local\\Programs\\Kasual Desktop\\python\\pythonw.exe" "C:\\Users\\you\\AppData\\Local\\Programs\\Kasual Desktop\\apps\\web\\web.py" https://example.com
 ```
 
-## Screen and interface size (Linux)
+## Screen and interface size
 
 **Configuration → Screen** picks the screen Kasual Desktop runs on and the
 **Interface size**. Kasual Desktop scales itself to the screen's resolution, so
@@ -399,9 +400,10 @@ The bundled File Browser follows the chosen size; other apps do not.
 Choosing a size restarts Kasual Desktop at once and brings you back to the
 settings. If you set Qt's own scaling
 (`QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` or `QT_ENABLE_HIGHDPI_SCALING`),
-Kasual Desktop keeps to it and does not offer the sizes.
+Kasual Desktop keeps to it and does not offer the sizes. The display scale set in
+Windows changes nothing here: Kasual Desktop goes by the resolution alone.
 
-## Personalization (Linux)
+## Personalization
 
 **Configuration → Personalization** sets how Kasual Desktop looks and sounds:
 

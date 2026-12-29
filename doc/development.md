@@ -170,7 +170,7 @@ python -m venv venv
 ```
 
 `requirements-windows.txt` adds the Windows adapters' deps: `pywin32` (Win32
-window/app/brightness), `comtypes` (Core Audio volume), `psutil` (network /
+window/app/brightness), `comtypes` and `pycaw` (Core Audio volume and output devices), `psutil` (network /
 process discovery), `screen_brightness_control` (built-in panel) and Microsoft's
 `winrt-*` projection (Action Center notifications).
 `packaging/windows/requirements.txt` pins the versions the installer ships.

@@ -24,9 +24,9 @@ Desktop launches Steam, Steam launches the game, the Home menu comes back over
 it), driven through a virtual gamepad and asserted by reading window and shell
 state back, without looking at pixels. The files are deliberately **not** named
 `test_*.py`, so pytest never collects them: the suite is run by hand against a
-live session before a release, and needs a Wayland compositor, a GPU and real
-games. It runs on every supported compositor: KDE, GNOME, Hyprland, Sway,
-COSMIC and Cinnamon, and on labwc without Steam and the web kiosk.
+live session before a release, and needs a GPU, real games and, on Linux, a Wayland
+compositor. It runs on every supported compositor: KDE, GNOME, Hyprland, Sway,
+COSMIC and Cinnamon, on labwc without Steam and the web kiosk, and on Windows.
 
 ```bash
 ./tests_behav.sh prepare        # one terminal: seed a throwaway catalog, launch KD
@@ -38,6 +38,9 @@ COSMIC and Cinnamon, and on labwc without Steam and the web kiosk.
 Desktop at it via `KD_CONFIG_DIR`, so the run neither depends on nor writes to
 your real config; `prepare --empty` instead leaves it unprovisioned, for the
 onboarding flow. `run` passes its arguments straight through to `run.py`.
+
+On Windows `.\tests_behav.ps1` takes the same two commands; what it needs there is in
+[tests/behavioral/README.md](../tests/behavioral/README.md#on-windows).
 
 The suite can also run against the installed package instead of the repository,
 logging the version under test. `tools/autotest/autotest.sh` runs it on several

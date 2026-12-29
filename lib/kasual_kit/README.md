@@ -21,6 +21,11 @@ through `PYTHONPATH`, so nothing leaks into the applications Kasual Desktop laun
 | `pygame_pad_source` | Windows: frames read off the controller, which every app sees there |
 | `pygame_pad` | The controller SDL reports, buttons named by its mapping database; shared with Kasual Desktop |
 | `pygame_layout` | The Xbox numbering assumed for a controller SDL has no mapping for, and which family a name gives away |
+| `menu_shortcut` | `MenuShortcut`: the shortcut that opens the Home menu, as the hint bar draws it |
+| `menu_shortcut_pipe` | Windows: an app asks Kasual Desktop for that shortcut, whenever its window comes to the front |
+| `named_pipe_api`, `local_clients` | Windows: `NamedPipeApi`, the pipe Kasual Desktop answers its apps, its command line and the tests on |
+| `firefox_on_windows` | Windows: where Firefox is, and whether the pad can drive it |
+| `signed_pad_extension` | Where the signed Firefox extension is, for a Firefox that takes no other |
 | `navigation_feed` | `NavigationFeed`: an app's events with auto-repeat, its live analog state, its raw frames |
 | `kasual_bus` | The bus names both sides address |
 | `hints` | `Hints`: what a screen tells the player its pad does, buttons named by position (`A` is the bottom face button) |

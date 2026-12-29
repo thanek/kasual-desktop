@@ -47,7 +47,7 @@ in-game HUD, …) live behind platform adapters.
 - `packaging/gnome-extension/`: the Kasual Helper GNOME Shell extension.
 - `packaging/cinnamon-extension/`: the Kasual Helper Cinnamon extension.
 - `packaging/firefox-extension/`: the `kasual-pad` Firefox extension behind the
-  Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox tiles.
+  YouTube, Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox tiles.
 
 ## Rules between the layers
 
@@ -67,7 +67,8 @@ generic HID), and the pad's family decides which glyphs the hint bars show.
 The bundled apps do not read `kasual-vpad`: they receive the already normalized
 pad from Kasual Desktop over the session bus, through `kasual_kit`. On Windows
 every app reads the controller itself through `pygame`, whose SDL mapping
-database names the buttons of each model.
+database names the buttons of each model; over a named pipe it only asks Kasual
+Desktop which shortcut opens the Home menu, to draw it in its hint bar.
 
 ## Tech stack
 
@@ -75,5 +76,5 @@ database names the buttons of each model.
 - **PyQt6** + **qtawesome**.
 - **Linux**: `wlr-layer-shell` (LayerShellQt) on KWin, Sway, Hyprland,
   cosmic-comp, labwc and Muffin, GJS extensions on GNOME and Cinnamon, `evdev`, `python-xlib`.
-- **Windows**: `pywin32` (Win32 API), `comtypes` (Core Audio), `psutil`,
-  Microsoft `winrt-*` (Action Center notifications), `pygame` (gamepad).
+- **Windows**: `pywin32` (Win32 API), `comtypes` and `pycaw` (Core Audio), `psutil`,
+  `screen_brightness_control` (a laptop's own panel), Microsoft `winrt-*` (Action Center notifications), `pygame` (gamepad).
