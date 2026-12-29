@@ -158,6 +158,9 @@ class DesktopBackgroundHintMemory(BackgroundHintMemory):
     def mark_shown(self) -> None:
         _store(_BACKGROUND_HINT_KEY, True)
 
+    def forget(self) -> None:
+        _forget(_BACKGROUND_HINT_KEY)
+
 
 class DesktopDisplayPreference(DisplayPreference):
     def preferred(self) -> str | None:

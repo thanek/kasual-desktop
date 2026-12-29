@@ -1,4 +1,4 @@
-"""One-time hint that Kasual is up, and off screen on purpose."""
+"""Hint that Kasual is up, and off screen on purpose."""
 
 from typing import Protocol
 
@@ -10,17 +10,18 @@ from domain.shared.scheduler import Scheduler
 class BackgroundHintMemory(Protocol):
     def was_ever_shown(self) -> bool: ...
     def mark_shown(self) -> None: ...
+    def forget(self) -> None: ...
 
 
 class DesktopPresence(Protocol):
     def is_visible(self) -> bool: ...
 
 
-_PAD_DETECTION_GRACE_MS = 3000
+_PAD_DETECTION_GRACE_MS = 1000
 
 
 class BackgroundHint:
-    """Tells the user once that Kasual is waiting in the background."""
+    """Tells the user once after each onboarding that Kasual is waiting in the background."""
 
     def __init__(
         self,

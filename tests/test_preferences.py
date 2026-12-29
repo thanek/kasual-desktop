@@ -106,6 +106,13 @@ class TestBackgroundHintMemory:
         DesktopBackgroundHintMemory().mark_shown()
         assert DesktopBackgroundHintMemory().was_ever_shown() is True
 
+    def test_forgetting_leaves_the_other_preferences(self, cfg):
+        DesktopPowerPreference().set_default(RESTART)
+        DesktopBackgroundHintMemory().mark_shown()
+        DesktopBackgroundHintMemory().forget()
+        assert DesktopBackgroundHintMemory().was_ever_shown() is False
+        assert DesktopPowerPreference().default() == RESTART
+
     def test_shares_the_file_with_the_power_default(self, cfg):
         DesktopPowerPreference().set_default(RESTART)
         DesktopBackgroundHintMemory().mark_shown()

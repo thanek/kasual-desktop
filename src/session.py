@@ -100,6 +100,7 @@ def run_onboarding_or_start(
         provisioning_uc.complete(chosen)
         if autostart_choice is not None:
             autostart_choice.apply()
+        DesktopBackgroundHintMemory().forget()
         start_session()
 
     logger.info("First run — showing onboarding")

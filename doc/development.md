@@ -115,7 +115,8 @@ run with the system Python.
 
 Options:
 
-- `--provisioning`: removes the first-run marker and shows the app list again.
+- `--provisioning`: removes the first-run marker and shows the app list again,
+  then the notification about running in the background if no gamepad is on.
 - `--version`: prints the version and exits.
 - `show` / `hide`: brings up or minimizes the Desktop of the Kasual Desktop that is
   already running, the same as Show in the tray menu or Minimize

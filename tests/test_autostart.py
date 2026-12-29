@@ -163,6 +163,11 @@ class TestSessionSupport:
 
 
 class TestFirstRun:
+    @pytest.fixture(autouse=True)
+    def _own_preferences(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(
+            "infrastructure.common.catalog.preferences.config_root", lambda: tmp_path)
+
     def _run(self, mock_gamepad, autostart, *events, provisioned=False):
         from session import run_onboarding_or_start
         provisioning, use_case, overlays = MagicMock(), MagicMock(), []
@@ -198,3 +203,12 @@ class TestFirstRun:
         start_session = self._run(mock_gamepad, autostart, provisioned=True)
         assert autostart.changes == []
         start_session.assert_called_once_with()
+
+    @pytest.mark.parametrize("events, provisioned, still_remembered", [
+        (("select",), False, False), ((), False, True), ((), True, True)])
+    def test_only_a_confirmed_onboarding_brings_the_background_hint_back(
+            self, mock_gamepad, events, provisioned, still_remembered):
+        from infrastructure.common.catalog.preferences import DesktopBackgroundHintMemory
+        DesktopBackgroundHintMemory().mark_shown()
+        self._run(mock_gamepad, None, *events, provisioned=provisioned)
+        assert DesktopBackgroundHintMemory().was_ever_shown() is still_remembered
