@@ -141,8 +141,8 @@ When Kasual Desktop is running, it grabs the physical pad and forwards it as `ka
 
 On Windows every Firefox is Mozilla's own build, and on Linux Mint the packaged one is too, so the extension has to be signed again after every change to it:
 
-1. `venv\Scripts\python.exe packaging\firefox-extension\build_xpi.py` packs `build\kasual-pad@consoledesktop.org.unsigned.xpi`, with the version taken from the git tag. addons.mozilla.org takes each version once.
-2. At <https://addons.mozilla.org/developers/addon/submit/distribution> choose "On your own" and upload the file. The add-on is not listed in the catalog. Asked about source code, answer yes and upload `build\kasual-pad@consoledesktop.org.sources.zip`, packed along with it.
+1. `venv\Scripts\python.exe packaging\firefox-extension\build_xpi.py` packs `build\kasual-pad@consoledesktop.org.unsigned.xpi`, with the version taken from the git tag. addons.mozilla.org takes each version once. On Linux `tools/build_firefox_extension.sh` does the same and prints the paths of both files and the address to upload them at.
+2. At <https://addons.mozilla.org/pl/developers/addons> open the add-on and upload the file as its new version, distributed "On your own". The add-on is not listed in the catalog. Asked about source code, answer yes and upload `build\kasual-pad@consoledesktop.org.sources.zip`, packed along with it.
 3. Save the signed file as `packaging/firefox-extension/signed/kasual-pad@consoledesktop.org.xpi`.
 
 Kasual Desktop offers the web tiles on Windows only with that file in place and Firefox installed (`lib/kasual_kit/firefox_on_windows.py`). A tile runs `apps/web/web.py`, which puts the signed extension in the tile's own profile, so an ordinary Firefox is left alone, and registers the bridge under `HKCU\Software\Mozilla\NativeMessagingHosts`. There the bridge (`apps/web/bridge_on_windows.py`) reads the pad itself while the kiosk's Firefox is in front, and draws the hint bar in a window of its own over it.

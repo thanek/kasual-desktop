@@ -133,6 +133,8 @@ the behavioral suite talks to.
   the repository for the current user.
 - `tools/reinstall_firefox_extension.sh`: installs the `kasual-pad` Firefox
   extension and a native messaging host pointing at the repository.
+- `tools/build_firefox_extension.sh`: packs the Firefox extension and its sources
+  for signing, and prints where the files are and where to upload them.
 - `tools/restore_packaged_extensions.sh`: removes those local copies so the
   packaged extensions load again.
 - `tools/uninstall_gnome_extension.sh`: removes a locally installed Kasual Helper.
