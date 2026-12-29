@@ -1,6 +1,4 @@
 {
-  const { Intent } = KasualPad;
-
   const LOCALE = /^\/-\/\w+/;
   const LANDING_PATHS = /^(\/-\/\w+)?(\/region\/\w+)?\/?(storefront(\/home)?|offers\/nonprimehomepage)?\/?(ref=.*)?$/;
   const DETAILS_BEYOND_THE_PATH = /(\/ref=.*|\/)$/;
@@ -27,6 +25,7 @@
     ROW_SCROLL_RIGHT: '[data-testid="right-arrow"]',
     AT_THE_END: '[data-disabled="true"]',
     ROW_TILES,
+    TILE: `${ROW_TILES} > *`,
     REACHED_OTHERWISE: [
       `${BIG_PICTURE} [data-testid="image-link"]`,
       `${BIG_PICTURE} [data-testid="draper-player-link"]`,
@@ -49,11 +48,6 @@
     return picture !== null && KasualPad.isFadedOut(picture);
   };
 
-  const NEIGHBOUR_TOWARDS = {
-    [Intent.LEFT]: (tile) => tile.previousElementSibling,
-    [Intent.RIGHT]: (tile) => tile.nextElementSibling,
-  };
-
   KasualPad.PrimeVideoSite = class extends KasualPad.StreamingSite {
     constructor(addressToast) {
       super(addressToast, SELECTOR);
@@ -71,11 +65,6 @@
         ?? null;
     }
 
-    handle(intent, focus) {
-      const handled = super.handle(intent, focus);
-      return handled || this.#bringsInTheNextTile(intent, focus);
-    }
-
     tick(now, focus, state) {
       super.tick(now, focus, state);
       this.#followTheBigPicture(focus);
@@ -91,16 +80,6 @@
 
     closesOnAClick(trigger) {
       return !trigger.matches(OPEN_CARD) && super.closesOnAClick(trigger);
-    }
-
-    #bringsInTheNextTile(intent, focus) {
-      const tile = focus.current?.closest(`${ROW_TILES} > *`);
-      const neighbour = tile && NEIGHBOUR_TOWARDS[intent]?.(tile);
-      if (!neighbour || this.navigableIn(neighbour).length > 0) return false;
-      neighbour.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "instant" });
-      const [entry] = this.navigableIn(neighbour);
-      if (entry) focus.jumpTo(entry);
-      return entry !== undefined;
     }
 
     #followTheBigPicture(focus) {

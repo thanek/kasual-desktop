@@ -1,0 +1,7 @@
+[data-testid="footer"] {
+  display: none !important;
+}
+
+[data-testid="tileList"] {
+  scroll-padding-inline: 48px !important;
+}

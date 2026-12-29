@@ -43,19 +43,12 @@
     idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/arrival.js", "src/streaming_site.js", `src/sites/${recipe}.js`] },
   });
 
-  const HBO_MAX = {
-    matches: [everyPageOn(HBO_MAX_HOST)],
-    allFrames: true,
-    start: { css: [], js: ["src/sites/web_layout.js"] },
-    idle: { css: [], js: [...SCRIPTS_OF_ANY_WEB_SITE, "src/sites/hbo_max.js"] },
-  };
-
   const STREAMING_SITES = new Map([
     [PRIME_VIDEO_HOST, streamingSite(PRIME_VIDEO_HOST, "prime_video")],
     [APPLE_TV_HOST, streamingSite(APPLE_TV_HOST, "apple_tv", {
       atTheStart: ["src/sites/apple_tv_home_page.js"],
     })],
-    [HBO_MAX_HOST, HBO_MAX],
+    [HBO_MAX_HOST, streamingSite(HBO_MAX_HOST, "hbo_max")],
   ]);
 
   const YOUTUBE = {

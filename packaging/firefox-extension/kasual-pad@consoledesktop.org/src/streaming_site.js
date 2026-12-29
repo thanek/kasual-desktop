@@ -15,6 +15,11 @@
   const BROWSING_HINTS = browsingHints("back");
   const POPUP_HINTS = browsingHints("close");
 
+  const NEIGHBOUR_TOWARDS = {
+    [Intent.LEFT]: (tile) => tile.previousElementSibling,
+    [Intent.RIGHT]: (tile) => tile.nextElementSibling,
+  };
+
   const isTheTopFrame = window === top;
 
   const firstReachable = (selector) =>
@@ -88,7 +93,7 @@
     handle(intent, focus) {
       this.#arrival.settle();
       if (KasualPad.isDirection(intent)) this.#movingPart = null;
-      return super.handle(intent, focus);
+      return super.handle(intent, focus) || this.#bringsInTheNextTile(intent, focus);
     }
 
     actionFor(intent) {
@@ -134,6 +139,17 @@
       else if (this.isOnHome()) this.#returnToTheMenu(focus);
       else if (canGoBack()) history.back();
       else location.assign(this.#homeLink()?.href ?? "/");
+    }
+
+    #bringsInTheNextTile(intent, focus) {
+      const { TILE } = this.#selector;
+      const tile = TILE ? focus.current?.closest(TILE) : null;
+      const neighbour = tile && NEIGHBOUR_TOWARDS[intent]?.(tile);
+      if (!neighbour || this.navigableIn(neighbour).length > 0) return false;
+      neighbour.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "instant" });
+      const [entry] = this.navigableIn(neighbour);
+      if (entry) focus.jumpTo(entry);
+      return entry !== undefined;
     }
 
     #returnToTheMenu(focus) {
