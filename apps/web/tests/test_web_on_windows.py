@@ -37,6 +37,13 @@ def test_firefox_does_not_offer_to_reopen_previous_tabs(tmp_path):
     assert '"browser.startup.couldRestoreSession.count", -1' in (tmp_path / "profile" / "user.js").read_text()
 
 
+def test_firefox_hides_its_list_of_saved_logins(tmp_path):
+    web.prepare_profile(tmp_path / "profile")
+
+    assert "legacyUserProfileCustomizations.stylesheets\", true" in (tmp_path / "profile" / "user.js").read_text()
+    assert "#PopupAutoComplete" in (tmp_path / "profile" / "chrome" / "userChrome.css").read_text()
+
+
 def test_only_youtube_takes_firefox_for_a_tv(tmp_path):
     settings = {address: web.settings_for(address)
                 for address in (None, "https://www.netflix.com", "https://www.youtube.com/tv")}

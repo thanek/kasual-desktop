@@ -9,6 +9,7 @@ user_pref("signon.autofillForms.http", true);
 user_pref("dom.webmidi.enabled", false);
 user_pref("dom.webserial.enabled", false);
 user_pref("ui.key.menuAccessKey", 0);
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("extensions.autoDisableScopes", 0);
 user_pref("extensions.startupScanScopes", 15);
 user_pref("browser.sessionstore.resume_from_crash", false);

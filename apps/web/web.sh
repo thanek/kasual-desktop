@@ -58,6 +58,8 @@ link_langpack
 only_a_firefox_that_needs_it_gets_the_signed_extension
 
 cp "$APP_DIR/user.js" "$PROFILE_DIR/user.js"
+mkdir -p "$PROFILE_DIR/chrome"
+cp "$APP_DIR/userChrome.css" "$PROFILE_DIR/chrome/userChrome.css"
 if [[ "$SERVICE_URL" == "$YOUTUBE_FOR_TVS" ]]; then
     cat "$APP_DIR/as_a_tv.js" >> "$PROFILE_DIR/user.js"
 fi

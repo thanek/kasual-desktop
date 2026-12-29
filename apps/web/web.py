@@ -69,6 +69,9 @@ def prepare_profile(profile: Path, address: str | None = None, extension: Path =
     extensions = profile / "extensions"
     extensions.mkdir(parents=True, exist_ok=True)
     (profile / "user.js").write_text(settings_for(address), encoding="utf-8")
+    styles = profile / "chrome"
+    styles.mkdir(exist_ok=True)
+    shutil.copyfile(HERE / "userChrome.css", styles / "userChrome.css")
     if extension.is_file():
         shutil.copyfile(extension, extensions / f"{EXTENSION_ID}.xpi")
     else:
