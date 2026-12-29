@@ -10,6 +10,7 @@ from domain.catalog.live_catalog import LiveCatalog
 from domain.provisioning.candidate import CandidateApp
 from kasual_kit.navigation import Event
 from kasual_kit.glyph_set import GlyphSet
+from kasual_kit.menu_shortcut import MenuShortcut
 from domain.input.pad_control import PadControl
 from domain.input.recall_shortcut import RecallShortcut
 from domain.provisioning.library_shortcuts import LibraryShortcuts
@@ -434,6 +435,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def show_glyphs_for(self, glyphs: GlyphSet) -> None:
         self._hintbar.use_family(glyphs)
+
+    def show_menu_shortcut(self, shortcut: MenuShortcut) -> None:
+        self._hintbar.use_menu_shortcut(shortcut)
 
     def sync_screen(self) -> None:
         self.update()

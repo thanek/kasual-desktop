@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from domain.shared.event_emitter import Unsubscribe
+from domain.input.vocabulary import Shortcut
 from domain.input.gamepad_events import GamepadConnected, GamepadDisconnected
 
 
@@ -17,6 +18,7 @@ class GamepadSignals(Protocol):
         """Any pad interaction (press, direction, connect) — a user-presence signal."""
         ...
     def on_pad_used(self, handler: Callable[[], None]) -> Unsubscribe: ...
+    def on_shortcut_in_effect(self, handler: Callable[[Shortcut], None]) -> Unsubscribe: ...
     def on_connected(
         self, handler: Callable[[GamepadConnected], None]
     ) -> Unsubscribe: ...

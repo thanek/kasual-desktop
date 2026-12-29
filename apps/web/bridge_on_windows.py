@@ -17,8 +17,10 @@ from PyQt6.QtWidgets import QApplication, QWidget
 
 from kasual_kit.glyph_set import KEYBOARD
 from kasual_kit.hint_bar import HintBarWidget
-from kasual_kit.hint_bar_geometry import BAR_HEIGHT, CARD_WIDTH, kasual_desktop_bottom_margin
+from kasual_kit.hint_bar_geometry import BAR_HEIGHT, kasual_desktop_bottom_margin
 from kasual_kit.hints import Hints
+from kasual_kit.menu_shortcut import MenuShortcut
+from kasual_kit.menu_shortcut_pipe import ask_for_the_menu_shortcut
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.pad_frame import PadFrame
 from kasual_kit.pygame_pad_source import PygamePadSource
@@ -121,6 +123,12 @@ class HintBarOverFirefox(QObject):
 
     def _take_covered(self, covered: bool) -> None:
         self._covered = covered
+        if not covered:
+            ask_for_the_menu_shortcut(self._take_menu_shortcut, self)
+        self._refresh()
+
+    def _take_menu_shortcut(self, shortcut: MenuShortcut) -> None:
+        self._bar.use_menu_shortcut(shortcut)
         self._refresh()
 
     def _refresh(self) -> None:
@@ -134,7 +142,7 @@ class HintBarOverFirefox(QObject):
         handle = self._firefox.window()
         if handle is None:
             return
-        width = max(CARD_WIDTH, self._bar.sizeHint().width())
+        width = self._bar.width_that_fits()
         self._bar.resize(width, BAR_HEIGHT)
         self._window.resize(width, BAR_HEIGHT)
         area = QWindow.fromWinId(handle).screen().geometry()

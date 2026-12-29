@@ -10,7 +10,7 @@ from kasual_kit.navigation import Event
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog, PadFrame
 from domain.input.recall_buttons import RecallButton
-from domain.input.vocabulary import OwnTrigger, Trigger
+from domain.input.vocabulary import GlobalTrigger, OwnTrigger, Trigger
 
 
 @pytest.fixture
@@ -238,3 +238,22 @@ class TestHearingHeldButtons:
         mock_watcher._take_frame(PadFrame(pressed=[PadButton.NORTH]))
         qapp.processEvents()
         assert (above, held) == ([Event.ACTIONS], [])
+
+
+class TestShortcutInEffect:
+    def test_is_told_at_once_and_whenever_it_changes(self, mock_watcher):
+        told = []
+        mock_watcher.on_shortcut_in_effect(told.append)
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+        mock_watcher.set_app_btn_mode_trigger(GlobalTrigger.NOT_CHOSEN)
+        mock_watcher._recall_shortcut.choose(Trigger.START_HOLD)
+        assert told == [Trigger.HOME_PRESS, Trigger.HOME_HOLD, Trigger.HOME_PRESS, Trigger.START_HOLD]
+        assert mock_watcher.shortcut_in_effect() is Trigger.START_HOLD
+
+    def test_a_new_global_choice_changes_nothing_over_an_app_with_its_own(self, mock_watcher):
+        mock_watcher.set_app_btn_mode_trigger(Trigger.HOME_HOLD)
+        told = []
+        mock_watcher.on_shortcut_in_effect(told.append)
+        mock_watcher._recall_shortcut.choose(Trigger.START_HOLD)
+        assert told == [Trigger.HOME_HOLD]

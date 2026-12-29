@@ -21,11 +21,14 @@ class Button(StrEnum):
     X     = "x"
     Y     = "y"
     START = "start"
+    SELECT = "select"
     HOME  = "home"
     LB    = "lb"
     RB    = "rb"
     LT    = "lt"
     RT    = "rt"
+    L3    = "l3"
+    R3    = "r3"
 
 
 @dataclass(frozen=True)

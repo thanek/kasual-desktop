@@ -13,6 +13,7 @@ from kasual_kit.glyph_set import KEYBOARD, GlyphSet
 from kasual_kit.glyphs import FACE_BUTTONS, SHOULDER_BUTTONS, glyph_text, key_as_written, keyboard_key
 from kasual_kit.hint_bar_geometry import BAR_HEIGHT, CARD_WIDTH, GLYPH_SIZE, kasual_desktop_bottom_margin
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
+from kasual_kit.menu_shortcut import PRESS_OF_HOME, MenuShortcut, ShortcutPart
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.palette import CHROME_BG, HINT_TEXT, SURFACE_HI
 
@@ -35,8 +36,14 @@ _ARROWS = {
 
 _ICON_BUTTONS = {
     Button.START: "fa5s.bars",
+    Button.SELECT: "fa5s.clone",
     Button.HOME:  "fa5s.home",
 }
+
+_STICK_BUTTONS = {Button.L3: "L3", Button.R3: "R3"}
+
+_HOLD_ICON = "fa5s.hourglass-half"
+_HOLD_ICON_PX = 12
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,7 @@ class HintBarWidget(QWidget):
         self._hints: Hints | None = None
         self._triggers_now = shows_triggers
         self._keys_are_ours = True
+        self._menu_shortcut = PRESS_OF_HOME
         self.setObjectName("hintbar")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(BAR_HEIGHT)
@@ -95,6 +103,14 @@ class HintBarWidget(QWidget):
             self._pad_family = family
         self._rebuild()
 
+    def use_menu_shortcut(self, shortcut: MenuShortcut) -> None:
+        if shortcut != self._menu_shortcut:
+            self._menu_shortcut = shortcut
+            self._rebuild()
+
+    def width_that_fits(self) -> int:
+        return max(CARD_WIDTH, self._row.sizeHint().width())
+
     def glyph_text(self, button: Button) -> str:
         return glyph_text(button, self._glyphs_now())
 
@@ -115,7 +131,8 @@ class HintBarWidget(QWidget):
         if hints.triggers and self._triggers_now:
             self._add_cluster(self._pair(hints.triggers))
         if hints.overlay is not None:
-            self._row.addWidget(self._hint(hints.overlay))
+            self._row.addWidget(self._overlay_hint(hints.overlay))
+        self._row.addSpacing(_ACTION_GAP)
         self._row.addStretch(1)
         for index, action in enumerate(self._actions_now(hints)):
             if index:
@@ -150,6 +167,23 @@ class HintBarWidget(QWidget):
     def _hint(self, hint: ButtonHint) -> QWidget:
         return _holder([self._button_glyph(hint), self._label(hint.label)], spacing=8)
 
+    def _overlay_hint(self, hint: ButtonHint) -> QWidget:
+        if hint.button is not Button.HOME:
+            return self._hint(hint)
+        glyphs: list[QWidget] = []
+        for part in self._menu_shortcut.parts:
+            if glyphs:
+                glyphs.append(self._label("+"))
+            glyphs.append(self._shortcut_glyph(part))
+        if self._menu_shortcut.is_hold:
+            glyphs.append(_hold_mark(self._look.text))
+        return _holder([*glyphs, self._label(hint.label)], spacing=4, gap_before_last=4)
+
+    def _shortcut_glyph(self, part: ShortcutPart) -> QLabel:
+        if isinstance(part, Direction):
+            return _arrow(part)
+        return self._pad_glyph(part)
+
     def _directions(self, directions: tuple[Direction, ...], label: str) -> QWidget:
         return _holder([*(_arrow(direction) for direction in directions), self._label(label)],
                        spacing=4, gap_before_last=4)
@@ -174,7 +208,7 @@ class HintBarWidget(QWidget):
         if face is not None:
             letter, background, foreground = face
             return _disc_letter(letter, background or self._look.glyph, foreground)
-        shoulder = SHOULDER_BUTTONS[self._pad_family].get(button)
+        shoulder = SHOULDER_BUTTONS[self._pad_family].get(button) or _STICK_BUTTONS.get(button)
         if shoulder is not None:
             return _pill(shoulder, self._look.glyph)
         return _disc_icon(_ICON_BUTTONS[button], self._look.glyph)
@@ -186,12 +220,13 @@ class HintBarWidget(QWidget):
 
 
 class BottomDock(QObject):
-    def __init__(self, bar: QWidget, host: QWidget) -> None:
+    def __init__(self, bar: HintBarWidget, host: QWidget) -> None:
         super().__init__(bar)
         self._bar = bar
         self._host = host
         bar.setParent(host)
         host.installEventFilter(self)
+        bar.installEventFilter(self)
         self._place()
         bar.raise_()
 
@@ -199,10 +234,12 @@ class BottomDock(QObject):
         if watched is self._host and event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
             self._place()
             self._bar.raise_()
+        elif watched is self._bar and event.type() == QEvent.Type.LayoutRequest:
+            self._place()
         return False
 
     def _place(self) -> None:
-        width = min(CARD_WIDTH, self._host.width() - 2 * SIDE_MARGIN)
+        width = min(self._bar.width_that_fits(), self._host.width() - 2 * SIDE_MARGIN)
         self._bar.setGeometry(
             (self._host.width() - width) // 2,
             self._host.height() - BAR_HEIGHT - kasual_desktop_bottom_margin(),
@@ -230,6 +267,14 @@ def _arrow(direction: Direction) -> QLabel:
     label.setStyleSheet("background: transparent;")
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     label.setPixmap(qta.icon(_ARROWS[direction], color="white").pixmap(QSize(ICON_PX + 3, ICON_PX + 3)))
+    return label
+
+
+def _hold_mark(color: str) -> QLabel:
+    label = QLabel()
+    label.setStyleSheet("background: transparent;")
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setPixmap(qta.icon(_HOLD_ICON, color=color).pixmap(QSize(_HOLD_ICON_PX, _HOLD_ICON_PX)))
     return label
 
 

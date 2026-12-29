@@ -5,7 +5,8 @@ from PyQt6.QtWidgets import QLabel
 
 from PyQt6.QtWidgets import QWidget
 
-from kasual_kit.hint_bar import BAR_HEIGHT, BottomDock, HintBarLook, HintBarWidget
+from kasual_kit.menu_shortcut import MenuShortcut
+from kasual_kit.hint_bar import BAR_HEIGHT, CARD_WIDTH, BottomDock, HintBarLook, HintBarWidget
 from kasual_kit.hints import Button, ButtonHint, Direction, Hints
 from kasual_kit.glyph_set import KEYBOARD
 from kasual_kit.pad_controls import PadFamily
@@ -193,3 +194,45 @@ def test_a_hint_for_the_pad_only_is_left_out_for_the_keyboard(bar):
     bar.use_family(KEYBOARD)
     assert "SELECT" in texts(bar)
     assert "OPTIONS" not in texts(bar)
+
+
+HOLD_LB_DOWN = MenuShortcut((Button.LB, Direction.DOWN), is_hold=True)
+ONLY_THE_MENU = Hints(directions=(), overlay=ButtonHint(Button.HOME, "Menu"), actions=())
+
+
+def test_the_menu_shortcut_stands_in_for_home(bar):
+    bar.show_hints(ONLY_THE_MENU)
+    assert texts(bar) == ["MENU"]
+    bar.use_menu_shortcut(MenuShortcut((Button.LB, Button.R3)))
+    assert texts(bar) == ["LB", "+", "R3", "MENU"]
+
+
+def test_a_hold_is_marked(bar):
+    bar.show_hints(ONLY_THE_MENU)
+    bar.use_menu_shortcut(MenuShortcut((Button.L3,)))
+    width_of_a_press = bar.sizeHint().width()
+    bar.use_menu_shortcut(MenuShortcut((Button.L3,), is_hold=True))
+    assert bar.sizeHint().width() > width_of_a_press
+
+
+def test_the_menu_shortcut_keeps_the_pad_glyphs_when_the_keyboard_is_in_use(bar):
+    bar.use_family(KEYBOARD)
+    bar.use_menu_shortcut(HOLD_LB_DOWN)
+    bar.show_hints(KEYBOARD_HINTS)
+    assert "LB" in texts(bar)
+
+
+def test_a_long_shortcut_widens_the_bar_instead_of_cutting_the_hints(qapp):
+    host = QWidget()
+    host.resize(1600, 900)
+    widget = HintBarWidget()
+    BottomDock(widget, host)
+    host.show()
+    crowded = Hints(
+        directions=tuple(Direction), overlay=ButtonHint(Button.HOME, "Show/Hide menu"),
+        actions=(ButtonHint(Button.A, "Select " * 4), ButtonHint(Button.B, "Back " * 4)))
+    widget.show_hints(crowded)
+    widget.use_menu_shortcut(MenuShortcut((Button.LB, Button.RB, Button.L3), is_hold=True))
+    qapp.processEvents()
+    assert CARD_WIDTH < widget.width() == widget.width_that_fits()
+    host.deleteLater()

@@ -1,6 +1,6 @@
 """The shortcut that recalls the Home menu: the global one, and what each tile makes of it."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from enum import Enum, auto
 from typing import Protocol
 
@@ -10,6 +10,7 @@ from domain.input.vocabulary import (
     HOME_ALONE, GlobalTrigger, OwnTrigger, Shortcut, TileTrigger, Trigger,
 )
 from domain.shared.choice import Choice
+from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from domain.shared.i18n import translate
 from kasual_kit.pad_controls import PadFamily
 
@@ -97,6 +98,7 @@ class RecallShortcut:
     def __init__(self, preference: RecallShortcutPreference) -> None:
         self._preference = preference
         self._chosen = preference.chosen()
+        self._changes = EventEmitter[None]()
         self._family = PadFamily.XBOX
 
     @property
@@ -122,6 +124,10 @@ class RecallShortcut:
     def choose(self, shortcut: Shortcut) -> None:
         self._preference.set_chosen(shortcut)
         self._chosen = shortcut
+        self._changes.emit(None)
+
+    def on_changed(self, handler: Callable[[], None]) -> Unsubscribe:
+        return self._changes.subscribe(lambda _nothing: handler())
 
     def over(self, tile_trigger: TileTrigger) -> Shortcut:
         if isinstance(tile_trigger, Trigger):

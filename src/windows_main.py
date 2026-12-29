@@ -29,7 +29,8 @@ def main():
     from PyQt6.QtWidgets import QApplication
 
     from session import (
-        build_controller, build_tray, draw_the_controls_in_hand, follow_chosen_display,
+        build_controller, build_tray, draw_the_controls_in_hand, draw_the_menu_shortcut,
+        follow_chosen_display,
         greeted_show, hide_idle_pointer_while_a_gamepad_drives, minimize_if_visible,
         no_screensaver_while_shown, offer_background_hint, quit_once_answered,
         run_onboarding_or_start, setup_logging, sound_follows_kasual,
@@ -252,6 +253,7 @@ def main():
         sound.on_change(desktop.hear_background_sound)
         keyboard.let_escape_mean(desktop.escape_meaning)
         draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
+        draw_the_menu_shortcut(gamepad, desktop)
 
         log_window = LogWindow(log_file=str(log_file))
         tray = build_tray(
@@ -277,6 +279,10 @@ def main():
                           show_menu=controller.show_menu, hide_menu=controller.hide_menu,
                           toggle_menu=controller.toggle_menu,
                           quit=quit_once_answered(app), parent=app)
+
+        from domain.input.menu_shortcut import menu_shortcut_of
+        from infrastructure.windows.apps_pipe import AppsPipe
+        AppsPipe(lambda: menu_shortcut_of(gamepad.shortcut_in_effect()), parent=app)
 
         no_screensaver_while_shown(app, desktop, WindowsScreenSaverInhibitor())
         wire_notification_badge(notification_source, desktop)

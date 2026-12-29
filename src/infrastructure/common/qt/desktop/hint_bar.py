@@ -24,6 +24,7 @@ from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin, pro
 from infrastructure.common.qt.overlays.home_menu_content import CARD_WIDTH
 from kasual_kit.hint_bar import BAR_HEIGHT, BAR_RADIUS, HintBarLook, HintBarWidget
 from kasual_kit.hints import Hints
+from kasual_kit.menu_shortcut import MenuShortcut
 from kasual_kit.glyph_set import GlyphSet
 
 _ANCHORS   = Anchor.BOTTOM | Anchor.LEFT | Anchor.RIGHT
@@ -146,7 +147,12 @@ class HintBar(QWidget, HintBarView, metaclass=ProtocolQtMeta):
         self._bar.use_family(family)
         self._repaint_now()
 
+    def use_menu_shortcut(self, shortcut: MenuShortcut) -> None:
+        self._bar.use_menu_shortcut(shortcut)
+        self._repaint_now()
+
     def _repaint_now(self) -> None:
+        self._bar.setFixedWidth(self._bar.width_that_fits())
         # A deferred update() would leave the stale frame on screen until the next event-loop tick.
         self.layout().activate()
         self.repaint()

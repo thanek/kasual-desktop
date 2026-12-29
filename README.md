@@ -248,6 +248,9 @@ LB, RB and one D-pad direction can, together with another button. A D-pad
 direction always reaches the app as well. The triggers, the sticks and the extra
 buttons of some pads are not recorded.
 
+The hint bar draws the shortcut that works at the moment; an hourglass next to it
+means holding it.
+
 Two narrower settings go before the global one:
 
 1. a tile's own, in its **Settings**;

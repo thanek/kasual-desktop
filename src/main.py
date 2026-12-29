@@ -33,7 +33,8 @@ from PyQt6.QtWidgets import QApplication
 
 from version import get_version, test_api_enabled
 from session import (
-    build_controller, build_tray, draw_the_controls_in_hand, expire_popups_while_a_gamepad_drives,
+    build_controller, build_tray, draw_the_controls_in_hand, draw_the_menu_shortcut,
+    expire_popups_while_a_gamepad_drives,
     follow_chosen_display, greeted_show, hide_idle_pointer_while_a_gamepad_drives,
     minimize_if_visible, no_screensaver_while_shown, offer_background_hint, quit_once_answered,
     run_onboarding_or_start, setup_logging, sound_follows_kasual, start_once_running_stop_on_quit,
@@ -445,6 +446,7 @@ def main() -> None:
                       quit=quit_once_answered(app), parent=app)
 
         draw_the_controls_in_hand(gamepad, keyboard, desktop, pad_connected=gamepad.is_connected())
+        draw_the_menu_shortcut(gamepad, desktop)
         apps_channel = AppsChannel(
             gamepad.on_app_frame, gamepad.on_connected, gamepad.on_pad_holder_changed,
             desktop.app_control.foreground_pid, process_manager.all_running_pids, parent_pid,

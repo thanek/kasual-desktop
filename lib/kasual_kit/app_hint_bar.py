@@ -22,8 +22,10 @@ class AppHintBar(Protocol):
 def hint_bar_for(host: QWidget, translate: Callable[[str], str]) -> AppHintBar:
     if sys.platform == "win32":
         from kasual_kit.hint_bar import BottomDock, HintBarWidget
+        from kasual_kit.menu_shortcut_pipe import MenuShortcutOfAnActiveWindow
         bar = HintBarWidget(translate=translate)
         BottomDock(bar, host)
+        MenuShortcutOfAnActiveWindow(host, bar.use_menu_shortcut)
         return bar
     from kasual_kit.kd_hint_bar import KasualDesktopHintBar
     return KasualDesktopHintBar(translate, parent=host)

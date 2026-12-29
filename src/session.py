@@ -16,6 +16,7 @@ from domain.display.display import DisplayPlacement
 from domain.display.selection import DisplaySelection
 from domain.input.controls_in_hand import ControlsInHand, GlyphsView
 from domain.input.gamepad_signals import GamepadSignals
+from domain.input.menu_shortcut import MenuShortcutView, menu_shortcut_of
 from domain.input.pointer_hiding import PointerHiding
 from domain.notifications.notifier import DesktopNotifier
 from domain.notifications.popups import NotificationPopups
@@ -222,6 +223,10 @@ def draw_the_controls_in_hand(
     gamepad.on_disconnected(lambda _event: controls.pad_disconnected())
     gamepad.on_pad_used(controls.pad_used)
     keyboard.on_keys_used(controls.keys_used)
+
+
+def draw_the_menu_shortcut(gamepad: GamepadSignals, view: MenuShortcutView) -> None:
+    gamepad.on_shortcut_in_effect(lambda shortcut: view.show_menu_shortcut(menu_shortcut_of(shortcut)))
 
 
 def still_frame_of(desktop) -> StillFrame | None:

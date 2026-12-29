@@ -74,6 +74,9 @@ class BaseGamepadWatcher(
         self._pad_used_emitter     = EventEmitter[None]()
         self._pad_holder_emitter   = EventEmitter[bool]()
         self._kasual_desktop_holds_the_pad = False
+        self._shortcut_emitter = EventEmitter[Shortcut]()
+        self._announced_shortcut = self._trigger_in_effect()
+        self._recall_shortcut.on_changed(self._announce_the_shortcut)
 
         # Bound-method slots (not lambdas) so each fan-out runs on the GUI thread
         # and is individually testable.
@@ -198,6 +201,21 @@ class BaseGamepadWatcher(
 
     def set_app_btn_mode_trigger(self, trigger: TileTrigger) -> None:
         self._app_trigger = trigger
+        self._announce_the_shortcut()
+
+    def shortcut_in_effect(self) -> Shortcut:
+        return self._announced_shortcut
+
+    def on_shortcut_in_effect(self, handler: Callable[[Shortcut], None]) -> Unsubscribe:
+        unsubscribe = self._shortcut_emitter.subscribe(handler)
+        handler(self._announced_shortcut)
+        return unsubscribe
+
+    def _announce_the_shortcut(self) -> None:
+        in_effect = self._trigger_in_effect()
+        if in_effect != self._announced_shortcut:
+            self._announced_shortcut = in_effect
+            self._shortcut_emitter.emit(in_effect)
 
     def _trigger_in_effect(self) -> Shortcut:
         return self._recall_shortcut.over(self._app_trigger)
