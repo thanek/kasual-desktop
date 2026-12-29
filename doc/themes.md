@@ -1,12 +1,17 @@
 # Themes and appearance
 
 Kasual Desktop's look is set in **Configuration → Personalization**. This
-page covers four of its settings:
+page covers:
 
 - the **theme**: Simple, Glass or System;
 - the **accent colour**: System, Default, or one of the tile colours;
 - the **rounded corners**: Off, Minimal, Medium or Maximal;
-- the **interface effect**: No effect, Smooth or Gel.
+- the **interface effect**: No effect, Smooth or Gel;
+- the **wallpaper**;
+
+and two settings from the other tabs: the **interface size** and the **background
+sound**. The remaining one, the **font**, is Plus Jakarta Sans by default, with Inter
+and Outfit to choose from.
 
 Picking a theme or an accent colour restarts Kasual Desktop at once and brings it
 back to the same row of the settings, now in the new look. The corners slider waits
@@ -127,3 +132,33 @@ How the interface moves. Worn at once, in every theme.
 
 A new effect is an `InterfaceEffect` in `ui/effects/`, listed there and in
 `domain/appearance/interface_effect.py`.
+
+## Wallpaper
+
+Your desktop's own wallpaper (the default), a picture of your own, a video of your
+own (looped and silent, paused while an app or a game is in front), or an animation:
+drifting lights, light waves or nebula. An animation takes its colours from a
+palette, from the system wallpaper or from a picture you pick, and has sliders for
+its speed and look.
+
+## Background sound
+
+**Configuration → Sound → Background sound** plays music quietly while you
+browse the desktop: one of the bundled tracks or a sound file of your own. It fades in gently and stays on when you switch the audio output.
+
+## Interface size
+
+**Configuration → Screen → Interface size** sets how much of the screen's height a
+highlighted tile takes, whatever the resolution:
+
+- **Large**: a third.
+- **Standard** (the default): a quarter.
+- **Compact**: a fifth.
+
+The bundled File Browser follows the chosen size; other apps do not.
+
+Choosing a size restarts Kasual Desktop at once and brings you back to the
+settings. If you set Qt's own scaling
+(`QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` or `QT_ENABLE_HIGHDPI_SCALING`),
+Kasual Desktop keeps to it and does not offer the sizes. The display scale set in
+Windows changes nothing here: Kasual Desktop goes by the resolution alone.

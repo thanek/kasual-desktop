@@ -64,80 +64,41 @@ No keyboard or mouse needed.
 
 ## Features
 
-- **Gamepad first.** Every screen is driven with the pad, and hint bars show
-  the buttons of the pad in your hand. A keyboard works too (see
-  [Using a keyboard](#using-a-keyboard)).
-- **Tile bar for games and apps.** Steam, Heroic, Lutris, single games, any
-  application. Pinned tiles stay, running windows get their own tiles, and an
-  animated light on a tile tells you the app is running.
-- **All your games on the main screen.** Below your favourites, Kasual Desktop
-  lists the games installed in Steam, Heroic and Lutris (on Windows: Steam,
-  Heroic and Epic Games), with their covers, so
-  you can start any of them without opening the launcher first (see
-  [Libraries](#libraries)).
-- **Made for the TV.** The interface scales so that a tile always takes the same
-  part of the screen, whatever the resolution, and adjusts itself when you switch
-  the TV to a different mode (see
-  [Screen and interface size](#screen-and-interface-size)).
-- **Home menu over games.** Switch apps, close a game, change volume and
-  brightness, read notifications, and set the in-game performance overlay
-  ([HUD](doc/hud.md)) without leaving the game.
-- **Your screen and your speakers.** Choose the monitor Kasual Desktop runs on,
-  and the apps and games you launch open there too. Also choose the audio
-  output it plays through, e.g. the TV instead of the desk speakers,
-  without changing your desktop's own sound settings (see
-  [Audio output](#audio-output)).
-- **Your look and sound.** Choose the theme, the wallpaper (including animated
-  ones and your own videos), background music, fonts and interface effects, all
-  from the pad (see [Personalization](#personalization)).
-- **Steam the way you like it.** The Steam tile opens Big Picture, and switches
-  a Steam that is already running on the desktop to Big Picture too.
+- **Made for the gamepad.** You can do everything with the pad, and hints on the
+  screen show the buttons of the one in your hand. A keyboard works too.
+- **All your games in one place.** Your installed games from Steam, Heroic, Lutris
+  (on Linux) and Epic Games (on Windows) appear on the main screen, below your
+  favourite apps.
+- **Home menu over games.** Switch apps, close a game, change the volume, read
+  notifications or turn on the [performance overlay](doc/hud.md) without leaving
+  the game.
 - **Streaming and the web.** YouTube, Netflix, Prime Video, Apple TV, HBO Max,
-  Canal+ and any other web page, driven with the pad in your installed Firefox (see
-  [Streaming and the web](#streaming-and-the-web)).
-- **Bundled apps.** File Browser, made for the pad.
-- **Stays out of your way.** The mouse pointer hides while the pad is in use,
-  notification banners don't get stuck on screen, and the screen doesn't blank
-  mid-session.
-- **Runs on top of your existing desktop.** No separate session to log into;
-  start it from the application menu or at system startup.
+  Canal+ and any web page, all with the pad.
+- **Made for the TV.** The interface fits any resolution, and you choose the screen
+  and the speakers it uses.
+- **Your look and sound.** Themes, animated wallpapers, fonts, effects and
+  background music.
+- **Runs on top of your desktop.** No separate session to log into; start it like
+  any other app.
 
-## Supported desktops
+## Supported systems
 
 | Desktop | Status | Notes |
 |---|---|---|
 | KDE Plasma 6 | Full | |
-| GNOME 45+ | Full | Uses the bundled Kasual Helper extension; Kasual Desktop helps you turn it on. |
-| Sway | Full | |
-| Hyprland | Full | |
+| GNOME 45+ | Full | |
 | COSMIC | Full | |
-| Cinnamon 6 | Full | In its Wayland session only, which is not the default one. |
-| Raspberry Pi OS (labwc) | Full | See [Raspberry Pi OS](doc/raspberry-pi.md). Older releases on wayfire are untested. |
-| LXQt, other wlroots compositors | Partial | Window switching only where the compositor offers it. |
+| Sway, Hyprland | Full | |
+| Cinnamon 6 | Full | Only in its Wayland session, which is not the default one. |
+| Raspberry Pi OS | Full | See [Raspberry Pi OS](doc/raspberry-pi.md). |
+| LXQt, other wlroots compositors | Partial | Switching windows may not work. |
 | Windows 10 (1809+) / 11 | Experimental | 64-bit only. |
 
-On Linux, Kasual Desktop needs a Wayland session; X11 sessions are not supported,
-and there Kasual Desktop only shows a message saying so.
-Technical details for each desktop are in [doc/compositors.md](doc/compositors.md).
+On Linux, Kasual Desktop needs a Wayland session. More about each desktop is in
+[doc/compositors.md](doc/compositors.md).
 
-## Supported gamepads
-
-Kasual Desktop recognises the pad by its buttons' positions, so the same button
-does the same thing on every pad, and hint bars show the glyphs printed on it:
-
-- **Xbox and Xbox-style pads**, wired or over Bluetooth (including 8BitDo in
-  X-input mode),
-- **PlayStation** (DualShock, DualSense),
-- **Nintendo** (Switch Pro Controller and compatible),
-- **DirectInput pads**: Logitech pads in D mode, 8BitDo pads in D-input mode
-  and licensed DirectInput pads,
-- **generic USB pads**.
-
-On Linux Kasual Desktop takes the pad over while it is in charge and passes it
-on to the games it launches. Games see your controller under its own name and
-can make it rumble. On Windows the pad handling is **experimental**.
-
-In long lists, the **right stick** scrolls quickly through the page.
+**Gamepads:** Xbox, PlayStation, Nintendo Switch Pro, 8BitDo, Logitech and most
+generic USB pads, wired or over Bluetooth.
 
 ## Installation
 
@@ -153,308 +114,74 @@ sudo dnf install ./kasual-desktop-*.noarch.rpm        # Fedora, openSUSE
 sudo pacman -U ./kasual-desktop-*-any.pkg.tar.zst     # Arch Linux
 ```
 
-Then start **Kasual Desktop** from the application menu, or run
-`kasual-desktop`. The package pulls in all dependencies and grants your user
-access to the gamepad, so there is nothing more to configure.
-
-**On GNOME** Kasual Desktop works together with the Kasual Helper extension,
-which the package installs for you. On first launch Kasual Desktop walks you
-through turning it on.
-
-**On Cinnamon** pick the Wayland session on the login screen. Kasual Desktop
-turns its extension on by itself.
-
-To run the latest code from the repository instead, see
-[doc/development.md](doc/development.md).
+Then start **Kasual Desktop** from the application menu. On GNOME it first helps you
+turn on the extension it needs.
 
 ### Windows (experimental)
 
 Download `kasual-desktop-<version>-setup.exe` from
-[GitHub Releases](https://github.com/thanek/kasual-desktop/releases) and run it.
-It needs no administrator rights and brings everything Kasual Desktop runs on,
-which takes about 600 MB on disk.
+[GitHub Releases](https://github.com/thanek/kasual-desktop/releases) and run it. The
+installer is not signed, so if Windows SmartScreen stops it, choose **More info**,
+then **Run anyway**.
 
-The installer is not signed, so Windows SmartScreen may say that it protected your
-PC. Choose **More info**, then **Run anyway**.
-
-The YouTube, Netflix, Prime Video, Apple TV, HBO Max, Canal+ and web tiles need
-Firefox. If you do not have it, the installer can download and install it for you.
-
-Then start **Kasual Desktop** from the Start menu. Without a gamepad turned on it
+Then start **Kasual Desktop** from the Start menu. Until you turn on a gamepad, it
 waits in the system tray.
 
-To update, run the installer of the newer version: it closes a running Kasual
-Desktop, together with its File Browser and web tiles, and keeps your
-tiles and settings. To uninstall, use **Settings → Apps**; the uninstaller asks
-whether to delete your tiles and settings too.
-
-To run the latest code from the repository instead, see
-[doc/development.md](doc/development.md#windows).
+To update, on either system, install the newer version over the old one; your tiles
+and settings stay. To run the latest code instead, see
+[doc/development.md](doc/development.md).
 
 ## First run
 
-On first launch Kasual Desktop offers a list of apps to put on the tile bar:
+Kasual Desktop shows the apps it found, such as Steam, Heroic and the streaming
+services, and you pick the ones you want as tiles. You can also have it start with
+the system and notify you about new versions (it checks GitHub once a day).
+All of this can be changed later.
 
-- **Linux**: File Browser, plus Steam and Heroic when installed,
-  and YouTube, Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox when
-  your Firefox can [take the pad](#streaming-and-the-web).
-- **Windows**: File Browser, plus Steam and Heroic when installed, and YouTube,
-  Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox when Firefox is installed.
-  Steam opens in Big Picture and Heroic in full screen.
+Then press the **Home** button on the pad at any time, also over a game, to open the
+Home menu. In Steam, hold it instead, as Steam uses a short press itself.
 
-There you can also choose to start Kasual Desktop at system startup; the option
-is available later under Configuration → System too, next to the settings of the
-clock: 24-hour time, seconds, the date and the day of the week.
+## Everyday use
 
-The second switch there is **Notify about new versions**, on unless you turn it
-off. Once a day Kasual Desktop then asks GitHub for the number of the latest
-release, sending nothing about you or your computer beyond what every web request
-carries, such as your IP address. A newer release shows up once in the
-notifications and stays visible under Configuration → System, where **Check now**
-looks at once. Kasual Desktop only tells you about it; installing it is up to you.
-A copy run from sources never looks by itself.
+### Tiles and libraries
 
-To see the list again, quit Kasual Desktop and run `kasual-desktop --provisioning`.
+- The **＋** tile adds an app or a game to your favourites.
+- **Y** on a tile opens its actions: move, unpin, settings.
+- An app you started elsewhere gets a tile while it runs; **Pin to menu** keeps it.
+- Your game libraries are listed under the favourites. Choose which ones, and in what
+  order, in **Configuration → Libraries**.
 
-On Windows `kasual-desktop` is not on the `PATH`, so give its full path, here and
-in the commands below:
+You can also [make a tile by hand](doc/tiles.md), for a script, an emulator or a web
+page.
 
-```powershell
-& "$env:LOCALAPPDATA\Programs\Kasual Desktop\kasual-desktop.cmd" --provisioning
-```
+### Streaming and the web
 
-`kasual-desktop show` and `kasual-desktop hide` bring up or minimize an already
-running Kasual Desktop, e.g. from a keyboard shortcut. Starting Kasual Desktop again
-while it runs, e.g. from its icon, brings it up too.
+The streaming tiles and the web browser use your installed Firefox (on Linux any
+except a snap, which is Ubuntu's default). Each tile keeps its own logins, separate
+from your everyday Firefox. If you have no Firefox, the Windows installer can add it.
 
-`kasual-desktop show-menu`, `hide-menu` and `toggle-menu` do the same for the
-Home menu, also over a running application. Bind `kasual-desktop toggle-menu` to
-a global shortcut in your desktop environment to get a Home button on the
-keyboard. A menu opened this way takes the keyboard, so the arrow keys, Enter and
-Escape drive it at once, and closing it gives the keyboard back to the application.
-
-`kasual-desktop quit` closes Kasual Desktop, like Quit in the tray menu.
-
-On Linux the same commands are available on the session bus as `Show`, `Hide`, `ShowMenu`,
-`HideMenu`, `ToggleMenu` and `Quit`:
-
-```sh
-busctl --user call org.consoledesktop.KasualDesktop /Desktop \
-    org.consoledesktop.KasualDesktop.Desktop1 ToggleMenu
-```
-
-## Adding your own tiles
-
-### From the pad
-
-- The **＋** tile at the end of the bar lists installed apps that are not on the
-  bar yet.
-- A running app that has no tile gets a temporary one; **Pin to menu** in its
-  actions (Y) keeps it.
-- The actions of a pinned tile (Y) let you **Move** it, **Unpin** it, or open its
-  **Settings**: the tile colour, and the shortcut that opens the Home menu over
-  this app, when it should differ from the global one.
-
-### The Home menu shortcut
-
-**Configuration → System** sets which shortcut opens the Home menu: pressing or
-holding Home, pressing or holding SELECT + START, or holding START or SELECT
-alone, or **Own shortcut…**, which records one from the pad. Only that one works,
-on Kasual Desktop's own screens too; over an app the others are left to the app.
-Without a pad button for it, the menu opens with the mouse or the keyboard. On
-Windows an app also sees the buttons of the chosen shortcut.
-
-An own shortcut is START, SELECT, X, L3 or R3 held alone, or up to three buttons
-pressed or held together. A, B and Y cannot be used, as they drive Kasual Desktop;
-LB, RB and one D-pad direction can, together with another button. A D-pad
-direction always reaches the app as well. The triggers, the sticks and the extra
-buttons of some pads are not recorded.
-
-The hint bar draws the shortcut that works at the moment; an hourglass next to it
-means holding it.
-
-Two narrower settings go before the global one:
-
-1. a tile's own, in its **Settings**;
-2. its library's, for a game or a recommended app: **Configuration → Libraries**,
-   Y on the library.
-
-Steam answers a press of Home itself, so while the global shortcut is a press of
-Home, the Steam tile and the Steam library use holding Home instead, unless you
-pick another one for them.
-
-### By hand
-
-For anything the list does not offer (a Steam game, an emulator, a script),
-create a `.desktop` file in the tiles folder:
-
-- Linux: `~/.config/kasual-desktop/apps/`
-- Windows: `%APPDATA%\kasual-desktop\apps\`
-
-For example, `~/.config/kasual-desktop/apps/witcher3.desktop`:
-
-```ini
-[Desktop Entry]
-Type=Application
-Name=The Witcher 3
-Exec=steam steam://rungameid/292030
-Categories=Game
-X-Kasual-Icon=fa5s.dragon
-X-Kasual-Color=#8b0000
-X-Kasual-RecallMenuTrigger=HOME_HOLD
-X-Kasual-Order=20
-```
-
-| Key | Meaning |
-|---|---|
-| `Name` | Tile label (required). |
-| `Exec` | Command and arguments (required). On Windows usually the path to a `.lnk` or `.exe`. |
-| `Categories` | Include `Game` for games: it enables the [performance overlay](doc/hud.md) for them. |
-| `Icon` | System icon name, used when `X-Kasual-Icon` is not given. |
-| `X-Kasual-Icon` | A [QtAwesome](https://github.com/spyder-ide/qtawesome) icon name, e.g. `fa5s.gamepad`, `fa5b.steam`. |
-| `X-Kasual-Color` | Tile colour (default `#2e3440`). |
-| `X-Kasual-RecallMenuTrigger` | The shortcut that opens the Home menu over this app: `HOME_PRESS`, `HOME_HOLD`, `SELECT_START_PRESS`, `SELECT_START_HOLD`, `START_HOLD` or `SELECT_HOLD` (held for a second). `GLOBAL`: always the global setting. `GLOBAL_LEAVING_HOME`: the global setting, except that a press of Home becomes holding it. Without the key a game or a recommended app follows its library's setting, and any other tile the global one. |
-| `X-Kasual-MinimizeOnLaunch` | `true`: Kasual Desktop minimizes its home screen when the app starts in a window, so your desktop environment's own desktop shows around it. By default the home screen stays behind the window. Set from the tile's settings. |
-| `X-Kasual-Order` | Position on the bar; lower goes first. |
-| `X-Kasual-Env` | Extra environment variables, `KEY=value;KEY2=value2`. |
-| `X-Kasual-HideGraceMs` | How long Kasual Desktop stays on screen after launching, in milliseconds (default `0`). |
-
-Kasual Desktop reads the folder at startup, so restart it after adding a file.
-
-## Libraries
-
-Below the tile bar, Kasual Desktop shows a section called **Recommended apps**:
-the same apps the [first run](#first-run) offers, ready to start whether or not
-they are on the tile bar. Next comes a
-section for each game launcher it finds: **Steam**, **Heroic** and **Lutris** on
-Linux, **Steam**, **Heroic** and **Epic Games** on Windows. Every installed game gets a tile with its cover (games
-from Epic Games get the launcher's icon); pick it to start the game through its
-launcher. A favourite tile that comes from a library carries the library's badge.
-
-In **Configuration → Libraries** you choose which libraries appear on the main
-screen, in what order, and whether the games' names are shown under their covers.
-The **[＋]** tile lists the same libraries in the same order, hidden ones included.
-
-## Streaming and the web
-
-The YouTube, Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox tiles open
-your installed Firefox in full screen, with an extension that lets the pad drive the
-pages. Each tile has its own profile, so its logins and settings are separate from
-the other tiles and from your everyday Firefox.
-
-On Windows any Firefox will do, from the Microsoft Store or from Mozilla. On Linux
-any Firefox will do except a snap (Ubuntu's default): with a snap Kasual Desktop
-does not offer them.
-
-> **Note:** The Netflix, Prime Video, Apple TV, HBO Max, Canal+ and YouTube tiles are not
-> official apps of these services. They open the services' public websites, so they may
-> look and behave differently from the apps released by the brands' owners. Kasual
+> **Note:** The streaming tiles are not official apps. They open the services' public
+> websites, so they may look and behave differently from the official apps. Kasual
 > Desktop is not affiliated with, endorsed by or supported by Netflix, Amazon,
-> Apple, HBO, Canal+ or Google; all names and trademarks belong to their respective owners.
-> Please report problems with these tiles to
+> Apple, HBO, Canal+ or Google; all names and trademarks belong to their respective
+> owners. Please report problems with these tiles to
 > [Kasual Desktop](https://github.com/thanek/kasual-desktop/issues), not to the
 > services.
 
-The **Firefox** tile is a web browser. It starts on your bookmarks:
+### Making it yours
 
-| Pad | Does |
-|---|---|
-| D-pad / left stick | Move between links, buttons and fields |
-| A | Select; on a text field, open the on-screen keyboard |
-| B | Close what is open |
-| X | Address bar and search |
-| LB / RB | Back / forward |
-| LT / RT | Previous / next section of the page |
-| Right stick | Scroll; with the left stick held down, zoom |
-| Start | Browser bar: reload, home, bookmarks |
+The **Configuration** menu lets you choose, among others:
 
-Any video in full screen gets player controls: A plays and pauses, left and right
-seek, LT / RT change the volume, Y skips an intro where the player offers it.
+- the **screen** and the **size** of the interface,
+- the **audio output**, used only while a gamepad is connected, so your system's own
+  sound settings stay as they are,
+- the **theme, wallpaper, fonts and effects** (see [doc/themes.md](doc/themes.md)),
+- the **background music**,
+- the **shortcut that opens the Home menu**, if your pad has no Home button or a game
+  needs it.
 
-To give a site of your own its own tile, [create one by hand](#by-hand) with this
-`Exec`:
-
-```ini
-Exec=/usr/share/kasual-desktop/apps/web/web.sh https://example.com
-```
-
-On Windows run the script with Kasual Desktop's own Python, with your user name in
-place of `you`:
-
-```ini
-Exec="C:\\Users\\you\\AppData\\Local\\Programs\\Kasual Desktop\\python\\pythonw.exe" "C:\\Users\\you\\AppData\\Local\\Programs\\Kasual Desktop\\apps\\web\\web.py" https://example.com
-```
-
-## Screen and interface size
-
-**Configuration → Screen** picks the screen Kasual Desktop runs on and the
-**Interface size**. Kasual Desktop scales itself to the screen's resolution, so
-a highlighted tile always takes the same part of its height:
-
-- **Large**: a third of the screen.
-- **Standard** (the default): a quarter.
-- **Compact**: a fifth.
-
-The bundled File Browser follows the chosen size; other apps do not.
-
-Choosing a size restarts Kasual Desktop at once and brings you back to the
-settings. If you set Qt's own scaling
-(`QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` or `QT_ENABLE_HIGHDPI_SCALING`),
-Kasual Desktop keeps to it and does not offer the sizes. The display scale set in
-Windows changes nothing here: Kasual Desktop goes by the resolution alone.
-
-## Personalization
-
-**Configuration → Personalization** sets how Kasual Desktop looks and sounds:
-
-- **Theme**: Simple (the default, Kasual Desktop's own flat look), Glass
-  (translucent panes; real glass where the desktop can blur behind it, frosted
-  where it can't) or System (your desktop's own colours). See
-  [doc/themes.md](doc/themes.md) for what each desktop gives them.
-- **Accent colour** and **Rounded corners**.
-- **Fonts** for the interface (Plus Jakarta Sans by default, also Inter and
-  Outfit).
-- **Interface effect**: how the focused button reacts, Smooth (the default) or
-  Gel, or no effect.
-- **Wallpaper**: your desktop's wallpaper (the default), a picture of your own, a
-  video of your own (looped and silent, paused while an app or a game is in
-  front), or an animation: drifting lights, light waves or nebula. An animation
-  takes its colours from a palette, from the system wallpaper or from a picture
-  you pick, and has sliders for its speed and look.
-
-The wallpaper, the interface effect and the font change at once. The theme, the
-accent colour and the corners restart Kasual Desktop, which then brings you back
-to the settings.
-
-**Background sound**, in the **Sound** tab under the audio output, plays music
-quietly while you browse the desktop: one of the bundled tracks or a sound file
-of your own. It fades in gently and stays on when you switch the audio output.
-
-## Using a keyboard
-
-Every screen also works with the keyboard; the hint bars then show keys instead
-of pad buttons.
-
-| Key | Does |
-|---|---|
-| Arrows | Move |
-| Enter | Select |
-| Esc | Back |
-| Space | Flips the switch in focus; elsewhere Actions (like Y on the pad) |
-| `[` / `]` | Previous / next section |
-| `-` / `=` | Volume down / up |
-| Page Up / Page Down | Scroll |
-
-In Firefox, Q stands for X and the Menu key for Start as well.
-
-## Audio output
-
-The **Audio output** setting in the Configuration menu picks the device Kasual
-Desktop plays through while a controller is connected, for example the TV
-instead of the desk speakers. When the controller goes away or Kasual Desktop
-quits, the previous output comes back. Your system's own sound settings are
-never changed: with **Chosen by the system** (the default) Kasual Desktop does
-not touch the sound at all.
+Shortcuts, keyboard keys and commands for scripts are described in
+[doc/controls.md](doc/controls.md).
 
 ## Troubleshooting
 
@@ -471,8 +198,14 @@ not touch the sound at all.
 
 ## Documentation
 
-More in [doc/](doc/): the performance overlay, [themes](doc/themes.md),
-Raspberry Pi OS, details for each desktop, and documentation for developers.
+- [Controls](doc/controls.md): the Home menu shortcut, the web browser, the keyboard,
+  commands
+- [Making your own tiles](doc/tiles.md)
+- [Themes and appearance](doc/themes.md)
+- [Performance overlay](doc/hud.md)
+- [Desktops in detail](doc/compositors.md) and [Raspberry Pi OS](doc/raspberry-pi.md)
+- For developers: [development](doc/development.md),
+  [architecture](doc/architecture.md), [testing](doc/testing.md)
 
 ## License
 
