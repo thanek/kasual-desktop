@@ -19,6 +19,10 @@ in `autotest.conf`.
    from the installed package, so harness and product come from the same build.
 3. Each VM is started if needed, gets the package reinstalled (`--no-install` skips it)
    and goes through its accounts. A VM that was off is powered off afterwards.
+4. Before each login every session on the seat is ended, also the one the VM booted into.
+   GDM answers a session that closes late with a login screen, which takes the seat from
+   the tested account and the input devices with it: `/dev/uinput` stops opening, or a
+   Steam started then finds no pad.
 
 `SHARE_HOST/kasual-desktop` and `SHARE_HOST/dist` belong to the autotest and are
 overwritten on each run; anything else in `SHARE_HOST` stays.

@@ -294,6 +294,12 @@ Inside `harness/`:
 - **Steps against the game**  -  `game.py`: `SteamGame`  -  the windows of a
   `steam_app_<appid>`, the processes behind them, and the way out. Building one
   registers its own shutdown with the session.
+- **Steam's controllers**  -  `steam_controllers.py`: when Steam has the focus and the pad
+  still moves nothing, the run keeps in the artifact (`steam_controllers`) what Steam's
+  `controller.txt` says since Steam started, and which input devices exist, who may open
+  them and who has them open. Devices the account may not open mean its session lost the
+  seat, to a login screen for one: logind hands the access over with it, and a Steam
+  started then finds no controller, while Kasual Desktop keeps the pad it already opened.
 - **The game**  -  `steam_games.py`: the games a run can play (Sheepy, The Witcher 3),
   each with its appid, tile and name and whatever it needs besides  -  for The Witcher 3,
   starting without its RED Launcher (`--launcher-skip`, read from Steam's

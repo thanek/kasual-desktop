@@ -88,6 +88,17 @@ else:
             return None
         return int(after_the_command[1])
 
+    def started_at(pid: int) -> float | None:
+        try:
+            after_the_command = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
+        except OSError:
+            return None
+        return _booted_at() + int(after_the_command[19]) / os.sysconf('SC_CLK_TCK')
+
+    def _booted_at() -> int:
+        return next(int(line.split()[1]) for line in Path('/proc/stat').read_text().splitlines()
+                    if line.startswith('btime '))
+
     def running_with(*wanted: str) -> list[int]:
         found = []
         for entry in os.listdir('/proc'):

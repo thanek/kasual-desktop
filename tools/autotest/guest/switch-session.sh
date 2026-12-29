@@ -71,6 +71,20 @@ end_other_sessions() {
     done < <(getent passwd)
 }
 
+seat_sessions() {
+    loginctl show-seat seat0 -p Sessions --value 2>/dev/null
+}
+
+end_sessions_left_on_the_seat() {
+    local sid
+    for sid in $(seat_sessions); do
+        info "ending session $sid left on the seat"
+        loginctl terminate-session "$sid" 2>/dev/null || true
+    done
+    for _ in $(seq 30); do [[ -z $(seat_sessions) ]] && return; sleep 1; done
+    info "sessions still on the seat: $(seat_sessions)"
+}
+
 pick_session() {
     local s
     for s in "$@"; do
@@ -132,6 +146,7 @@ info "$dm: autologin $user, session $session"
 end_other_sessions
 configure_autologin "$user" "$session"
 systemctl stop display-manager.service
+end_sessions_left_on_the_seat
 systemctl reset-failed "$dm.service" 2>/dev/null || true
 systemctl start display-manager.service
 

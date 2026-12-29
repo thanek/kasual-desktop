@@ -8,7 +8,7 @@ from PyQt6.QtCore import QTimer
 if sys.platform == "win32":
     pytest.skip("behavioural harness is Linux-only", allow_module_level=True)
 
-from tests.behavioral.harness import steam_ui, timeouts
+from tests.behavioral.harness import steam_controllers, steam_ui, timeouts
 from tests.behavioral.harness.report import ScenarioAborted
 from tests.behavioral.harness.screen_holder import wait_until_settled
 from tests.behavioral.harness.steam_ui import Focus, SteamUI
@@ -195,18 +195,29 @@ def searched_for_the_focus(no_pumping, monkeypatch):
     return searches
 
 
+@pytest.fixture
+def asked_about_the_controllers(monkeypatch):
+    sessions = []
+    monkeypatch.setattr(steam_controllers, 'explain_a_pad_steam_ignores', sessions.append)
+    return sessions
+
+
 @pytest.mark.parametrize('press_the_pad', [
     lambda steam: steam_ui.expect_pad_moves_the_focus(steam, _SESSION),
     lambda steam: steam_ui.focus_game(steam, _SESSION, '10', 'Portal'),
 ])
 class TestAnUnansweredPad:
     def test_a_steam_that_lost_the_focus_is_diagnosed(self, searched_for_the_focus,
+                                                      asked_about_the_controllers,
                                                       press_the_pad):
         with pytest.raises(ScenarioAborted):
             press_the_pad(_SteamHoldingFocus(False))
         assert len(searched_for_the_focus) == 1
+        assert asked_about_the_controllers == []
 
-    def test_a_steam_that_still_has_it_is_not(self, searched_for_the_focus, press_the_pad):
+    def test_a_steam_that_still_has_it_is_asked_about_its_controllers(
+            self, searched_for_the_focus, asked_about_the_controllers, press_the_pad):
         with pytest.raises(ScenarioAborted):
             press_the_pad(_SteamHoldingFocus(True))
         assert searched_for_the_focus == []
+        assert asked_about_the_controllers == [_SESSION]

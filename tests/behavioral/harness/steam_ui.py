@@ -24,7 +24,7 @@ from dataclasses import dataclass
 import websocket
 from PyQt6.QtCore import QCoreApplication, QEventLoop
 
-from tests.behavioral.harness import timeouts, x11_focus
+from tests.behavioral.harness import steam_controllers, timeouts, x11_focus
 from tests.behavioral.harness.game import STEAM_DIR
 from tests.behavioral.harness.report import ScenarioAborted, report
 from tests.behavioral.harness.session import Session
@@ -479,6 +479,8 @@ def _find_what_brings_the_focus_back(steam: SteamUI, session: Session) -> None:
 
 def _explain_an_unanswered_pad(steam: SteamUI, session: Session) -> None:
     if steam.has_window_focus():
+        if sys.platform != 'win32':
+            steam_controllers.explain_a_pad_steam_ignores(session)
         return
     report('Steam lost the window focus it had', 'INFO', _where_the_focus_is(steam, session))
     _find_what_brings_the_focus_back(steam, session)
