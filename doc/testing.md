@@ -14,7 +14,8 @@ factory wiring, port conformance) with the OS mocked. Fast, offline,
 CI-friendly; the bulk of the coverage. `./test.sh` also runs the bundled apps'
 tests in `apps/*/tests`, which a bare `pytest` skips.
 
-CI (`.github/workflows/ci.yml`) runs the unit suite on Ubuntu 24.04.
+CI (`.github/workflows/ci.yml`) runs the unit suite on Ubuntu 24.04 and on Windows,
+where the dependencies are the ones the installer ships.
 
 ## Behavioral suite
 

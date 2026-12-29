@@ -47,3 +47,26 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: ./test.sh --tb=short -q
+
+  test-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m venv venv
+          .\venv\Scripts\python.exe -m pip install --disable-pip-version-check --only-binary :all: `
+            -r packaging\windows\requirements.txt pytest pytest-qt
+
+      - name: Run tests
+        run: .\test.ps1 --tb=short -q -rs
