@@ -73,6 +73,8 @@ The recipes of Prime Video and Apple TV (`src/sites/prime_video.js`, `src/sites/
 - On Apple TV the footer, the subscription banner, the devices section and the questions are hidden. The mute button, a tile's "more" menu and the rows' headings are out of the D-pad's way, though the subtitles in the player open from the same kind of menu button and stay reachable; the player's share and fullscreen buttons are hidden; LT / RT still reach the headings, which list the whole row.
 - Apple serves its American store at an address without a region, where an account from another country is asked to pick its region on every visit. `src/sites/apple_tv_home_page.js` goes straight to the region of the account, or of the connection when nobody has signed in yet, and asks for the language of the browser, which the site then keeps on its links; a language Apple does not offer there falls back to the region's own. It does so once per tab, as Apple sends a region it does not serve back to the same address.
 
+The recipe of HBO Max (`src/sites/hbo_max.js`) is the generic adapter without our ring, as the site marks the focus itself. Signing in happens on `auth.hbomax.com`, which has no recipe and keeps the ring.
+
 Signing in to Prime Video happens on Amazon's hosts, which have no recipe, so the browser bar is there.
 
 ### YouTube
@@ -83,7 +85,7 @@ A tile with `https://www.youtube.com/tv` opens the version YouTube makes for TVs
 
 ## Web pages
 
-The kiosk launcher (`apps/web/web.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bridge Firefox starts inherits it and asks the extension to browse the web. Only then does `src/background/site_registration.js` register the generic adapter (`src/sites/web.js`) on every page except the hosts with an adapter of their own (Netflix, Prime Video, Apple TV, the test page), in every frame. The bridge often answers after the kiosk's first page has started loading, so every page that finishes loading is also checked and given the adapter if it has none. An ordinary Firefox window never gets it.
+The kiosk launcher (`apps/web/web.sh`) exports `KASUAL_DESKTOP_KIOSK=1`; the bridge Firefox starts inherits it and asks the extension to browse the web. Only then does `src/background/site_registration.js` register the generic adapter (`src/sites/web.js`) on every page except the hosts with an adapter of their own (Netflix, Prime Video, Apple TV, HBO Max, the test page), in every frame. The bridge often answers after the kiosk's first page has started loading, so every page that finishes loading is also checked and given the adapter if it has none. An ordinary Firefox window never gets it.
 
 | Pad | Web page |
 |---|---|
