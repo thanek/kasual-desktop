@@ -75,7 +75,7 @@ The recipes of Prime Video, Apple TV and HBO Max (`src/sites/prime_video.js`, `s
 - Apple serves its American store at an address without a region, where an account from another country is asked to pick its region on every visit. `src/sites/apple_tv_home_page.js` goes straight to the region of the account, or of the connection when nobody has signed in yet, and asks for the language of the browser, which the site then keeps on its links; a language Apple does not offer there falls back to the region's own. It does so once per tab, as Apple sends a region it does not serve back to the same address.
 - On HBO Max the side menu, once open, keeps the focus to itself until B closes it. The footer is hidden; the tiles' "more" menus, the links for screen readers and the link behind the big picture are out of the D-pad's way.
 
-Signing in to Prime Video happens on Amazon's hosts and to HBO Max on `auth.hbomax.com`, which have no recipe, so our ring and the browser bar are there.
+Signing in to Prime Video happens on Amazon's hosts, which have no recipe, so our ring and the browser bar are there.
 
 ### YouTube
 

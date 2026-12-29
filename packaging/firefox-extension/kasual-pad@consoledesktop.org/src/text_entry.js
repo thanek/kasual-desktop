@@ -14,7 +14,7 @@
 
   KasualPad.replaceText = (input, text) => {
     input.value = text;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
   };
 
   KasualPad.waitFor = (find, timeoutMs) => new Promise((resolve) => {
