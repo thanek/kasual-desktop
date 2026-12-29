@@ -4,6 +4,7 @@ from domain.catalog.app import App
 from domain.provisioning.add_apps import AppOffer
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf
+from domain.provisioning.recommended_apps import RECOMMENDED
 from infrastructure.common.qt.overlays.add_app_overlay import AddAppOverlay
 from kasual_kit.navigation import Event
 
@@ -32,7 +33,7 @@ class FakeShelf:
 def _overlay(mock_gamepad, shelf=None, offer=None, closed=None):
     shelf = shelf or FakeShelf()
     overlay = AddAppOverlay(
-        mock_gamepad, MagicMock(), offer or AppOffer([STEAM, FILES], [GIMP, ZED]),
+        mock_gamepad, MagicMock(), offer or AppOffer([GameShelf(RECOMMENDED, [STEAM, FILES])], [GIMP, ZED]),
         is_on=shelf.is_on, flip=shelf.flip,
         on_close=lambda: (closed if closed is not None else []).append(1),
     )
@@ -48,13 +49,13 @@ class TestShowing:
     def test_recommended_apps_come_first_then_the_others(self, mock_gamepad):
         overlay, _ = _overlay(mock_gamepad)
         assert [row.text().strip() for row in overlay._rows] == ["Steam", "Files", "Gimp", "Zed"]
-        assert _captions(overlay) == ["Recommended", "Others"]
+        assert _captions(overlay) == ["Recommended apps", "Others"]
 
-    def test_each_game_library_sits_between_recommended_and_others(self, mock_gamepad):
-        offer = AppOffer([STEAM], [GIMP], [GameShelf("Steam", [ZED])])
+    def test_the_libraries_come_in_the_order_they_are_offered(self, mock_gamepad):
+        offer = AppOffer([GameShelf("Steam", [ZED]), GameShelf(RECOMMENDED, [STEAM])], [GIMP])
         overlay, _ = _overlay(mock_gamepad, offer=offer)
-        assert [row.text().strip() for row in overlay._rows] == ["Steam", "Zed", "Gimp"]
-        assert _captions(overlay) == ["Recommended", "Steam library", "Others"]
+        assert [row.text().strip() for row in overlay._rows] == ["Zed", "Steam", "Gimp"]
+        assert _captions(overlay) == ["Steam library", "Recommended apps", "Others"]
 
     def test_a_group_with_nothing_to_offer_is_left_out(self, mock_gamepad):
         overlay, _ = _overlay(mock_gamepad, offer=AppOffer([], [GIMP]))
@@ -138,7 +139,7 @@ class TestClosing:
 class TestRightStick:
     def test_scrolls_a_long_list_and_the_cursor_follows(self, mock_gamepad):
         others = [_candidate(f"app{number:02}") for number in range(40)]
-        overlay, _ = _overlay(mock_gamepad, offer=AppOffer([STEAM], others))
+        overlay, _ = _overlay(mock_gamepad, offer=AppOffer([GameShelf(RECOMMENDED, [STEAM])], others))
         overlay.show()
         scrollbar = overlay._scroll.verticalScrollBar()
         for _ in range(10):

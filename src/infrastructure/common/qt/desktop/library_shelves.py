@@ -10,7 +10,7 @@ from domain.catalog.app_status import AppStatus
 from domain.navigation.bar_views import ShelvesFocusView
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.game_library import GameShelf
-from domain.shared.i18n import translate
+from domain.provisioning.recommended_apps import library_title
 from infrastructure.common.qt._meta import ProtocolQtMeta
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.effects.focus_trail import FocusTrail
@@ -33,10 +33,6 @@ class ShelfTitle(QLabel):
     def set_focused(self, focused: bool) -> None:
         color = styles.colors().text if focused else styles.colors().text_soft
         self.setStyleSheet(styles.label(_TITLE_PX, color))
-
-
-def library_title(launcher: str) -> str:
-    return translate("Desktop", "{0} library").format(launcher)
 
 
 @dataclass

@@ -175,9 +175,10 @@ def main():
     from infrastructure.windows.catalog.epic_library import EpicLibrary
     from infrastructure.windows.catalog.game_libraries import heroic_library, steam_library
     from domain.provisioning.library_arrangement import LibraryArrangement
-    libraries = [steam_library(), heroic_library(), EpicLibrary()]
+    from domain.provisioning.recommended_apps import RecommendedApps
+    libraries = [RecommendedApps(provisioning_uc), steam_library(), heroic_library(), EpicLibrary()]
     app_adder = AppAdder(
-        StartMenuApps(), provisioning_uc, provisioning, libraries=libraries,
+        StartMenuApps(), provisioning, libraries=libraries,
         arrangement=LibraryArrangement(
             DesktopLibraryPreference(), [library.launcher for library in libraries]))
 

@@ -28,6 +28,7 @@ from domain.input.recall_buttons import RecallButton
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.provisioning.library_shortcuts import LibraryShortcuts
+from domain.provisioning.recommended_apps import library_name
 from domain.shared.choice import Choice
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
@@ -394,7 +395,7 @@ class LibrariesGroup:
         libraries = self._arrangement.libraries()
         last = len(libraries) - 1
         for place, library in enumerate(libraries):
-            frame, label, switch = labelled_switch(library.launcher, library.visible)
+            frame, label, switch = labelled_switch(library_name(library.launcher), library.visible)
             rows.append((label, switch))
             options = (partial(self._open_shortcuts, host, place, self._shortcuts)
                        if self._shortcuts is not None else None)
@@ -415,7 +416,7 @@ class LibrariesGroup:
     def _open_shortcuts(self, host: SettingsHost, place: int, shortcuts: LibraryShortcuts) -> None:
         library = self._arrangement.libraries()[place].launcher
         host.open_above(ChoicePicker(
-            translate("Kasual Desktop", "{0} — opening the Home Menu").format(library),
+            translate("Kasual Desktop", "{0} — opening the Home Menu").format(library_name(library)),
             shortcuts.choices(library), partial(shortcuts.choose, library),
             host.gamepad, host.feedback, dim=False))
 
@@ -430,7 +431,7 @@ class LibrariesGroup:
 
     def _show(self, rows: list[tuple[QLabel, ToggleSwitch]], animate: bool = True) -> None:
         for (label, switch), library in zip(rows, self._arrangement.libraries()):
-            label.setText(library.launcher)
+            label.setText(library_name(library.launcher))
             switch.set_on(library.visible, animate=animate)
 
 

@@ -60,7 +60,7 @@ No keyboard or mouse needed.
   lists the games installed in Steam, Heroic and Lutris (on Windows: Steam,
   Heroic and Epic Games), with their covers, so
   you can start any of them without opening the launcher first (see
-  [Game libraries](#game-libraries)).
+  [Libraries](#libraries)).
 - **Made for the TV.** The interface scales so that a tile always takes the same
   part of the screen, whatever the resolution, and adjusts itself when you switch
   the TV to a different mode (see
@@ -254,7 +254,8 @@ means holding it.
 Two narrower settings go before the global one:
 
 1. a tile's own, in its **Settings**;
-2. for a game, its library's: **Configuration → Libraries**, Y on the library.
+2. its library's, for a game or a recommended app: **Configuration → Libraries**,
+   Y on the library.
 
 Steam answers a press of Home itself, so while the global shortcut is a press of
 Home, the Steam tile and the Steam library use holding Home instead, unless you
@@ -290,7 +291,7 @@ X-Kasual-Order=20
 | `Icon` | System icon name, used when `X-Kasual-Icon` is not given. |
 | `X-Kasual-Icon` | A [QtAwesome](https://github.com/spyder-ide/qtawesome) icon name, e.g. `fa5s.gamepad`, `fa5b.steam`. |
 | `X-Kasual-Color` | Tile colour (default `#2e3440`). |
-| `X-Kasual-RecallMenuTrigger` | The shortcut that opens the Home menu over this app: `HOME_PRESS`, `HOME_HOLD`, `SELECT_START_PRESS`, `SELECT_START_HOLD`, `START_HOLD` or `SELECT_HOLD` (held for a second). `GLOBAL`: always the global setting. `GLOBAL_LEAVING_HOME`: the global setting, except that a press of Home becomes holding it. Without the key a game follows its library's setting, and any other tile the global one. |
+| `X-Kasual-RecallMenuTrigger` | The shortcut that opens the Home menu over this app: `HOME_PRESS`, `HOME_HOLD`, `SELECT_START_PRESS`, `SELECT_START_HOLD`, `START_HOLD` or `SELECT_HOLD` (held for a second). `GLOBAL`: always the global setting. `GLOBAL_LEAVING_HOME`: the global setting, except that a press of Home becomes holding it. Without the key a game or a recommended app follows its library's setting, and any other tile the global one. |
 | `X-Kasual-MinimizeOnLaunch` | `true`: Kasual Desktop minimizes its home screen when the app starts in a window, so your desktop environment's own desktop shows around it. By default the home screen stays behind the window. Set from the tile's settings. |
 | `X-Kasual-Order` | Position on the bar; lower goes first. |
 | `X-Kasual-Env` | Extra environment variables, `KEY=value;KEY2=value2`. |
@@ -298,16 +299,18 @@ X-Kasual-Order=20
 
 Kasual Desktop reads the folder at startup, so restart it after adding a file.
 
-## Game libraries
+## Libraries
 
-Below the tile bar, Kasual Desktop shows a section for each game launcher it
-finds: **Steam**, **Heroic** and **Lutris** on Linux, **Steam**, **Heroic** and
+Below the tile bar, Kasual Desktop shows a section called **Recommended apps**:
+the same apps the [first run](#first-run) offers, ready to start whether or not
+they are on the tile bar. Next comes a section for each game launcher it finds: **Steam**, **Heroic** and **Lutris** on Linux, **Steam**, **Heroic** and
 **Epic Games** on Windows. Every installed game gets a tile with its cover (games
 from Epic Games get the launcher's icon); pick it to start the game through its
 launcher. A favourite tile that comes from a library carries the library's badge.
 
 In **Configuration → Libraries** you choose which libraries appear on the main
 screen, in what order, and whether the games' names are shown under their covers.
+The **[＋]** tile lists the same libraries in the same order, hidden ones included.
 
 ## Streaming and the web
 

@@ -26,16 +26,6 @@
 </context><context>
     <name>AddAppOverlay</name>
     <message>
-        <location filename="..\src\infrastructure\common\qt\overlays\add_app_overlay.py" line="57" />
-        <source>Recommended</source>
-        <translation>Polecane</translation>
-    </message>
-    <message>
-        <location filename="..\src\infrastructure\common\qt\overlays\add_app_overlay.py" line="58" />
-        <source>{launcher} library</source>
-        <translation>Biblioteka {launcher}</translation>
-    </message>
-    <message>
         <location filename="..\src\infrastructure\common\qt\overlays\add_app_overlay.py" line="60" />
         <source>Others</source>
         <translation>Pozostałe</translation>
@@ -138,7 +128,12 @@ Wyloguj się i wybierz na ekranie logowania sesję Wayland, na przykład „Cinn
         <translation>Przypnij do menu</translation>
     </message>
     <message>
-        <location filename="..\src\infrastructure\common\qt\desktop\library_shelves.py" line="39" />
+        <location filename="..\src\domain\provisioning\recommended_apps.py" line="46" />
+        <source>Recommended apps</source>
+        <translation>Polecane aplikacje</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\provisioning\recommended_apps.py" line="52" />
         <source>{0} library</source>
         <translation>Biblioteka {0}</translation>
     </message>

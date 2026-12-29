@@ -1,4 +1,4 @@
-"""Which game libraries the home screen shows, and in what order."""
+"""Which libraries the home screen shows, and in what order."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

@@ -466,8 +466,7 @@ first draft of this suite "passed" through.
   The tile menu opening and closing, KD hiding as its pad goes and coming back with it
   must all leave the focus on the tiles: KD's own surfaces mapping under a resting
   pointer, or the pointer seen through another of them, are no hover. Skipped where KD
-  shows no shelf (no installed Steam, Heroic or Lutris game), so it runs on a machine
-  with games, not in the VMs.
+  shows no shelf, which takes hiding every library in Configuration → Libraries.
 - **`pointer_hiding`**  -  a virtual pad, a virtual absolute mouse and a watch on whether
   the desktop draws the pointer. With the pad connected the resting pointer must hide,
   and moving the mouse must bring it back  -  over KD, and over the File Browser launched

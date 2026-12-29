@@ -26,16 +26,6 @@
 </context><context>
     <name>AddAppOverlay</name>
     <message>
-        <location filename="..\src\infrastructure\common\qt\overlays\add_app_overlay.py" line="57" />
-        <source>Recommended</source>
-        <translation>Recommended</translation>
-    </message>
-    <message>
-        <location filename="..\src\infrastructure\common\qt\overlays\add_app_overlay.py" line="58" />
-        <source>{launcher} library</source>
-        <translation>{launcher} library</translation>
-    </message>
-    <message>
         <location filename="..\src\infrastructure\common\qt\overlays\add_app_overlay.py" line="60" />
         <source>Others</source>
         <translation>Others</translation>
@@ -139,7 +129,12 @@ Log out and choose a Wayland session on the login screen, for example "Cinnamon 
         <translation>Pin to menu</translation>
     </message>
     <message>
-        <location filename="..\src\infrastructure\common\qt\desktop\library_shelves.py" line="39" />
+        <location filename="..\src\domain\provisioning\recommended_apps.py" line="46" />
+        <source>Recommended apps</source>
+        <translation>Recommended apps</translation>
+    </message>
+    <message>
+        <location filename="..\src\domain\provisioning\recommended_apps.py" line="52" />
         <source>{0} library</source>
         <translation>{0} library</translation>
     </message>

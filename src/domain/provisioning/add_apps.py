@@ -1,6 +1,5 @@
 from collections.abc import Sequence
-from dataclasses import dataclass, field
-from typing import Protocol
+from dataclasses import dataclass
 
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
@@ -10,26 +9,20 @@ from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.provisioning.ports import GameLibrary, InstalledApps, PinnedApps
 
 
-class StarterApps(Protocol):
-    def candidates(self) -> list[CandidateApp]: ...
-
-
 @dataclass(frozen=True)
 class AppOffer:
-    recommended: list[CandidateApp]
+    libraries: list[GameShelf]
     others: list[CandidateApp]
-    libraries: list[GameShelf] = field(default_factory=list)
 
     def is_empty(self) -> bool:
-        return not self.recommended and not self.others and not self.libraries
+        return not self.libraries and not self.others
 
 
 class AppAdder:
-    def __init__(self, installed: InstalledApps | None, starters: StarterApps, store: PinnedApps,
+    def __init__(self, installed: InstalledApps | None, store: PinnedApps,
                  libraries: Sequence[GameLibrary] = (),
                  arrangement: LibraryArrangement | None = None) -> None:
         self._installed = installed
-        self._starters = starters
         self._store = store
         self._libraries = libraries
         self._arrangement = arrangement
@@ -39,14 +32,13 @@ class AppAdder:
         return self._arrangement
 
     def offer(self) -> AppOffer:
-        recommended = sorted(self._starters.candidates(), key=lambda c: c.order)
         shelves = self._scanned_shelves()
         if self._arrangement is not None:
             shelves = self._arrangement.ordered(shelves)
-        offered_above = [*recommended, *(game for shelf in shelves for game in shelf.games)]
+        offered_above = [game for shelf in shelves for game in shelf.games]
         others = [c for c in self._installed_apps()
                   if not any(offered.makes_redundant(c.app) for offered in offered_above)]
-        return AppOffer(recommended, order_for_adding(others), shelves)
+        return AppOffer(shelves, order_for_adding(others))
 
     def _installed_apps(self) -> list[CandidateApp]:
         return self._installed.scan() if self._installed is not None else []

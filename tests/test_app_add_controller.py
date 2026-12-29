@@ -5,6 +5,7 @@ from domain.catalog.catalog import AppCatalog
 from domain.catalog.live_catalog import LiveCatalog
 from domain.provisioning.add_apps import AppAdder
 from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.recommended_apps import RecommendedApps
 from infrastructure.common.qt.desktop.app_add_controller import AppAddController
 
 
@@ -85,7 +86,7 @@ def _controller(mock_gamepad, pinned=(), recommended=(STEAM,), others=(GIMP,), l
     store = FakeStore()
     restored = []
     controller = AppAddController(
-        apps, AppAdder(FakeSource(others), FakeSource(recommended), store),
+        apps, AppAdder(FakeSource(others), store, [RecommendedApps(FakeSource(recommended))]),
         mock_gamepad, MagicMock(), FakeTileBar(apps), MagicMock(), MagicMock(),
         restore_hints=lambda: restored.append(1), lookup=lookup or LookupAnsweringAtOnce(),
     )

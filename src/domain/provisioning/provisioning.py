@@ -25,6 +25,9 @@ class Provisioning:
         self._bundled_base = bundled_base
 
     def candidates(self) -> list[CandidateApp]:
+        return sorted(self._available(), key=lambda candidate: candidate.order)
+
+    def _available(self) -> list[CandidateApp]:
         extras = self._discovery.extra_candidates()
         if extras:
             # A platform with its own starter list: its entries resolve where the

@@ -11,6 +11,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 from domain.provisioning.add_apps import AppAdder
+from domain.provisioning.recommended_apps import RecommendedApps
 from infrastructure.windows.catalog.app_discovery import (
     WindowsAppDiscovery, _default_candidates, builtin_candidates,
 )
@@ -192,7 +193,7 @@ class TestAddAppOffer:
              patch(f"{_DISCOVERY}.store_client", return_value=store), \
              patch("infrastructure.windows.catalog.installed_apps._scan_start_menu",
                    return_value=self._START_MENU):
-            offer = AppAdder(StartMenuApps(), _Starters(), store=None).offer()
+            offer = AppAdder(StartMenuApps(), None, [RecommendedApps(_Starters())]).offer()
         return [c.app.name for c in offer.others]
 
     def test_start_menu_apps_already_recommended_are_not_repeated(self):

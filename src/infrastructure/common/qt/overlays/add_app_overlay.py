@@ -8,6 +8,7 @@ from domain.input.pad_control import PadControl
 from domain.menu.cursor import MenuCursor
 from domain.provisioning.add_apps import AppOffer
 from domain.provisioning.candidate import CandidateApp
+from domain.provisioning.recommended_apps import library_title
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
@@ -54,9 +55,7 @@ class AddAppOverlay(BaseOverlay):
         layout.addWidget(self._scroll)
 
         groups = [
-            (self.tr("Recommended"), offer.recommended),
-            *((self.tr("{launcher} library").format(launcher=shelf.launcher), shelf.games)
-              for shelf in offer.libraries),
+            *((library_title(shelf.launcher), shelf.games) for shelf in offer.libraries),
             (self.tr("Others"), offer.others),
         ]
         for caption, candidates in groups:

@@ -6,7 +6,7 @@ from typing import Protocol
 from domain.catalog.app import App
 from domain.input.recall_shortcut import RecallShortcut
 from domain.input.vocabulary import GlobalTrigger, TileTrigger
-from domain.provisioning.game_origin import launcher_of
+from domain.provisioning.game_origin import library_of
 from domain.provisioning.steam_games import STEAM
 from domain.shared.choice import Choice
 from domain.shared.i18n import translate
@@ -41,18 +41,18 @@ class LibraryShortcuts:
         self._preference.set_chosen(self._chosen)
 
     def trigger_over(self, app: App) -> TileTrigger:
-        library = launcher_of(app)
+        library = library_of(app)
         if library is None or app.recall_menu_trigger is not GlobalTrigger.NOT_CHOSEN:
             return app.recall_menu_trigger
-        return self._trigger_of(library.name)
+        return self._trigger_of(library)
 
     def tile_choices(self, app: App) -> list[Choice[TileTrigger]]:
         choices = self._recall_shortcut.tile_choices(app.recall_menu_trigger)
-        library = launcher_of(app)
+        library = library_of(app)
         if library is None:
             return choices
         follows = app.recall_menu_trigger is GlobalTrigger.NOT_CHOSEN
-        in_effect = self._recall_shortcut.over(self._trigger_of(library.name))
+        in_effect = self._recall_shortcut.over(self._trigger_of(library))
         as_library = translate("Kasual Desktop", "Library setting ({0})").format(self._recall_shortcut.label(in_effect))
         return [
             Choice(as_library, GlobalTrigger.NOT_CHOSEN, pickable=True, chosen=follows),

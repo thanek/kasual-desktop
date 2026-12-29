@@ -3,6 +3,7 @@
 from domain.catalog.app import App
 from domain.provisioning.add_apps import AppAdder, AppOffer
 from domain.provisioning.game_library import GameShelf
+from domain.provisioning.recommended_apps import RECOMMENDED, RecommendedApps
 from domain.provisioning.heroic_games import HeroicInstall, heroic_shelf
 from domain.provisioning.steam_games import SteamInstall, steam_game
 from domain.provisioning.candidate import CandidateApp
@@ -358,12 +359,27 @@ class TestAppAdder:
         return starter_candidates(FakeDiscovery({"steam", "heroic"}), "/opt/kd")
 
     def _adder(self, installed=(), store=None, libraries=()):
-        return AppAdder(FakeInstalledApps(installed), FakeStarters(self._starters()),
-                        store or FakePinnedApps(), libraries)
+        return AppAdder(FakeInstalledApps(installed), store or FakePinnedApps(),
+                        [self._recommended(self._starters()), *libraries])
+
+    @staticmethod
+    def _recommended(starters):
+        return RecommendedApps(FakeStarters(starters))
+
+    @staticmethod
+    def _recommended_offer(adder):
+        return adder.offer().libraries[0].games
 
     def test_recommends_the_onboarding_apps_in_their_order(self):
-        offer = self._adder().offer()
-        assert [c.key for c in offer.recommended] == ["steam", "heroic", "files"]
+        provisioning = Provisioning(FakePinnedApps(), FakeDiscovery({"steam", "heroic"}), "/opt/kd")
+        adder = AppAdder(None, FakePinnedApps(), [RecommendedApps(provisioning)])
+        assert [c.key for c in self._recommended_offer(adder)] == ["steam", "heroic", "files"]
+        assert self._recommended_offer(adder) == provisioning.candidates()
+
+    def test_the_home_screen_shows_the_apps_the_picker_recommends(self):
+        adder = self._adder()
+        assert adder.shelves() == adder.offer().libraries
+        assert [shelf.launcher for shelf in adder.shelves()] == [RECOMMENDED]
 
     def test_others_are_the_installed_apps_well_known_first(self):
         offer = self._adder([_installed("zed", "Zed", "zed"),
@@ -380,15 +396,15 @@ class TestAppAdder:
     def test_the_web_browser_stands_in_for_the_plain_firefox(self):
         adder = AppAdder(FakeInstalledApps([_installed("firefox", "Firefox", "/usr/bin/firefox"),
                                             _installed("zed", "Zed", "zed")]),
-                         FakeStarters(starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")),
-                         FakePinnedApps())
+                         FakePinnedApps(),
+                         [self._recommended(starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd"))])
         assert [c.key for c in adder.offer().others] == ["zed"]
 
     def test_the_web_browser_stands_in_for_a_windows_shortcut_to_firefox(self):
         shortcut = _installed("firefox", "Firefox", "C:\\Programs\\Firefox.lnk", wm_class="firefox")
         adder = AppAdder(FakeInstalledApps([shortcut]),
-                         FakeStarters(starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd")),
-                         FakePinnedApps())
+                         FakePinnedApps(),
+                         [self._recommended(starter_candidates(FakeDiscovery({"firefox"}), "/opt/kd"))])
         assert adder.offer().others == []
 
     def test_the_plain_firefox_stays_on_offer_without_the_web_browser(self):
@@ -402,14 +418,13 @@ class TestAppAdder:
     def test_already_pinned_apps_stay_on_offer(self):
         adder = self._adder()
         existing = [App(name="Steam", command="steam", args=("steam://open/bigpicture",))]
-        steam = adder.offer().recommended[0]
-        assert steam in adder.offer().recommended
+        steam = next(c for c in self._recommended_offer(adder) if c.key == "steam")
         assert adder.is_pinned(steam, existing)
 
     def test_pin_stores_the_app_and_returns_its_tile(self):
         store = FakePinnedApps()
         adder = self._adder(store=store)
-        steam = adder.offer().recommended[0]
+        steam = next(c for c in self._recommended_offer(adder) if c.key == "steam")
         app = adder.pin(steam)
         assert store.appended == [steam]
         assert app.id == "steam-file"
@@ -417,7 +432,7 @@ class TestAppAdder:
     def test_unpin_removes_the_pinned_tile_and_reports_where_it_was(self):
         store = FakePinnedApps()
         adder = self._adder(store=store)
-        steam = adder.offer().recommended[0]
+        steam = next(c for c in self._recommended_offer(adder) if c.key == "steam")
         existing = [App(name="Files", command="files", id="files"),
                     App(name="Steam", command="steam", args=("steam://open/bigpicture",), id="s")]
         assert adder.unpin(steam, existing) == 1
@@ -426,7 +441,7 @@ class TestAppAdder:
     def test_unpin_of_an_unpinned_app_does_nothing(self):
         store = FakePinnedApps()
         adder = self._adder(store=store)
-        assert adder.unpin(adder.offer().recommended[0], []) is None
+        assert adder.unpin(self._recommended_offer(adder)[0], []) is None
         assert store.removed == []
 
     def test_offer_is_empty_without_any_app(self):
@@ -434,11 +449,12 @@ class TestAppAdder:
 
     def test_a_library_with_games_is_offered_as_its_own_shelf(self):
         offer = self._adder(libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])]).offer()
-        assert [(s.launcher, [g.key for g in s.games]) for s in offer.libraries] == [("Steam", ["steam_1"])]
+        assert [(s.launcher, [g.key for g in s.games]) for s in offer.libraries[1:]] == [("Steam", ["steam_1"])]
         assert not offer.is_empty()
 
     def test_an_empty_library_is_left_out(self):
-        assert self._adder(libraries=[FakeLibrary("Steam", [])]).offer().libraries == []
+        offer = self._adder(libraries=[FakeLibrary("Steam", [])]).offer()
+        assert [shelf.launcher for shelf in offer.libraries] == [RECOMMENDED]
 
     def test_a_game_shortcut_among_installed_apps_is_offered_only_in_its_library(self):
         shortcut = _installed("Cyberpunk", "Cyberpunk", "steam", args=("steam://rungameid/1",))
@@ -448,7 +464,7 @@ class TestAppAdder:
     def test_the_heroic_launcher_stays_offered_beside_its_games(self):
         heroic = _installed("com.heroicgameslauncher.hgl", "Heroic Games Launcher", "heroic")
         hades = heroic_shelf([HeroicInstall("Min", "legendary", "Hades")])
-        adder = AppAdder(FakeInstalledApps([heroic]), FakeStarters([]), FakePinnedApps(),
+        adder = AppAdder(FakeInstalledApps([heroic]), FakePinnedApps(),
                          [FakeLibrary("Heroic", hades.games)])
         offer = adder.offer()
         assert [c.key for c in offer.others] == ["com.heroicgameslauncher.hgl"]
@@ -458,7 +474,7 @@ class TestAppAdder:
         from tests.test_library_arrangement import FakePreference
         arrangement = LibraryArrangement(FakePreference(order=["Heroic", "Steam"], hidden=["Steam"]),
                                          ["Steam", "Heroic"])
-        adder = AppAdder(FakeInstalledApps([]), FakeStarters([]), FakePinnedApps(),
+        adder = AppAdder(FakeInstalledApps([]), FakePinnedApps(),
                          [FakeLibrary("Steam", [_game("1", "Cyberpunk")]),
                           FakeLibrary("Heroic", [_game("2", "Hades")])], arrangement)
         assert [shelf.launcher for shelf in adder.shelves()] == ["Heroic"]
@@ -466,11 +482,11 @@ class TestAppAdder:
 
     def test_without_a_scanner_of_installed_apps_the_starters_are_still_offered(self):
         starters = [_installed("steam", "Steam", "steam")]
-        offer = AppAdder(None, FakeStarters(starters), FakePinnedApps()).offer()
-        assert (offer.recommended, offer.others) == (starters, [])
+        offer = AppAdder(None, FakePinnedApps(), [self._recommended(starters)]).offer()
+        assert (offer.libraries, offer.others) == ([GameShelf(RECOMMENDED, starters)], [])
 
     def test_a_library_game_pinned_from_its_shortcut_counts_as_pinned(self):
         adder = self._adder(libraries=[FakeLibrary("Steam", [_game("1", "Cyberpunk")])])
-        game = adder.offer().libraries[0].games[0]
+        game = adder.offer().libraries[1].games[0]
         existing = [App(name="Cyberpunk", command="steam", args=("steam://rungameid/1",))]
         assert adder.is_pinned(game, existing)

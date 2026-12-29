@@ -121,6 +121,7 @@ from domain.display.rescale import RescaleWhenIdle
 from domain.display.selection import DisplaySelection
 from domain.appearance.interface_size import InterfaceSizeSelection
 from domain.provisioning.library_arrangement import LibraryArrangement
+from domain.provisioning.recommended_apps import RecommendedApps
 from domain.input.recall_shortcut import RecallShortcut
 from domain.system.clock_display import ClockDisplay
 from infrastructure.common.qt.ui import top_surface
@@ -229,10 +230,10 @@ def _quit_if_already_running(app: QApplication, log_file: Path) -> SingleInstanc
 
 
 def _app_adder(provisioning: DesktopAppProvisioning, provisioning_uc: Provisioning) -> AppAdder:
-    libraries = [steam_library(), heroic_library(), LutrisLibrary()]
+    libraries = [RecommendedApps(provisioning_uc), steam_library(), heroic_library(), LutrisLibrary()]
     arrangement = LibraryArrangement(
         DesktopLibraryPreference(), [library.launcher for library in libraries])
-    return AppAdder(XdgInstalledApps(), provisioning_uc, provisioning, libraries=libraries,
+    return AppAdder(XdgInstalledApps(), provisioning, libraries=libraries,
                     arrangement=arrangement)
 
 

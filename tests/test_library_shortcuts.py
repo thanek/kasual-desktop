@@ -6,6 +6,7 @@ from domain.catalog.app import App
 from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut, trigger_label
 from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.provisioning.library_shortcuts import LibraryShortcuts
+from domain.provisioning.recommended_apps import RECOMMENDED
 
 
 class FakePreference:
@@ -21,6 +22,7 @@ class FakePreference:
 
 STEAM_GAME = ("steam", "steam://rungameid/292030")
 HEROIC_GAME = ("xdg-open", "heroic://launch?appName=1")
+NETFLIX = ("/opt/kd/apps/web/web.sh", "https://www.netflix.com")
 STEAM_CLIENT = ("steam", "steam://open/bigpicture")
 
 
@@ -58,8 +60,12 @@ class TestTheTriggerOverAGame:
     def test_steam_games_leave_a_press_of_home_to_steam_until_chosen_otherwise(self):
         assert _shortcuts().trigger_over(_app(STEAM_GAME)) is GlobalTrigger.LEAVING_HOME
 
+    def test_a_recommended_app_follows_the_recommended_library(self):
+        shortcuts = _shortcuts({RECOMMENDED: Trigger.HOME_HOLD})
+        assert shortcuts.trigger_over(_app(NETFLIX)) is Trigger.HOME_HOLD
+
     @pytest.mark.parametrize("launch", [STEAM_CLIENT, ("firefox",)])
-    def test_a_tile_from_no_library_knows_none(self, launch):
+    def test_another_librarys_choice_does_not_reach_it(self, launch):
         assert _shortcuts({"Steam": Trigger.HOME_HOLD}).trigger_over(_app(launch)) is GlobalTrigger.NOT_CHOSEN
 
 
