@@ -3,8 +3,10 @@
 import pytest
 
 from domain.catalog.app import App
-from domain.input.recall_shortcut import RecallShortcut, trigger_label
-from domain.input.vocabulary import CHORDS, GlobalTrigger, RecallKeys, Trigger, tile_trigger_from
+from domain.input.recall_shortcut import OwnShortcut, RecallShortcut, trigger_label
+from domain.input.vocabulary import GlobalTrigger, OwnTrigger, Trigger, tile_trigger_from
+from domain.input.recall_buttons import RecallButton
+from kasual_kit.pad_controls import PadFamily
 
 
 class FakePreference:
@@ -98,6 +100,30 @@ class TestStoredTileTriggers:
         assert app.recall_menu_trigger is trigger
 
 
-def test_every_shortcut_is_labelled_and_has_its_keys():
+def test_every_shortcut_has_a_label_of_its_own():
     assert len({trigger_label(trigger) for trigger in Trigger}) == len(Trigger)
-    assert {trigger.keys for trigger in Trigger} == set(RecallKeys) == {RecallKeys.HOME, *CHORDS}
+
+
+class TestOwnShortcut:
+    _OWN = OwnTrigger(frozenset({RecallButton.LB, RecallButton.DOWN}), is_hold=True)
+
+    def test_is_offered_last_and_marked_once_chosen(self):
+        shortcut = RecallShortcut(FakePreference())
+        assert shortcut.choices()[-1].value is OwnShortcut.TO_BE_RECORDED
+        assert not shortcut.choices()[-1].chosen
+        shortcut.choose(self._OWN)
+        assert [choice.chosen for choice in shortcut.choices()] == [False] * len(Trigger) + [True]
+        assert "LB + ↓" in shortcut.choices()[-1].label
+
+    @pytest.mark.parametrize("tile", list(GlobalTrigger))
+    def test_works_over_tiles_that_follow_the_global_setting(self, tile):
+        shortcut = RecallShortcut(FakePreference(self._OWN))
+        assert shortcut.over(tile) == self._OWN
+        assert "LB + ↓" in shortcut.tile_choices(tile)[0].label
+
+    @pytest.mark.parametrize("family, name", [
+        (PadFamily.XBOX, "LB"), (PadFamily.PLAYSTATION, "L1"), (PadFamily.NINTENDO, "L")])
+    def test_names_the_buttons_as_the_pad_does(self, family, name):
+        shortcut = RecallShortcut(FakePreference())
+        shortcut.name_buttons_as_on(family)
+        assert shortcut.label(self._OWN).endswith(f" {name} + ↓")

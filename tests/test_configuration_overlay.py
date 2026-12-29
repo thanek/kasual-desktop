@@ -31,8 +31,9 @@ from kasual_kit.navigation import Event
 from domain.navigation import hints
 from kasual_kit.hints import Button
 from domain.system.actions import CONFIGURATION, ActionDeps
+from domain.input.recall_buttons import RecallButton
 from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
-from domain.input.vocabulary import GlobalTrigger, Trigger
+from domain.input.vocabulary import GlobalTrigger, OwnTrigger, Trigger
 from domain.provisioning.library_shortcuts import LibraryShortcuts, UnsavedLibraryShortcuts
 from domain.system.clock_display import ClockDisplay, ClockOption, UnsavedClockPreference
 from domain.system.runner import ActionRunner
@@ -519,6 +520,51 @@ class TestRecallShortcutSettings:
         _press(overlay, Event.DOWN, Event.DOWN, Event.SELECT)
         assert shortcut.over(GlobalTrigger.NOT_CHOSEN) is Trigger.SELECT_START_PRESS
         assert overlay._handle_pad in mock_gamepad._stack
+
+    def _record(self, mock_gamepad, *steps):
+        shortcut = RecallShortcut(UnsavedRecallShortcut())
+        overlay = _overlay(mock_gamepad, FakeDisplays(MONITORS), recall_shortcut=shortcut)
+        _open(overlay, "System")
+        _press(overlay, *[Event.DOWN] * len(Trigger), Event.SELECT)
+        self._hold(mock_gamepad, *steps)
+        return overlay, shortcut
+
+    @staticmethod
+    def _hold(mock_gamepad, *steps):
+        for button, down in steps:
+            mock_gamepad._on_heard_hop(button, down)
+
+    def test_a_recorded_button_is_worn_as_a_hold(self, mock_gamepad):
+        overlay, shortcut = self._record(mock_gamepad, (RecallButton.L3, True), (RecallButton.L3, False))
+        assert shortcut.over(GlobalTrigger.NOT_CHOSEN) == OwnTrigger(frozenset({RecallButton.L3}), True)
+        assert "Own: Hold L3" in _labels(overlay)
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+
+    def test_a_recorded_combination_asks_whether_to_press_or_hold(self, mock_gamepad):
+        overlay, shortcut = self._record(
+            mock_gamepad, (RecallButton.LB, True), (RecallButton.DOWN, True),
+            (RecallButton.LB, False), (RecallButton.DOWN, False))
+        for event in (Event.DOWN, Event.SELECT):
+            mock_gamepad.top_handler()(event)
+        assert shortcut.over(GlobalTrigger.NOT_CHOSEN) == OwnTrigger(
+            frozenset({RecallButton.LB, RecallButton.DOWN}), True)
+        assert mock_gamepad.top_handler() == overlay._handle_pad
+
+    def test_a_refused_button_is_explained_and_recording_goes_on(self, mock_gamepad):
+        overlay, shortcut = self._record(mock_gamepad, (RecallButton.LB, True), (RecallButton.LB, False))
+        assert "only together" in overlay._above.note
+        self._hold(mock_gamepad, (RecallButton.R3, True), (RecallButton.R3, False))
+        assert shortcut.over(GlobalTrigger.NOT_CHOSEN) == OwnTrigger(frozenset({RecallButton.R3}), True)
+
+    @pytest.mark.parametrize("by_keyboard", [True, False])
+    def test_backing_out_changes_nothing(self, mock_gamepad, by_keyboard):
+        overlay, shortcut = self._record(mock_gamepad)
+        if by_keyboard:
+            mock_gamepad.inject(Event.CANCEL)
+        else:
+            self._hold(mock_gamepad, (RecallButton.B, True))
+        assert shortcut.over(GlobalTrigger.NOT_CHOSEN) is Trigger.HOME_PRESS
+        assert mock_gamepad.top_handler() == overlay._handle_pad
 
 
 class TestClockSettings:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
@@ -19,13 +20,22 @@ from domain.input.gamepad_events import (
 )
 from domain.input.gamepad_signals import GamepadSignals
 from domain.input.pad_control import PadControl
+from domain.input.recall import RecallChords
+from domain.input.recall_buttons import RECALL_BUTTON_OF, DpadDirections, RecallButton
 from domain.input.recall_shortcut import RecallShortcut, UnsavedRecallShortcut
-from domain.input.vocabulary import GlobalTrigger, TileTrigger, Trigger
+from domain.input.vocabulary import GlobalTrigger, Shortcut, TileTrigger
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from kasual_kit.pad_controls import PadFamily
+from kasual_kit.pad_frame import PadFrame
 from infrastructure.common.qt._meta import ProtocolQtMeta
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class _Listener:
+    handler: Callable[[str], None]
+    on_held: Callable[[frozenset[RecallButton]], None]
 
 
 class BaseGamepadWatcher(
@@ -41,6 +51,7 @@ class BaseGamepadWatcher(
     _nav_hop          = pyqtSignal(str)
     _btn_mode_hop     = pyqtSignal()
     _pad_btn_mode_hop = pyqtSignal()
+    _heard_hop        = pyqtSignal(object, bool)
     _connected_hop    = pyqtSignal(object)
     _disconnected_hop = pyqtSignal()
 
@@ -51,6 +62,10 @@ class BaseGamepadWatcher(
         self._stack = InputFocusStack()   # who receives navigation events (LIFO)
         self._connected = False   # replayed to late subscribers, see on_connected
         self._family = PadFamily.XBOX
+        self._chords = RecallChords(on_recall=self._hop_btn_mode)
+        self._dpad = DpadDirections()
+        self._listener: _Listener | None = None
+        self._heard: frozenset[RecallButton] = frozenset()
 
         self._btn_mode_emitter     = EventEmitter[BtnModePressed]()
         self._connected_emitter    = EventEmitter[GamepadConnected]()
@@ -65,6 +80,7 @@ class BaseGamepadWatcher(
         self._nav_hop.connect(self._on_pad_nav_hop)
         self._btn_mode_hop.connect(self._on_btn_mode_hop)
         self._pad_btn_mode_hop.connect(self._on_pad_btn_mode_hop)
+        self._heard_hop.connect(self._on_heard_hop)
         self._connected_hop.connect(self._on_connected_hop)
         self._disconnected_hop.connect(self._on_disconnected_hop)
 
@@ -81,6 +97,33 @@ class BaseGamepadWatcher(
 
     def _hop_disconnected(self) -> None:
         self._disconnected_hop.emit()
+
+    def _is_listened_to(self) -> bool:
+        listener = self._listener
+        return listener is not None and self._stack.top() == listener.handler
+
+    def _hop_heard(self, button: RecallButton, down: bool) -> None:
+        self._heard_hop.emit(button, down)
+
+    def _hop_heard_in(self, frame: PadFrame) -> None:
+        for buttons, down in ((frame.pressed, True), (frame.released, False)):
+            for button in buttons:
+                if button in RECALL_BUTTON_OF:
+                    self._hop_heard(RECALL_BUTTON_OF[button], down)
+        for direction, down in self._dpad.changes(frame.analogs):
+            self._hop_heard(direction, down)
+
+    def _watch_the_dpad_for_chords(self, frame: PadFrame) -> None:
+        kasual_active = self._stack.suppressed
+        for direction, down in self._dpad.changes(frame.analogs):
+            if down:
+                self._chords.press(direction, kasual_active=kasual_active, trigger=self._trigger_in_effect())
+            else:
+                self._chords.release(direction, suppressed=kasual_active)
+
+    def _forget_what_is_held(self) -> None:
+        self._chords.cancel()
+        self._dpad.forget()
 
     # ── GUI-thread slots ──────────────────────────────────────────────────────
 
@@ -101,14 +144,29 @@ class BaseGamepadWatcher(
         self._activity_emitter.emit(None)
         self._btn_mode_emitter.emit(BtnModePressed())
 
+    def _on_heard_hop(self, button: RecallButton, down: bool) -> None:
+        if not self._is_listened_to():
+            return
+        self._pad_used_emitter.emit(None)
+        self._activity_emitter.emit(None)
+        self._hear(self._heard | {button} if down else self._heard - {button})
+
+    def _hear(self, held: frozenset[RecallButton]) -> None:
+        if held != self._heard:
+            self._heard = held
+            self._listener.on_held(held)
+
     def _on_connected_hop(self, family: PadFamily = PadFamily.XBOX) -> None:
         self._connected = True
         self._family = family
+        self._recall_shortcut.name_buttons_as_on(family)
         self._activity_emitter.emit(None)
         self._connected_emitter.emit(GamepadConnected(family))
 
     def _on_disconnected_hop(self) -> None:
         self._connected = False
+        if self._is_listened_to():
+            self._hear(frozenset())
         self._disconnected_emitter.emit(GamepadDisconnected())
 
     # ── GamepadSignals port ────────────────────────────────────────────────────
@@ -141,8 +199,19 @@ class BaseGamepadWatcher(
     def set_app_btn_mode_trigger(self, trigger: TileTrigger) -> None:
         self._app_trigger = trigger
 
-    def _trigger_in_effect(self) -> Trigger:
+    def _trigger_in_effect(self) -> Shortcut:
         return self._recall_shortcut.over(self._app_trigger)
+
+    def hear_held_buttons(self, while_on_top: Callable[[str], None],
+                          on_held: Callable[[frozenset[RecallButton]], None]) -> Unsubscribe:
+        listener = self._listener = _Listener(while_on_top, on_held)
+        self._heard = frozenset()
+        self._forget_what_is_held()
+
+        def stop() -> None:
+            if self._listener is listener:
+                self._listener = None
+        return stop
 
     def push_handler(self, handler: Callable[[str], None]) -> None:
         self._stack.push(handler)

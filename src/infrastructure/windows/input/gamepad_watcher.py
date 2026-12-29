@@ -19,9 +19,10 @@ from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadFrame, feed
 from kasual_kit.pad_interpreter import PadInterpreter
 from kasual_kit.pygame_pad import PygamePad
-from domain.input.recall import RecallChords, RecallTrigger
+from domain.input.recall import RecallTrigger
+from domain.input.recall_buttons import RECALL_BUTTON_OF, RecallButton
 from domain.input.recall_shortcut import RecallShortcut
-from domain.input.vocabulary import RecallKeys, Trigger
+from domain.input.vocabulary import HOME_ALONE, Trigger
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
 from infrastructure.windows.input.steam_menu import SteamMenu
 from infrastructure.windows.wm import foreground
@@ -35,6 +36,10 @@ _STEAM_IGNORES_GUIDE_HELD_FOR_S = 1.25
 _HOLD_LEFT_ALONE_BY_STEAM_S = _STEAM_IGNORES_GUIDE_HELD_FOR_S + 0.05
 
 _MAY_HAND_THE_SCREEN_TO_AN_APP = frozenset({PadButton.SOUTH, PadButton.EAST})
+
+
+def _recall_buttons(buttons: list[PadButton]) -> list[RecallButton]:
+    return [RECALL_BUTTON_OF[button] for button in buttons if button in RECALL_BUTTON_OF]
 
 
 class WindowsGamepadWatcher(BaseGamepadWatcher):
@@ -55,8 +60,7 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._window_guide_was_pressed_over = 0
         self._steam_menu = SteamMenu()
         self._home = RecallTrigger(
-            RecallKeys.HOME, on_recall=self._recall_kasual_desktop, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
-        self._chords = RecallChords(on_recall=self._hop_btn_mode)
+            HOME_ALONE, on_recall=self._recall_kasual_desktop, hold_seconds=_HOLD_LEFT_ALONE_BY_STEAM_S)
 
         self._interpreter = PadInterpreter(on_event=self._hop_nav)
         self._pad = PygamePad(
@@ -91,15 +95,19 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._hop_disconnected()
 
     def _take_frame(self, frame: PadFrame) -> None:
+        if self._is_listened_to():
+            self._hop_heard_in(frame)
+            return
         self._watch_for_chords(frame)
         feed(self._interpreter, self._with_presses_an_app_could_still_see_held_back(frame))
 
     def _watch_for_chords(self, frame: PadFrame) -> None:
         kasual_active = bool(self._stack)
-        for button in frame.pressed:
+        for button in _recall_buttons(frame.pressed):
             self._chords.press(button, kasual_active=kasual_active, trigger=self._trigger_in_effect())
-        for button in frame.released:
+        for button in _recall_buttons(frame.released):
             self._chords.release(button, suppressed=kasual_active)
+        self._watch_the_dpad_for_chords(frame)
 
     def _with_presses_an_app_could_still_see_held_back(self, frame: PadFrame) -> PadFrame:
         held_back = _MAY_HAND_THE_SCREEN_TO_AN_APP.intersection(frame.pressed) if self._stack else set()
@@ -126,7 +134,9 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         if self._guide_held and not held:
             self._guide_released_at = time.monotonic()
         self._guide_held = held
-        if held:
+        if self._is_listened_to():
+            self._hop_heard(RecallButton.HOME, held)
+        elif held:
             self._window_guide_was_pressed_over = foreground.current_window()
             self._note_whose_press_it_is()
             self._home.press(kasual_active=bool(self._stack), trigger=self._trigger_in_effect())
@@ -144,10 +154,10 @@ class WindowsGamepadWatcher(BaseGamepadWatcher):
         self._hop_btn_mode()
 
     def _forget_what_is_held(self) -> None:
+        super()._forget_what_is_held()
         self._interpreter.reset()
         self._awaiting_release.clear()
         self._home.cancel()
-        self._chords.cancel()
         self._guide_held = False
 
     def refresh(self) -> None:

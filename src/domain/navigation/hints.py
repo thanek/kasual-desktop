@@ -235,6 +235,14 @@ SOUND_CREDITS = Hints(
     ),
 )
 
+SHORTCUT_RECORDER = Hints(
+    directions=(),
+    overlay=None,
+    actions=(
+        ButtonHint(Button.B, translate("HintBar", "Cancel")),
+    ),
+)
+
 NETWORK = Hints(
     directions=(),
     overlay=_HOME_MENU,

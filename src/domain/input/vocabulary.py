@@ -1,22 +1,9 @@
 """How the Home menu is recalled over an app: with which buttons, pressed or held."""
 
-from enum import Enum, StrEnum, auto
+from dataclasses import dataclass
+from enum import StrEnum
 
-from kasual_kit.pad_controls import PadButton
-
-
-class RecallKeys(Enum):
-    HOME         = auto()
-    SELECT_START = auto()
-    START        = auto()
-    SELECT       = auto()
-
-
-CHORDS: dict[RecallKeys, frozenset[PadButton]] = {
-    RecallKeys.SELECT_START: frozenset({PadButton.SELECT, PadButton.START}),
-    RecallKeys.START:        frozenset({PadButton.START}),
-    RecallKeys.SELECT:       frozenset({PadButton.SELECT}),
-}
+from domain.input.recall_buttons import RecallButton
 
 
 class Trigger(StrEnum):
@@ -28,26 +15,38 @@ class Trigger(StrEnum):
     SELECT_HOLD        = "SELECT_HOLD"
 
     @property
-    def keys(self) -> RecallKeys:
-        return _KEYS[self]
+    def buttons(self) -> frozenset[RecallButton]:
+        return _BUTTONS[self]
 
     @property
     def is_hold(self) -> bool:
         return self in _HOLDS
 
 
-_KEYS: dict[Trigger, RecallKeys] = {
-    Trigger.HOME_PRESS:         RecallKeys.HOME,
-    Trigger.HOME_HOLD:          RecallKeys.HOME,
-    Trigger.SELECT_START_PRESS: RecallKeys.SELECT_START,
-    Trigger.SELECT_START_HOLD:  RecallKeys.SELECT_START,
-    Trigger.START_HOLD:         RecallKeys.START,
-    Trigger.SELECT_HOLD:        RecallKeys.SELECT,
+HOME_ALONE = frozenset({RecallButton.HOME})
+_SELECT_AND_START = frozenset({RecallButton.SELECT, RecallButton.START})
+
+_BUTTONS: dict[Trigger, frozenset[RecallButton]] = {
+    Trigger.HOME_PRESS:         HOME_ALONE,
+    Trigger.HOME_HOLD:          HOME_ALONE,
+    Trigger.SELECT_START_PRESS: _SELECT_AND_START,
+    Trigger.SELECT_START_HOLD:  _SELECT_AND_START,
+    Trigger.START_HOLD:         frozenset({RecallButton.START}),
+    Trigger.SELECT_HOLD:        frozenset({RecallButton.SELECT}),
 }
 
 _HOLDS = frozenset({
     Trigger.HOME_HOLD, Trigger.SELECT_START_HOLD, Trigger.START_HOLD, Trigger.SELECT_HOLD,
 })
+
+
+@dataclass(frozen=True)
+class OwnTrigger:
+    buttons: frozenset[RecallButton]
+    is_hold: bool
+
+
+Shortcut = Trigger | OwnTrigger
 
 
 class GlobalTrigger(StrEnum):

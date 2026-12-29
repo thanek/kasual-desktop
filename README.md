@@ -235,11 +235,18 @@ busctl --user call org.consoledesktop.KasualDesktop /Desktop \
 
 ### The Home menu shortcut
 
-**Configuration → System** sets which shortcut opens the Home menu:
-pressing or holding Home, pressing or holding SELECT + START, or holding START or
-SELECT alone. Only that one works, on Kasual Desktop's own screens too; over an
-app the others are left to the app. Without a pad button for it, the menu opens
-with the mouse or the keyboard. On Windows an app also sees the buttons of the chosen shortcut.
+**Configuration → System** sets which shortcut opens the Home menu: pressing or
+holding Home, pressing or holding SELECT + START, or holding START or SELECT
+alone, or **Own shortcut…**, which records one from the pad. Only that one works,
+on Kasual Desktop's own screens too; over an app the others are left to the app.
+Without a pad button for it, the menu opens with the mouse or the keyboard. On
+Windows an app also sees the buttons of the chosen shortcut.
+
+An own shortcut is START, SELECT, X, L3 or R3 held alone, or up to three buttons
+pressed or held together. A, B and Y cannot be used, as they drive Kasual Desktop;
+LB, RB and one D-pad direction can, together with another button. A D-pad
+direction always reaches the app as well. The triggers, the sticks and the extra
+buttons of some pads are not recorded.
 
 Two narrower settings go before the global one:
 

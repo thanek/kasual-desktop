@@ -20,8 +20,11 @@ from domain.audio.background_sound import (
 from domain.audio.kasual_output import OutputPicker, output_choices
 from domain.display.choices import screen_choices
 from domain.display.selection import DisplaySelection
+from domain.input.own_shortcut import ways_to_use
 from domain.input.pad_control import PadControl
-from domain.input.recall_shortcut import RecallShortcut
+from domain.input.recall_shortcut import OwnShortcut, RecallShortcut
+from domain.input.vocabulary import Shortcut
+from domain.input.recall_buttons import RecallButton
 from domain.navigation import hints as home_hints
 from domain.provisioning.library_arrangement import LibraryArrangement
 from domain.provisioning.library_shortcuts import LibraryShortcuts
@@ -42,6 +45,7 @@ from .choice_picker import ChoicePicker
 from .color_picker import ColorExtra, ColorPicker
 from .file_picker import PICTURES, SOUNDS, VIDEOS, FilePicker, folder_or_home
 from .settings_rows import ChoiceWidgets, Row, Side, choice_frame, labelled_switch, show_choices
+from .shortcut_recorder import ShortcutRecorder
 from .sound_credits import SoundCredits
 
 _OPTIONS_GLYPH = "fa5s.cog"
@@ -113,7 +117,7 @@ def system_groups(recall_shortcut: RecallShortcut | None, clock: ClockDisplay | 
                   autostart: Autostart | None) -> Offered:
     return _offered_only([
         (Heading(translate("Kasual Desktop", "Opening the Home Menu")),
-         WornAtOnceGroup(recall_shortcut) if recall_shortcut is not None else None),
+         RecallShortcutGroup(recall_shortcut) if recall_shortcut is not None else None),
         (Heading(translate("Kasual Desktop", "Date and time")),
          ClockGroup(clock) if clock is not None else None),
         (Heading(translate("Kasual Desktop", "Startup")),
@@ -199,6 +203,42 @@ class WornAtOnceGroup(_WornChoicesGroup):
     def _wear(self, host: SettingsHost, look: str, rows: list[ChoiceWidgets]) -> None:
         self._selection.choose(look)
         _show_rechosen(host, self._selection.choices(), rows)
+
+
+class RecallShortcutGroup:
+    def __init__(self, shortcut: RecallShortcut) -> None:
+        self._shortcut = shortcut
+
+    def fill(self, host: SettingsHost, section: object) -> None:
+        rows: list[ChoiceWidgets] = []
+        for choice in self._shortcut.choices():
+            widgets = choice_frame(choice)
+            rows.append(widgets)
+            activate = (partial(self._record, host, rows) if isinstance(choice.value, OwnShortcut)
+                        else partial(self._choose, host, rows, choice.value))
+            host.add_row(section, Row(
+                widgets.frame, activate=activate, pickable=choice.pickable, chosen=choice.chosen))
+
+    def _choose(self, host: SettingsHost, rows: list[ChoiceWidgets], shortcut: Shortcut) -> None:
+        self._shortcut.choose(shortcut)
+        _show_rechosen(host, self._shortcut.choices(), rows)
+
+    def _record(self, host: SettingsHost, rows: list[ChoiceWidgets]) -> None:
+        host.open_above_with_hints(
+            ShortcutRecorder(partial(self._take_recorded, host, rows), self._shortcut.family,
+                             host.gamepad, host.feedback, dim=False),
+            home_hints.SHORTCUT_RECORDER)
+
+    def _take_recorded(self, host: SettingsHost, rows: list[ChoiceWidgets],
+                       buttons: frozenset[RecallButton]) -> None:
+        ways = ways_to_use(buttons)
+        if len(ways) == 1:
+            self._choose(host, rows, ways[0])
+            return
+        host.open_above(ChoicePicker(
+            translate("Kasual Desktop", "Press or hold?"),
+            [Choice(self._shortcut.label(way), way, pickable=True, chosen=False) for way in ways],
+            partial(self._choose, host, rows), host.gamepad, host.feedback, dim=False))
 
 
 class InterfaceEffectGroup(_WornChoicesGroup):

@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Protocol
 
 from domain.catalog.app import App
-from domain.input.recall_shortcut import RecallShortcut, trigger_label
+from domain.input.recall_shortcut import RecallShortcut
 from domain.input.vocabulary import GlobalTrigger, TileTrigger
 from domain.provisioning.game_origin import launcher_of
 from domain.provisioning.steam_games import STEAM
@@ -53,7 +53,7 @@ class LibraryShortcuts:
             return choices
         follows = app.recall_menu_trigger is GlobalTrigger.NOT_CHOSEN
         in_effect = self._recall_shortcut.over(self._trigger_of(library.name))
-        as_library = translate("Kasual Desktop", "Library setting ({0})").format(trigger_label(in_effect))
+        as_library = translate("Kasual Desktop", "Library setting ({0})").format(self._recall_shortcut.label(in_effect))
         return [
             Choice(as_library, GlobalTrigger.NOT_CHOSEN, pickable=True, chosen=follows),
             *(replace(choice, chosen=choice.chosen and not follows) for choice in choices),

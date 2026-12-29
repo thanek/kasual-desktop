@@ -27,6 +27,8 @@ _BUTTONS: dict[int, PadButton] = {
     pygame.CONTROLLER_BUTTON_RIGHTSHOULDER: PadButton.TR,
     pygame.CONTROLLER_BUTTON_BACK:          PadButton.SELECT,
     pygame.CONTROLLER_BUTTON_START:         PadButton.START,
+    pygame.CONTROLLER_BUTTON_LEFTSTICK:     PadButton.THUMBL,
+    pygame.CONTROLLER_BUTTON_RIGHTSTICK:    PadButton.THUMBR,
 }
 
 _DPAD: dict[int, tuple[PadAnalog, float]] = {

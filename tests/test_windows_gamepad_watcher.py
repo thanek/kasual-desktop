@@ -9,7 +9,8 @@ from infrastructure.windows.input.gamepad_watcher import WindowsGamepadWatcher
 from kasual_kit.navigation import Event
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog, PadFrame
-from domain.input.vocabulary import Trigger
+from domain.input.recall_buttons import RecallButton
+from domain.input.vocabulary import OwnTrigger, Trigger
 
 
 @pytest.fixture
@@ -195,3 +196,45 @@ class TestGuideInUse:
         mock_watcher._take_guide(True)
         mock_watcher._take_disconnection()
         assert not mock_watcher.guide_in_use()
+
+
+class TestOwnShortcuts:
+    def test_a_direction_completes_a_combination(self, mock_watcher, qapp):
+        fired = []
+        mock_watcher.on_btn_mode(lambda: fired.append(True))
+        mock_watcher._recall_shortcut.choose(OwnTrigger(frozenset({RecallButton.L3, RecallButton.DOWN}), False))
+        mock_watcher._take_frame(PadFrame(pressed=[PadButton.THUMBL]))
+        mock_watcher._take_frame(PadFrame(analogs={PadAnalog.DPAD_Y: 1.0}))
+        qapp.processEvents()
+        assert fired == [True]
+
+
+class TestHearingHeldButtons:
+    @pytest.fixture
+    def held(self, mock_watcher, received):
+        held = []
+        mock_watcher.hear_held_buttons(mock_watcher.top_handler(), held.append)
+        return held
+
+    def test_buttons_are_reported_and_neither_navigate_nor_recall(self, mock_watcher, received, held, qapp):
+        fired = []
+        mock_watcher.on_btn_mode(lambda: fired.append(True))
+        mock_watcher._take_guide(True)
+        mock_watcher._take_guide(False)
+        mock_watcher._take_frame(PadFrame(pressed=[PadButton.TL]))
+        mock_watcher._take_frame(PadFrame(analogs={PadAnalog.DPAD_Y: 1.0}))
+        qapp.processEvents()
+        assert held == [{RecallButton.HOME}, frozenset(), {RecallButton.LB}, {RecallButton.LB, RecallButton.DOWN}]
+        assert (received, fired) == ([], [])
+
+    def test_the_release_of_a_button_pressed_before_is_not_heard(self, mock_watcher, held, qapp):
+        mock_watcher._take_frame(PadFrame(released=[PadButton.SOUTH]))
+        qapp.processEvents()
+        assert held == []
+
+    def test_a_screen_opened_above_gets_the_pad_as_usual(self, mock_watcher, held, qapp):
+        above = []
+        mock_watcher.push_handler(above.append)
+        mock_watcher._take_frame(PadFrame(pressed=[PadButton.NORTH]))
+        qapp.processEvents()
+        assert (above, held) == ([Event.ACTIONS], [])

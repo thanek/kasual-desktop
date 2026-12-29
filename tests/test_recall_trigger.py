@@ -3,8 +3,8 @@
 import pytest
 
 from domain.input.recall import Forwarding, RecallChords, RecallTrigger
-from domain.input.vocabulary import RecallKeys, Trigger
-from kasual_kit.pad_controls import PadButton
+from domain.input.vocabulary import HOME_ALONE, OwnTrigger, Trigger
+from domain.input.recall_buttons import RecallButton
 
 
 class FakeTimer:
@@ -36,7 +36,7 @@ def _make(hold_seconds=1.0):
         return t
 
     trig = RecallTrigger(
-        RecallKeys.HOME,
+        HOME_ALONE,
         on_recall=lambda: recalls.append(True),
         hold_seconds=hold_seconds,
         timer_factory=factory,
@@ -143,7 +143,7 @@ class TestAnotherShortcut:
         assert (recalls, timers) == ([], [])
 
 
-SELECT, START = PadButton.SELECT, PadButton.START
+SELECT, START = RecallButton.SELECT, RecallButton.START
 
 
 class Chords:
@@ -269,3 +269,21 @@ class TestSingleButtons:
         chords.press(SELECT)
         chords.hand_the_screen_to(kasual_active=False)
         assert chords.release(SELECT) is Forwarding.HELD_BACK
+
+
+class TestOwnCombination:
+    _TRIGGER = OwnTrigger(frozenset({RecallButton.LB, RecallButton.X, RecallButton.DOWN}), is_hold=False)
+
+    def test_recalls_only_once_every_button_is_down(self):
+        chords = Chords(self._TRIGGER)
+        chords.press(RecallButton.DOWN)
+        chords.press(RecallButton.LB)
+        assert chords.recalls == []
+        assert chords.press(RecallButton.X) is Forwarding.HELD_BACK
+        assert chords.recalls == [True]
+
+    def test_a_press_repeated_without_a_release_leaves_no_timer_behind(self):
+        chords = Chords(Trigger.START_HOLD)
+        chords.press(START)
+        chords.press(START)
+        assert [timer.cancelled for timer in chords.timers] == [True, False]

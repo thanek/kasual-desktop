@@ -5,7 +5,8 @@ import sys
 
 import pytest
 
-from domain.input.vocabulary import GlobalTrigger, Trigger
+from domain.input.recall_buttons import RecallButton
+from domain.input.vocabulary import GlobalTrigger, OwnTrigger, Trigger
 from domain.system.clock_display import ClockOption
 from domain.system.actions import SLEEP, RESTART, SHUTDOWN
 from domain.audio.output import AudioOutput
@@ -255,6 +256,15 @@ class TestRecallShortcutPreference:
     def test_is_remembered(self, cfg):
         DesktopRecallShortcutPreference().set_chosen(Trigger.SELECT_START_HOLD)
         assert DesktopRecallShortcutPreference().chosen() is Trigger.SELECT_START_HOLD
+
+    def test_an_own_one_is_remembered(self, cfg):
+        own = OwnTrigger(frozenset({RecallButton.LB, RecallButton.DOWN}), is_hold=False)
+        DesktopRecallShortcutPreference().set_chosen(own)
+        assert DesktopRecallShortcutPreference().chosen() == own
+
+    def test_an_impossible_one_counts_as_not_chosen(self, cfg):
+        (cfg / "preferences.json").write_text('{"recall_shortcut": "A_HOLD"}')
+        assert DesktopRecallShortcutPreference().chosen() is Trigger.HOME_PRESS
 
 
 class TestLibraryShortcutPreference:

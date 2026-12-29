@@ -28,8 +28,9 @@ from domain.audio.background_sound import (
 from domain.audio.kasual_output import BorrowedOutputMemory, OutputPreference
 from domain.audio.output import AudioOutput
 from domain.display.display import DisplayPreference
+from domain.input.own_shortcut import shortcut_from, stored_name
 from domain.input.recall_shortcut import DEFAULT_TRIGGER, RecallShortcutPreference
-from domain.input.vocabulary import TileTrigger, Trigger, tile_trigger_from
+from domain.input.vocabulary import Shortcut, TileTrigger, tile_trigger_from
 from domain.menu.palette import TILE_COLORS
 from domain.provisioning.library_arrangement import LibraryPreference
 from domain.provisioning.library_shortcuts import LibraryShortcutPreference
@@ -274,11 +275,11 @@ class DesktopClockPreference(ClockPreference):
 
 
 class DesktopRecallShortcutPreference(RecallShortcutPreference):
-    def chosen(self) -> str:
-        return _one_of(Trigger, _RECALL_SHORTCUT_KEY, DEFAULT_TRIGGER)
+    def chosen(self) -> Shortcut:
+        return shortcut_from(_read().get(_RECALL_SHORTCUT_KEY)) or DEFAULT_TRIGGER
 
-    def set_chosen(self, trigger: str) -> None:
-        _store(_RECALL_SHORTCUT_KEY, trigger)
+    def set_chosen(self, shortcut: Shortcut) -> None:
+        _store(_RECALL_SHORTCUT_KEY, stored_name(shortcut))
 
 
 class DesktopLibraryShortcutPreference(LibraryShortcutPreference):

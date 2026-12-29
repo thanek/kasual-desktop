@@ -12,6 +12,8 @@ PYGAME_BUTTONS: dict[int, PadButton] = {
     5: PadButton.TR,
     6: PadButton.SELECT,
     7: PadButton.START,
+    8: PadButton.THUMBL,
+    9: PadButton.THUMBR,
 }
 
 PYGAME_GUIDE = 10

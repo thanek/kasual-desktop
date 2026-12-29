@@ -12,9 +12,10 @@ from evdev import InputDevice, InputEvent, ecodes, list_devices
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from kasual_kit.pad_frame import PadFrame, feed
 from kasual_kit.pad_interpreter import PadInterpreter
-from domain.input.recall import Forwarding, RecallChords, RecallTrigger
+from domain.input.recall import Forwarding, RecallTrigger
+from domain.input.recall_buttons import RECALL_BUTTON_OF, RecallButton
 from domain.input.recall_shortcut import RecallShortcut
-from domain.input.vocabulary import RecallKeys
+from domain.input.vocabulary import HOME_ALONE
 from infrastructure.common.input.gamepad_watcher_base import BaseGamepadWatcher
 from infrastructure.linux.input.pad_layout import DPAD_KEYS, NO_PAD, PadLayout, read_pad_layout
 from infrastructure.linux.input.virtual_pad import VIRTUAL_DEVICE_NAME, VirtualPad
@@ -53,8 +54,7 @@ class GamepadWatcher(BaseGamepadWatcher):
         self._app_frame_emitter = EventEmitter[PadFrame]()
         self._app_frame_hop.connect(self._on_app_frame_hop)
         self._frame = PadFrame()
-        self._home = RecallTrigger(RecallKeys.HOME, on_recall=self._hop_btn_mode)
-        self._chords = RecallChords(on_recall=self._hop_btn_mode)
+        self._home = RecallTrigger(HOME_ALONE, on_recall=self._hop_btn_mode)
         self._interpreter = PadInterpreter(on_event=self._hop_nav)
 
         self._lock = threading.Lock()
@@ -246,6 +246,9 @@ class GamepadWatcher(BaseGamepadWatcher):
             logger.debug("Releasing %s failed: %s", device.path, exc)
 
     def _take(self, ev: InputEvent, virtual_pad: VirtualPad) -> None:
+        if self._is_listened_to():
+            self._listen(ev)
+            return
         forwarding = self._forwarding_of(ev)
         if forwarding is Forwarding.AS_IT_HAPPENS:
             if not self._stack.suppressed:
@@ -255,12 +258,18 @@ class GamepadWatcher(BaseGamepadWatcher):
             virtual_pad.click(ev.code)
             self._click_in_the_app_frames(ev.code)
 
+    def _listen(self, ev: InputEvent) -> None:
+        if ev.type == ecodes.EV_KEY and ev.code == ecodes.BTN_MODE:
+            self._hop_heard(RecallButton.HOME, ev.value != 0)
+        else:
+            self._translate(ev)
+
     def _forwarding_of(self, ev: InputEvent) -> Forwarding:
         if ev.type != ecodes.EV_KEY:
             return Forwarding.AS_IT_HAPPENS
         if ev.code == ecodes.BTN_MODE:
             return self._forwarding_by(self._home.press, self._home.release, ev.value)
-        button = self._layout.buttons.get(ev.code)
+        button = RECALL_BUTTON_OF.get(self._layout.buttons.get(ev.code))
         if button is None:
             return Forwarding.AS_IT_HAPPENS
         return self._forwarding_by(
@@ -309,6 +318,10 @@ class GamepadWatcher(BaseGamepadWatcher):
         frame, self._frame = self._frame, PadFrame()
         if not frame:
             return
+        if self._is_listened_to():
+            self._hop_heard_in(frame)
+            return
+        self._watch_the_dpad_for_chords(frame)
         feed(self._interpreter, frame)
         app_owns_the_pad = not self._stack.suppressed
         if app_owns_the_pad:
@@ -316,6 +329,9 @@ class GamepadWatcher(BaseGamepadWatcher):
 
     def _forget_the_pad_state(self) -> None:
         self._frame = PadFrame()
+        self._forget_what_is_held()
+
+    def _forget_what_is_held(self) -> None:
+        super()._forget_what_is_held()
         self._interpreter.reset()
         self._home.cancel()
-        self._chords.cancel()

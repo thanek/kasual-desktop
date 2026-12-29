@@ -26,7 +26,8 @@ pytestmark = pytest.mark.skipif(
 
 from evdev import ecodes
 
-from domain.input.vocabulary import Trigger
+from domain.input.recall_buttons import RecallButton
+from domain.input.vocabulary import OwnTrigger, Trigger
 from kasual_kit.navigation import Event
 from kasual_kit.pad_controls import PadButton, PadFamily
 from kasual_kit.pad_frame import PadAnalog
@@ -473,6 +474,24 @@ class TestRecallShortcuts:
         assert recalls == []
         _take(ds4, key(ecodes.BTN_SELECT), key(ecodes.BTN_START))
         assert recalls == [True]
+
+
+    def test_a_direction_completes_an_own_combination_and_still_reaches_the_app(self, ds4, recalls):
+        ds4._recall_shortcut.choose(OwnTrigger(frozenset({RecallButton.LB, RecallButton.DOWN}), False))
+        events = [key(ecodes.BTN_TL), axis(ecodes.ABS_HAT0Y, 1)]
+        pad = _take(ds4, *events)
+        ds4._finish_frame()
+        assert recalls == [True]
+        assert pad.method_calls == [call.forward(event) for event in events]
+
+    def test_heard_buttons_neither_navigate_nor_recall(self, ds4, recalls):
+        received, held = [], []
+        ds4.push_handler(received.append)
+        ds4.hear_held_buttons(ds4.top_handler(), held.append)
+        _take(ds4, key(ecodes.BTN_MODE), key(ecodes.BTN_MODE, 0), key(ecodes.BTN_TL))
+        ds4._finish_frame()
+        assert held == [{RecallButton.HOME}, frozenset(), {RecallButton.LB}]
+        assert (received, recalls) == ([], [])
 
 
 # ── Stan połączenia: odtwarzanie dla spóźnionego subskrybenta ──────────────────

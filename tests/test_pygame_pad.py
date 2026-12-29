@@ -134,3 +134,10 @@ def test_pad_gone_while_being_opened_is_tried_again(bench):
 def test_app_in_the_background_learns_only_what_was_let_go():
     frame = PadFrame(pressed=[PadButton.SOUTH], released=[PadButton.EAST], analogs={PadAnalog.LEFT_X: 0.9})
     assert _only_what_was_let_go(frame) == PadFrame(released=[PadButton.EAST], analogs={PadAnalog.LEFT_X: 0.0})
+
+
+def test_pressing_the_sticks_in_is_reported(bench):
+    bench.plug_in()
+    bench.sends(_event(pygame.CONTROLLERBUTTONDOWN, button=pygame.CONTROLLER_BUTTON_LEFTSTICK),
+                _event(pygame.CONTROLLERBUTTONDOWN, button=pygame.CONTROLLER_BUTTON_RIGHTSTICK))
+    assert bench.frames == [PadFrame(pressed=[PadButton.THUMBL]), PadFrame(pressed=[PadButton.THUMBR])]
