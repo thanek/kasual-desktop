@@ -7,17 +7,17 @@ from collections.abc import Callable, Mapping
 
 from domain.catalog.app import App
 from domain.catalog.live_catalog import LiveCatalog
-from domain.catalog.window import Window
-from domain.catalog.window_rules import (
-    ProcessTree, belongs_to_app, is_app_running, runs_outside_the_process_of,
-)
+from domain.catalog.window_rules import ProcessTree
 from domain.input.vocabulary import GlobalTrigger
 from domain.shell.foreground import ForegroundState
-from domain.catalog.target import AppTarget, Target, WindowTarget
+from domain.catalog.target import AppTarget, Target, WindowTarget, app_target
 from domain.input.pad_control import PadControl
+from domain.lifecycle.app_closer import AppCloser
 from domain.lifecycle.app_control import AppControl
+from domain.lifecycle.app_windows import AppWindows
 from domain.lifecycle.foreground_inspector import ForegroundInspector
 from domain.lifecycle.foreign_windows import ForeignWindows
+from domain.lifecycle.launch_progress import LaunchProgress
 from domain.lifecycle.launch_transitions import LaunchTransitions
 from domain.menu.entry import CLOSE, LAUNCH, RESTORE
 from domain.menu.item import MenuItem
@@ -35,8 +35,6 @@ logger = logging.getLogger(__name__)
 # A Steam forwarder exits long before the game's window maps; the Desktop stays
 # ceded this long so Steam's own progress keeps the screen.
 _FORWARDER_CEDE_GRACE_MS = 120_000
-
-_STEAM_EXIT = ("-shutdown",)
 
 
 class AppLifecycle(AppControl):
@@ -66,7 +64,9 @@ class AppLifecycle(AppControl):
         self._gamepad       = gamepad
         self._wm            = window_manager
         self._app_manager   = app_manager
-        self._arranger      = WindowArranger(window_manager, app_manager, processes)
+        self._windows       = AppWindows(window_manager, app_manager, processes)
+        self._arranger      = WindowArranger(window_manager, app_manager, self._windows)
+        self._closer        = AppCloser(window_manager, app_manager, self._windows, scheduler)
         self._processes     = processes
         self._foreign_windows = foreign_windows or ForeignWindows(
             window_manager, app_manager, processes)
@@ -83,18 +83,13 @@ class AppLifecycle(AppControl):
         self._is_put_away   = is_put_away
         self._launch_env    = launch_env
         self._launch_refusal = launch_refusal
-        self._pending_return: str | None = None
-        self._awaited_launch: str | None = None
-        self._starting: str | None = None
+        self._launch        = LaunchProgress()
 
-    def _app_by_id(self, app_id: str) -> App | None:
+    def _app_by_id(self, app_id: str | None) -> App | None:
         return next((a for a in self._apps if a.id == app_id), None)
 
-    def _owns(self, window: Window, app: App) -> bool:
-        return belongs_to_app(window, app, self._app_manager.running_pid(app.id), self._processes)
-
-    def _index_by_id(self, app_id: str) -> int | None:
-        return next((i for i, a in enumerate(self._apps) if a.id == app_id), None)
+    def _env_for(self, app: App) -> dict[str, str]:
+        return {**self._launch_env(app), **app.env}   # app.env wins
 
     def current_app(self) -> Target | None:
         return self._inspector.current_app()
@@ -110,55 +105,47 @@ class AppLifecycle(AppControl):
 
     # ── Launch / restore ────────────────────────────────────────────────────
 
-    def _is_running(self, idx: int) -> bool:
-        """Window-aware, so a Steam game whose forwarder exited but whose window is
-        still up restores rather than relaunching."""
-        return is_app_running(
-            idx, self._apps, self._wm.cached_windows(), self._app_manager.is_running
-        )
-
     def on_tile_activated(self, target: Target) -> None:
         # proc.poll() still reports a shutting-down app as running, so a restore
         # would activate a window that's about to disappear.
         if isinstance(target, AppTarget) and self._tilebar.is_closing(target.index):
             return
-        # Whatever is picked now supersedes a launch still waiting for its window.
-        self._awaited_launch = None
-        self._pending_return = None
-        self._starting = None
+        self._launch.forget_everything()
         self._foreground.set(target)
-        if not isinstance(target, AppTarget):
+        if isinstance(target, AppTarget):
+            self._open(target)
+        else:
             self.restore_app(target)
-            return
 
-        idx = target.index
-        if self._steam_client_runs_without_big_picture(idx):
+    def _open(self, target: AppTarget) -> None:
+        app = self._apps[target.index]
+        if self._steam_client_runs_without_big_picture(app):
             self._switch_steam_to_big_picture(target)
-        elif self._is_running(idx):
+        elif self._windows.is_running(app):
             logger.info("Restoring application %s", target.app_id)
             self.restore_app(target)
+        elif (refusal := self._launch_refusal(app)) is not None:
+            logger.info("Not launching %s: %s", target.app_id, refusal)
+            self._foreground.clear_if_app(target.app_id)
+            self._view.show_error(refusal)
         else:
-            refusal = self._launch_refusal(self._apps[idx])
-            if refusal is not None:
-                logger.info("Not launching %s: %s", target.app_id, refusal)
-                self._foreground.clear_if_app(target.app_id)
-                self._view.show_error(refusal)
-                return
-            logger.info("Launching application %s", target.app_id)
-            self._feedback.play(Cue.SELECT)
-            # So other apps' virtual pads don't interfere.
-            self.arrange_windows()
-            app = self._apps[idx]
-            self._gamepad.set_app_btn_mode_trigger(self._apps.trigger_over(app))
-            self._gamepad.pop_handler(self._pad_handler)
-            env = {**self._launch_env(app), **app.env}   # app.env wins
-            if not self._start(app, env):
-                self._foreground.clear_if_app(app.id)
-                self.reactivate_desktop()
-                return
-            self._cede_once_the_window_maps(app)
-            self._starting = app.id
-            self._tilebar.set_static_starting(idx)
+            self._launch_anew(target)
+
+    def _launch_anew(self, target: AppTarget) -> None:
+        app = self._apps[target.index]
+        logger.info("Launching application %s", app.id)
+        self._feedback.play(Cue.SELECT)
+        # So other apps' virtual pads don't interfere.
+        self.arrange_windows()
+        self._gamepad.set_app_btn_mode_trigger(self._apps.trigger_over(app))
+        self._gamepad.pop_handler(self._pad_handler)
+        if not self._start(app):
+            self._foreground.clear_if_app(app.id)
+            self.reactivate_desktop()
+            return
+        self._cede_once_the_window_maps(app)
+        self._launch.starting = app.id
+        self._tilebar.set_static_starting(target.index)
 
     def _cede_once_the_window_maps(self, app: App) -> None:
         self._put_away_windows_around(app)
@@ -166,28 +153,27 @@ class AppLifecycle(AppControl):
         self._transitions.show.arm(app)
         self._transitions.cede_depth.arm(app)
 
-    def _start(self, app: App, env: dict[str, str]) -> bool:
+    def _start(self, app: App) -> bool:
         if self._steam_client_runs_under_the_game_tile(app):
-            self._app_manager.hand_over(app.command, app.args, env)
-            self._scheduler.call_later(
-                _FORWARDER_CEDE_GRACE_MS, lambda: self._forwarder_cede_grace_elapsed(app.id))
+            self._app_manager.hand_over(app.command, app.args, self._env_for(app))
+            self._reclaim_the_screen_if_no_window_comes(app.id)
             return True
-        return self._app_manager.launch(app.id, app.command, app.args, env)
+        return self._app_manager.launch(app.id, app.command, app.args, self._env_for(app))
+
+    def _reclaim_the_screen_if_no_window_comes(self, app_id: str) -> None:
+        self._scheduler.call_later(
+            _FORWARDER_CEDE_GRACE_MS, lambda: self._forwarder_cede_grace_elapsed(app_id))
 
     def _steam_client_runs_under_the_game_tile(self, app: App) -> bool:
         return app.steam_app_id is not None and self._app_manager.is_running(app.id)
 
-    def _steam_client_runs_without_big_picture(self, idx: int) -> bool:
-        app = self._apps[idx]
-        if not app.is_steam_client:
-            return False
-        return self._is_running(idx) and not any(
-            w.holds_screen for w in self._wm.cached_windows() if w.matches_app(app))
+    def _steam_client_runs_without_big_picture(self, app: App) -> bool:
+        return app.is_steam_client and self._windows.is_running(app) and not self._windows.holds_screen(app)
 
     def _switch_steam_to_big_picture(self, target: AppTarget) -> None:
         logger.info("Switching windowed %s to Big Picture", target.app_id)
         app = self._apps[target.index]
-        self._app_manager.hand_over(app.command, app.args, {**self._launch_env(app), **app.env})
+        self._app_manager.hand_over(app.command, app.args, self._env_for(app))
         self.restore_app(target)
 
     def dispatch_tile_action(self, item: MenuItem) -> None:
@@ -218,7 +204,7 @@ class AppLifecycle(AppControl):
         if app.minimizes_on_launch:
             return
         self._foreign_windows.put_away_all_but(
-            lambda window: self._owns(window, app) or window.belongs_to_store_client_of(app))
+            lambda window: self._windows.owns(app, window) or window.belongs_to_store_client_of(app))
 
     def _desktop_stays_behind(self, target: Target) -> bool:
         if self._target_is_fullscreen(target):
@@ -229,17 +215,9 @@ class AppLifecycle(AppControl):
         """True if the restored app's/existing window covers the screen — KWin
         stacks such a window above layer-shell TOP, so ceding (staying mapped
         on TOP with Keyboard.NONE) keeps the app visible."""
-        windows = self._wm.cached_windows()
         if isinstance(target, AppTarget):
-            app = self._apps[target.index]
-            return any(
-                w.pid != 0 and w.holds_screen and self._owns(w, app)
-                for w in windows
-            )
-        return any(
-            w.id == target.window_id and w.holds_screen
-            for w in windows
-        )
+            return any(w.pid != 0 and w.holds_screen for w in self._windows.of(self._apps[target.index]))
+        return any(w.id == target.window_id and w.holds_screen for w in self._wm.cached_windows())
 
     def arrange_windows(self, activate_pid: int | None = None) -> None:
         self._arranger.arrange(activate_pid)
@@ -258,66 +236,17 @@ class AppLifecycle(AppControl):
     def _close_confirmed(self, target: Target) -> None:
         self.restore_desktop_view()
         if isinstance(target, AppTarget):
-            idx = target.index
-            app = self._apps[idx]
-            self._tilebar.set_static_closing(idx)
-            if app.steam_app_id is not None:
-                # Terminating the tracked process would quit all of Steam, not
-                # the game; close the game's own window instead.
-                self._close_app_windows(idx)
-            elif self._app_manager.is_running(app.id) and not self._runs_in_another_client(app):
-                self._end_process_of(app)
-            elif app.is_steam_client and self._is_running(idx):
-                self._ask_untracked_steam_to_exit(app)
-            else:
-                self._close_app_windows(idx)
+            self._tilebar.set_static_closing(target.index)
+            self._closer.close(self._apps[target.index])
         else:
             self._foreground.clear()
-            self._wm.close_window(target.window_id)
-            self._scheduler.call_later(1000, self._wm.refresh_now)
-
-    def _ask_untracked_steam_to_exit(self, app: App) -> None:
-        self._app_manager.hand_over(app.command, _STEAM_EXIT)
-        self._scheduler.call_later(1500, self._wm.refresh_now)
-
-    def _end_process_of(self, app: App) -> None:
-        if self._app_manager.terminates_without_warning:
-            windows = self._windows_of_running(app)
-            if windows:
-                self._close_windows(app, windows)
-                self._app_manager.terminate_if_it_stays(app.id)
-                return
-        self._app_manager.terminate(app.id)
-
-    def _windows_of_running(self, app: App) -> list[Window]:
-        app_pid = self._app_manager.running_pid(app.id)
-        return [w for w in self._wm.cached_windows()
-                if self._owns(w, app)
-                or (w.pid != 0 and app_pid in self._processes.lineage(w.pid))]
-
-    def _runs_in_another_client(self, app: App) -> bool:
-        app_pid = self._app_manager.running_pid(app.id)
-        return any(self._owns(w, app) and runs_outside_the_process_of(w, app_pid, self._processes)
-                   for w in self._wm.cached_windows())
+            self._closer.close_window(target.window_id)
 
     def _close_cancelled(self, target: Target, from_desktop: bool) -> None:
         if from_desktop:
             self.restore_desktop_view()
         else:
             self.restore_app(target)
-
-    def _close_app_windows(self, idx: int) -> None:
-        """Close a static app's windows by identity, for when no live process
-        exists (forwarder-launched, so the real PID differs)."""
-        app = self._apps[idx]
-        self._close_windows(app, [w for w in self._wm.cached_windows() if self._owns(w, app)])
-
-    def _close_windows(self, app: App, windows: list[Window]) -> None:
-        logger.info("Closing %s via windows %s (keys=%s)",
-                    app.id, [w.id for w in windows], app.window_match_keys)
-        for window in windows:
-            self._wm.close_window(window.id)
-        self._scheduler.call_later(1500, self._wm.refresh_now)
 
     # ── Exit handling ───────────────────────────────────────────────────────
 
@@ -339,9 +268,7 @@ class AppLifecycle(AppControl):
             # window maps and return once it is gone. Tearing down here would strand
             # KD's chrome over the game that maps a moment later.
             logger.info("%s forwarder handed off; awaiting the game's window", app_id)
-            self._scheduler.call_later(
-                _FORWARDER_CEDE_GRACE_MS,
-                lambda: self._forwarder_cede_grace_elapsed(app_id))
+            self._reclaim_the_screen_if_no_window_comes(app_id)
             return
 
         logger.info("Application %s finished – returning to desktop", app_id)
@@ -356,7 +283,7 @@ class AppLifecycle(AppControl):
             # The refresh above is asynchronous, so this also reads a window that is
             # already dead; either way check_pending_return finishes what it started.
             logger.info("%s still has a window; deferring return to window-gone", app_id)
-            self._pending_return = app_id
+            self._launch.returning_once_windowless = app_id
             return
         self._return_from(app_id)
 
@@ -364,19 +291,21 @@ class AppLifecycle(AppControl):
         """Finish a return that waited on the app's window. Called on every refreshed
         window list — nothing else would, and the foreground would stay on an app that
         is gone, with the Home menu still offering to close it."""
-        app_id = self._pending_return
+        app_id = self._launch.returning_once_windowless
         if app_id is not None and not self._still_windowed(app_id):
             logger.info("%s window gone – returning to desktop", app_id)
             self._return_from(app_id)
 
     def _return_from(self, app_id: str) -> None:
-        self._pending_return = None
-        self._forget_launch(app_id)
+        self._launch.returned_from(app_id)
         self._transitions.show.cancel()
         self._transitions.cede_depth.cancel()
         self._foreground.clear_if_app(app_id)
         if not self._view.is_visible() or self._nothing_drives_the_pad():
             self.reactivate_desktop()
+        self._rebind_the_pad_steam_replaced()
+
+    def _rebind_the_pad_steam_replaced(self) -> None:
         # Steam re-enumerates the gamepad on exit, leaving our evdev fd dead;
         # delay long enough for the kernel to surface the replacement.
         self._scheduler.call_later(1000, self._gamepad.refresh)
@@ -386,9 +315,7 @@ class AppLifecycle(AppControl):
 
     def _still_windowed(self, app_id: str) -> bool:
         app = self._app_by_id(app_id)
-        if app is None:
-            return False
-        return any(self._owns(w, app) for w in self._wm.cached_windows())
+        return app is not None and bool(self._windows.of(app))
 
     def _forwarder_launch_in_flight(self, app_id: str) -> bool:
         """A tile whose window has not mapped yet: the forwarder handed the launch — a game,
@@ -428,7 +355,7 @@ class AppLifecycle(AppControl):
         logger.info("%s window has not mapped; returning to the desktop to wait", app_id)
         self._transitions.hide.cancel()
         self._return_from(app_id)
-        self._awaited_launch = app_id
+        self._launch.awaiting_window = app_id
 
     def check_awaited_launch(self) -> None:
         """Cede to a launch whose window outlived its grace — a game that spends minutes
@@ -437,34 +364,23 @@ class AppLifecycle(AppControl):
         Only while the Desktop is idle: once the user has put something else in front,
         the late window is no longer what they asked for.
         """
-        app_id = self._awaited_launch
-        if app_id is None or not self._foreground.is_idle():
+        app = self._app_by_id(self._launch.awaiting_window)
+        if app is None or not self._foreground.is_idle() or not self._still_windowed(app.id):
             return
-        index = self._index_by_id(app_id)
-        if index is None or not self._still_windowed(app_id):
-            return
-        logger.info("%s window mapped after its grace – ceding to it", app_id)
-        self._awaited_launch = None
-        app = self._apps[index]
-        target = AppTarget(index=index, app_id=app.id, name=app.name, is_game=app.is_game)
+        logger.info("%s window mapped after its grace – ceding to it", app.id)
+        self._launch.awaiting_window = None
+        target = app_target(self._apps.index(app), app)
         self._foreground.set(target)
         self.restore_app(target)
 
     def check_launch_landed(self) -> None:
-        app = self._app_by_id(self._starting) if self._starting is not None else None
-        if app is not None and any(
-                self._owns(w, app) and w.holds_screen for w in self._wm.cached_windows()):
-            self._starting = None
-
-    def _forget_launch(self, app_id: str) -> None:
-        if self._starting == app_id:
-            self._starting = None
-        if self._awaited_launch == app_id:
-            self._awaited_launch = None
+        app = self._app_by_id(self._launch.starting)
+        if app is not None and self._windows.holds_screen(app):
+            self._launch.starting = None
 
     def _launch_still_starting(self) -> str | None:
         target = self._foreground.current
-        if not isinstance(target, AppTarget) or target.app_id != self._starting:
+        if not isinstance(target, AppTarget) or target.app_id != self._launch.starting:
             return None
         app = self._app_by_id(target.app_id)
         if app is not None and (app.steam_app_id is not None
@@ -484,8 +400,8 @@ class AppLifecycle(AppControl):
                 top = self._gamepad.top_handler()
                 if top is None or top == self._pad_handler:
                     self.reactivate_desktop()
-                # Dyn apps skip on_app_finished, so force the same Steam rebind.
-                self._scheduler.call_later(1000, self._gamepad.refresh)
+                # Dyn apps skip on_app_finished.
+                self._rebind_the_pad_steam_replaced()
 
     def on_app_windows_gone(self) -> None:
         """Take the screen back once the launched app has unmapped its last
@@ -499,7 +415,7 @@ class AppLifecycle(AppControl):
         self._foreground.clear()
         self.reactivate_desktop()
         if starting is not None:
-            self._awaited_launch = starting
+            self._launch.awaiting_window = starting
 
     # ── Focus / Reactivation ────────────────────────────────────────────────
 
@@ -523,7 +439,7 @@ class AppLifecycle(AppControl):
                     return False
                 self.on_app_windows_gone()
                 return True
-            self._pending_return = target.app_id
+            self._launch.returning_once_windowless = target.app_id
         self.reactivate_desktop()
         return True
 
@@ -533,7 +449,7 @@ class AppLifecycle(AppControl):
                 and self._transitions.show.is_armed and self._transitions.show.has_seen_window)
 
     def _steam_still_owes_a_window(self) -> bool:
-        app = self._app_by_id(self._starting) if self._starting is not None else None
+        app = self._app_by_id(self._launch.starting)
         return (app is not None and app.launches_through_steam
                 and self._transitions.show.is_armed
                 and not self._transitions.show.has_seen_window)

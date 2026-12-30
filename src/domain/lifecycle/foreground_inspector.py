@@ -10,6 +10,7 @@ from domain.catalog.target import AppTarget, Target, WindowTarget
 from domain.catalog.window_rules import active_window_not_owned_by, app_window
 from domain.lifecycle.process_manager import ProcessManager
 from domain.lifecycle.window_manager import WindowManager
+from domain.shell.foreground import ForegroundState
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +20,7 @@ class ForegroundInspector:
 
     def __init__(
         self,
-        foreground,
+        foreground: ForegroundState,
         window_manager: WindowManager,
         apps: LiveCatalog,
         app_manager: ProcessManager,
@@ -66,45 +67,21 @@ class ForegroundInspector:
     def foreground_game_pid(self) -> int | None:
         """The pid the foreground game renders through. A window answers before the
         tile's process, which a ``steam://`` tile leaves as an exited forwarder."""
-        target = self._foreground.current
+        target = self.current_app()
         if isinstance(target, WindowTarget):
             return target.pid or None
         if isinstance(target, AppTarget):
-            windows = self._wm.cached_windows()
-            app = self._apps[target.index]
-            spawned = active_window_not_owned_by(windows, app)
-            if spawned is not None:
-                return spawned.pid
-            own = app_window(windows, app)
-            if own is not None:
-                return own.pid
-            return self._app_manager.running_pid(target.app_id)
+            own = app_window(self._wm.cached_windows(), self._apps[target.index])
+            return own.pid if own is not None else self._app_manager.running_pid(target.app_id)
         return None
 
     def foreground_is_game(self) -> bool:
         """Whether the foreground is a game — a tile carrying ``Categories=Game``, or
-        a window ``is_game_pid`` classifies as one. A launcher's own UI is an
-        ``AppTarget`` without that category, so it does not qualify; the pid check
-        then covers the game the launcher spawned into its own window."""
-        target = self._foreground.current
-        if isinstance(target, WindowTarget):
-            result = bool(target.pid) and self._is_game_pid(target.pid)
-            logger.debug("foreground_is_game: WindowTarget %r pid=%s -> %s",
-                         target.name, target.pid, result)
-            return result
-        if isinstance(target, AppTarget):
-            app = self._apps[target.index]
-            if app.is_game:
-                logger.debug("foreground_is_game: AppTarget %r -> Categories=Game", target.name)
-                return True
-            window = active_window_not_owned_by(self._wm.cached_windows(), app)
-            if window is not None and window.pid:
-                result = self._is_game_pid(window.pid)
-                logger.debug("foreground_is_game: AppTarget %r, active window %r pid=%s -> %s",
-                             target.name, window.title, window.pid, result)
-                return result
-            logger.debug("foreground_is_game: AppTarget %r, no spawned window -> False",
-                         target.name)
-            return False
-        logger.debug("foreground_is_game: no foreground target -> False")
-        return False
+        a window ``is_game_pid`` classifies as one, a game its launcher spawned included."""
+        tile = self._foreground.current
+        if isinstance(tile, AppTarget) and self._apps[tile.index].is_game:
+            return True
+        target = self.current_app()
+        is_game = isinstance(target, WindowTarget) and bool(target.pid) and self._is_game_pid(target.pid)
+        logger.debug("foreground_is_game: %r -> %s", target, is_game)
+        return is_game

@@ -39,23 +39,17 @@ def app_window_present(
 
 
 def is_app_running(
-    idx:        int,
-    apps:       Sequence[App],
+    app:        App,
     windows:    Sequence[Window],
     is_process_running: Callable[[str], bool],
 ) -> bool:
-    """True if the app at *idx* is running, by its process or a visible window (the
+    """True if *app* is running, by its process or a visible window (the
     window fallback covers an externally-launched or self-relaunched app).
 
     A Steam game is the exception: the tracked process is the shared Steam client,
     common to every game, so the tile is "running" only while its own
     ``steam_app_<id>`` window exists."""
-    if idx >= len(apps):
-        return False
-    app = apps[idx]
-    if app.steam_app_id is not None:
-        return any(w.matches_app(app) for w in windows)
-    if is_process_running(app.id):
+    if app.steam_app_id is None and is_process_running(app.id):
         return True
     return any(w.matches_app(app) for w in windows)
 

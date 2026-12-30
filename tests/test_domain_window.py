@@ -133,34 +133,31 @@ class TestIsAppRunning:
 
     def test_running_by_process(self):
         apps = [App(name="Firefox", command="firefox")]
-        assert is_app_running(0, apps, [], lambda i: True) is True
+        assert is_app_running(apps[0], [], lambda i: True) is True
 
     def test_running_by_window_when_process_dead(self):
         apps = [App(name="Firefox", command="firefox")]
         win = _win(resource_class="firefox", pid=9)
-        assert is_app_running(0, apps, [win], lambda i: False) is True
+        assert is_app_running(apps[0], [win], lambda i: False) is True
 
     def test_not_running_without_process_or_window(self):
         apps = [App(name="Firefox", command="firefox")]
-        assert is_app_running(0, apps, [], lambda i: False) is False
+        assert is_app_running(apps[0], [], lambda i: False) is False
 
     def test_steam_game_ignores_shared_process(self):
         # The tracked process is the shared Steam client (is_process_running
         # True) — the game tile is only "running" while its own window exists.
         witcher = App(name="Wiedźmin 3", command="steam",
                       args=("steam://rungameid/292030",))
-        assert is_app_running(0, [witcher], [], lambda i: True) is False
+        assert is_app_running(witcher, [], lambda i: True) is False
 
     def test_steam_game_running_when_its_window_present(self):
         witcher = App(name="Wiedźmin 3", command="steam",
                       args=("steam://rungameid/292030",))
         game = _win(resource_class="steam_app_292030", pid=200)
         client = _win(resource_class="steam", pid=100)
-        assert is_app_running(0, [witcher], [client], lambda i: True) is False
-        assert is_app_running(0, [witcher], [game, client], lambda i: True) is True
-
-    def test_out_of_range_is_not_running(self):
-        assert is_app_running(5, [], [], lambda i: True) is False
+        assert is_app_running(witcher, [client], lambda i: True) is False
+        assert is_app_running(witcher, [game, client], lambda i: True) is True
 
 
 class TestActiveWindowNotOwnedBy:

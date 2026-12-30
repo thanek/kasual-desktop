@@ -7,6 +7,7 @@ from domain.catalog.catalog import AppCatalog
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.window import Window
 from domain.catalog.window_rules import ProcessTree, belongs_to_app
+from domain.lifecycle.app_windows import AppWindows
 from domain.lifecycle.window_arranger import WindowArranger
 from infrastructure.common.qt.desktop.tile_bar import TileBar, _LAUNCH_PATIENCE_MS
 
@@ -62,7 +63,8 @@ def _app_manager():
 def test_restoring_a_heroic_game_activates_the_game_window_not_heroic():
     wm = MagicMock()
     wm.cached_windows.return_value = [_GAME_WINDOW, _OTHER_WINDOW]
-    WindowArranger(wm, _app_manager(), _PROCESSES).raise_app(_STYX)
+    manager = _app_manager()
+    WindowArranger(wm, manager, AppWindows(wm, manager, _PROCESSES)).raise_app(_STYX)
     wm.activate_window.assert_called_once_with("g")
     wm.activate_windows_for_pids.assert_not_called()
 

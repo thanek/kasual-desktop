@@ -404,7 +404,8 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         return not self._apps.is_pinned(index) or self.is_tile_running(index, self._last_windows)
 
     def is_tile_running(self, idx: int, windows: Sequence[Window]) -> bool:
-        return is_app_running(idx, self._apps, windows, self._app_manager.is_running)
+        return idx < len(self._apps) and is_app_running(
+            self._apps[idx], windows, self._app_manager.is_running)
 
     def status(self, index: int) -> AppStatus:
         if self._is_still_starting(self._apps[index]):
