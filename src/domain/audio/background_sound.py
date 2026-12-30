@@ -3,12 +3,12 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import PurePath
 from typing import Protocol
 
 from domain.shared.choice import Choice
 from domain.shared.event_emitter import Changes
 from domain.shared.i18n import translate
+from domain.shared.own_file import OwnFile
 
 DEFAULT_VOLUME = 50
 VOLUME_STEP = 5
@@ -116,12 +116,13 @@ class BackgroundSoundSelection:
                          pickable=True, chosen=worn is SoundSource.NONE)
         library = [Choice(sound.label, sound, pickable=True, chosen=worn == sound)
                    for sound in self._library]
-        own = Choice(self._own_label(), SoundSource.OWN, pickable=True, chosen=worn is SoundSource.OWN)
+        own_label = self._own_sound().label(
+            translate("Kasual Desktop", "Own sound…"), translate("Kasual Desktop", "Own sound: {0}"))
+        own = Choice(own_label, SoundSource.OWN, pickable=True, chosen=worn is SoundSource.OWN)
         return [silence, *library, own]
 
     def folder_to_pick_from(self) -> str | None:
-        own = self._preference.own_sound()
-        return str(PurePath(own).parent) if own is not None else None
+        return self._own_sound().folder
 
     def play_nothing(self) -> None:
         if self._worn_choice() is not SoundSource.NONE:
@@ -171,7 +172,7 @@ class BackgroundSoundSelection:
 
     def _worn_choice(self) -> BackgroundSoundChoice:
         source = self._preference.source()
-        if source is SoundSource.OWN and self._own_sound_exists():
+        if source is SoundSource.OWN and self._own_sound().is_there:
             return SoundSource.OWN
         if source is SoundSource.LIBRARY and (sound := self._library_sound()) is not None:
             return sound
@@ -190,15 +191,8 @@ class BackgroundSoundSelection:
         return next((sound for sound in self._library if sound.file == file
                      and self._sound_exists(self._path_in_library(file))), None)
 
-    def _own_sound_exists(self) -> bool:
-        own = self._preference.own_sound()
-        return own is not None and self._sound_exists(own)
-
-    def _own_label(self) -> str:
-        own = self._preference.own_sound()
-        if own is None:
-            return translate("Kasual Desktop", "Own sound…")
-        return translate("Kasual Desktop", "Own sound: {0}").format(PurePath(own).name)
+    def _own_sound(self) -> OwnFile:
+        return OwnFile(self._preference.own_sound(), self._sound_exists)
 
 
 def volume_label(volume: int) -> str:

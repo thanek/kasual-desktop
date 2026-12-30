@@ -11,6 +11,7 @@ from domain.appearance.palette import Palette, Rgb, palette_of
 from domain.shared.choice import Choice
 from domain.shared.event_emitter import Changes
 from domain.shared.i18n import translate
+from domain.shared.own_file import OwnFile
 from domain.shell.wallpaper import SystemWallpaper, Wallpaper
 
 
@@ -98,8 +99,10 @@ class WallpaperSelection:
     def choices(self) -> list[Choice[WallpaperChoice]]:
         labels: dict[WallpaperChoice, str] = {
             WallpaperSource.SYSTEM: translate("Kasual Desktop", "System wallpaper"),
-            WallpaperSource.OWN: self._own_picture_label(),
-            WallpaperSource.VIDEO: self._own_video_label(),
+            WallpaperSource.OWN: self._own_picture().label(
+                translate("Kasual Desktop", "Own picture…"), translate("Kasual Desktop", "Own picture: {0}")),
+            WallpaperSource.VIDEO: self._own_video().label(
+                translate("Kasual Desktop", "Own video…"), translate("Kasual Desktop", "Own video: {0}")),
             Animation.DRIFTING_LIGHTS: translate("Kasual Desktop", "Animation: drifting lights"),
             Animation.LIGHT_WAVES: translate("Kasual Desktop", "Animation: light waves"),
             Animation.NEBULA: translate("Kasual Desktop", "Animation: nebula")}
@@ -108,37 +111,33 @@ class WallpaperSelection:
                 for choice, label in labels.items()]
 
     def folder_to_pick_from(self) -> str | None:
-        return _folder_of(self._preference.own_picture())
+        return self._own_picture().folder
 
     def folder_to_pick_video_from(self) -> str | None:
-        return _folder_of(self._preference.own_video())
+        return self._own_video().folder
 
     def folder_to_pick_colors_from(self, animation: Animation) -> str | None:
         return self._preference.palette_folder(animation)
 
     def wear_system(self) -> None:
-        self._wear(WallpaperSource.SYSTEM)
+        if self._worn_source() is not WallpaperSource.SYSTEM:
+            self._switch_to(WallpaperSource.SYSTEM)
 
     def wear_animated(self, animation: Animation) -> None:
         if self._worn_choice() is animation:
             return
         self._preference.set_animation(animation)
-        self._preference.set_source(WallpaperSource.ANIMATED)
-        self._changes.announce()
+        self._switch_to(WallpaperSource.ANIMATED)
 
     def wear_own(self, path: str) -> None:
-        if self._worn_source() is WallpaperSource.OWN and self._preference.own_picture() == path:
-            return
-        self._preference.set_own_picture(path)
-        self._preference.set_source(WallpaperSource.OWN)
-        self._changes.announce()
+        if not self._wears(WallpaperSource.OWN, self._own_picture(), path):
+            self._preference.set_own_picture(path)
+            self._switch_to(WallpaperSource.OWN)
 
     def wear_own_video(self, path: str) -> None:
-        if self._worn_source() is WallpaperSource.VIDEO and self._preference.own_video() == path:
-            return
-        self._preference.set_own_video(path)
-        self._preference.set_source(WallpaperSource.VIDEO)
-        self._changes.announce()
+        if not self._wears(WallpaperSource.VIDEO, self._own_video(), path):
+            self._preference.set_own_video(path)
+            self._switch_to(WallpaperSource.VIDEO)
 
     def colors_of(self, animation: Animation) -> Palette:
         return self._preference.animation_palette(animation) or self._system_palette()
@@ -172,10 +171,12 @@ class WallpaperSelection:
         if self._worn_choice() is animation:
             self._changes.announce()
 
-    def _wear(self, source: WallpaperSource) -> None:
-        if self._worn_source() is not source:
-            self._preference.set_source(source)
-            self._changes.announce()
+    def _wears(self, source: WallpaperSource, own: OwnFile, path: str) -> bool:
+        return self._worn_source() is source and own.path == path
+
+    def _switch_to(self, source: WallpaperSource) -> None:
+        self._preference.set_source(source)
+        self._changes.announce()
 
     def _worn_choice(self) -> WallpaperChoice:
         worn = self._worn_source()
@@ -183,14 +184,17 @@ class WallpaperSelection:
 
     def _worn_source(self) -> WallpaperSource:
         source = self._preference.source()
-        if source is WallpaperSource.OWN and not self._is_there(self._preference.own_picture()):
+        if source is WallpaperSource.OWN and not self._own_picture().is_there:
             return WallpaperSource.SYSTEM
-        if source is WallpaperSource.VIDEO and not self._is_there(self._preference.own_video()):
+        if source is WallpaperSource.VIDEO and not self._own_video().is_there:
             return WallpaperSource.SYSTEM
         return source
 
-    def _is_there(self, path: str | None) -> bool:
-        return path is not None and self._file_exists(path)
+    def _own_picture(self) -> OwnFile:
+        return OwnFile(self._preference.own_picture(), self._file_exists)
+
+    def _own_video(self) -> OwnFile:
+        return OwnFile(self._preference.own_video(), self._file_exists)
 
     def _animated(self) -> AnimatedWallpaper:
         animation = self._preference.animation()
@@ -200,19 +204,3 @@ class WallpaperSelection:
     def _system_palette(self) -> Palette:
         still = self._system.current()
         return palette_of(self._pixels_of(still.image_path) if still is not None else ())
-
-    def _own_picture_label(self) -> str:
-        own = self._preference.own_picture()
-        if own is None:
-            return translate("Kasual Desktop", "Own picture…")
-        return translate("Kasual Desktop", "Own picture: {0}").format(PurePath(own).name)
-
-    def _own_video_label(self) -> str:
-        own = self._preference.own_video()
-        if own is None:
-            return translate("Kasual Desktop", "Own video…")
-        return translate("Kasual Desktop", "Own video: {0}").format(PurePath(own).name)
-
-
-def _folder_of(path: str | None) -> str | None:
-    return str(PurePath(path).parent) if path is not None else None
