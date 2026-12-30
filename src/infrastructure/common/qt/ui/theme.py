@@ -116,7 +116,7 @@ class Accent:
 
 
 def accent_of(color: str) -> Accent:
-    return Accent(color=color, hover=_lifted(color), ink=_ink_on(color), toggle=color)
+    return Accent(color=color, hover=_lifted(color), ink=ink_on(color), toggle=color)
 
 
 def _tint(accent: str | None, own: Accent) -> Accent:
@@ -129,7 +129,7 @@ def _lifted(color: str) -> str:
                     for channel in (base.red(), base.green(), base.blue()))).name()
 
 
-def _ink_on(color: str) -> str:
+def ink_on(color: str) -> str:
     return "black" if QColor(color).lightnessF() > 0.6 else "white"
 
 

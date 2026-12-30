@@ -22,7 +22,6 @@ from .base_overlay import BaseOverlay
 _CARD_SIDE_ROOM_PX = 160
 _EXTRA_WIDTH_PX = 400
 _EXTRA_SWATCH_PX = 28
-_EXTRA_SWATCH_RADIUS_PX = 6
 
 
 @dataclass(frozen=True)
@@ -44,7 +43,7 @@ def _swatch_icon(color: str) -> QIcon:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(styles.qcolor(color))
-    radius = styles.rounded(_EXTRA_SWATCH_RADIUS_PX)
+    radius = styles.rounded(_EXTRA_SWATCH_PX / 2)
     painter.drawRoundedRect(0, 0, _EXTRA_SWATCH_PX, _EXTRA_SWATCH_PX, radius, radius)
     painter.end()
     return QIcon(canvas)

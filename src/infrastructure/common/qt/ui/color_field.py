@@ -6,8 +6,6 @@ from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.choice_row import MARK_SIZE
 from infrastructure.common.qt.ui.picker_field import PickerField
 
-_SWATCH_RADIUS = 4
-
 
 class ColorField(PickerField):
     def __init__(self, label: str, color: str | None) -> None:
@@ -20,4 +18,4 @@ class ColorField(PickerField):
     def show_color(self, label: str, color: str | None) -> None:
         self.show_label(label)
         self._swatch.setStyleSheet(
-            f"background: {color or 'transparent'}; border-radius: {styles.rounded(_SWATCH_RADIUS)}px;")
+            f"background: {color or 'transparent'}; border-radius: {styles.rounded(MARK_SIZE / 2)}px;")

@@ -2,9 +2,14 @@
 
 from unittest.mock import MagicMock
 
-from PyQt6.QtWidgets import QPushButton
+import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QImage
+from PyQt6.QtWidgets import QPushButton, QWidget
 
 from infrastructure.common.qt.overlays.color_picker import ColorExtra, ColorPicker
+from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui.theme import SIMPLE_THEME, with_roundness
 from kasual_kit.navigation import Event
 
 PALETTE = tuple(f"#{i:02x}{i:02x}{i:02x}" for i in range(12))
@@ -63,6 +68,45 @@ class TestPaletteOnly:
         picker, picked, closed = _picker(mock_gamepad)
         _press(picker, Event.CANCEL)
         assert (picked, closed) == ([], [True])
+
+
+class TestMarks:
+    @staticmethod
+    def _marks(picker):
+        swatches = _swatches(picker)
+        return ([i for i, s in enumerate(swatches) if s.focused], [i for i, s in enumerate(swatches) if s.chosen])
+
+    def test_the_chosen_swatch_stays_marked_as_the_cursor_moves_on(self, mock_gamepad):
+        picker, *_ = _picker(mock_gamepad, PALETTE[2])
+        assert self._marks(picker) == ([2], [2])
+        _press(picker, Event.RIGHT)
+        assert self._marks(picker) == ([3], [2])
+
+    def test_a_colour_from_outside_the_palette_marks_no_swatch(self, mock_gamepad):
+        picker, *_ = _picker(mock_gamepad, "#123456")
+        assert self._marks(picker) == ([0], [])
+
+    def test_the_chosen_swatch_looks_different_even_under_the_cursor(self, mock_gamepad):
+        picker, *_ = _picker(mock_gamepad, PALETTE[2])
+        swatch = _swatches(picker)[2]
+        chosen = swatch.grab().toImage()
+        swatch.mark(focused=True, chosen=False)
+        assert swatch.grab().toImage() != chosen
+
+    @pytest.mark.parametrize("roundness, corner_is_filled", [(1.0, False), (0.0, True)])
+    def test_swatches_are_circles_or_squares_as_the_corners_are_rounded(
+            self, mock_gamepad, roundness, corner_is_filled):
+        styles.use(with_roundness(SIMPLE_THEME, roundness))
+        try:
+            picker, *_ = _picker(mock_gamepad, PALETTE[2])
+            swatch = _swatches(picker)[5]
+            canvas = QImage(swatch.size(), QImage.Format.Format_ARGB32_Premultiplied)
+            canvas.fill(Qt.GlobalColor.transparent)
+            swatch.render(canvas, flags=QWidget.RenderFlag(0))
+            just_inside_the_corner = canvas.pixelColor(13, 13)
+            assert (just_inside_the_corner.alpha() == 255) is corner_is_filled
+        finally:
+            styles.use(SIMPLE_THEME)
 
 
 class TestWithExtras:
