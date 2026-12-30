@@ -4,7 +4,7 @@ import threading
 from pathlib import Path
 from urllib.request import urlopen
 
-from PyQt6.QtCore import Qt, QBuffer, QIODeviceBase, QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QBuffer, QIODeviceBase, QPoint, QRect, QSize, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QImageReader, QPainter, QPixmap, QTransform
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -26,12 +26,12 @@ class ImageMode(QWidget):
         super().__init__()
         self._listener = None
         self._loading = False
+        self._shrunk = QPixmap()
 
         if isinstance(source, Path):
             self._load_pixmap(source)
         else:
             self._pixmap = QPixmap()
-            self._scaled = QPixmap()
             self._zoom = 1.0
             self._initial_zoom = 1.0
             self._max_zoom = 1.0
@@ -102,6 +102,7 @@ class ImageMode(QWidget):
         self._fit_to_screen()
 
     def _fit_to_screen(self) -> None:
+        self._shrunk = QPixmap()
         screen = QApplication.primaryScreen().size()
         filling_the_screen = min(screen.width() / max(1, self._pixmap.width()),
                                  screen.height() / max(1, self._pixmap.height()))
@@ -109,7 +110,6 @@ class ImageMode(QWidget):
         self._max_zoom = max(filling_the_screen * _LARGEST_IN_SCREENS, _ACTUAL_SIZE)
         self._offset_x = 0.0
         self._offset_y = 0.0
-        self._rebuild_scaled()
 
     def _rotate_cw(self) -> None:
         self._pixmap = self._pixmap.transformed(QTransform().rotate(90))
@@ -125,7 +125,6 @@ class ImageMode(QWidget):
         self._zoom = self._initial_zoom
         self._offset_x = 0.0
         self._offset_y = 0.0
-        self._rebuild_scaled()
         self.update()
 
     def _zoom_by(self, wanted_factor: float) -> None:
@@ -137,24 +136,12 @@ class ImageMode(QWidget):
         self._offset_x *= factor
         self._offset_y *= factor
         self._zoom = zoom
-        self._rebuild_scaled()
         self._clamp_offset()
         self.update()
 
-    def _rebuild_scaled(self) -> None:
-        if self._pixmap.isNull():
-            self._scaled = QPixmap()
-            return
-        self._scaled = self._pixmap.scaled(
-            int(self._pixmap.width() * self._zoom),
-            int(self._pixmap.height() * self._zoom),
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-
     def _clamp_offset(self) -> None:
-        max_x = max(0.0, (self._scaled.width() - self.width()) / 2)
-        max_y = max(0.0, (self._scaled.height() - self.height()) / 2)
+        max_x = max(0.0, (self._pixmap.width() * self._zoom - self.width()) / 2)
+        max_y = max(0.0, (self._pixmap.height() * self._zoom - self.height()) / 2)
         self._offset_x = max(-max_x, min(max_x, self._offset_x))
         self._offset_y = max(-max_y, min(max_y, self._offset_y))
 
@@ -189,7 +176,26 @@ class ImageMode(QWidget):
             return
         if self._pixmap.isNull():
             return
-        x = (self.width() - self._scaled.width()) // 2 + int(self._offset_x)
-        y = (self.height() - self._scaled.height()) // 2 + int(self._offset_y)
-        painter.drawPixmap(x, y, self._scaled)
+        self._paint_picture(painter, self.devicePixelRatioF())
         self._title.paint(painter, self.width())
+
+    def _paint_picture(self, painter: QPainter, screen_scale: float) -> None:
+        zoom = self._zoom * screen_scale
+        size = QSize(max(1, round(self._pixmap.width() * zoom)),
+                     max(1, round(self._pixmap.height() * zoom)))
+        left = round((self.width() / 2 + self._offset_x) * screen_scale - size.width() / 2)
+        top = round((self.height() / 2 + self._offset_y) * screen_scale - size.height() / 2)
+        painter.save()
+        painter.scale(1 / screen_scale, 1 / screen_scale)
+        if zoom < _ACTUAL_SIZE:
+            painter.drawPixmap(left, top, self._shrunk_to(size))
+        else:
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            painter.drawPixmap(QRect(QPoint(left, top), size), self._pixmap)
+        painter.restore()
+
+    def _shrunk_to(self, size: QSize) -> QPixmap:
+        if self._shrunk.size() != size:
+            self._shrunk = self._pixmap.scaled(
+                size, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        return self._shrunk
