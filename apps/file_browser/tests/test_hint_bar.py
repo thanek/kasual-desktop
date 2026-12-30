@@ -1,8 +1,15 @@
 """File Browser's hint bar steps aside while Kasual Desktop holds the pad."""
 
 import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QLabel
 
+import screen_hints
 from file_browser import FileBrowserWindow
+from kasual_kit.hint_bar import HintBarWidget
+from kasual_kit.key_presses import Key, press
+from kasual_kit.pad_controls import PadFamily
 
 
 @pytest.fixture
@@ -75,6 +82,45 @@ def test_video_controls_sit_above_the_hint_bar(monkeypatch):
     ("xbox", "X"), ("playstation", "□"), ("nintendo", "Y"),
 ])
 def test_sort_button_names_the_left_face_button_of_the_pad(window, family, glyph):
-    from kasual_kit.pad_controls import PadFamily
     window.show_glyphs_for(PadFamily(family))
     assert window._sort_btn.toolTip() == f"Sort ({glyph})"
+
+
+@pytest.fixture
+def bar(window, qtbot):
+    window._hint_bar = HintBarWidget()
+    qtbot.addWidget(window._hint_bar)
+    window.show_glyphs_for(PadFamily.PLAYSTATION)
+    window._refresh_hints()
+    return window._hint_bar
+
+
+def _glyphs(bar):
+    hints = [bar._row.itemAt(i).widget() for i in range(bar._row.count())]
+    return {label.text() for hint in filter(None, hints) for label in hint.findChildren(QLabel)}
+
+
+def test_a_key_of_the_keyboard_turns_the_hints_to_keys(window, bar):
+    assert {"✕", "○", "□", "△"} <= _glyphs(bar)
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    assert {"Enter", "Esc", "S", "H"} <= _glyphs(bar)
+    assert "✕" not in _glyphs(bar)
+
+
+def test_the_pad_turns_the_hints_back_to_its_glyphs(window, bar):
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    window.pad_used()
+    assert "✕" in _glyphs(bar)
+
+
+def test_a_key_the_pad_stands_for_is_not_the_keyboard(window, bar):
+    press(Key.DOWN, window)
+    assert "✕" in _glyphs(bar)
+
+
+@pytest.mark.parametrize("hints", [
+    screen_hints.FILES, screen_hints.SIDEBAR, screen_hints.TOPBAR, screen_hints.SORT_MENU,
+    screen_hints.IMAGE, screen_hints.VIDEO, screen_hints.INFO,
+])
+def test_every_hint_but_the_menu_names_its_key(hints):
+    assert all(hint.key for hint in (*hints.actions, *hints.bumpers, *hints.triggers))

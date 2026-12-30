@@ -370,6 +370,9 @@ class FileBrowserWindow(QMainWindow):
         self._hint_bar.use_family(family)
         self._name_the_sort_button_for(family)
 
+    def pad_used(self) -> None:
+        self._hint_bar.pad_used()
+
     def _name_the_sort_button_for(self, family: PadFamily) -> None:
         self._sort_btn.setToolTip(self.tr("Sort ({button})").format(button=glyph_text(Button.X, family)))
 
@@ -1417,6 +1420,9 @@ class FileBrowserWindow(QMainWindow):
             sound_player.play("select")
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
+        came_from_the_keyboard = event.spontaneous()
+        if came_from_the_keyboard:
+            self._hint_bar.keys_used()
         if self._stack.currentIndex() == 1:
             key = event.key()
             if self._media_mode and self._media_mode.handle_key(key):
@@ -1469,6 +1475,7 @@ def main() -> None:
     window.set_listener(drive_with_the_pad(
         APP_ID, window,
         on_family=window.show_glyphs_for,
+        on_pad_used=window.pad_used,
         on_kasual_desktop_in_front=window.step_aside_for_kasual_desktop,
     ))
     sys.exit(app.exec())

@@ -103,6 +103,12 @@ class HintBarWidget(QWidget):
             self._pad_family = family
         self._rebuild()
 
+    def keys_used(self) -> None:
+        self.use_family(KEYBOARD)
+
+    def pad_used(self) -> None:
+        self.use_family(self._pad_family)
+
     def use_menu_shortcut(self, shortcut: MenuShortcut) -> None:
         if shortcut != self._menu_shortcut:
             self._menu_shortcut = shortcut

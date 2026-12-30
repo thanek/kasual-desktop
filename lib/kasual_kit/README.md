@@ -81,6 +81,9 @@ Service `org.consoledesktop.KasualDesktop`, object `/Apps`, interface
   `Hints.to_json()`, its labels already translated by the app. Controls Kasual Desktop
   does not know are skipped. A caller need not have attached: a helper the app started
   counts as the app.
+- **`KeysUsed()`** — called by the app on every key pressed on the keyboard while it is in
+  front. Kasual Desktop then draws each hint with its `key`, a hint without one with its pad
+  glyph, until the pad is used again.
 - **`HideHints()`** — the app wants no bar for now (a video playing, say). Kasual Desktop
   also forgets a caller's hints when it leaves the bus. Kasual Desktop before these two
   methods answers them with an error, which an app can ignore.

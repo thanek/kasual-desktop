@@ -38,6 +38,9 @@ class KasualDesktopHintBar(QObject):
     def keys_used(self) -> None:
         self._bus.send(QDBusMessage.createMethodCall(SERVICE, APPS_PATH, APPS_INTERFACE, KEYS_USED_METHOD))
 
+    def pad_used(self) -> None:
+        pass
+
     def setVisible(self, visible: bool) -> None:
         self._visible = visible
         self._send()

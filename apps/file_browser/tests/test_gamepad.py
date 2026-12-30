@@ -74,6 +74,16 @@ def test_media(listener, source, pressed, frame, key):
     assert pressed == [key]
 
 
+@pytest.mark.parametrize("frame", [
+    PadFrame(pressed=[PadButton.WEST]), PadFrame(analogs={PadAnalog.DPAD_X: 1.0}),
+])
+def test_the_pad_in_use_is_told_about(navigation, source, pressed, frame):
+    uses = []
+    PadListener(navigation, window=None, on_pad_used=lambda: uses.append(True))
+    source.send(frame)
+    assert uses == [True]
+
+
 def test_media_left_stick_zooms_instead_of_moving(listener, source, pressed):
     listener.set_mode(MEDIA)
     source.send(PadFrame(analogs={PadAnalog.LEFT_Y: -0.8}))

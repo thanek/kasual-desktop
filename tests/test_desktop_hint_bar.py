@@ -1,10 +1,13 @@
 from unittest.mock import patch
 
 import pytest
+from PyQt6.QtWidgets import QLabel
 
 from infrastructure.common.qt.desktop.hint_bar import HintBar
 from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin
+from kasual_kit.glyph_set import KEYBOARD
 from kasual_kit.hints import Button, ButtonHint, Hints
+from kasual_kit.pad_controls import PadFamily
 
 APP_HINTS = Hints(directions=(), overlay=None, actions=(ButtonHint(Button.A, "Open"),))
 DESKTOP_HINTS = Hints(directions=(), overlay=None, actions=(ButtonHint(Button.A, "Launch"),))
@@ -40,3 +43,10 @@ def test_the_bar_keeps_clear_of_the_desktops_bottom_bars(qapp, scale):
         gap_below = bar.height() - bar._bar.geometry().bottom() - 1
         assert gap_below == home_chrome_edge_margin()
     bar.deleteLater()
+
+
+@pytest.mark.parametrize("glyphs, shown", [(PadFamily.PLAYSTATION, "✕"), (KEYBOARD, "Enter")])
+def test_an_apps_hints_follow_the_controls_in_hand(hint_bar, glyphs, shown):
+    hint_bar.use_family(glyphs)
+    hint_bar.show_app_hints(Hints(directions=(), overlay=None, actions=(ButtonHint(Button.A, "Open", "Enter"),)))
+    assert shown in [label.text() for label in hint_bar.findChildren(QLabel)]

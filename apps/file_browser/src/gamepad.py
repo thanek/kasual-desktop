@@ -51,9 +51,11 @@ _STEERING = {BROWSE: DPAD_AND_LEFT_STICK, MEDIA: DPAD_ONLY}
 
 
 class PadListener:
-    def __init__(self, navigation: NavigationFeed, window: QWidget) -> None:
+    def __init__(self, navigation: NavigationFeed, window: QWidget,
+                 on_pad_used: Callable[[], None] = lambda: None) -> None:
         self._navigation = navigation
         self._window = window
+        self._on_pad_used = on_pad_used
         self._mode = BROWSE
         navigation.on_event(self._on_event)
         navigation.on_frame(self._on_frame)
@@ -77,18 +79,23 @@ class PadListener:
     def _on_event(self, event: Event) -> None:
         key = _KEYS[self._mode].get(event)
         if key is not None:
-            press(key, self._window)
+            self._press(key)
 
     def _on_frame(self, frame: PadFrame) -> None:
         if PadButton.WEST in frame.pressed:
-            press(_WEST_KEY[self._mode], self._window)
+            self._press(_WEST_KEY[self._mode])
+
+    def _press(self, key: Key) -> None:
+        self._on_pad_used()
+        press(key, self._window)
 
 
 def drive_with_the_pad(app_id: str, window: QWidget,
                        on_family: Callable[[PadFamily], None],
+                       on_pad_used: Callable[[], None],
                        on_kasual_desktop_in_front: Callable[[bool], None]) -> PadListener:
     source = pad_source_for(app_id, window)
-    listener = PadListener(NavigationFeed(source, parent=window), window)
+    listener = PadListener(NavigationFeed(source, parent=window), window, on_pad_used)
     source.on_family(on_family)
     source.on_kasual_desktop_in_front(on_kasual_desktop_in_front)
     source.start()
