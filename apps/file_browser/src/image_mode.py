@@ -13,6 +13,9 @@ from kasual_kit.corners import kasual_desktop_corners
 
 _PAN_SPEED = 12.0
 _ZOOM_SPEED = 0.015
+_LARGEST_IN_SCREENS = 4
+_SMALLEST_SHARE_OF_OPENED = 0.25
+_ACTUAL_SIZE = 1.0
 _TITLE_BG = QColor(0, 0, 0, 170)
 _TITLE_FG = QColor(236, 239, 244)
 _TITLE_PAD_X = 28
@@ -35,6 +38,7 @@ class ImageMode(QWidget):
             self._scaled = QPixmap()
             self._zoom = 1.0
             self._initial_zoom = 1.0
+            self._max_zoom = 1.0
             self._offset_x = 0.0
             self._offset_y = 0.0
             self._loading = True
@@ -115,12 +119,10 @@ class ImageMode(QWidget):
 
     def _fit_to_screen(self) -> None:
         screen = QApplication.primaryScreen().size()
-        w, h = self._pixmap.width(), self._pixmap.height()
-        if w > screen.width() or h > screen.height():
-            self._zoom = min(screen.width() / w, screen.height() / h)
-        else:
-            self._zoom = 1.0
-        self._initial_zoom = self._zoom
+        filling_the_screen = min(screen.width() / max(1, self._pixmap.width()),
+                                 screen.height() / max(1, self._pixmap.height()))
+        self._zoom = self._initial_zoom = min(filling_the_screen, _ACTUAL_SIZE)
+        self._max_zoom = max(filling_the_screen * _LARGEST_IN_SCREENS, _ACTUAL_SIZE)
         self._offset_x = 0.0
         self._offset_y = 0.0
         self._rebuild_scaled()
@@ -142,10 +144,15 @@ class ImageMode(QWidget):
         self._rebuild_scaled()
         self.update()
 
-    def _zoom_by(self, factor: float) -> None:
+    def _zoom_by(self, wanted_factor: float) -> None:
+        min_zoom = self._initial_zoom * _SMALLEST_SHARE_OF_OPENED
+        zoom = max(min_zoom, min(self._max_zoom, self._zoom * wanted_factor))
+        if zoom == self._zoom:
+            return
+        factor = zoom / self._zoom
         self._offset_x *= factor
         self._offset_y *= factor
-        self._zoom *= factor
+        self._zoom = zoom
         self._rebuild_scaled()
         self._clamp_offset()
         self.update()
