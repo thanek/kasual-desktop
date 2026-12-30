@@ -1,7 +1,8 @@
 from dataclasses import replace
 from unittest.mock import MagicMock
 
-from domain.catalog.app import App, heroic_game_identity
+from domain.catalog.app import App
+from domain.catalog.game_store import HEROIC
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.live_catalog import LiveCatalog
 from domain.catalog.window import Window
@@ -16,8 +17,8 @@ _GROUPS = {_UMU_RUN: _HEROIC_PID}
 _STYX = App(name="Styx", command="heroic", id="heroic_styx",
             args=("--no-gui", "heroic://launch?appName=styx&runner=legendary"))
 _GAME_WINDOW = Window(id="g", title="Styx", pid=_GAME, resource_class="styx.exe")
-_STYX_WINDOW = replace(_GAME_WINDOW, game_identity=heroic_game_identity("styx"))
-_HADES_WINDOW = replace(_GAME_WINDOW, id="h", game_identity=heroic_game_identity("hades"))
+_STYX_WINDOW = replace(_GAME_WINDOW, game_identity=HEROIC.game_identity("styx"))
+_HADES_WINDOW = replace(_GAME_WINDOW, id="h", game_identity=HEROIC.game_identity("hades"))
 _OTHER_WINDOW = Window(id="o", title="Brave", pid=900, resource_class="brave")
 
 

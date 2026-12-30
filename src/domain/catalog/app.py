@@ -2,13 +2,12 @@
 turning a freedesktop ``[Desktop Entry]`` into one."""
 
 import os
-import re
 import shlex
 from dataclasses import dataclass, field
 from collections.abc import Mapping, Sequence
 from pathlib import PureWindowsPath
-from urllib.parse import parse_qs, unquote, urlsplit
 
+from domain.catalog.game_store import GAME_STORES, STEAM, GameStore
 from domain.catalog.web_kiosk import kiosk_arguments, kiosk_window_class
 from domain.input.vocabulary import GlobalTrigger, TileTrigger, Trigger, tile_trigger_from
 
@@ -21,40 +20,9 @@ _FIELD_CODES = {
 # Apps without X-Kasual-Order sort after explicitly-ordered ones (ties: filename).
 ORDER_DEFAULT = 10_000
 
-# A Steam game's own window has resourceClass `steam_app_<id>`; the id lets each
-# game tile match its window rather than the shared `steam` client.
-_STEAM_RUNGAMEID = re.compile(r"steam://rungameid/(\d+)")
-_HEROIC_LAUNCH_URL = "heroic://launch"
-_LUTRIS_LAUNCH_URL = "lutris:rungameid/"
-_EPIC_LAUNCH_URL = "com.epicgames.launcher://apps/"
-_GAME_URLS_WITHOUT_A_KNOWN_WINDOW = (_HEROIC_LAUNCH_URL, _LUTRIS_LAUNCH_URL, _EPIC_LAUNCH_URL)
-HEROIC_CLIENT = "heroic"
-EPIC_CLIENT = "epicgameslauncher"
 RECALL_TRIGGER_KEY = "X-Kasual-RecallMenuTrigger"
 _CLIENT_WITH_ITS_OWN_HOME_MENU = "steam"
 MINIMIZES_ON_LAUNCH_KEY = "X-Kasual-MinimizeOnLaunch"
-_STORE_CLIENT_WINDOW_KEYS = (
-    ("steam://", ("steam",)),
-    (_HEROIC_LAUNCH_URL, (HEROIC_CLIENT, "com.heroicgameslauncher.hgl")),
-    (_LUTRIS_LAUNCH_URL, ("lutris", "net.lutris.lutris")),
-    (_EPIC_LAUNCH_URL, (EPIC_CLIENT,)),
-)
-
-
-def steam_game_identity(app_id: str) -> str:
-    return f"steam_app_{app_id}"
-
-
-def heroic_game_identity(app_name: str) -> str:
-    return f"heroic_app_{app_name}".lower()
-
-
-def epic_game_identity(app_name: str) -> str:
-    return f"epic_app_{app_name}".lower()
-
-
-def lutris_game_identity(game_name: str) -> str:
-    return f"lutris_game_{game_name.strip()}".lower()
 
 
 @dataclass(frozen=True)
@@ -95,53 +63,34 @@ class App:
         return self.command_basename == "steam"
 
     @property
+    def store(self) -> GameStore | None:
+        """The store whose game the tile opens, however its client is started."""
+        return next((store for store in GAME_STORES if store.game_address(self.args)), None)
+
+    @property
+    def _game_in_store(self) -> str | None:
+        return self.store.game_opened_by(self.args, self.name) if self.store is not None else None
+
+    @property
     def steam_app_id(self) -> str | None:
-        """The Steam AppID, if this is a `steam://rungameid/<id>` forwarder tile —
-        every game shares the `steam` command, so the AppID tells them apart."""
-        if not self.launches_through_steam:
-            return None
-        for token in self.args:
-            match = _STEAM_RUNGAMEID.search(token)
-            if match:
-                return match.group(1)
-        return None
+        """Every game shares the `steam` command and process, so the AppID tells them apart."""
+        return self._game_in_store if self.launches_through_steam and self.store is STEAM else None
 
     @property
     def is_steam_client(self) -> bool:
         return self.launches_through_steam and self.steam_app_id is None
 
     @property
-    def heroic_app_name(self) -> str | None:
-        url = next((token for token in self.args if token.startswith(_HEROIC_LAUNCH_URL)), None)
-        if url is None:
-            return None
-        return next(iter(parse_qs(urlsplit(url).query).get("appName", ())), None)
-
-    @property
-    def epic_app_name(self) -> str | None:
-        url = next((token for token in self.args if token.startswith(_EPIC_LAUNCH_URL)), None)
-        if url is None:
-            return None
-        return unquote(urlsplit(url).path).rpartition(":")[2].strip("/") or None
-
-    @property
-    def launches_through_lutris(self) -> bool:
-        return any(token.startswith(_LUTRIS_LAUNCH_URL) for token in self.args)
-
-    @property
     def launch_client(self) -> str | None:
-        if self.heroic_app_name is not None:
-            return HEROIC_CLIENT
-        return EPIC_CLIENT if self.epic_app_name is not None else None
+        return self.store.launch_client if self._game_in_store is not None else None
 
     @property
     def opens_a_game_without_a_known_window(self) -> bool:
-        return any(token.startswith(_GAME_URLS_WITHOUT_A_KNOWN_WINDOW) for token in self.args)
+        return self.store not in (None, STEAM)
 
     @property
     def store_client_window_keys(self) -> tuple[str, ...]:
-        return next((keys for url, keys in _STORE_CLIENT_WINDOW_KEYS
-                     if any(token.startswith(url) for token in self.args)), ())
+        return next((store.client_window_keys for store in GAME_STORES if store.is_addressed_by(self.args)), ())
 
     @property
     def window_match_keys(self) -> tuple[str, ...]:
@@ -151,17 +100,9 @@ class App:
         often differs from the command, e.g. ``org.kde.konsole`` vs ``konsole``).
         A Steam game matches only its own ``steam_app_<id>`` window — matching the
         shared ``steam`` basename would light up every Steam tile at once."""
-        appid = self.steam_app_id
-        if appid is not None:
-            return (steam_game_identity(appid),)
-        if self.heroic_app_name is not None:
-            return (heroic_game_identity(self.heroic_app_name),)
-        if self.epic_app_name is not None:
-            return (epic_game_identity(self.epic_app_name),)
-        if self.launches_through_lutris:
-            return (lutris_game_identity(self.name),)
-        if self.opens_a_game_without_a_known_window:
-            return ()
+        if self.steam_app_id is not None or self.opens_a_game_without_a_known_window:
+            game = self._game_in_store
+            return (self.store.game_identity(game),) if game is not None else ()
         if self.kiosk_window_class is not None:
             return (self.kiosk_window_class,)
         keys = [self.command_basename]
@@ -252,8 +193,7 @@ class App:
 def _former_home_hold(command: str, args: Sequence[str]) -> TileTrigger:
     if PureWindowsPath(command).stem.lower() != _CLIENT_WITH_ITS_OWN_HOME_MENU:
         return Trigger.HOME_HOLD
-    opens_a_game = any(_STEAM_RUNGAMEID.search(token) for token in args)
-    return GlobalTrigger.NOT_CHOSEN if opens_a_game else GlobalTrigger.LEAVING_HOME
+    return GlobalTrigger.NOT_CHOSEN if STEAM.game_address(args) else GlobalTrigger.LEAVING_HOME
 
 
 def _bool_entry(entry: Mapping[str, str], key: str) -> bool:

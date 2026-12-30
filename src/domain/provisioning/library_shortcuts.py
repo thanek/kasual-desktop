@@ -4,10 +4,10 @@ from dataclasses import replace
 from typing import Protocol
 
 from domain.catalog.app import App
+from domain.catalog.game_store import STEAM
 from domain.input.recall_shortcut import RecallShortcut
 from domain.input.vocabulary import GlobalTrigger, TileTrigger
 from domain.provisioning.game_origin import library_of
-from domain.provisioning.steam_games import STEAM
 from domain.shared.choice import Choice
 from domain.shared.i18n import translate
 

@@ -4,10 +4,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from domain.catalog.app import EPIC_CLIENT
-from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf, safe_in_filename
-
-EPIC = Launcher("Epic Games", "fa5s.store", "#2a2a2a", "com.epicgames.launcher://apps/")
+from domain.catalog.game_store import EPIC, EPIC_CLIENT
+from domain.provisioning.game_library import GameShelf, InstalledGame, game_shelf, safe_in_filename
 
 _WITHOUT_ITS_WINDOW = "?action=launch&silent=true"
 

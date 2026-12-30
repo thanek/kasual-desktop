@@ -6,7 +6,7 @@ import os
 from ctypes import wintypes
 from dataclasses import replace
 
-from domain.catalog.app import epic_game_identity, heroic_game_identity, steam_game_identity
+from domain.catalog.game_store import EPIC, HEROIC, STEAM
 from domain.catalog.web_kiosk import WINDOW_CLASS_VARIABLE
 from domain.catalog.window import Window
 from domain.provisioning.catalog import script_wm_class
@@ -226,11 +226,11 @@ def _app_pid_and_name_behind_window_process(window_pid: int) -> tuple[int, str]:
 def _game_identity(pid: int) -> str:
     exe_path = _get_exe_path(pid) or ""
     if (steam_app_id := steam_app_id_of(exe_path)) is not None:
-        return steam_game_identity(steam_app_id)
+        return STEAM.game_identity(steam_app_id)
     if heroic_app_name := environment(pid).get("HEROIC_APP_NAME"):
-        return heroic_game_identity(heroic_app_name)
+        return HEROIC.game_identity(heroic_app_name)
     if (epic_app_name := epic_app_name_of(exe_path)) is not None:
-        return epic_game_identity(epic_app_name)
+        return EPIC.game_identity(epic_app_name)
     return ""
 
 

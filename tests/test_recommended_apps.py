@@ -1,7 +1,7 @@
 from domain.catalog.app import App
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import STREAMING_SERVICES, starter_candidates
-from domain.provisioning.game_origin import launcher_of, library_of
+from domain.provisioning.game_origin import library_of
 from domain.provisioning.recommended_apps import RECOMMENDED, RecommendedApps, library_name, library_title
 from tests.test_provisioning import FakeDiscovery, FakeStarters
 
@@ -20,7 +20,7 @@ def test_every_recommended_app_belongs_to_the_library():
 
 
 def test_a_recommended_app_wears_no_launcher_badge():
-    assert not any(launcher_of(starter.app) for starter in _starters())
+    assert not any(starter.app.store for starter in _starters())
 
 
 def test_a_page_the_user_added_is_not_recommended():

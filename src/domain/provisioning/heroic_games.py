@@ -4,10 +4,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
-from domain.catalog.app import HEROIC_CLIENT, App
-from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf, safe_in_filename
-
-HEROIC = Launcher("Heroic", "fa5s.gamepad", "#c0392b", "heroic://launch")
+from domain.catalog.app import App
+from domain.catalog.game_store import HEROIC, HEROIC_CLIENT
+from domain.provisioning.game_library import GameShelf, InstalledGame, game_shelf, safe_in_filename
 
 HEROIC_FULLSCREEN = App(
     name="Heroic",

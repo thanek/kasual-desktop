@@ -2,10 +2,10 @@
 
 import re
 
-from domain.catalog.app import EPIC_CLIENT, HEROIC_CLIENT
+from domain.catalog.game_store import GAME_STORES
 from infrastructure.windows.steam import STEAM_COMMAND, steam_client
 
-_PROTOCOLS = {HEROIC_CLIENT: "heroic", EPIC_CLIENT: "com.epicgames.launcher"}
+_PROTOCOLS = {store.launch_client: store.scheme for store in GAME_STORES if store.launch_client}
 _PROGRAM_IN_COMMAND_LINE = re.compile(r'\s*(?:"([^"]+)"|(\S+))')
 
 

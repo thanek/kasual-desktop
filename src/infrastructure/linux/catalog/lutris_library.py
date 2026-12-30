@@ -7,8 +7,9 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
+from domain.catalog.game_store import LUTRIS
 from domain.provisioning.game_library import GameShelf
-from domain.provisioning.lutris_games import LUTRIS, LutrisInstall, lutris_shelf
+from domain.provisioning.lutris_games import LutrisInstall, lutris_shelf
 from domain.provisioning.ports import GameLibrary
 
 logger = logging.getLogger(__name__)

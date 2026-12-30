@@ -5,10 +5,9 @@ from dataclasses import dataclass, replace
 from pathlib import PureWindowsPath
 
 from domain.catalog.app import App
+from domain.catalog.game_store import STEAM
 from domain.input.vocabulary import GlobalTrigger
-from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf
-
-STEAM = Launcher("Steam", "fa5b.steam", "#1b2838", "steam://rungameid/")
+from domain.provisioning.game_library import GameShelf, InstalledGame, game_shelf
 
 STEAM_IN_BIG_PICTURE = App(
     name="Steam",

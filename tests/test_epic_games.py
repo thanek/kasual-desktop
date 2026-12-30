@@ -1,8 +1,8 @@
 from dataclasses import replace
 
 from domain.catalog.app import App
-from domain.provisioning.epic_games import EPIC, EpicInstall, epic_shelf
-from domain.provisioning.game_origin import launcher_of
+from domain.catalog.game_store import EPIC
+from domain.provisioning.epic_games import EpicInstall, epic_shelf
 
 _FABLE = EpicInstall("Snapdragon 1", "ns", "item", "Fable", main_app_name="Snapdragon 1")
 
@@ -32,13 +32,12 @@ def test_a_game_that_names_no_main_game_is_listed():
 def test_a_pinned_tile_still_knows_its_game_and_launcher():
     _, pinned = App.from_desktop_entry(_tile().app.to_desktop_entry(1))
     assert pinned.args == _tile().app.args
-    assert pinned.epic_app_name == "Snapdragon 1"
     assert pinned.window_match_keys == ("epic_app_snapdragon 1",)
     assert pinned.launch_client == "epicgameslauncher"
-    assert launcher_of(pinned) is EPIC
+    assert pinned.store is EPIC
 
 
 def test_the_epic_client_itself_opens_no_game():
     client = App(name="Epic Games Launcher", command="C:\\Epic\\EpicGamesLauncher.exe")
-    assert client.epic_app_name is None
+    assert client.store is None
     assert client.launch_client is None

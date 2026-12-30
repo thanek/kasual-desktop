@@ -3,9 +3,8 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf, safe_in_filename
-
-LUTRIS = Launcher("Lutris", "fa5s.otter", "#d67d00", "lutris:rungameid/")
+from domain.catalog.game_store import LUTRIS
+from domain.provisioning.game_library import GameShelf, InstalledGame, game_shelf, safe_in_filename
 
 _LISTED_IN_THE_STEAM_LIBRARY = "steam"
 

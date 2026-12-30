@@ -17,7 +17,8 @@ from domain.input.vocabulary import GlobalTrigger, Trigger
 from domain.lifecycle.app_lifecycle import AppLifecycle, _FORWARDER_CEDE_GRACE_MS
 from domain.lifecycle.foreground_inspector import ForegroundInspector
 from domain.lifecycle.launch_transitions import LaunchTransitions
-from domain.catalog.app import App, lutris_game_identity
+from domain.catalog.app import App
+from domain.catalog.game_store import LUTRIS
 from domain.catalog.catalog import AppCatalog
 from domain.catalog.live_catalog import LiveCatalog
 from domain.shell.foreground import ForegroundState
@@ -933,7 +934,7 @@ class TestRequestCloseApp:
         c.am.is_running.return_value = True
         c.am.running_pid.return_value = 100
         c.wm.cached_windows.return_value = [
-            Window(id="g1", title="Gothic", pid=300, game_identity=lutris_game_identity("Gothic")),
+            Window(id="g1", title="Gothic", pid=300, game_identity=LUTRIS.game_identity("Gothic")),
             Window(id="l1", title="Lutris", pid=200, resource_class="net.lutris.lutris"),
         ]
         c.lc.request_close_app(AppTarget(index=0, app_id="gothic", name="Gothic"))

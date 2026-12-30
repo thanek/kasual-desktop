@@ -3,7 +3,8 @@
 import logging
 from pathlib import Path
 
-from domain.provisioning.epic_games import EPIC, epic_shelf
+from domain.catalog.game_store import EPIC
+from domain.provisioning.epic_games import epic_shelf
 from domain.provisioning.game_library import GameShelf
 from domain.provisioning.ports import GameLibrary
 from infrastructure.windows.epic import epic_installs, manifests_dir

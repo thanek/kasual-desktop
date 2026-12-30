@@ -9,8 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from domain.catalog.game_store import HEROIC
 from domain.provisioning.game_library import GameShelf
-from domain.provisioning.heroic_games import HEROIC, HeroicInstall, heroic_shelf
+from domain.provisioning.heroic_games import HeroicInstall, heroic_shelf
 from domain.provisioning.ports import GameLibrary
 
 logger = logging.getLogger(__name__)

@@ -3,7 +3,8 @@
 Pure rules, no Qt/KWin/proc — the process-parent lookup is injected.
 """
 
-from domain.catalog.app import App, heroic_game_identity, lutris_game_identity
+from domain.catalog.app import App
+from domain.catalog.game_store import HEROIC, LUTRIS
 from domain.catalog.target import AddTileTarget, AppTarget, WindowTarget, target_at_index
 from domain.catalog.window import Window
 from domain.catalog.window_rules import (
@@ -76,8 +77,8 @@ class TestMatchesApp:
     def test_a_heroic_game_claims_the_window_marked_with_its_app_name(self):
         game = App(name="Hades", command="heroic",
                    args=("--no-gui", "heroic://launch?appName=Min&runner=legendary"))
-        assert _win(resource_class="steam_app_0", game_identity=heroic_game_identity("Min")).matches_app(game) is True
-        assert _win(resource_class="steam_app_0", game_identity=heroic_game_identity("Sugar")).matches_app(game) is False
+        assert _win(resource_class="steam_app_0", game_identity=HEROIC.game_identity("Min")).matches_app(game) is True
+        assert _win(resource_class="steam_app_0", game_identity=HEROIC.game_identity("Sugar")).matches_app(game) is False
 
     def test_a_lutris_game_does_not_claim_the_lutris_window(self):
         game = App(name="The Witcher", command="lutris", args=("lutris:rungameid/1",))
@@ -87,8 +88,8 @@ class TestMatchesApp:
     def test_a_lutris_game_claims_the_window_marked_with_its_name(self):
         game = App(name="The Witcher", command="flatpak",
                    args=("run", "net.lutris.Lutris", "lutris:rungameid/1"))
-        assert _win(game_identity=lutris_game_identity("The Witcher")).matches_app(game) is True
-        assert _win(game_identity=lutris_game_identity("Gothic")).matches_app(game) is False
+        assert _win(game_identity=LUTRIS.game_identity("The Witcher")).matches_app(game) is True
+        assert _win(game_identity=LUTRIS.game_identity("Gothic")).matches_app(game) is False
 
     def test_the_heroic_tile_matches_the_heroic_window(self):
         heroic = App(name="Heroic", command="heroic", args=("--fullscreen",))
