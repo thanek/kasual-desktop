@@ -2,18 +2,18 @@
 
 from collections.abc import Callable, Sequence
 
-from domain.appearance.look_choices import LookChoices, LookPreference
+from domain.appearance.look_choices import Look, LookChoices, LookPreference
 
 
-class WornAfterRestart(LookChoices):
-    def __init__(self, preference: LookPreference, looks: Sequence[str],
-                 label: Callable[[str], str]) -> None:
+class WornAfterRestart(LookChoices[Look]):
+    def __init__(self, preference: LookPreference[Look], looks: Sequence[Look],
+                 label: Callable[[Look], str]) -> None:
         super().__init__(preference, looks, label)
         self._worn = preference.chosen()
 
     @property
-    def worn(self) -> str:
+    def worn(self) -> Look:
         return self._worn
 
     def awaits_restart(self) -> bool:
-        return self._preference.chosen() != self._worn
+        return self.chosen() != self._worn

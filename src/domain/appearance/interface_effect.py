@@ -12,7 +12,7 @@ GEL = "gel"
 INTERFACE_EFFECTS = (NO_EFFECT, SMOOTH, GEL)
 DEFAULT_EFFECT = SMOOTH
 
-InterfaceEffectPreference = LookPreference
+InterfaceEffectPreference = LookPreference[str]
 
 
 def interface_effect_label(effect: str) -> str:
@@ -23,6 +23,6 @@ def interface_effect_label(effect: str) -> str:
     }[effect]
 
 
-class InterfaceEffectSelection(WornAtOnce):
+class InterfaceEffectSelection(WornAtOnce[str]):
     def __init__(self, preference: InterfaceEffectPreference, wear: Callable[[str], None]) -> None:
         super().__init__(preference, INTERFACE_EFFECTS, interface_effect_label, wear)

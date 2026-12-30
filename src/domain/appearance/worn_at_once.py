@@ -2,16 +2,16 @@
 
 from collections.abc import Callable, Sequence
 
-from domain.appearance.look_choices import LookChoices, LookPreference
+from domain.appearance.look_choices import Look, LookChoices, LookPreference
 
 
-class WornAtOnce(LookChoices):
-    def __init__(self, preference: LookPreference, looks: Sequence[str],
-                 label: Callable[[str], str], wear: Callable[[str], None]) -> None:
+class WornAtOnce(LookChoices[Look]):
+    def __init__(self, preference: LookPreference[Look], looks: Sequence[Look],
+                 label: Callable[[Look], str], wear: Callable[[Look], None]) -> None:
         super().__init__(preference, looks, label)
         self._wear = wear
         wear(preference.chosen())
 
-    def choose(self, look: str) -> None:
+    def choose(self, look: Look) -> None:
         super().choose(look)
         self._wear(look)

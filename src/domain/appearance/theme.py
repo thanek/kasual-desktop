@@ -13,7 +13,7 @@ THEMES = (SIMPLE, GLASS, SYSTEM)
 
 AskToConfirm = Callable[[str, Callable[[], None]], None]
 
-ThemePreference = LookPreference
+ThemePreference = LookPreference[str]
 
 
 def theme_label(theme: str) -> str:
@@ -24,6 +24,6 @@ def theme_label(theme: str) -> str:
     }[theme]
 
 
-class ThemeSelection(WornAfterRestart):
+class ThemeSelection(WornAfterRestart[str]):
     def __init__(self, preference: ThemePreference) -> None:
         super().__init__(preference, THEMES, theme_label)

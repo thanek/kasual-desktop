@@ -13,7 +13,7 @@ PLUS_JAKARTA_SANS = "plus_jakarta_sans"
 FONTS = (SYSTEM_FONT, INTER, OUTFIT, PLUS_JAKARTA_SANS)
 DEFAULT_FONT = PLUS_JAKARTA_SANS
 
-FontPreference = LookPreference
+FontPreference = LookPreference[str]
 
 
 def font_label(font: str) -> str:
@@ -25,6 +25,6 @@ def font_label(font: str) -> str:
     }[font]
 
 
-class FontSelection(WornAtOnce):
+class FontSelection(WornAtOnce[str]):
     def __init__(self, preference: FontPreference, wear: Callable[[str], None]) -> None:
         super().__init__(preference, FONTS, font_label, wear)

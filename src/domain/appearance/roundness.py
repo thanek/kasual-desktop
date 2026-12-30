@@ -1,8 +1,9 @@
 """How round the corners of Kasual Desktop's chrome are, from square to the theme's own, worn from the next start."""
 
 from enum import IntEnum
-from typing import Protocol
 
+from domain.appearance.look_choices import LookPreference
+from domain.appearance.worn_after_restart import WornAfterRestart
 from domain.shared.i18n import translate
 
 
@@ -26,28 +27,15 @@ class Roundness(IntEnum):
         }[self]
 
 
-class RoundnessPreference(Protocol):
-    def chosen(self) -> Roundness: ...
-    def set_chosen(self, roundness: Roundness) -> None: ...
+RoundnessPreference = LookPreference[Roundness]
 
 
-class RoundnessSelection:
+class RoundnessSelection(WornAfterRestart[Roundness]):
     def __init__(self, preference: RoundnessPreference) -> None:
-        self._preference = preference
-        self._worn = preference.chosen()
-
-    @property
-    def worn(self) -> Roundness:
-        return self._worn
-
-    def chosen(self) -> Roundness:
-        return self._preference.chosen()
+        super().__init__(preference, tuple(Roundness), lambda roundness: roundness.label)
 
     def choose(self, roundness: Roundness) -> bool:
         if roundness == self.chosen():
             return False
-        self._preference.set_chosen(roundness)
+        super().choose(roundness)
         return True
-
-    def awaits_restart(self) -> bool:
-        return self.chosen() != self._worn

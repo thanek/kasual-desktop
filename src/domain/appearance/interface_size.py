@@ -18,7 +18,7 @@ _TILE_SHARE_OF_SCREEN_HEIGHT = {
     COMPACT: Fraction(1, 5),
 }
 
-InterfaceSizePreference = LookPreference
+InterfaceSizePreference = LookPreference[str]
 
 
 def interface_size_label(size: str) -> str:
@@ -29,7 +29,7 @@ def interface_size_label(size: str) -> str:
     }[size]
 
 
-class InterfaceSizeSelection(WornAfterRestart):
+class InterfaceSizeSelection(WornAfterRestart[str]):
     def __init__(self, preference: InterfaceSizePreference) -> None:
         super().__init__(preference, INTERFACE_SIZES, interface_size_label)
 
