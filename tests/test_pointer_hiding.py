@@ -6,7 +6,6 @@ from PyQt6.QtDBus import QDBusMessage
 
 from domain.input.gamepad_events import GamepadConnected, GamepadDisconnected
 from domain.input.pointer_hiding import UncontrolledPointer
-from domain.shared.event_emitter import EventEmitter
 from infrastructure.linux.input import extension_pointer_hiding
 from infrastructure.linux.input.extension_pointer_hiding import (
     NAME_OWNED_WHILE_THE_IDLE_POINTER_HIDES, ExtensionPointerHiding,
@@ -25,14 +24,7 @@ from infrastructure.wlroots.input.sway_pointer_hiding import (
     SwayPointerHiding, users_hide_cursor,
 )
 from session import hide_idle_pointer_while_a_gamepad_drives
-
-
-class FakeGamepad:
-    def __init__(self):
-        self.connected = EventEmitter()
-        self.disconnected = EventEmitter()
-        self.on_connected = self.connected.subscribe
-        self.on_disconnected = self.disconnected.subscribe
+from tests.fakes import FakeGamepadConnection
 
 
 class RecordingPointer(UncontrolledPointer):
@@ -48,7 +40,7 @@ class RecordingPointer(UncontrolledPointer):
 
 class TestGamepadWiring:
     def test_pointer_hides_only_while_the_gamepad_is_connected(self):
-        app, gamepad, pointer = MagicMock(), FakeGamepad(), RecordingPointer()
+        app, gamepad, pointer = MagicMock(), FakeGamepadConnection(), RecordingPointer()
         hide_idle_pointer_while_a_gamepad_drives(app, gamepad, pointer)
         assert pointer.calls == []
         gamepad.connected.emit(GamepadConnected())
@@ -57,7 +49,7 @@ class TestGamepadWiring:
 
     def test_pointer_is_shown_again_on_quit(self):
         app, pointer = MagicMock(), RecordingPointer()
-        hide_idle_pointer_while_a_gamepad_drives(app, FakeGamepad(), pointer)
+        hide_idle_pointer_while_a_gamepad_drives(app, FakeGamepadConnection(), pointer)
         app.aboutToQuit.connect.assert_called_once_with(pointer.keep_visible)
 
 

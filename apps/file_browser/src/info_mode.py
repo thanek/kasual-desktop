@@ -10,15 +10,8 @@ from PyQt6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
 )
 
+from file_size import human_size
 from kasual_kit.corners import kasual_desktop_corners
-
-
-def _human_size(size: int) -> str:
-    for unit in ("B", "KB", "MB", "GB", "TB"):
-        if size < 1024:
-            return f"{size} {unit}" if unit == "B" else f"{size:.1f} {unit}"
-        size /= 1024
-    return f"{size:.1f} PB"
 
 
 def _mime_icon(mime: str) -> str:
@@ -72,7 +65,7 @@ class InfoMode(QWidget):
 
         for label, value in (
             (self.tr("Type:"), mime or self.tr("unknown")),
-            (self.tr("Size:"), _human_size(stat.st_size)),
+            (self.tr("Size:"), human_size(stat.st_size)),
             (self.tr("Modified:"), mtime),
         ):
             row = QWidget()

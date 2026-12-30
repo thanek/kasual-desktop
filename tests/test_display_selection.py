@@ -3,6 +3,7 @@
 from domain.display.display import SYSTEM_DECIDES, Display
 from domain.display.relaunch import AnnouncedRelaunch
 from domain.display.selection import DisplaySelection
+from tests.fakes import FakeNotifier, FakeRestart, ManualScheduler
 
 
 class FakePreference:
@@ -140,35 +141,6 @@ class TestScreenChanges:
         displays.ids.append("DP-3")
         selection.follow_screen_changes()
         assert placement.moved == []
-
-
-class FakeNotifier:
-    def __init__(self):
-        self.shown = []
-
-    def notify(self, summary, body=""):
-        self.shown.append((summary, body))
-
-
-class ManualScheduler:
-    def __init__(self):
-        self.pending = []
-
-    def call_later(self, delay_ms, callback):
-        self.pending.append((delay_ms, callback))
-
-    def run_pending(self):
-        for _delay, callback in self.pending:
-            callback()
-        self.pending = []
-
-
-class FakeRestart:
-    def __init__(self):
-        self.restarts = 0
-
-    def restart(self):
-        self.restarts += 1
 
 
 class TestAnnouncedRelaunch:

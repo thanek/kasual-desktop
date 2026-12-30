@@ -13,6 +13,7 @@ import sys
 import pytest
 
 from infrastructure.common.single_instance import SingleInstanceGuard
+from tests.fakes import FakeNotifier
 
 
 def _shown():
@@ -21,14 +22,6 @@ def _shown():
 
 def _no_answer():
     return False
-
-
-class FakeNotifier:
-    def __init__(self):
-        self.shown = []
-
-    def notify(self, summary, body=""):
-        self.shown.append((summary, body))
 
 
 @pytest.fixture

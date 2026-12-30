@@ -1,36 +1,10 @@
 """Tests for pure utility functions in file_browser.py."""
 
 import json
-import time
 from pathlib import Path
 from unittest.mock import MagicMock
 
-import pytest
-
 import file_browser as fb
-
-
-# ── _fmt_size ─────────────────────────────────────────────────────────────────
-
-class TestFmtSize:
-    def test_bytes(self):
-        assert fb._fmt_size(0) == "0.0 B"
-        assert fb._fmt_size(512) == "512.0 B"
-        assert fb._fmt_size(1023) == "1023.0 B"
-
-    def test_kilobytes(self):
-        assert fb._fmt_size(1024) == "1.0 KB"
-        assert fb._fmt_size(1536) == "1.5 KB"
-
-    def test_megabytes(self):
-        assert fb._fmt_size(1024 ** 2) == "1.0 MB"
-        assert fb._fmt_size(int(1.5 * 1024 ** 2)) == "1.5 MB"
-
-    def test_gigabytes(self):
-        assert fb._fmt_size(1024 ** 3) == "1.0 GB"
-
-    def test_terabytes(self):
-        assert fb._fmt_size(1024 ** 4) == "1.0 TB"
 
 
 # ── _sort_entries ─────────────────────────────────────────────────────────────

@@ -96,19 +96,20 @@ class FakeSink:
         self.unplayed_discarded = True
 
 
+@pytest.fixture
+def sound(monkeypatch, qapp):
+    FakeSink.instances = []
+    monkeypatch.setattr(sound_clips, 'QAudioSink', FakeSink)
+    played = feedback.SoundFeedback()
+    played.init()
+    return played
+
+
 class TestPlay:
     @pytest.fixture(autouse=True)
     def silence_sounds(self):
         # Overrides conftest's autouse patch of play(), the method under test.
         yield
-
-    @pytest.fixture
-    def sound(self, monkeypatch):
-        FakeSink.instances = []
-        monkeypatch.setattr(sound_clips, 'QAudioSink', FakeSink)
-        played = feedback.SoundFeedback()
-        played.init()
-        return played
 
     def test_the_sink_is_sized_to_hold_the_whole_cue(self, sound):
         sound.play(Cue.CURSOR)
@@ -147,14 +148,6 @@ class TestSilence:
     @pytest.fixture(autouse=True)
     def silence_sounds(self):
         yield
-
-    @pytest.fixture
-    def sound(self, monkeypatch, qapp):
-        FakeSink.instances = []
-        monkeypatch.setattr(sound_clips, 'QAudioSink', FakeSink)
-        played = feedback.SoundFeedback()
-        played.init()
-        return played
 
     def test_stops_every_playing_cue(self, sound):
         sound.play(Cue.CURSOR)

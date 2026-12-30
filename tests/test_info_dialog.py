@@ -2,10 +2,10 @@
 Testy jednostkowe dla InfoDialog.
 
 InfoDialog dziedziczy zamykanie (_dismiss/cancel) i obsługę kliknięcia
-poza kartą z BaseOverlay — te testy domykają ten współdzielony kontrakt:
-  - rejestracja/wyrejestrowanie handlera pada
+poza kartą z BaseOverlay (test_base_overlay.py). Tu tylko to, co własne:
+  - rejestracja handlera pada
   - select/cancel/close → potwierdzenie + zamknięcie
-  - guard podwójnego zamknięcia (_closed)
+  - callback najwyżej raz
   - cancel(): zamknięcie bez wywołania callbacku
   - klik poza kartą nie zamyka (InfoDialog ma tylko OK)
 """
@@ -28,12 +28,6 @@ class TestHandlerRegistration:
     def test_registers_handler_on_init(self, mock_gamepad):
         dlg = _make_dialog(mock_gamepad)
         assert dlg._handle_pad in mock_gamepad._stack
-
-    def test_deregisters_handler_after_confirm(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg._handle_pad("select")
-        assert dlg._handle_pad not in mock_gamepad._stack
-
 
 class TestConfirm:
     def test_select_calls_on_confirmed(self, mock_gamepad):
@@ -64,31 +58,12 @@ class TestDoubleCloseGuard:
         dlg._handle_pad("select")   # _closed=True → noop
         assert called == [True]
 
-    def test_closed_flag_set_after_close(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg._handle_pad("select")
-        assert dlg._closed is True
-
-
 class TestCancel:
-    def test_sets_closed_and_deregisters(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg.cancel()
-        assert dlg._closed is True
-        assert dlg._handle_pad not in mock_gamepad._stack
-
     def test_does_not_call_callback(self, mock_gamepad):
         called = []
         dlg = _make_dialog(mock_gamepad, on_confirmed=lambda: called.append(True))
         dlg.cancel()
         assert called == []
-
-    def test_idempotent_second_call_does_not_raise(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg.cancel()
-        dlg.cancel()
-        assert dlg._closed is True
-
 
 class TestOutsideClick:
     def test_outside_click_does_not_close(self, mock_gamepad):

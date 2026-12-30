@@ -31,6 +31,7 @@ import fa_icons
 import sound_player
 import ssdp
 from breadcrumb import BreadcrumbBar
+from file_size import human_size
 from gamepad import BROWSE, MEDIA, drive_with_the_pad
 from image_mode import ImageMode
 from info_dialog import InfoDialog
@@ -204,14 +205,6 @@ def _load_sort_settings() -> tuple[dict, tuple[str, bool]]:
         return path_settings, dlna_sort
     except Exception:
         return {}, (SORT_NAME_ASC, True)
-
-
-def _fmt_size(size: float) -> str:
-    for unit in ("B", "KB", "MB", "GB", "TB"):
-        if size < 1024:
-            return f"{size:.1f} {unit}"
-        size /= 1024
-    return f"{size:.1f} PB"
 
 
 def _save_sort_settings(path_settings: dict, dlna_sort: tuple[str, bool]) -> None:
@@ -1291,7 +1284,7 @@ class FileBrowserWindow(QMainWindow):
             else:
                 mime, _ = mimetypes.guess_type(str(path))
                 type_str = mime or self.tr("unknown type")
-                size_str = _fmt_size(st.st_size)
+                size_str = human_size(st.st_size)
                 mtime = datetime.datetime.fromtimestamp(st.st_mtime).strftime("%d.%m.%Y  %H:%M")
                 self._status_lbl.setText(
                     self.tr("File  ·  {name} ({type})  ·  {size}  ·  Modified: {mtime}").format(

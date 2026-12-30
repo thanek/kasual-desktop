@@ -1,6 +1,7 @@
 """Tests for wearing the look the user set by restarting back to the same place in the settings."""
 
 from domain.appearance.settings import AppearanceSettings, SettingsPlace
+from tests.fakes import FakeRestart
 
 PLACE = SettingsPlace(section=2, row=5)
 
@@ -11,14 +12,6 @@ class FakePart:
 
     def awaits_restart(self):
         return self.awaits
-
-
-class FakeRestart:
-    def __init__(self):
-        self.restarts = 0
-
-    def restart(self):
-        self.restarts += 1
 
 
 class FakeBookmark:

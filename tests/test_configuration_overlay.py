@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QCursor
-from PyQt6.QtWidgets import QLabel, QScrollArea
+from PyQt6.QtWidgets import QLabel
 
 from domain.appearance.accent import DEFAULT_ACCENT, SYSTEM_ACCENT
 from domain.appearance.animation_tuning import Setting, Tuning
@@ -38,29 +38,13 @@ from domain.provisioning.library_shortcuts import LibraryShortcuts, UnsavedLibra
 from domain.system.clock_display import ClockDisplay, ClockOption, UnsavedClockPreference
 from domain.system.runner import ActionRunner
 from tests.pointer import enter
+from tests.fakes import FakeDisplays
 
 MONITORS = [Display("DP-1", "Dell (DP-1)"), Display("HDMI-A-1", "LG TV (HDMI-A-1)")]
 ABSENT = Display("DP-3", "DP-3", connected=False)
 SPEAKERS = AudioOutput("alsa.speaker", "USB Audio Speakers")
 HDMI = AudioOutput("alsa.hdmi", "HDMI Audio")
 HEADPHONES = AudioOutput("alsa.headphones", "USB Audio Front Headphones", connected=False)
-
-
-class FakeDisplays:
-    def __init__(self, options=(), chosen=SYSTEM_DECIDES):
-        self._options = list(options)
-        self._chosen = chosen
-        self.choices = []
-
-    def options(self):
-        return self._options
-
-    def chosen(self):
-        return self._chosen
-
-    def choose(self, display_id):
-        self.choices.append(display_id)
-        self._chosen = display_id
 
 
 class FakeOutputPicker:

@@ -1,30 +1,6 @@
 """Tests for pure helper functions in info_mode.py."""
 
-import pytest
-
-from info_mode import _human_size, _mime_icon
-
-
-class TestHumanSize:
-    def test_zero_bytes(self):
-        assert _human_size(0) == "0 B"
-
-    def test_small_bytes(self):
-        assert _human_size(1) == "1 B"
-        assert _human_size(1023) == "1023 B"
-
-    def test_kilobytes(self):
-        assert _human_size(1024) == "1.0 KB"
-        assert _human_size(1536) == "1.5 KB"
-
-    def test_megabytes(self):
-        assert _human_size(1024 ** 2) == "1.0 MB"
-
-    def test_gigabytes(self):
-        assert _human_size(1024 ** 3) == "1.0 GB"
-
-    def test_terabytes(self):
-        assert _human_size(1024 ** 4) == "1.0 TB"
+from info_mode import _mime_icon
 
 
 class TestMimeIcon:

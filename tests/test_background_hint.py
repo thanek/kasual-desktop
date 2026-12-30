@@ -1,14 +1,7 @@
 """Tests for the one-time "Kasual runs in the background" hint."""
 
 from domain.shell.background_hint import BackgroundHint
-
-
-class FakeNotifier:
-    def __init__(self):
-        self.shown = []
-
-    def notify(self, summary, body=""):
-        self.shown.append((summary, body))
+from tests.fakes import FakeNotifier, ManualScheduler
 
 
 class FakeMemory:
@@ -28,19 +21,6 @@ class FakeDesktop:
 
     def is_visible(self):
         return self.visible
-
-
-class ManualScheduler:
-    def __init__(self):
-        self.pending = []
-
-    def call_later(self, delay_ms, callback):
-        self.pending.append((delay_ms, callback))
-
-    def run_pending(self):
-        for _delay, callback in self.pending:
-            callback()
-        self.pending = []
 
 
 def build(notifier=None, memory=None, desktop=None, scheduler=None):

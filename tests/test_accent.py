@@ -5,6 +5,7 @@ from domain.appearance.accent import (
     accent_label,
 )
 from domain.menu.palette import TILE_COLORS
+from tests.fakes import FakeRestart
 
 PALETTE = ("#1d4ed8", "#dc2626", "#16a34a")
 RED = PALETTE[1]
@@ -19,14 +20,6 @@ class FakePreference:
 
     def set_chosen(self, accent):
         self.stored = accent
-
-
-class FakeRestart:
-    def __init__(self):
-        self.restarts = 0
-
-    def restart(self):
-        self.restarts += 1
 
 
 class FakeUser:

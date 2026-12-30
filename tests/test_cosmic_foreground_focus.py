@@ -7,19 +7,12 @@ import pytest
 from infrastructure.cosmic.wm import foreground_focus
 from infrastructure.cosmic.wm.foreground_focus import ForegroundFocus
 from infrastructure.cosmic.wm.toplevels import Toplevel
-
-
-class Clock:
-    def __init__(self):
-        self.now = 100.0
-
-    def __call__(self):
-        return self.now
+from tests.fakes import ManualClock
 
 
 @pytest.fixture
 def clock(monkeypatch):
-    clock = Clock()
+    clock = ManualClock()
     monkeypatch.setattr(foreground_focus.time, "monotonic", clock)
     return clock
 

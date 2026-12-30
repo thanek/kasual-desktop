@@ -16,9 +16,10 @@ from domain.preflight.extension import (
 from domain.preflight.extension_recipes import all_recipes
 from domain.setup.gate import SetupGate
 from kasual_kit.navigation import Event
-from domain.setup.plan import MachineProfile, Readiness
+from domain.setup.plan import Readiness
 from domain.setup.readiness import SetupReadiness
 from infrastructure.gnome.extension import GnomeExtensionProbe
+from tests.fakes import BareFedora
 
 _EXT = "infrastructure.gnome.extension"
 _UUID = "kasual-helper@consoledesktop.org"
@@ -47,20 +48,9 @@ class _Probe:
         return self._states[0] if len(self._states) == 1 else self._states.pop(0)
 
 
-class _Facts:
-    def machine(self):
-        return MachineProfile(arch="x86_64", distro_id="fedora")
-
-    def has_command(self, name):
-        return False
-
-    def path_exists(self, pattern):
-        return False
-
-
 def _readiness(*states):
     return SetupReadiness(
-        HelperExtension(_Probe(*states)), _Facts(), all_recipes(_UUID, "GNOME"))
+        HelperExtension(_Probe(*states)), BareFedora(), all_recipes(_UUID, "GNOME"))
 
 
 class TestProbeState:
@@ -111,7 +101,7 @@ class TestRequirement:
                 return ExtensionState.DISABLED
 
         SetupReadiness(
-            HelperExtension(_Counting()), _Facts(), all_recipes(_UUID, "GNOME")).report()
+            HelperExtension(_Counting()), BareFedora(), all_recipes(_UUID, "GNOME")).report()
         assert len(calls) == 1
 
     def test_it_is_a_requirement_with_no_way_past_it(self):
@@ -214,7 +204,7 @@ class TestCard:
     def _present(self, mock_gamepad, probe, *, on_done=None, **kwargs):
         view = self._view(mock_gamepad)
         readiness = SetupReadiness(
-            HelperExtension(probe), _Facts(), all_recipes(_UUID, "GNOME"))
+            HelperExtension(probe), BareFedora(), all_recipes(_UUID, "GNOME"))
         kwargs.setdefault("on_abort", lambda: None)
         SetupGate(readiness, view, **kwargs).ensure(
             on_done or (lambda: None), force=True)
@@ -234,7 +224,7 @@ class TestCard:
         probe = _Probe(ExtensionState.DISABLED, ExtensionState.READY)
         view = self._view(mock_gamepad)
         SetupGate(
-            SetupReadiness(HelperExtension(probe), _Facts(), all_recipes(_UUID, "GNOME")),
+            SetupReadiness(HelperExtension(probe), BareFedora(), all_recipes(_UUID, "GNOME")),
             view,
             on_abort=lambda: None,
         ).ensure(lambda: done.append(True))
@@ -248,7 +238,7 @@ class TestCard:
         probe = _Probe(ExtensionState.DISABLED, ExtensionState.READY)
         view = self._view(mock_gamepad)
         SetupGate(
-            SetupReadiness(HelperExtension(probe), _Facts(), all_recipes(_UUID, "GNOME")),
+            SetupReadiness(HelperExtension(probe), BareFedora(), all_recipes(_UUID, "GNOME")),
             view,
             remedies={ENABLE: lambda: None},
             on_abort=lambda: None,

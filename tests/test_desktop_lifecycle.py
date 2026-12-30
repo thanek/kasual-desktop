@@ -143,17 +143,18 @@ class _FakeBackdrop:
         self.closed = True
 
 
+@pytest.fixture
+def backdrops(monkeypatch):
+    made = []
+
+    def build(_wallpaper, _size, _show_frame):
+        made.append(_FakeBackdrop())
+        return made[-1]
+    monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.animated_backdrop", build)
+    return made
+
+
 class TestAnimatedWallpaper:
-    @pytest.fixture
-    def backdrops(self, monkeypatch):
-        made = []
-
-        def build(_wallpaper, _size, _show_frame):
-            made.append(_FakeBackdrop())
-            return made[-1]
-        monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.animated_backdrop", build)
-        return made
-
     def test_plays_only_while_the_desktop_is_in_front(self, mock_gamepad, backdrops):
         desktop = _make_desktop(mock_gamepad, wallpaper=_SwitchableWallpaper())
         assert not backdrops[0].playing
@@ -232,16 +233,6 @@ class _FakeSoundPlayer(_FakeBackdrop):
 
 
 class TestSceneryAroundACededApp:
-    @pytest.fixture
-    def backdrops(self, monkeypatch):
-        made = []
-
-        def build(_wallpaper, _size, _show_frame):
-            made.append(_FakeBackdrop())
-            return made[-1]
-        monkeypatch.setattr("infrastructure.common.qt.desktop.desktop.animated_backdrop", build)
-        return made
-
     @pytest.fixture
     def sound(self, monkeypatch):
         made = []

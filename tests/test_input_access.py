@@ -16,8 +16,9 @@ from domain.input_access.recipes import INSTALLED_RULE_PATH, all_recipes
 from domain.input_access.requirement import (
     GamepadAccess, JOYSTICK_NODES, NO_UDEV, RULE_INSTALLED, UINPUT_NODE,
 )
-from domain.setup.plan import MachineProfile, Readiness
+from domain.setup.plan import Readiness
 from domain.setup.readiness import SetupReadiness
+from tests.fakes import BareFedora
 
 _ACCESS = "infrastructure.linux.input.access"
 _RULE_SOURCE = "/opt/kasual/packaging/99-kasual-desktop.rules"
@@ -53,17 +54,6 @@ class _Access:
 
     def udev_available(self):
         return self._udev
-
-
-class _Facts:
-    def machine(self):
-        return MachineProfile(arch="x86_64", distro_id="fedora")
-
-    def has_command(self, name):
-        return False
-
-    def path_exists(self, pattern):
-        return False
 
 
 def _assess(**kwargs):
@@ -131,7 +121,7 @@ class TestRecipeChosen:
     def _report(self, **kwargs):
         return SetupReadiness(
             GamepadAccess(_Access(grants=False, **kwargs)),
-            _Facts(),
+            BareFedora(),
             all_recipes(_RULE_SOURCE),
         ).report()
 
@@ -186,7 +176,7 @@ class TestRecipeChosen:
     def test_a_ready_system_reports_ready(self):
         report = SetupReadiness(
             GamepadAccess(_Access(joysticks=(NodeAccess.GRANTED,))),
-            _Facts(),
+            BareFedora(),
             all_recipes(_RULE_SOURCE),
         ).report()
         assert report.state is Readiness.READY

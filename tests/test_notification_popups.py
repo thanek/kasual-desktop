@@ -6,7 +6,6 @@ import pytest
 
 from domain.input.gamepad_events import GamepadConnected, GamepadDisconnected
 from domain.notifications.popups import UncontrolledPopups
-from domain.shared.event_emitter import EventEmitter
 from infrastructure.gnome import helper
 from infrastructure.gnome.notifications import popups as gnome_popups
 from infrastructure.gnome.notifications.popups import (
@@ -17,14 +16,7 @@ from infrastructure.linux.compositor import Compositor
 from infrastructure.linux.notifications import popups as freedesktop_popups
 from infrastructure.linux.notifications.popups import FreedesktopNotificationPopups, OpenPopups
 from session import expire_popups_while_a_gamepad_drives
-
-
-class FakeGamepad:
-    def __init__(self):
-        self.connected = EventEmitter()
-        self.disconnected = EventEmitter()
-        self.on_connected = self.connected.subscribe
-        self.on_disconnected = self.disconnected.subscribe
+from tests.fakes import FakeGamepadConnection, ManualClock
 
 
 class RecordingPopups(UncontrolledPopups):
@@ -40,7 +32,7 @@ class RecordingPopups(UncontrolledPopups):
 
 class TestGamepadWiring:
     def test_popups_expire_only_while_the_gamepad_is_connected(self):
-        gamepad, popups = FakeGamepad(), RecordingPopups()
+        gamepad, popups = FakeGamepadConnection(), RecordingPopups()
         expire_popups_while_a_gamepad_drives(gamepad, popups)
         assert popups.calls == []
         gamepad.connected.emit(GamepadConnected())
@@ -93,14 +85,6 @@ def _read(open_popups, *lines):
     return open_popups.ids()
 
 
-class Clock:
-    def __init__(self):
-        self.now = 100.0
-
-    def __call__(self):
-        return self.now
-
-
 class TestOpenPopups:
     def test_the_id_the_daemon_answers_a_notify_with_is_open(self):
         assert _read(OpenPopups(),
@@ -136,7 +120,7 @@ class TestOrdinaryPopupsOpenFor:
         return open_popups
 
     def test_an_ordinary_popup_is_due_once_open_long_enough(self):
-        clock = Clock()
+        clock = ManualClock()
         open_popups = self._open(clock, 9, 17, *_urgency(1))
         clock.now += 4.9
         assert open_popups.ordinary_open_for(5.0) == []
@@ -144,26 +128,26 @@ class TestOrdinaryPopupsOpenFor:
         assert open_popups.ordinary_open_for(5.0) == [17]
 
     def test_a_popup_without_an_urgency_hint_is_ordinary(self):
-        clock = Clock()
+        clock = ManualClock()
         open_popups = self._open(clock, 9, 17)
         clock.now += 5.0
         assert open_popups.ordinary_open_for(5.0) == [17]
 
     def test_a_critical_popup_is_never_due(self):
-        clock = Clock()
+        clock = ManualClock()
         open_popups = self._open(clock, 9, 17, *_urgency(2))
         clock.now += 60.0
         assert open_popups.ordinary_open_for(5.0) == []
         assert open_popups.ids() == [17]
 
     def test_a_body_that_reads_urgency_marks_nothing_critical(self):
-        clock = Clock()
+        clock = ManualClock()
         open_popups = self._open(clock, 9, 17, '   string "urgency"', '   string "body"')
         clock.now += 5.0
         assert open_popups.ordinary_open_for(5.0) == [17]
 
     def test_a_replacing_notify_restarts_the_clock(self):
-        clock = Clock()
+        clock = ManualClock()
         open_popups = self._open(clock, 9, 17)
         clock.now += 4.0
         _read(open_popups, _notify_call(":1.5", 10), "   uint32 17",
@@ -193,7 +177,7 @@ class TestFreedesktopPopups:
         assert not popups._expiry.isActive()
 
     def test_expiry_closes_the_ordinary_popups_that_are_due(self, qapp):
-        clock = Clock()
+        clock = ManualClock()
         open_popups = OpenPopups(clock)
         _read(open_popups, _notify_call(":1.5", 9), _reply(":1.5", 9), "   uint32 17",
               _notify_call(":1.5", 10), *_urgency(2), _reply(":1.5", 10), "   uint32 18")

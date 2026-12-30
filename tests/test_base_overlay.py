@@ -123,3 +123,29 @@ def test_it_takes_the_keyboard_unasked_only_where_the_pad_follows_the_focus(qapp
          patch.object(top_surface.in_use(), "take_keyboard") as take:
         overlay._show()
     assert take.call_count == int(follows)
+
+
+class TestClosing:
+    @pytest.fixture
+    def shown(self, mock_gamepad, overlay):
+        overlay.departures = []
+        overlay.gone.connect(lambda: overlay.departures.append(1))
+        overlay._show()
+        assert overlay._handler in mock_gamepad._stack
+        return overlay
+
+    @pytest.mark.parametrize("close", [BaseOverlay._dismiss, BaseOverlay.cancel])
+    def test_closing_gives_the_pad_back(self, shown, mock_gamepad, close):
+        close(shown)
+        assert shown._closed is True
+        assert shown._handler not in mock_gamepad._stack
+
+    @pytest.mark.parametrize("close", [BaseOverlay._dismiss, BaseOverlay.cancel])
+    def test_closing_again_changes_nothing(self, shown, close):
+        close(shown)
+        close(shown)
+        assert shown.departures == [1]
+
+    def test_only_the_first_dismissal_counts(self, shown):
+        assert shown._dismiss() is True
+        assert shown._dismiss() is False

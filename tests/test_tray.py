@@ -14,23 +14,7 @@ from domain.display.display import SYSTEM_DECIDES, Display
 from infrastructure.common.qt.ui.tray import SystemTray, glyph_icon, themed_icon
 from infrastructure.linux.backend import backend_for
 from infrastructure.linux.compositor import Compositor
-
-
-class FakeDisplays:
-    def __init__(self, options=(), chosen=SYSTEM_DECIDES):
-        self._options = list(options)
-        self._chosen = chosen
-        self.choices = []
-
-    def options(self):
-        return self._options
-
-    def chosen(self):
-        return self._chosen
-
-    def choose(self, display_id):
-        self.choices.append(display_id)
-        self._chosen = display_id
+from tests.fakes import FakeDisplays
 
 
 @pytest.fixture

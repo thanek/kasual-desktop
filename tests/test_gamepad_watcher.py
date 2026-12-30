@@ -2,9 +2,8 @@
 Unit tests for GamepadWatcher (Linux evdev implementation).
 
 Tests:
-  - handler stack (push/pop, LIFO, dedup)
-  - _suppress_uinput flag
-  - _dispatch and inject
+  - delegation to the handler stack (its own tests: test_input_focus.py)
+  - inject
   - _translate (EV_KEY and EV_ABS events, per real pad layout)
   - grabbable_layout and the preference between pads
 
@@ -62,14 +61,10 @@ class TestPadHolder:
 
 
 class TestHandlerStack:
-    def test_push_sets_suppress(self, mock_gamepad):
-        assert mock_gamepad._stack.suppressed is False
-        mock_gamepad.push_handler(lambda e: None)
-        assert mock_gamepad._stack.suppressed is True
-
-    def test_pop_clears_suppress_when_empty(self, mock_gamepad):
+    def test_suppresses_while_a_handler_is_held(self, mock_gamepad):
         h = lambda e: None
         mock_gamepad.push_handler(h)
+        assert mock_gamepad._stack.suppressed is True
         mock_gamepad.pop_handler(h)
         assert mock_gamepad._stack.suppressed is False
 
@@ -84,24 +79,6 @@ class TestHandlerStack:
 # ── _dispatch ─────────────────────────────────────────────────────────────────
 
 class TestDispatch:
-    def test_calls_top_handler(self, mock_gamepad):
-        received = []
-        mock_gamepad.push_handler(lambda e: received.append(e))
-        mock_gamepad._dispatch("select")
-        assert received == ["select"]
-
-    def test_calls_only_top_handler(self, mock_gamepad):
-        bottom = []
-        top = []
-        mock_gamepad.push_handler(lambda e: bottom.append(e))
-        mock_gamepad.push_handler(lambda e: top.append(e))
-        mock_gamepad._dispatch("up")
-        assert top == ["up"]
-        assert bottom == []   # handler pod spodem nie dostaje eventu
-
-    def test_noop_when_stack_empty(self, mock_gamepad):
-        mock_gamepad._dispatch("down")   # nie powinno rzucać
-
     def test_inject_routes_to_dispatch(self, mock_gamepad):
         received = []
         mock_gamepad.push_handler(lambda e: received.append(e))

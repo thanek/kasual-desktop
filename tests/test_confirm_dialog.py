@@ -2,9 +2,9 @@
 Testy jednostkowe dla ConfirmDialog.
 
 Testujemy:
-  - rejestracja/wyrejestrowanie handlera pada
+  - rejestracja handlera pada
   - nawigacja padem: select (tak/nie), cancel/close, left/right
-  - guard podwójnego zamknięcia (_closed)
+  - callback najwyżej raz
   - cancel(): zamknięcie bez wywołania callbacków
 
 Widget jest tworzony w trybie offscreen – showFullScreen() nie wymaga
@@ -32,17 +32,6 @@ class TestHandlerRegistration:
     def test_registers_handler_on_init(self, mock_gamepad):
         dlg = _make_dialog(mock_gamepad)
         assert dlg._handle_pad in mock_gamepad._stack
-
-    def test_deregisters_handler_after_confirm(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg._handle_pad("select")
-        assert dlg._handle_pad not in mock_gamepad._stack
-
-    def test_deregisters_handler_after_cancel(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg._handle_pad("cancel")
-        assert dlg._handle_pad not in mock_gamepad._stack
-
 
 # ── Pad: select ────────────────────────────────────────────────────────────────
 
@@ -125,25 +114,9 @@ class TestDoubleCloseGuard:
         dlg._handle_pad("select")   # drugi raz – _closed=True → noop
         assert called == [True]
 
-    def test_closed_flag_set_after_close(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg._handle_pad("cancel")
-        assert dlg._closed is True
-
-
 # ── cancel ────────────────────────────────────────────────────────────────
 
 class TestCancel:
-    def test_sets_closed_flag(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg.cancel()
-        assert dlg._closed is True
-
-    def test_deregisters_handler(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg.cancel()
-        assert dlg._handle_pad not in mock_gamepad._stack
-
     def test_does_not_call_any_callback(self, mock_gamepad):
         confirmed, cancelled = [], []
         dlg = _make_dialog(
@@ -153,13 +126,6 @@ class TestCancel:
         )
         dlg.cancel()
         assert confirmed == [] and cancelled == []
-
-    def test_idempotent_second_call_does_not_raise(self, mock_gamepad):
-        dlg = _make_dialog(mock_gamepad)
-        dlg.cancel()
-        dlg.cancel()   # nie powinno rzucać
-        assert dlg._closed is True
-
 
 # ── Klik poza kartą ─────────────────────────────────────────────────────────────
 
