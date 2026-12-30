@@ -204,6 +204,16 @@ class TestLaunch:
         assert (told.card_radius, told.row_radius, told.control(60)) == (
             worn.shapes.card_radius, worn.shapes.row_radius, worn.shapes.control(60))
 
+    def test_tells_launched_apps_its_colors(self, qapp):
+        popen, _ = self._launch(_make_manager())
+        assert popen.call_args.kwargs["env"]["KD_COLORS"] == styles.colors().for_apps()
+
+    def test_tells_launched_apps_its_typeface(self, qapp, tmp_path):
+        with patch("infrastructure.common.lifecycle.base_app_manager.typeface.worn_folder",
+                   return_value=tmp_path):
+            popen, _ = self._launch(_make_manager())
+        assert popen.call_args.kwargs["env"]["KD_TYPEFACE_FOLDER"] == str(tmp_path)
+
     def test_args_converted_to_strings(self, qapp):
         am = _make_manager()
         popen, _ = self._launch(am, command="cmd", args=[1, 2, 3])

@@ -8,42 +8,28 @@ from PyQt6.QtGui import QColor
 from domain.appearance.accent import DEFAULT_ACCENT_COLOR
 from domain.appearance.theme import GLASS, SIMPLE
 from kasual_kit import palette
+from kasual_kit.app_colors import AppColors
 from kasual_kit.corners import Corners
 
 _HOVER_LIFT = 0.2
 
 
-@dataclass(frozen=True)
-class Colors:
-    accent: str
+@dataclass(frozen=True, kw_only=True)
+class Colors(AppColors):
     accent_hover: str
-    backdrop: str
     overlay_dim: str
-    text: str
     text_on_accent: str
-    text_soft: str
     text_info: str
     text_body: str
-    text_caption: str
     text_pending: str
-    text_unavailable: str
     outline_idle: str
     swatch_idle: str
     card: str
-    card_border: str
-    card_solid: str
     menu_item: str
     menu_item_rim: str
-    chosen_face: str
     chosen_hover: str
-    chosen_ink: str
-    chosen_rim: str
-    chrome: str
-    surface_hi: str
-    button: str
     button_chosen: str
     button_rim: str
-    button_hover: str
     track: str
     toggle_on: str
     badge: str

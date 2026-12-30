@@ -21,12 +21,14 @@ from domain.lifecycle.app_events import AppStarted, AppFinished, AppLaunchFailed
 from domain.lifecycle.process_manager import ProcessManager
 from domain.shared.event_emitter import EventEmitter, Unsubscribe
 from infrastructure.common.qt._meta import ProtocolQtMeta
-from infrastructure.common.qt.ui import styles
+from infrastructure.common.qt.ui import styles, typeface
 from infrastructure.common.qt.ui.target_screen import target_screen
 from infrastructure.common.qt.ui.top_surface import home_chrome_edge_margin
+from kasual_kit.app_colors import COLORS_ENV
 from kasual_kit.corners import CORNERS_ENV
 from kasual_kit.hint_bar_geometry import HINT_BAR_MARGIN_ENV
 from kasual_kit.screen import KASUAL_SCREEN_ENV
+from kasual_kit.typeface import TYPEFACE_FOLDER_ENV
 from version import test_api_enabled
 
 logger = logging.getLogger(__name__)
@@ -141,6 +143,8 @@ class BaseAppManager(QObject, ProcessManager, metaclass=ProtocolQtMeta):
             proc_env[KASUAL_SCREEN_ENV] = screen.name()
         proc_env[HINT_BAR_MARGIN_ENV] = str(home_chrome_edge_margin(screen))
         proc_env[CORNERS_ENV] = styles.shapes().for_apps()
+        proc_env[COLORS_ENV] = styles.colors().for_apps()
+        proc_env[TYPEFACE_FOLDER_ENV] = str(typeface.worn_folder() or "")
         proc_env.update(env or {})
         return proc_env
 

@@ -155,7 +155,8 @@ highlighted tile takes, whatever the resolution:
 - **Standard** (the default): a quarter.
 - **Compact**: a fifth.
 
-The bundled File Browser follows the chosen size; other apps do not.
+The bundled File Browser follows the chosen size, as it does the theme, the accent, the
+corners and the font; other apps do not.
 
 Choosing a size restarts Kasual Desktop at once and brings you back to the
 settings. If you set Qt's own scaling

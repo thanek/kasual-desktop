@@ -16,10 +16,10 @@ def _browser(qtbot, monkeypatch, corners):
 
 def test_the_browser_wears_the_corners_of_kasual_desktop(qtbot, monkeypatch):
     browser = _browser(qtbot, monkeypatch, Corners(card_radius=40))
-    assert "border-radius: 22px" in browser._view_btn.styleSheet()
+    assert "border-radius: 28px" in browser._view_btn.styleSheet()
     assert "border-radius: 16px" in browser._sidebar_buttons[0].styleSheet()
     assert "border-radius: 16px" in browser._file_list.styleSheet()
-    assert "border-radius: 24px" in browser._sort_overlay.styleSheet()
+    assert "border-radius: 32px" in browser._sort_overlay.styleSheet()
 
 
 def test_the_browser_is_square_when_kasual_desktop_is(qtbot, monkeypatch):

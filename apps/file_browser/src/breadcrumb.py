@@ -4,6 +4,10 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QLabel, QToolButton
 
+from kasual_kit.app_colors import AppColors
+
+_FONT = 20
+
 
 class BreadcrumbBar(QWidget):
     """Breadcrumb with clickable elements"""
@@ -11,14 +15,12 @@ class BreadcrumbBar(QWidget):
     def __init__(
         self,
         navigate_cb: Callable[[Path], None],
-        accent: str = "#88c0d0",
-        muted: str = "#4c566a",
+        colors: AppColors,
         parent: QWidget | None = None,
     ):
         super().__init__(parent)
         self._navigate_cb = navigate_cb
-        self._accent = accent
-        self._muted = muted
+        self._colors = colors
         self.setStyleSheet("background: transparent;")
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -48,14 +50,14 @@ class BreadcrumbBar(QWidget):
             btn.setText(name)
             btn.setStyleSheet(f"""
                 QToolButton {{
-                    color: {"#eceff4" if is_last else "#7a8a9e"};
+                    color: {self._colors.text if is_last else self._colors.text_caption};
                     background: transparent;
                     border: none;
-                    font-size: 14px;
+                    font-size: {_FONT}px;
                     padding: 0 3px;
                     font-weight: {"600" if is_last else "normal"};
                 }}
-                QToolButton:hover {{ color: {self._accent}; }}
+                QToolButton:hover {{ color: {self._colors.accent}; }}
             """)
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.clicked.connect(lambda _, pp=part: self._navigate_cb(pp))
@@ -64,7 +66,7 @@ class BreadcrumbBar(QWidget):
             if not is_last:
                 sep = QLabel(" › ")
                 sep.setStyleSheet(
-                    f"color: {self._muted}; font-size: 13px; background: transparent;"
+                    f"color: {self._colors.text_unavailable}; font-size: {_FONT}px; background: transparent;"
                 )
                 self._layout.addWidget(sep)
 
@@ -77,8 +79,8 @@ class BreadcrumbBar(QWidget):
                 item.widget().deleteLater()
         lbl = QLabel(text)
         lbl.setStyleSheet(
-            "color: #eceff4; background: transparent;"
-            "font-size: 14px; font-weight: 600; padding: 0 3px;"
+            f"color: {self._colors.text}; background: transparent;"
+            f"font-size: {_FONT}px; font-weight: 600; padding: 0 3px;"
         )
         self._layout.addWidget(lbl)
         self._layout.addStretch()

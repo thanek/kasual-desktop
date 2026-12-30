@@ -1,5 +1,6 @@
 """File Browser's sidebar under the pad's cursor."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,8 @@ from PyQt6.QtCore import QStandardPaths
 from PyQt6.QtGui import QColor
 
 import file_browser
-from file_browser import ACCENT, HOME, INK_ON_ACCENT, FileBrowserWindow
+from file_browser import HOME, FileBrowserWindow
+from kasual_kit.app_colors import COLORS_ENV, kasual_desktop_colors
 
 
 def _icon_color(button):
@@ -16,14 +18,16 @@ def _icon_color(button):
     return max(pixels, key=QColor.alpha).name()
 
 
-def test_the_icon_stands_out_from_the_cursor_on_its_bookmark(qtbot):
+def test_the_icon_stands_out_from_the_cursor_on_its_bookmark(qtbot, monkeypatch):
+    colors = replace(kasual_desktop_colors(), accent="#ff8800", chosen_ink="#102030")
+    monkeypatch.setenv(COLORS_ENV, colors.for_apps())
     browser = FileBrowserWindow()
     qtbot.addWidget(browser)
     browser._focus = "sidebar"
     browser._sidebar_idx = 2
     browser._refresh_sidebar_style()
-    assert _icon_color(browser._sidebar_buttons[2]) == INK_ON_ACCENT
-    assert _icon_color(browser._sidebar_buttons[1]) == ACCENT
+    assert _icon_color(browser._sidebar_buttons[2]) == colors.chosen_ink
+    assert _icon_color(browser._sidebar_buttons[1]) == colors.accent
 
 
 @pytest.fixture

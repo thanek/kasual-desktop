@@ -31,11 +31,11 @@ from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import QFrame, QGraphicsScene, QGraphicsView, QVBoxLayout, QWidget
 
+from kasual_kit.app_colors import kasual_desktop_colors
 from kasual_kit.corners import kasual_desktop_corners
 from kasual_kit.hint_bar_geometry import BAR_HEIGHT, kasual_desktop_bottom_margin
 
 
-_ACCENT = QColor(136, 192, 208)
 _BAR_COLOR = QColor(0, 0, 0, 200)
 _BAR_H = 90
 _MARGIN = 64
@@ -116,7 +116,7 @@ def _paint_controls(painter: QPainter, w: int, h: int,
     painter.fillRect(QRect(prog_x, prog_y, prog_w, 5), QColor(255, 255, 255, 50))
     if duration > 0:
         filled = int(prog_w * position / duration)
-        painter.fillRect(QRect(prog_x, prog_y, filled, 5), _ACCENT)
+        painter.fillRect(QRect(prog_x, prog_y, filled, 5), QColor(kasual_desktop_colors().accent))
 
     f = QFont()
     f.setPointSize(14)

@@ -17,8 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
-from PyQt6.QtCore import Qt, QPoint, QSize, QCoreApplication, QLocale, QObject, QStandardPaths, QTranslator, QT_TRANSLATE_NOOP, pyqtSignal
-from PyQt6.QtGui import QColor, QKeyEvent, QIcon, QPixmap
+from PyQt6.QtCore import Qt, QPoint, QPointF, QSize, QCoreApplication, QLocale, QObject, QStandardPaths, QTranslator, QT_TRANSLATE_NOOP, pyqtSignal
+from PyQt6.QtGui import QColor, QKeyEvent, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
     QListWidget, QListWidgetItem, QListView, QLabel, QToolButton, QScrollArea,
@@ -36,12 +36,14 @@ from gamepad import BROWSE, MEDIA, drive_with_the_pad
 from image_mode import ImageMode
 from info_dialog import InfoDialog
 from info_mode import InfoMode
+from kasual_kit.app_colors import kasual_desktop_colors
 from kasual_kit.corners import concentric, kasual_desktop_corners
 from kasual_kit.glyphs import glyph_text
 from kasual_kit.app_hint_bar import hint_bar_for
 from kasual_kit.hints import Button, Hints
 from kasual_kit.pad_controls import PadFamily
 from kasual_kit.screen import show_fullscreen_where_kasual_is
+from kasual_kit.typeface import wear_the_typeface_of_kasual_desktop
 import screen_hints
 from thumbnails import Thumbnailer, find_thumbnail, is_image
 from video_mode import VideoMode
@@ -88,23 +90,27 @@ _SORT_OVERLAY_OPTS = [
     (SORT_DATE_DESC, "Date (newest first)"),
 ]
 
-_TOPBAR_BUTTON = 44
-_SORT_ROW_HEIGHT = 40
+_TOPBAR_HEIGHT = 76
+_TOPBAR_BUTTON = 56
+_TOPBAR_ICON = 24
+_SIDEBAR_WIDTH = 320
+_SIDEBAR_ROW_HEIGHT = 60
+_SIDEBAR_ICON = 26
+_SIDEBAR_FONT = 22
+_GRID_ICON = 148
+_GRID_CELL = QSize(300, 280)
+_GRID_FONT = 20
+_LIST_ICON = 48
+_LIST_FONT = 24
+_STATUSBAR_HEIGHT = 48
+_STATUSBAR_FONT = 18
+_SORT_ROW_HEIGHT = 56
 _SORT_ROW_INSET = 4
+_SORT_MENU_WIDTH = 380
+_SORT_FONT = 20
 
-# Color palette (Nord-like, consistent with Kasual)
-BG = "#0b140e"
-BAR_BG = "rgba(15, 17, 25, 220)"
-SIDEBAR_BG = "rgba(20, 26, 40, 200)"
-TEXT = "#eceff4"
-MUTED = "#4c566a"
-ACCENT = "#88c0d0"
-INK_ON_ACCENT = "#1e2535"
 FOLDER_CLR = "#ebcb8b"
 FILE_CLR = "#81a1c1"
-
-
-_ICON_PX = 128
 
 
 def _dlna_file_icon(mime: str) -> QIcon:
@@ -117,20 +123,21 @@ def _dlna_file_icon(mime: str) -> QIcon:
     return qta.icon("fa5s.file-alt", color=FILE_CLR)
 
 
-def _make_thumb_icon(pix: QPixmap) -> QIcon:
-    if pix.width() > _ICON_PX or pix.height() > _ICON_PX:
-        pix = pix.scaled(_ICON_PX, _ICON_PX,
+def _make_thumb_icon(pix: QPixmap, screen_scale: float) -> QIcon:
+    side = round(_GRID_ICON * screen_scale)
+    if pix.width() > _GRID_ICON or pix.height() > _GRID_ICON:
+        pix = pix.scaled(side, side,
                          Qt.AspectRatioMode.KeepAspectRatio,
                          Qt.TransformationMode.SmoothTransformation)
-    if pix.width() != _ICON_PX or pix.height() != _ICON_PX:
-        canvas = QPixmap(_ICON_PX, _ICON_PX)
-        canvas.fill(Qt.GlobalColor.transparent)
-        from PyQt6.QtGui import QPainter
-        p = QPainter(canvas)
-        p.drawPixmap((_ICON_PX - pix.width()) // 2, _ICON_PX - pix.height(), pix)
-        p.end()
-        pix = canvas
-    return QIcon(pix)
+        pix.setDevicePixelRatio(screen_scale)
+    canvas = QPixmap(side, side)
+    canvas.setDevicePixelRatio(screen_scale)
+    canvas.fill(Qt.GlobalColor.transparent)
+    drawn = pix.deviceIndependentSize()
+    painter = QPainter(canvas)
+    painter.drawPixmap(QPointF((_GRID_ICON - drawn.width()) / 2, _GRID_ICON - drawn.height()), pix)
+    painter.end()
+    return QIcon(canvas)
 
 
 def _sort_entries(entries: list, sort_key: str, folders_first: bool) -> list:
@@ -292,6 +299,8 @@ class FileBrowserWindow(QMainWindow):
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
+        self._colors = kasual_desktop_colors()
+
         # Navigation state
         self._history: list[Path] = []
         self._future: list[Path] = []
@@ -328,7 +337,7 @@ class FileBrowserWindow(QMainWindow):
 
         self._central = QWidget()
         central = self._central
-        central.setStyleSheet(f"background-color: {BG};")
+        central.setStyleSheet(f"background-color: {self._colors.backdrop};")
         self._stack = QStackedWidget()
         self._stack.addWidget(central)
         self.setCentralWidget(self._stack)
@@ -387,25 +396,24 @@ class FileBrowserWindow(QMainWindow):
 
     def _build_topbar(self) -> QWidget:
         bar = QWidget()
-        bar.setFixedHeight(58)
-        bar.setStyleSheet(f"background-color: {BAR_BG};")
+        bar.setFixedHeight(_TOPBAR_HEIGHT)
+        bar.setStyleSheet(f"background-color: {self._colors.chrome};")
 
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(12, 0, 12, 0)
-        layout.setSpacing(6)
+        layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(8)
 
         self._topbar_buttons: list[QToolButton] = []
         defs = [
-            ("fa5s.home", self.tr("Home (Y)"), self.go_home),
-            ("fa5s.arrow-left", self.tr("Back (L1)"), self.go_back),
-            ("fa5s.arrow-right", self.tr("Forward (R1)"), self.go_forward),
-            ("fa5s.level-up-alt", self.tr("Up (X)"), self.go_up),
+            (self.tr("Home (Y)"), self.go_home),
+            (self.tr("Back (L1)"), self.go_back),
+            (self.tr("Forward (R1)"), self.go_forward),
+            (self.tr("Up (X)"), self.go_up),
         ]
-        for icon_name, tooltip, callback in defs:
+        for tooltip, callback in defs:
             btn = QToolButton()
             btn.setFixedSize(_TOPBAR_BUTTON, _TOPBAR_BUTTON)
-            btn.setIcon(qta.icon(icon_name, color="white"))
-            btn.setIconSize(QSize(18, 18))
+            btn.setIconSize(QSize(_TOPBAR_ICON, _TOPBAR_ICON))
             btn.setToolTip(tooltip)
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.clicked.connect(callback)
@@ -414,7 +422,7 @@ class FileBrowserWindow(QMainWindow):
 
         layout.addSpacing(8)
 
-        self._breadcrumb = BreadcrumbBar(self._navigate, accent=ACCENT, muted=MUTED)
+        self._breadcrumb = BreadcrumbBar(self._navigate, self._colors)
         scroll_area = QScrollArea()
         scroll_area.setWidget(self._breadcrumb)
         scroll_area.setWidgetResizable(True)
@@ -431,18 +439,16 @@ class FileBrowserWindow(QMainWindow):
 
         self._view_btn = QToolButton()
         self._view_btn.setFixedSize(_TOPBAR_BUTTON, _TOPBAR_BUTTON)
-        self._view_btn.setIconSize(QSize(18, 18))
+        self._view_btn.setIconSize(QSize(_TOPBAR_ICON, _TOPBAR_ICON))
         self._view_btn.setToolTip(self.tr("Toggle view (list/icons)"))
         self._view_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._view_btn.clicked.connect(self._toggle_view_mode)
         layout.addWidget(self._view_btn)
         self._topbar_buttons.append(self._view_btn)
-        self._refresh_view_btn_icon()
 
         self._sort_btn = QToolButton()
         self._sort_btn.setFixedSize(_TOPBAR_BUTTON, _TOPBAR_BUTTON)
-        self._sort_btn.setIcon(qta.icon("fa5s.sort", color="white"))
-        self._sort_btn.setIconSize(QSize(18, 18))
+        self._sort_btn.setIconSize(QSize(_TOPBAR_ICON, _TOPBAR_ICON))
         self._name_the_sort_button_for(PadFamily.XBOX)
         self._sort_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._sort_btn.clicked.connect(self._show_sort_overlay)
@@ -454,48 +460,53 @@ class FileBrowserWindow(QMainWindow):
 
     def _refresh_topbar_style(self) -> None:
         radius = kasual_desktop_corners().control(_TOPBAR_BUTTON)
-        for i, btn in enumerate(self._topbar_buttons):
+        for i, (btn, glyph) in enumerate(zip(self._topbar_buttons, self._topbar_glyphs())):
             selected = (
                 (self._focus == "topbar" and i == self._topbar_idx) or
                 (self._focus == "sort_overlay" and btn is self._sort_btn)
             )
             if selected:
-                btn.setStyleSheet(f"""
-                    QToolButton {{ background: {ACCENT}; border-radius: {radius}px; }}
-                """)
+                btn.setStyleSheet(
+                    f"QToolButton {{ background: {self._colors.chosen_face};"
+                    f" border: 2px solid {self._colors.chosen_rim}; border-radius: {radius}px; }}"
+                )
             else:
                 btn.setStyleSheet(f"""
-                    QToolButton {{
-                        background: rgba(255,255,255,18);
-                        border-radius: {radius}px;
-                    }}
-                    QToolButton:hover {{ background: rgba(255,255,255,35); }}
-                    QToolButton:disabled {{ background: rgba(255,255,255,8); opacity: 0.4; }}
+                    QToolButton {{ background: {self._colors.button}; border: none; border-radius: {radius}px; }}
+                    QToolButton:hover {{ background: {self._colors.button_hover}; }}
+                    QToolButton:disabled {{ background: transparent; }}
                 """)
+            btn.setIcon(qta.icon(glyph, color=self._colors.chosen_ink if selected else self._colors.text,
+                                 color_disabled=self._colors.text_unavailable))
+
+    def _topbar_glyphs(self) -> tuple[str, ...]:
+        other_view = "fa5s.list" if self._icon_mode else "fa5s.th-large"
+        return ("fa5s.home", "fa5s.arrow-left", "fa5s.arrow-right", "fa5s.level-up-alt",
+                other_view, "fa5s.sort")
 
     # ── Sidebar ──────────────────────────────────────────────────────────
 
     def _build_sidebar(self) -> QWidget:
         panel = QWidget()
-        panel.setFixedWidth(215)
+        panel.setFixedWidth(_SIDEBAR_WIDTH)
         panel.setObjectName("sidebar")
         panel.setStyleSheet(
-            f"#sidebar {{ background-color: {SIDEBAR_BG};"
-            " border-right: 1px solid rgba(255,255,255,12); }"
+            f"#sidebar {{ background-color: {self._colors.chrome};"
+            f" border-right: 1px solid {self._colors.surface_hi}; }}"
         )
 
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(8, 16, 8, 16)
-        layout.setSpacing(2)
+        layout.setContentsMargins(12, 16, 12, 16)
+        layout.setSpacing(6)
 
         self._sidebar_buttons: list[QToolButton] = []
         for name, icon_name, path in BOOKMARKS:
             btn = QToolButton()
             btn.setText("  " + QCoreApplication.translate("FileBrowser", name))
-            btn.setIconSize(QSize(16, 16))
+            btn.setIconSize(QSize(_SIDEBAR_ICON, _SIDEBAR_ICON))
             btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            btn.setFixedHeight(40)
+            btn.setFixedHeight(_SIDEBAR_ROW_HEIGHT)
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.clicked.connect(lambda _, p=path: self._navigate(p))
             layout.addWidget(btn)
@@ -506,52 +517,36 @@ class FileBrowserWindow(QMainWindow):
         return panel
 
     def _refresh_sidebar_style(self) -> None:
-        radius = kasual_desktop_corners().row_radius
         for i, (_, icon_name, path) in enumerate(BOOKMARKS):
             btn = self._sidebar_buttons[i]
             focused = (self._focus == "sidebar" and i == self._sidebar_idx)
-            btn.setIcon(qta.icon(icon_name, color=INK_ON_ACCENT if focused else ACCENT))
+            btn.setIcon(qta.icon(icon_name, color=self._colors.chosen_ink if focused else self._colors.accent))
             if path is _DLNA:
                 active = self._current is _DLNA or isinstance(self._current, DlnaLocation)
             else:
                 active = (self._current == path)
-            if focused:
-                btn.setStyleSheet(f"""
-                    QToolButton {{
-                        background: {ACCENT};
-                        color: {INK_ON_ACCENT};
-                        border-radius: {radius}px;
-                        text-align: left;
-                        font-size: 13px;
-                        padding: 0 8px;
-                        font-weight: 600;
-                    }}
-                """)
-            elif active:
-                btn.setStyleSheet(f"""
-                    QToolButton {{
-                        background: rgba(136, 192, 208, 35);
-                        color: {ACCENT};
-                        border-radius: {radius}px;
-                        text-align: left;
-                        font-size: 13px;
-                        padding: 0 8px;
-                        font-weight: 600;
-                    }}
-                    QToolButton:hover {{ background: rgba(136, 192, 208, 55); }}
-                """)
-            else:
-                btn.setStyleSheet(f"""
-                    QToolButton {{
-                        background: transparent;
-                        color: {TEXT};
-                        border-radius: {radius}px;
-                        text-align: left;
-                        font-size: 13px;
-                        padding: 0 8px;
-                    }}
-                    QToolButton:hover {{ background: rgba(255,255,255,10); }}
-                """)
+            btn.setStyleSheet(self._sidebar_row_style(focused=focused, active=active))
+
+    def _sidebar_row_style(self, *, focused: bool, active: bool) -> str:
+        colors = self._colors
+        if focused:
+            face, ink, rim = colors.chosen_face, colors.chosen_ink, colors.chosen_rim
+        else:
+            face, ink, rim = colors.button if active else "transparent", colors.text, "transparent"
+        hover = "" if focused else f"QToolButton:hover {{ background: {colors.button_hover}; }}"
+        return f"""
+            QToolButton {{
+                background: {face};
+                color: {ink};
+                border: 2px solid {rim};
+                border-radius: {kasual_desktop_corners().row_radius}px;
+                text-align: left;
+                font-size: {_SIDEBAR_FONT}px;
+                font-weight: {"600" if focused or active else "normal"};
+                padding: 0 12px;
+            }}
+            {hover}
+        """
 
     # ── File list ──────────────────────────────────────────────────────────
 
@@ -569,59 +564,45 @@ class FileBrowserWindow(QMainWindow):
         layout.addWidget(self._file_list)
         return container
 
-    def _stylesheet_icon(self) -> str:
+    def _file_list_style(self, font: int, item_spacing: str) -> str:
+        colors = self._colors
         return f"""
             QListWidget {{
                 background: transparent; border: none; outline: 0;
-                color: {TEXT}; font-size: 15px;
+                color: {colors.text}; font-size: {font}px;
             }}
             QListWidget::item {{
-                padding: 6px; border-radius: {kasual_desktop_corners().row_radius}px; margin: 4px;
+                {item_spacing}
+                border: 2px solid transparent;
+                border-radius: {kasual_desktop_corners().row_radius}px;
             }}
-            QListWidget::item:selected {{ background: {ACCENT}; color: {INK_ON_ACCENT}; }}
+            QListWidget::item:selected {{
+                background: {colors.chosen_face}; color: {colors.chosen_ink};
+                border-color: {colors.chosen_rim};
+            }}
             QListWidget::item:selected:!active {{
-                background: rgba(136, 192, 208, 60); color: {TEXT};
+                background: {colors.button}; color: {colors.text}; border-color: transparent;
             }}
-            QListWidget::item:hover:!selected {{ background: rgba(255,255,255,8); }}
+            QListWidget::item:hover:!selected {{ background: {colors.surface_hi}; }}
         """
-
-    def _stylesheet_list(self) -> str:
-        return f"""
-            QListWidget {{
-                background: transparent; border: none; outline: 0;
-                color: {TEXT}; font-size: 20px;
-            }}
-            QListWidget::item {{
-                padding: 14px 16px; border-radius: {kasual_desktop_corners().row_radius}px; margin-bottom: 2px;
-            }}
-            QListWidget::item:selected {{ background: {ACCENT}; color: {INK_ON_ACCENT}; }}
-            QListWidget::item:selected:!active {{
-                background: rgba(136, 192, 208, 60); color: {TEXT};
-            }}
-            QListWidget::item:hover:!selected {{ background: rgba(255,255,255,8); }}
-        """
-
-    def _refresh_view_btn_icon(self) -> None:
-        icon_name = "fa5s.list" if self._icon_mode else "fa5s.th-large"
-        self._view_btn.setIcon(qta.icon(icon_name, color="white"))
 
     def _apply_icon_mode(self) -> None:
         self._file_list.setViewMode(QListView.ViewMode.IconMode)
-        self._file_list.setIconSize(QSize(128, 128))
-        self._file_list.setGridSize(QSize(280, 240))
+        self._file_list.setIconSize(QSize(_GRID_ICON, _GRID_ICON))
+        self._file_list.setGridSize(_GRID_CELL)
         self._file_list.setWrapping(True)
         self._file_list.setWordWrap(True)
         self._file_list.setUniformItemSizes(False)
-        self._file_list.setStyleSheet(self._stylesheet_icon())
+        self._file_list.setStyleSheet(self._file_list_style(_GRID_FONT, "padding: 6px 0; margin: 4px 0;"))
 
     def _apply_list_mode(self) -> None:
         self._file_list.setViewMode(QListView.ViewMode.ListMode)
-        self._file_list.setIconSize(QSize(40, 40))
+        self._file_list.setIconSize(QSize(_LIST_ICON, _LIST_ICON))
         self._file_list.setGridSize(QSize())
         self._file_list.setWrapping(False)
         self._file_list.setWordWrap(False)
         self._file_list.setUniformItemSizes(False)
-        self._file_list.setStyleSheet(self._stylesheet_list())
+        self._file_list.setStyleSheet(self._file_list_style(_LIST_FONT, "padding: 14px 16px; margin-bottom: 2px;"))
 
     def _toggle_view_mode(self) -> None:
         self._icon_mode = not self._icon_mode
@@ -629,23 +610,24 @@ class FileBrowserWindow(QMainWindow):
             self._apply_icon_mode()
         else:
             self._apply_list_mode()
-        self._refresh_view_btn_icon()
+        self._refresh_topbar_style()
 
     # ── Bottom status bar ───────────────────────────────────────────────────
 
     def _build_statusbar(self) -> QWidget:
         bar = QWidget()
-        bar.setFixedHeight(40)
+        bar.setFixedHeight(_STATUSBAR_HEIGHT)
         bar.setStyleSheet(
-            f"background-color: {BAR_BG};"
-            "border-top: 1px solid rgba(255,255,255,10);"
+            f"background-color: {self._colors.chrome};"
+            f"border-top: 1px solid {self._colors.surface_hi};"
         )
         layout = QHBoxLayout(bar)
         layout.setContentsMargins(16, 0, 16, 0)
 
         self._status_lbl = QLabel()
         self._status_lbl.setStyleSheet(
-            f"color: {MUTED}; font-size: 12px; background: transparent;"
+            f"color: {self._colors.text_caption}; font-size: {_STATUSBAR_FONT}px;"
+            " background: transparent; border: none;"
         )
         layout.addWidget(self._status_lbl)
         layout.addStretch()
@@ -717,7 +699,7 @@ class FileBrowserWindow(QMainWindow):
         self._sort_overlay.setVisible(False)
         self._sort_overlay.setObjectName("sortoverlay")
         self._sort_overlay.setStyleSheet(
-            "#sortoverlay { background: #1a2230; border: 1px solid rgba(255,255,255,22);"
+            f"#sortoverlay {{ background: {self._colors.card_solid}; border: 1px solid {self._colors.surface_hi};"
             f" border-radius: {_sort_overlay_radius()}px; }}"
         )
         layout = QVBoxLayout(self._sort_overlay)
@@ -728,22 +710,22 @@ class FileBrowserWindow(QMainWindow):
         for _ , label in _SORT_OVERLAY_OPTS:
             lbl = QLabel(label)
             lbl.setFixedHeight(_SORT_ROW_HEIGHT)
-            lbl.setContentsMargins(14, 0, 36, 0)
+            lbl.setContentsMargins(18, 0, 36, 0)
             layout.addWidget(lbl)
             self._sort_overlay_items.append(lbl)
 
         sep = QWidget()
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background: rgba(255,255,255,20); border: none;")
+        sep.setStyleSheet(f"background: {self._colors.surface_hi}; border: none;")
         layout.addWidget(sep)
 
         ff_lbl = QLabel()
         ff_lbl.setFixedHeight(_SORT_ROW_HEIGHT)
-        ff_lbl.setContentsMargins(14, 0, 36, 0)
+        ff_lbl.setContentsMargins(18, 0, 36, 0)
         layout.addWidget(ff_lbl)
         self._sort_overlay_items.append(ff_lbl)
 
-        self._sort_overlay.setFixedWidth(260)
+        self._sort_overlay.setFixedWidth(_SORT_MENU_WIDTH)
         self._sort_overlay.adjustSize()
 
     def _show_sort_overlay(self) -> None:
@@ -781,12 +763,13 @@ class FileBrowserWindow(QMainWindow):
         for i, lbl in enumerate(self._sort_overlay_items):
             if i == self._sort_overlay_idx:
                 lbl.setStyleSheet(
-                    f"color: {INK_ON_ACCENT}; background: {ACCENT}; font-size: 14px;"
+                    f"color: {self._colors.chosen_ink}; background: {self._colors.chosen_face};"
+                    f" font-size: {_SORT_FONT}px;"
                     f" border-radius: {radius}px;"
                 )
             else:
                 lbl.setStyleSheet(
-                    f"color: {TEXT}; background: transparent; font-size: 14px;"
+                    f"color: {self._colors.text}; background: transparent; font-size: {_SORT_FONT}px;"
                 )
 
     def _activate_sort_overlay_item(self) -> None:
@@ -821,7 +804,7 @@ class FileBrowserWindow(QMainWindow):
             elif is_image(entry):
                 thumb = find_thumbnail(entry)
                 if thumb:
-                    icon = _make_thumb_icon(QPixmap(str(thumb)))
+                    icon = _make_thumb_icon(QPixmap(str(thumb)), self.devicePixelRatioF())
                 else:
                     icon = qta.icon("fa5s.file-image", color=FILE_CLR)
                     mime, _ = mimetypes.guess_type(str(entry))
@@ -864,7 +847,7 @@ class FileBrowserWindow(QMainWindow):
     def _add_placeholder_item(self, text: str) -> None:
         item = QListWidgetItem(text)
         item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable)
-        item.setForeground(QColor(MUTED))
+        item.setForeground(QColor(self._colors.text_caption))
         self._file_list.addItem(item)
 
     def _remove_media_widget(self) -> None:
@@ -900,7 +883,7 @@ class FileBrowserWindow(QMainWindow):
                 continue
             thumb = find_thumbnail(path)
             if thumb:
-                item.setIcon(_make_thumb_icon(QPixmap(str(thumb))))
+                item.setIcon(_make_thumb_icon(QPixmap(str(thumb)), self.devicePixelRatioF()))
 
     def _refresh_nav_button_state(self) -> None:
         self._topbar_buttons[1].setEnabled(bool(self._history))
@@ -1102,7 +1085,7 @@ class FileBrowserWindow(QMainWindow):
         self._server_icon_sig = sig
 
         for row, server in enumerate(servers):
-            icon = qta.icon("fa5s.server", color=ACCENT)
+            icon = qta.icon("fa5s.server", color=self._colors.accent)
             item = QListWidgetItem(icon, server["name"])
             item.setData(Qt.ItemDataRole.UserRole,
                          DlnaServer(name=server["name"], location=server["location"]))
@@ -1129,7 +1112,7 @@ class FileBrowserWindow(QMainWindow):
         pix = QPixmap()
         if not pix.loadFromData(data):
             return
-        item.setIcon(_make_thumb_icon(pix))
+        item.setIcon(_make_thumb_icon(pix, self.devicePixelRatioF()))
         self._file_list.viewport().update()
 
     def _on_dlna_results(self, servers: list) -> None:
@@ -1466,6 +1449,7 @@ def main() -> None:
     # "python3" and Kasual Desktop cannot tell its own app from a foreign one.
     app.setDesktopFileName(APP_ID)
     fa_icons.install_bundled_fontawesome5()
+    wear_the_typeface_of_kasual_desktop(app)
     sound_player.init()
 
     locale_dir = str(Path(__file__).parent.parent / "locale")

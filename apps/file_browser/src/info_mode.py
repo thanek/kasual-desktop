@@ -11,7 +11,11 @@ from PyQt6.QtWidgets import (
 )
 
 from file_size import human_size
+from kasual_kit.app_colors import kasual_desktop_colors
 from kasual_kit.corners import kasual_desktop_corners
+
+_ICON = 128
+_DETAILS_FONT = 20
 
 
 def _mime_icon(mime: str) -> str:
@@ -37,7 +41,9 @@ class InfoMode(QWidget):
     def __init__(self, path: Path):
         super().__init__()
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setStyleSheet("background-color: black;")
+        colors = kasual_desktop_colors()
+        self.setObjectName("infomode")
+        self.setStyleSheet(f"#infomode {{ background-color: {colors.backdrop}; }}")
 
         mime, _ = mimetypes.guess_type(str(path))
         stat = path.stat()
@@ -49,18 +55,18 @@ class InfoMode(QWidget):
 
         icon_lbl = QLabel()
         icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon_lbl.setPixmap(qta.icon(_mime_icon(mime or ""), color="#555").pixmap(80, 80))
+        icon_lbl.setPixmap(qta.icon(_mime_icon(mime or ""), color=colors.accent).pixmap(_ICON, _ICON))
 
         name_lbl = QLabel(path.name)
         name_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        name_lbl.setStyleSheet("color: white; font-size: 22px; font-weight: bold;")
+        name_lbl.setStyleSheet(f"color: {colors.text}; font-size: 28px; font-weight: bold;")
         name_lbl.setWordWrap(True)
 
         card = QFrame()
         card.setObjectName("card")
-        card.setFixedWidth(480)
+        card.setFixedWidth(680)
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(28, 20, 28, 20)
+        card_layout.setContentsMargins(40, 32, 40, 32)
         card_layout.setSpacing(10)
 
         for label, value in (
@@ -69,26 +75,25 @@ class InfoMode(QWidget):
             (self.tr("Modified:"), mtime),
         ):
             row = QWidget()
-            row.setStyleSheet("background-color: #161616;")
             row_layout = QHBoxLayout(row)
             row_layout.setContentsMargins(0, 0, 0, 0)
             lbl = QLabel(label)
-            lbl.setFixedWidth(130)
-            lbl.setStyleSheet("color: #555; font-size: 14px;")
+            lbl.setFixedWidth(200)
+            lbl.setStyleSheet(f"color: {colors.text_caption}; font-size: {_DETAILS_FONT}px;")
             val = QLabel(value)
-            val.setStyleSheet("color: #aaa; font-size: 14px;")
+            val.setStyleSheet(f"color: {colors.text_soft}; font-size: {_DETAILS_FONT}px;")
             val.setWordWrap(True)
             row_layout.addWidget(lbl)
             row_layout.addWidget(val, 1)
             card_layout.addWidget(row)
 
         card.setStyleSheet(
-            "#card { background-color: #161616;"
+            f"#card {{ background-color: {colors.card_solid}; border: {colors.card_border};"
             f" border-radius: {kasual_desktop_corners().card(card.sizeHint().height())}px; }}")
 
         hint_lbl = QLabel(self.tr("File type is not supported"))
         hint_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        hint_lbl.setStyleSheet("color: #444; font-size: 13px; font-style: italic;")
+        hint_lbl.setStyleSheet(f"color: {colors.text_caption}; font-size: {_DETAILS_FONT}px; font-style: italic;")
 
         outer.addWidget(icon_lbl)
         outer.addWidget(name_lbl)

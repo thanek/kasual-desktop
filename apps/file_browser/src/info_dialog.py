@@ -2,6 +2,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QKeyEvent
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QPushButton
 
+from kasual_kit.app_colors import kasual_desktop_colors
 from kasual_kit.corners import kasual_desktop_corners
 from kasual_kit.drop_shadow import DropShadow
 
@@ -29,8 +30,11 @@ class InfoDialog(QWidget):
         outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         corners = kasual_desktop_corners()
+        colors = kasual_desktop_colors()
         card = QWidget()
-        card.setStyleSheet(f"background-color: #2e3440; border-radius: {corners.card_radius}px;")
+        card.setObjectName("card")
+        card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        card.setStyleSheet(f"#card {{ background-color: {colors.card_solid}; border: {colors.card_border}; border-radius: {corners.card_radius}px; }}")
         card.setFixedWidth(680)
 
         layout = QVBoxLayout(card)
@@ -40,7 +44,7 @@ class InfoDialog(QWidget):
         lbl = QLabel(message)
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl.setWordWrap(True)
-        lbl.setStyleSheet("font-size: 26px; color: white; background: transparent;")
+        lbl.setStyleSheet(f"font-size: 26px; color: {colors.text}; background: transparent;")
         layout.addWidget(lbl)
 
         btn = QPushButton("✔  " + self.tr("OK"))
@@ -50,10 +54,10 @@ class InfoDialog(QWidget):
             QPushButton {{
                 font-size: 22px;
                 padding: 14px 24px;
-                background-color: #88c0d0;
-                color: black;
+                background-color: {colors.chosen_face};
+                color: {colors.chosen_ink};
                 border-radius: {corners.control(_BUTTON_HEIGHT)}px;
-                border: 2px solid white;
+                border: 2px solid {colors.text};
             }}
         """)
         btn.clicked.connect(self._close)
