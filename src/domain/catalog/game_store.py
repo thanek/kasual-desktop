@@ -60,7 +60,7 @@ STEAM = GameStore(
     client_window_keys=("steam",),
     identity_prefix="steam_app", game_at=_steam_app_id)
 HEROIC = GameStore(
-    "Heroic", "fa5s.gamepad", "#c0392b", "heroic://launch",
+    "Heroic", "fa5s.gamepad", "#191409", "heroic://launch",
     client_window_keys=(HEROIC_CLIENT, "com.heroicgameslauncher.hgl"),
     identity_prefix="heroic_app", game_at=_heroic_app_name, launch_client=HEROIC_CLIENT)
 LUTRIS = GameStore(
