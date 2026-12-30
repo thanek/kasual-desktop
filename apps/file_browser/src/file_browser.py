@@ -1423,9 +1423,9 @@ class FileBrowserWindow(QMainWindow):
                 return
             if key == Qt.Key.Key_Escape:
                 self._close_media()
-            elif key == Qt.Key.Key_PageDown:
+            elif key in (Qt.Key.Key_PageDown, Qt.Key.Key_Down):
                 self._media_navigate(+1)
-            elif key == Qt.Key.Key_PageUp:
+            elif key in (Qt.Key.Key_PageUp, Qt.Key.Key_Up):
                 self._media_navigate(-1)
             return
 

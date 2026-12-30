@@ -94,10 +94,10 @@ class ImageMode(QWidget):
                 self._reset_view()
                 return True
             return False
-        if key in (Qt.Key.Key_Plus, Qt.Key.Key_Equal):
+        if key in (Qt.Key.Key_Plus, Qt.Key.Key_Equal, Qt.Key.Key_BracketRight):
             self._zoom_by(self._ZOOM_STEP)
             return True
-        if key == Qt.Key.Key_Minus:
+        if key in (Qt.Key.Key_Minus, Qt.Key.Key_BracketLeft):
             self._zoom_by(1.0 / self._ZOOM_STEP)
             return True
         if key == Qt.Key.Key_R:
