@@ -235,6 +235,18 @@ class TestColorOrbs:
         cover.set_selected(True)
         assert not cover._btn._drift.isActive()
 
+    def test_a_black_tile_with_a_white_glyph_stays_black(self, tile):
+        tile.set_color("#000000")
+        tile.show()
+        tile.set_selected(True)
+        assert not tile._btn.shows_orbs
+        assert not tile._btn._drift.isActive()
+
+    def test_a_black_tile_with_a_colourful_icon_keeps_its_orbs(self, qapp, tmp_path):
+        colourful = AppTile(name="App", icon_name="fa5s.desktop", color="#000000",
+                            qicon=QIcon(QPixmap(_header_artwork(tmp_path, width=64, height=64))))
+        assert colourful._btn.shows_orbs
+
     def test_a_white_glyph_is_shaded_like_the_tile_behind_its_icon(self, tile):
         assert tile._btn.has_colorful_icon is False
 

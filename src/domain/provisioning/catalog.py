@@ -34,6 +34,7 @@ class StreamingService:
     color: str
     order: int
     icon_names: tuple[str, ...]
+    earlier_color: str | None = None
 
 
 YOUTUBE = StreamingService("youtube", "YouTube", "https://www.youtube.com/tv",
@@ -46,14 +47,14 @@ STREAMING_SERVICES = (
                      glyph="fa5b.amazon", color="#1a98ff", order=36,
                      icon_names=("primevideo", "prime-video", "amazon-prime-video")),
     StreamingService("apple_tv", "Apple TV", "https://tv.apple.com",
-                     glyph="fa5b.apple", color="#a2aaad", order=37,
-                     icon_names=("appletv", "apple-tv")),
+                     glyph="fa5b.apple", color="#6e6e73", order=37,
+                     icon_names=("appletv", "apple-tv"), earlier_color="#a2aaad"),
     StreamingService("hbo_max", "HBO Max", "https://www.hbomax.com",
-                     glyph="fa5s.tv", color="#5822b4", order=38,
-                     icon_names=("hbomax", "hbo-max")),
+                     glyph="fa5s.tv", color="#000000", order=38,
+                     icon_names=("hbomax", "hbo-max"), earlier_color="#5822b4"),
     StreamingService("canal_plus", "Canal+", "https://www.canalplus.com",
-                     glyph="fa5s.plus", color="#111111", order=39,
-                     icon_names=("canalplus", "canal-plus", "mycanal")),
+                     glyph="fa5s.plus", color="#000000", order=39,
+                     icon_names=("canalplus", "canal-plus", "mycanal"), earlier_color="#111111"),
 )
 
 
@@ -82,6 +83,13 @@ def with_youtube_in_the_web_kiosk(app: App) -> App:
     return app
 
 
+def _with_the_current_service_color(app: App) -> App:
+    recolored = next((service for service in STREAMING_SERVICES
+                      if service.earlier_color == app.color
+                      and kiosk_window_class((service.url,)) == app.kiosk_window_class), None)
+    return app if recolored is None else replace(app, color=recolored.color)
+
+
 def is_bundled(command: str) -> bool:
     return PurePath(command).name in BUNDLED_LAUNCHERS
 
@@ -104,7 +112,7 @@ def with_bundled_identity(app: App) -> App:
     close "the window" rather than the app. Their identity is known; fill it in."""
     app = with_youtube_in_the_web_kiosk(with_the_current_web_kiosk(app))
     if app.is_web_kiosk:
-        return replace(app, wm_class=app.kiosk_window_class)
+        return replace(_with_the_current_service_color(app), wm_class=app.kiosk_window_class)
     wm_class = _bundled_wm_class(app)
     if app.wm_class or wm_class is None:
         return app

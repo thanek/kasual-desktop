@@ -24,6 +24,7 @@ _TILE_COLOR_SPREAD_PERCENT = 140
 COLORFUL_ICON_MIN_SATURATION = 0.25
 _COLOR_PROBE = QSize(32, 32)
 _OPAQUE_ALPHA = 128
+_BLACK = QColor("#000000")
 
 
 class TileButton(QToolButton):
@@ -65,7 +66,11 @@ class TileButton(QToolButton):
 
     @property
     def shows_orbs(self) -> bool:
-        return self._artwork is None and not self.icon().isNull()
+        return self._artwork is None and not self.icon().isNull() and not self._stays_black
+
+    @property
+    def _stays_black(self) -> bool:
+        return self._tile_color == _BLACK and not self.has_colorful_icon
 
     @property
     def has_colorful_icon(self) -> bool:
@@ -158,7 +163,7 @@ class TileButton(QToolButton):
         self.icon().paint(painter, QRect((self.width() - icon_px) // 2, top, icon_px, icon_px))
 
     def _paint_orbs(self, painter: QPainter) -> None:
-        if self.icon().isNull():
+        if not self.shows_orbs:
             return
         if self._drift.isActive():
             self._paint_moving_orbs(painter)

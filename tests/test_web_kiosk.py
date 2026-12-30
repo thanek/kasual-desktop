@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from domain.catalog.app import App
 from domain.catalog.web_kiosk import (
     PAD_EXTENSION_VARIABLE, WALLPAPER_VARIABLE, WINDOW_CLASS_VARIABLE, kiosk_launch_env, kiosk_window_class,
@@ -87,6 +89,21 @@ class TestTilesOfEarlierVersions:
 
         assert (app.command, app.args) == (python, (r"C:\kd\apps\web\web.py", "https://www.youtube.com/tv"))
         assert app.wm_class == "kasual-web-youtube-com"
+
+    def test_a_service_tile_in_its_former_default_color_wears_the_current_one(self):
+        earlier = replace(kiosk("https://www.hbomax.com"), color="#5822b4")
+
+        assert with_bundled_identity(earlier).color == "#000000"
+
+    def test_a_service_tile_keeps_the_color_chosen_for_it(self):
+        chosen = replace(kiosk("https://www.hbomax.com"), color="#DC2626")
+
+        assert with_bundled_identity(chosen).color == "#DC2626"
+
+    def test_the_former_color_of_one_service_means_nothing_on_another_tile(self):
+        netflix = replace(kiosk("https://www.netflix.com"), color="#5822b4")
+
+        assert with_bundled_identity(netflix).color == "#5822b4"
 
     def test_a_script_of_the_same_name_elsewhere_stays_put(self):
         elsewhere = App(name="mine", command="/home/me/bin/vod.sh")
