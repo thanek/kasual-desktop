@@ -14,6 +14,9 @@ from thumbnail_cache import THUMBNAIL_PX, find_thumbnail, store_thumbnail, uri_o
 from thumbnail_programs import make_thumbnail, registered_commands
 from thumbnails import Thumbnailer, is_pictured
 
+of_a_linux_desktop = pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows shares no thumbnails or thumbnailers this way")
+
 BY_THE_DESKTOP, BY_US = "#00ff00", "#ff0000"
 
 
@@ -53,6 +56,7 @@ def program_of_the_desktop(tmp_path):
     return f"{sys.executable} {program} %u %o %s"
 
 
+@of_a_linux_desktop
 def test_a_file_is_named_as_glib_names_it():
     assert uri_of(Path("/v/Film (2020), it's a+b 100%.mp4")) == "file:///v/Film%20(2020),%20it's%20a+b%20100%25.mp4"
 
@@ -72,6 +76,7 @@ def test_storing_leaves_no_unfinished_files(tmp_path):
     assert list(find_thumbnail(file).parent.iterdir()) == [find_thumbnail(file)]
 
 
+@of_a_linux_desktop
 def test_the_program_of_the_desktop_comes_first(tmp_path, desktop_registers, program_of_the_desktop):
     desktop_registers(program_of_the_desktop)
     assert _color(make_thumbnail(_picture(tmp_path / "a.png"), "image/png")) == BY_THE_DESKTOP
@@ -108,6 +113,7 @@ def test_we_take_a_frame_of_a_video_the_desktop_has_no_program_for(tmp_path):
     assert thumbnail.pixelColor(100, 70).red() > 200
 
 
+@of_a_linux_desktop
 @pytest.mark.parametrize("name, mime", [("song.mp3", "audio/mpeg"), ("paper.pdf", "application/pdf")])
 def test_other_files_get_a_thumbnail_only_from_the_desktop(
         tmp_path, desktop_registers, program_of_the_desktop, name, mime):
