@@ -15,7 +15,6 @@ from domain.shell.overlay import SectionedHomeOverlay, SectionedOverlayFactory
 from domain.shell.session import SessionPolicy
 from domain.shell.session_collaborators import ConnectionIndicator, SessionSound
 from domain.system.actions import ActionDeps
-from domain.system.action_view import make_action_confirm
 from domain.system.hud import HudControl
 from domain.system.runner import ActionRunner
 
@@ -43,9 +42,7 @@ class Application:
         self._hud             = hud
         self._overlay: SectionedHomeOverlay | None = None
         self._session         = SessionPolicy(view=desktop, indicator=tray, sound=sound)
-        self._action_runner = ActionRunner(
-            action_deps, make_action_confirm(desktop.show_confirm)
-        )
+        self._action_runner = ActionRunner(action_deps, desktop.show_confirm)
         self._subscriptions: list[Unsubscribe] = [
             gamepad.on_btn_mode(self._on_btn_mode),
             gamepad.on_connected(self._on_connected),

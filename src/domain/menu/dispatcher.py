@@ -11,6 +11,7 @@ from domain.lifecycle.prompts import Prompts
 from domain.menu.entry import CLOSE, FAVORITE, MOVE, PIN, SETTINGS, UNPIN
 from domain.menu.item import MenuItem
 from domain.navigation.tile_mover import TileMover
+from domain.shared.confirmation import AskToConfirm
 
 
 class TileMenuDispatcher:
@@ -24,7 +25,7 @@ class TileMenuDispatcher:
         mover: TileMover,
         pinner: AppPinner,
         show_settings: Callable[[], None],
-        confirm: Callable[[str, Callable[[], None]], None],
+        confirm: AskToConfirm,
         prompts: Prompts,
         library: LibraryGames,
     ) -> None:

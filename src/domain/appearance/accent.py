@@ -3,9 +3,9 @@
 from collections.abc import Sequence
 
 from domain.appearance.look_choices import LookPreference
-from domain.appearance.theme import AskToConfirm
 from domain.appearance.worn_after_restart import WornAfterRestart
 from domain.menu.palette import palette_label
+from domain.shared.confirmation import AskToConfirm
 from domain.shared.i18n import translate
 from domain.shared.restart import SessionRestart
 

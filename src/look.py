@@ -13,10 +13,11 @@ from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import InterfaceSizeSelection
 from domain.appearance.roundness import RoundnessSelection
 from domain.appearance.settings import AppearanceSettings, SettingsBookmark
-from domain.appearance.theme import SYSTEM, AskToConfirm, ThemeSelection
+from domain.appearance.theme import SYSTEM, ThemeSelection
 from domain.appearance.wallpaper import WallpaperSelection
 from domain.audio.background_sound import BackgroundSoundSelection
 from domain.menu.palette import TILE_COLORS
+from domain.shared.confirmation import AskToConfirm
 from domain.shared.restart import SessionRestart
 from domain.shell.wallpaper import SystemWallpaper
 from infrastructure.common.bundled import asset_dir

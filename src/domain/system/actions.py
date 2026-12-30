@@ -34,16 +34,12 @@ class ActionDeps:
 
 @dataclass(frozen=True)
 class SystemAction:
-    """One action: what it does, whether it needs confirming, and how it looks.
+    """One action: what it does, how it looks and what to ask before doing it."""
 
-    Invariant: ``needs_confirmation`` ⟺ ``confirm_question is not None``.
-    """
-
-    effect:             Callable[[ActionDeps], None]
-    label:              str          # source string, re-translated at render
-    icon:               str
-    needs_confirmation: bool        = False
-    confirm_question:   str | None  = None   # source string, None for immediate actions
+    effect:           Callable[[ActionDeps], None]
+    label:            str                 # source string, re-translated at render
+    icon:             str
+    confirm_question: str | None = None   # source string, None for immediate actions
 
 
 # The translate() calls run at import (before a backend is installed), so they
@@ -63,19 +59,16 @@ ACTIONS: dict[str, SystemAction] = {
     SLEEP: SystemAction(
         lambda d: d.power.suspend(),
         translate("Kasual Desktop", "Sleep"), "fa5s.moon",
-        needs_confirmation=True,
         confirm_question=translate("Kasual Desktop", "Are you sure you want to sleep?"),
     ),
     RESTART: SystemAction(
         lambda d: d.power.reboot(),
         translate("Kasual Desktop", "Restart"), "fa5s.redo-alt",
-        needs_confirmation=True,
         confirm_question=translate("Kasual Desktop", "Are you sure you want to restart?"),
     ),
     SHUTDOWN: SystemAction(
         lambda d: d.power.poweroff(),
         translate("Kasual Desktop", "Shut Down"), "fa5s.power-off",
-        needs_confirmation=True,
         confirm_question=translate("Kasual Desktop", "Are you sure you want to shut down?"),
     ),
     NOTIFICATIONS: SystemAction(

@@ -9,6 +9,7 @@ import pytest
 
 from domain.system.actions import ActionDeps, SLEEP, RESTART, SHUTDOWN
 from domain.system.power_menu import PowerMenu
+from domain.system.runner import ActionRunner
 
 
 class FakePower:
@@ -33,12 +34,12 @@ class FakePrefs:
         self._default = key
 
 
-def _accept(_key, execute):
+def _accept(_question, execute):
     """A confirm that the user accepts (Yes)."""
     execute()
 
 
-def _reject(_key, execute):
+def _reject(_question, execute):
     """A confirm that the user cancels (No / B) — execute never runs."""
 
 
@@ -46,7 +47,7 @@ def _menu(confirm, prefs=None):
     power = FakePower()
     prefs = prefs or FakePrefs()
     deps = ActionDeps(desktop=None, power=power)
-    return PowerMenu(deps, prefs, confirm), power, prefs
+    return PowerMenu(ActionRunner(deps, confirm), prefs), power, prefs
 
 
 class TestActivateDefault:
@@ -83,7 +84,7 @@ class TestSelectPersistsOnlyOnConfirm:
         prefs.set_default = lambda k: order.append(("set", k))   # type: ignore
         power = FakePower()
         power.poweroff = lambda: order.append(("effect", "poweroff"))  # type: ignore
-        menu = PowerMenu(ActionDeps(desktop=None, power=power), prefs, _accept)
+        menu = PowerMenu(ActionRunner(ActionDeps(desktop=None, power=power), _accept), prefs)
         menu.select(SHUTDOWN)
         assert order == [("set", SHUTDOWN), ("effect", "poweroff")]
 

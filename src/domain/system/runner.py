@@ -1,28 +1,27 @@
-"""Executing a system action — confirm-gating around the action catalog."""
+"""Executing a system action, once the user agreed to the ones worth asking about."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
+from domain.shared.confirmation import AskToConfirm
+from domain.shared.i18n import translate
 from domain.system.actions import ACTIONS, ActionDeps
 
 
 class ActionRunner:
-    """Executes a system action: gates the confirmable ones behind the injected
-    ``confirm(action_key, execute)`` flow, runs the rest immediately."""
+    def __init__(self, deps: ActionDeps, ask: AskToConfirm) -> None:
+        self._deps = deps
+        self._ask = ask
 
-    def __init__(
-        self,
-        deps:    ActionDeps,
-        confirm: Callable[[str, Callable[[], None]], None],
-    ) -> None:
-        self._deps    = deps
-        self._confirm = confirm
+    def run(self, action_key: str, just_before: Callable[[], None] = lambda: None) -> None:
+        action = ACTIONS[action_key]
 
-    def run(self, action_key: str) -> None:
-        action  = ACTIONS[action_key]
-        execute = lambda: action.effect(self._deps)
-        if action.needs_confirmation:
-            self._confirm(action_key, execute)
-        else:
+        def execute() -> None:
+            just_before()
+            action.effect(self._deps)
+
+        if action.confirm_question is None:
             execute()
+        else:
+            self._ask(translate("Kasual Desktop", action.confirm_question), execute)

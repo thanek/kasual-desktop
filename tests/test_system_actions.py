@@ -17,7 +17,7 @@ def _deps():
     return ActionDeps(desktop=MagicMock(), power=MagicMock())
 
 
-def _auto_confirm(action_key, callback):
+def _auto_confirm(_question, callback):
     callback()
 
 
@@ -74,7 +74,7 @@ class TestConfirmationGating:
         deps = _deps()
         asked = []
         ActionRunner(deps, lambda q, cb: asked.append(q)).run("shutdown")
-        assert asked                       # confirmation was requested
+        assert asked == ["Are you sure you want to shut down?"]
         deps.power.poweroff.assert_not_called()
 
     def test_immediate_action_skips_confirmation(self, qapp):
@@ -90,15 +90,3 @@ class TestActionDeps:
         desktop, power = MagicMock(), MagicMock()
         deps = ActionDeps(desktop=desktop, power=power)
         assert deps.desktop is desktop and deps.power is power
-
-
-class TestCatalogConsistency:
-    """The confirmation *policy* and the confirmation *question text* are two
-    facets of the same fact on each action — keep them in lock-step:
-    confirmable ⟺ has a question."""
-
-    def test_confirmation_policy_matches_question(self):
-        from domain.system.actions import ACTIONS
-        for key, action in ACTIONS.items():
-            has_question = action.confirm_question is not None
-            assert action.needs_confirmation == has_question, key

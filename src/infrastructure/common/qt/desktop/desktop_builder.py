@@ -44,7 +44,6 @@ from domain.shell.home_chrome import HomeChrome
 from domain.shell.open_overlays import OpenOverlays
 from domain.appearance.wallpaper import WornWallpaper
 from domain.audio.background_sound import BackgroundSoundSelection
-from domain.system.action_view import make_action_confirm
 from domain.system.actions import ActionDeps
 from domain.appearance.settings import AppearanceSettings
 from domain.setup.readiness import SetupReadiness
@@ -240,10 +239,7 @@ def build_desktop(
         state=parts.state, view=widget, feedback=feedback, overlays=overlays,
         bring_back_foreign_windows=foreign_windows.bring_back,
     )
-    action_runner = ActionRunner(
-        ActionDeps(desktop=widget, power=power),
-        make_action_confirm(widget.show_confirm),
-    )
+    action_runner = ActionRunner(ActionDeps(desktop=widget, power=power), widget.show_confirm)
 
     # ``tile_menu`` and ``chrome`` are assigned further down; their lambdas only
     # run at runtime, long after attach.
@@ -259,11 +255,7 @@ def build_desktop(
     home_surface = None
     power_popover = None
     if power_preference is not None:
-        power_menu = PowerMenu(
-            ActionDeps(desktop=widget, power=power),
-            power_preference,
-            make_action_confirm(widget.show_confirm),
-        )
+        power_menu = PowerMenu(action_runner, power_preference)
     home_actions = HomeActions(action_runner, power_menu)
     if power_menu is not None:
         home_surface = HomeSurface(

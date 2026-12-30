@@ -228,7 +228,7 @@ class TestConfigurationAction:
     def test_opens_the_configuration_overlay(self):
         desktop = MagicMock()
         ActionRunner(ActionDeps(desktop=desktop, power=MagicMock()),
-                     confirm=MagicMock()).run(CONFIGURATION)
+                     ask=MagicMock()).run(CONFIGURATION)
         desktop.open_configuration_overlay.assert_called_once_with()
 
 
