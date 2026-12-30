@@ -242,24 +242,21 @@ class TestSwapAppTiles:
         assert [a.name for a in bar._apps] == ["App 0", "App 1", "App 2"]
 
 
-class TestSetAppColor:
-    def test_recolours_catalog_and_tile(self, bar_with_tiles):
-        bar = bar_with_tiles
-        bar.set_app_color(1, "#ff0000")
-        assert bar._apps[1].color == "#ff0000"
-        assert bar._tiles[1]._color == "#ff0000"
+class TestPaintApp:
+    def test_paints_the_tile(self, bar_with_tiles):
+        bar_with_tiles.paint_app(1, "#ff0000")
+        assert bar_with_tiles._tiles[1]._color == "#ff0000"
+
+    def test_out_of_range_is_noop(self, bar_with_tiles):
+        before = [tile._color for tile in bar_with_tiles._tiles]
+        bar_with_tiles.paint_app(9, "#ff0000")
+        assert [tile._color for tile in bar_with_tiles._tiles] == before
 
     def test_current_app_color_reflects_focus(self, bar_with_tiles):
         bar = bar_with_tiles
+        bar._apps.put(2, App(name="App 2", command="app2", color="#00ff00"))
         bar.move(2)
-        bar.set_app_color(2, "#00ff00")
         assert bar.current_app_color() == "#00ff00"
-
-    def test_out_of_range_is_noop(self, bar_with_tiles):
-        bar = bar_with_tiles
-        before = [a.color for a in bar._apps]
-        bar.set_app_color(9, "#ff0000")
-        assert [a.color for a in bar._apps] == before
 
 
 class TestPinWindow:

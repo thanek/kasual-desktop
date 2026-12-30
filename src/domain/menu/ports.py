@@ -1,10 +1,10 @@
 """Ports the menu/tile use-cases drive on the outside world."""
 
+from collections.abc import Mapping
 from typing import Protocol
 
 from domain.catalog.app import App
 from domain.catalog.window import Window
-from domain.input.vocabulary import TileTrigger
 
 
 class TileOrderStore(Protocol):
@@ -15,13 +15,10 @@ class TileOrderStore(Protocol):
 
 
 class TileSettingsStore(Protocol):
-    """Persists a tile's per-tile settings, keyed by rendered-order *index*."""
+    """Persists what changed in the entry of the tile at the rendered-order *index*;
+    a key changed to None is dropped."""
 
-    def set_color(self, index: int, color: str) -> None: ...
-
-    def set_recall_trigger(self, index: int, trigger: TileTrigger) -> None: ...
-
-    def set_minimize_on_launch(self, index: int, on: bool) -> None: ...
+    def save(self, index: int, changes: Mapping[str, str | None]) -> None: ...
 
 
 class AppPinning(Protocol):

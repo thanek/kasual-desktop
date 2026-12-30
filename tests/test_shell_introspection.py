@@ -52,7 +52,7 @@ class TestSnapshot:
         desktop = _make_desktop(
             mock_gamepad, apps=[App(name='Netflix', command='vod', color='#e50914')])
         desktop.show()
-        desktop._apps.recolour(0, '#0B1220')
+        desktop._apps.put(0, App(name='Netflix', command='vod', color='#0B1220'))
         assert desktop.snapshot().tiles[0].color == '#e50914'
 
     def test_closed_tile_settings_offer_nothing(self, mock_gamepad):

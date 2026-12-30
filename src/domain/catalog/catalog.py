@@ -5,10 +5,9 @@ without one fall to the end, ties broken by ``source``.
 """
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from domain.catalog.app import App
-from domain.input.vocabulary import TileTrigger
 
 
 @dataclass(frozen=True)
@@ -35,19 +34,9 @@ class AppCatalog(Sequence[App]):
         del apps[index]
         return AppCatalog(tuple(apps))
 
-    def with_color(self, index: int, color: str) -> "AppCatalog":
+    def with_app(self, index: int, app: App) -> "AppCatalog":
         apps = list(self.apps)
-        apps[index] = replace(apps[index], color=color)
-        return AppCatalog(tuple(apps))
-
-    def with_recall_trigger(self, index: int, trigger: TileTrigger) -> "AppCatalog":
-        apps = list(self.apps)
-        apps[index] = replace(apps[index], recall_menu_trigger=trigger)
-        return AppCatalog(tuple(apps))
-
-    def with_minimize_on_launch(self, index: int, on: bool) -> "AppCatalog":
-        apps = list(self.apps)
-        apps[index] = replace(apps[index], minimizes_on_launch=on)
+        apps[index] = app
         return AppCatalog(tuple(apps))
 
     def __getitem__(self, index):

@@ -63,18 +63,10 @@ class _FakePinning:
 
 class _FakeTileSettingsStore:
     def __init__(self):
-        self.colors = {}
-        self.triggers = {}
-        self.minimized_on_launch = {}
+        self.saved = []
 
-    def set_color(self, index, color):
-        self.colors[index] = color
-
-    def set_recall_trigger(self, index, trigger):
-        self.triggers[index] = trigger
-
-    def set_minimize_on_launch(self, index, on):
-        self.minimized_on_launch[index] = on
+    def save(self, index, changes):
+        self.saved.append((index, changes))
 
 
 class _FinishingApps(AppManager):
@@ -456,19 +448,19 @@ class TestTileSettings:
             self, desktop, store, mock_gamepad):
         for event in ("section_next", "section_next", "select", "select", "cancel"):
             mock_gamepad.inject(event)
-        assert store.colors == {0: TILE_COLORS[0]}
+        assert store.saved == [(0, {"X-Kasual-Color": TILE_COLORS[0]})]
         assert desktop.snapshot().tiles[0].color == TILE_COLORS[0].lower()
 
     def test_the_minimize_on_launch_choice_is_kept_after_closing(
             self, desktop, store, mock_gamepad):
         for event in ("section_next", "select", "cancel"):
             mock_gamepad.inject(event)
-        assert store.minimized_on_launch == {0: True}
+        assert store.saved == [(0, {"X-Kasual-MinimizeOnLaunch": "true"})]
 
     def test_a_picked_trigger_is_kept_after_closing(self, desktop, store, mock_gamepad):
         for event in ("select", "down", "down", "select", "cancel"):
             mock_gamepad.inject(event)
-        assert store.triggers == {0: Trigger.HOME_HOLD}
+        assert store.saved == [(0, {"X-Kasual-RecallMenuTrigger": Trigger.HOME_HOLD})]
 
     def test_a_game_goes_by_its_librarys_shortcut(self, mock_gamepad):
         game = App(name="Witcher 3", command="steam", args=("steam://rungameid/292030",), id="w3")

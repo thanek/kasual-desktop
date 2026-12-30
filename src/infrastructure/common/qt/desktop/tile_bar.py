@@ -236,11 +236,9 @@ class TileBar(QScrollArea, TileBarView, TileFocusView, TileReorderView, metaclas
         app = self._current_static_app()
         return app.color if app else None
 
-    def set_app_color(self, index: int, color: str) -> None:
-        if not self._apps.is_pinned(index):
-            return
-        self._apps.recolour(index, color)
-        self._tiles[index].set_color(color)
+    def paint_app(self, index: int, color: str) -> None:
+        if self._apps.is_pinned(index):
+            self._tiles[index].set_color(color)
 
     def painted_color(self, index: int) -> str:
         return self._tiles[index].painted_color()

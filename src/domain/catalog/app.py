@@ -202,7 +202,7 @@ class App:
             args=tuple(args),
             icon=_str_entry(entry, "X-Kasual-Icon"),
             icon_theme=_str_entry(entry, "Icon"),
-            color=_str_entry(entry, "X-Kasual-Color") or "#2e3440",
+            color=_str_entry(entry, "X-Kasual-Color") or cls.color,
             recall_menu_trigger=tile_trigger_from(
                 _str_entry(entry, RECALL_TRIGGER_KEY), former_home_hold=_former_home_hold(command, args)),
             launch_hide_grace_ms=_parse_int(entry.get("X-Kasual-HideGraceMs"), 0),
@@ -228,7 +228,7 @@ class App:
             entry["X-Kasual-Icon"] = self.icon
         if self.wm_class is not None:
             entry["StartupWMClass"] = self.wm_class
-        if self.color != "#2e3440":
+        if self.color != App.color:
             entry["X-Kasual-Color"] = self.color
         if self.recall_menu_trigger != GlobalTrigger.NOT_CHOSEN:
             entry[RECALL_TRIGGER_KEY] = self.recall_menu_trigger
@@ -242,6 +242,11 @@ class App:
             entry["Categories"] = ";".join(self.categories) + ";"
         entry["X-Kasual-Order"] = str(order)
         return entry
+
+    def entry_changes_since(self, before: "App") -> dict[str, str | None]:
+        """What to write into the tile's entry, None standing for a key to drop."""
+        old, new = before.to_desktop_entry(ORDER_DEFAULT), self.to_desktop_entry(ORDER_DEFAULT)
+        return {key: new.get(key) for key in {**old, **new} if old.get(key) != new.get(key)}
 
 
 def _former_home_hold(command: str, args: Sequence[str]) -> TileTrigger:

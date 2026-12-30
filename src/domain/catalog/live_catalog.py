@@ -29,14 +29,8 @@ class LiveCatalog(Sequence[App]):
     def swap(self, i: int, j: int) -> None:
         self._catalog = self._catalog.swapped(i, j)
 
-    def recolour(self, index: int, color: str) -> None:
-        self._catalog = self._catalog.with_color(index, color)
-
-    def set_recall_trigger(self, index: int, trigger: TileTrigger) -> None:
-        self._catalog = self._catalog.with_recall_trigger(index, trigger)
-
-    def set_minimize_on_launch(self, index: int, on: bool) -> None:
-        self._catalog = self._catalog.with_minimize_on_launch(index, on)
+    def put(self, index: int, app: App) -> None:
+        self._catalog = self._catalog.with_app(index, app)
 
     def append(self, app: App) -> None:
         self._catalog = self._catalog.appended(app)

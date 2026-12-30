@@ -13,7 +13,6 @@ from collections.abc import Sequence
 
 from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
-from domain.input.vocabulary import GlobalTrigger, Trigger
 
 
 def _app(name: str) -> App:
@@ -66,39 +65,11 @@ class TestSwapped:
         assert [a.name for a in cat] == ["A", "B"]
 
 
-class TestWithColor:
-    def test_recolours_one_app(self):
+class TestWithApp:
+    def test_puts_the_app_in_its_place_and_leaves_the_original_untouched(self):
         cat = AppCatalog((_app("A"), _app("B")))
-        out = cat.with_color(1, "#ff0000")
-        assert out[1].color == "#ff0000"
-        assert out[0].color == _app("A").color
-
-    def test_leaves_original_untouched(self):
-        cat = AppCatalog((_app("A"),))
-        cat.with_color(0, "#ff0000")
-        assert cat[0].color == _app("A").color
-
-
-class TestWithRecallTrigger:
-    def test_sets_trigger_on_one_app(self):
-        from domain.input.vocabulary import Trigger
-        cat = AppCatalog((_app("A"), _app("B")))
-        out = cat.with_recall_trigger(0, Trigger.HOME_HOLD)
-        assert out[0].recall_menu_trigger == Trigger.HOME_HOLD
-        assert out[1].recall_menu_trigger == _app("B").recall_menu_trigger
-
-    def test_leaves_original_untouched(self):
-        from domain.input.vocabulary import Trigger
-        cat = AppCatalog((_app("A"),))
-        cat.with_recall_trigger(0, Trigger.HOME_HOLD)
-        assert cat[0].recall_menu_trigger == _app("A").recall_menu_trigger
-
-
-class TestWithMinimizeOnLaunch:
-    def test_sets_the_choice_on_one_app(self):
-        cat = AppCatalog((_app("A"), _app("B")))
-        out = cat.with_minimize_on_launch(1, True)
-        assert (out[0].minimizes_on_launch, out[1].minimizes_on_launch) == (False, True)
+        assert [a.name for a in cat.with_app(1, _app("C"))] == ["A", "C"]
+        assert [a.name for a in cat] == ["A", "B"]
 
 
 class TestAppended:

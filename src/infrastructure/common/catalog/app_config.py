@@ -12,13 +12,12 @@ Intentionally Qt-free: ``load_apps()`` runs before the ``QApplication`` exists
 import configparser
 import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
-from domain.catalog.app import MINIMIZES_ON_LAUNCH_KEY, RECALL_TRIGGER_KEY, App
+from domain.catalog.app import App
 from domain.catalog.catalog import AppCatalog
-from domain.input.vocabulary import GlobalTrigger, TileTrigger
 from domain.menu.ports import TileSettingsStore, TileOrderStore
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import with_bundled_identity
@@ -208,45 +207,20 @@ class DesktopTileOrderStore(TileOrderStore):
 class DesktopTileSettingsStore(TileSettingsStore):
     """Persist a tile's settings by rewriting keys in its ``.desktop`` file."""
 
-    def set_color(self, index: int, color: str) -> None:
+    def save(self, index: int, changes: Mapping[str, str | None]) -> None:
         ordered = _ordered_desktop_paths()
         if not (0 <= index < len(ordered)):
-            logger.warning("Tile colour set out of range: %d of %d", index, len(ordered))
-            return
-        try:
-            _rewrite_key(ordered[index], "X-Kasual-Color", color)
-        except OSError as exc:
-            logger.error("Cannot rewrite colour in %s: %s", ordered[index], exc)
-
-    def set_recall_trigger(self, index: int, trigger: TileTrigger) -> None:
-        ordered = _ordered_desktop_paths()
-        if not (0 <= index < len(ordered)):
-            logger.warning("Tile recall trigger set out of range: %d of %d",
-                           index, len(ordered))
+            logger.warning("Tile settings saved out of range: %d of %d", index, len(ordered))
             return
         path = ordered[index]
         try:
-            if trigger == GlobalTrigger.NOT_CHOSEN:
-                _remove_key(path, RECALL_TRIGGER_KEY)
-            else:
-                _rewrite_key(path, RECALL_TRIGGER_KEY, trigger)
+            for key, value in changes.items():
+                if value is None:
+                    _remove_key(path, key)
+                else:
+                    _rewrite_key(path, key, value)
         except OSError as exc:
-            logger.error("Cannot rewrite recall trigger in %s: %s", path, exc)
-
-    def set_minimize_on_launch(self, index: int, on: bool) -> None:
-        ordered = _ordered_desktop_paths()
-        if not (0 <= index < len(ordered)):
-            logger.warning("Tile minimize-on-launch choice out of range: %d of %d",
-                           index, len(ordered))
-            return
-        path = ordered[index]
-        try:
-            if on:
-                _rewrite_key(path, MINIMIZES_ON_LAUNCH_KEY, "true")
-            else:
-                _remove_key(path, MINIMIZES_ON_LAUNCH_KEY)
-        except OSError as exc:
-            logger.error("Cannot rewrite minimize-on-launch choice in %s: %s", path, exc)
+            logger.error("Cannot save %s in %s: %s", ", ".join(changes), path, exc)
 
 
 def _ordered_desktop_paths() -> list[Path]:

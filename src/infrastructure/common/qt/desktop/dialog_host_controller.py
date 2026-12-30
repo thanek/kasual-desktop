@@ -164,7 +164,7 @@ class DialogHostController:
         index = self._tilebar.current_app_index()
 
         def _apply_color(color: str) -> None:
-            self._tilebar.set_app_color(index, color)
+            self._tilebar.paint_app(index, color)
             self._tile_settings_editor.set_color(index, color)
 
         def _apply_trigger(trigger: TileTrigger) -> None:

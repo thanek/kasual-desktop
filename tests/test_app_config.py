@@ -352,7 +352,7 @@ class TestTileSettingsStore:
         self._write_app(apps_root, "b.desktop", "B", 1, color="#222222")
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_color(1, "#ff0000")
+        DesktopTileSettingsStore().save(1, {"X-Kasual-Color": "#ff0000"})
 
         apps = {a.name: a for a in load_apps()}
         assert apps["B"].color == "#ff0000"
@@ -362,18 +362,16 @@ class TestTileSettingsStore:
         self._write_app(apps_root, "a.desktop", "A", 0)   # no X-Kasual-Color
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_color(0, "#abcdef")
+        DesktopTileSettingsStore().save(0, {"X-Kasual-Color": "#abcdef"})
 
         assert load_apps()[0].color == "#abcdef"
 
     def test_out_of_range_is_a_noop(self, apps_root):
         self._write_app(apps_root, "a.desktop", "A", 0, color="#111111")
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_color(5, "#ff0000")
+        DesktopTileSettingsStore().save(5, {"X-Kasual-Color": "#ff0000"})
         assert load_apps()[0].color == "#111111"
 
-
-# ── DesktopTileSettingsStore.set_recall_trigger ─────────────────────────────────
 
 class TestTileRecallTriggerStore:
     def _write_app(self, apps_root, filename, name, order, trigger=None):
@@ -392,7 +390,7 @@ class TestTileRecallTriggerStore:
         self._write_app(apps_root, "a.desktop", "A", 0)   # no trigger key
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, Trigger.HOME_HOLD)
+        DesktopTileSettingsStore().save(0, {"X-Kasual-RecallMenuTrigger": Trigger.HOME_HOLD})
 
         assert load_apps()[0].recall_menu_trigger == Trigger.HOME_HOLD
 
@@ -400,21 +398,12 @@ class TestTileRecallTriggerStore:
         self._write_app(apps_root, "a.desktop", "A", 0, trigger="BTN_MODE_HOLD_1S")
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, GlobalTrigger.NOT_CHOSEN)
+        DesktopTileSettingsStore().save(0, {"X-Kasual-RecallMenuTrigger": None})
 
         # Default trigger means the key must NOT live in the file.
         text = (apps_root / "a.desktop").read_text(encoding="utf-8")
         assert "X-Kasual-RecallMenuTrigger" not in text
         assert load_apps()[0].recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
-
-    def test_default_removes_key_even_when_present(self, apps_root):
-        self._write_app(apps_root, "a.desktop", "A", 0, trigger="BTN_MODE_HOLD_1S")
-
-        from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, GlobalTrigger.NOT_CHOSEN)
-
-        text = (apps_root / "a.desktop").read_text(encoding="utf-8")
-        assert "X-Kasual-RecallMenuTrigger" not in text
 
     def test_preserves_other_keys(self, apps_root):
         _write(apps_root, "a.desktop", (
@@ -428,38 +417,8 @@ class TestTileRecallTriggerStore:
         ))
 
         from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(0, GlobalTrigger.NOT_CHOSEN)
+        DesktopTileSettingsStore().save(0, {"X-Kasual-RecallMenuTrigger": None})
 
         a = load_apps()[0]
         assert a.color == "#123456"
         assert a.recall_menu_trigger == GlobalTrigger.NOT_CHOSEN
-
-    def test_out_of_range_is_a_noop(self, apps_root):
-        self._write_app(apps_root, "a.desktop", "A", 0,
-                        trigger="BTN_MODE_HOLD_1S")
-        from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_recall_trigger(5, GlobalTrigger.NOT_CHOSEN)
-        assert load_apps()[0].recall_menu_trigger == Trigger.HOME_HOLD
-
-
-class TestTileMinimizeOnLaunchStore:
-    def _write_app(self, apps_root, shown=False):
-        lines = ["[Desktop Entry]", "Type=Application", "Name=A", "Exec=a", "X-Kasual-Order=0"]
-        if shown:
-            lines.append("X-Kasual-MinimizeOnLaunch=true")
-        _write(apps_root, "a.desktop", "\n".join(lines) + "\n")
-
-    def test_turning_it_on_is_written(self, apps_root):
-        self._write_app(apps_root)
-        from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_minimize_on_launch(0, True)
-        assert load_apps()[0].minimizes_on_launch is True
-
-    def test_going_back_to_the_default_drops_the_key(self, apps_root):
-        self._write_app(apps_root, shown=True)
-        from infrastructure.common.catalog.app_config import DesktopTileSettingsStore
-        DesktopTileSettingsStore().set_minimize_on_launch(0, False)
-        text = (apps_root / "a.desktop").read_text(encoding="utf-8")
-        assert "X-Kasual-MinimizeOnLaunch" not in text
-        assert load_apps()[0].minimizes_on_launch is False
-
