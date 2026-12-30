@@ -16,290 +16,80 @@ _NAVIGATE = translate("HintBar", "Navigate")
 _ADJUST   = translate("HintBar", "Adjust")
 _MOVE     = translate("HintBar", "Move")
 
+_LEFT_RIGHT      = (Direction.LEFT, Direction.RIGHT)
+_LEFT_RIGHT_UP   = (*_LEFT_RIGHT, Direction.UP)
+_LEFT_RIGHT_DOWN = (*_LEFT_RIGHT, Direction.DOWN)
+_UP_DOWN         = (Direction.UP, Direction.DOWN)
+_NOWHERE         = ()
+
+_SELECT     = ButtonHint(Button.A, translate("HintBar", "Select"))
+_LAUNCH     = ButtonHint(Button.A, translate("HintBar", "Launch"))
+_CONFIRM    = ButtonHint(Button.A, translate("HintBar", "Confirm"))
+_BACK       = ButtonHint(Button.B, translate("HintBar", "Back"))
+_CLOSE      = ButtonHint(Button.B, translate("HintBar", "Close"))
+_CANCEL     = ButtonHint(Button.B, translate("HintBar", "Cancel"))
+_ACTIONS    = ButtonHint(Button.Y, translate("HintBar", "Actions"))
+_OPTIONS    = ButtonHint(Button.Y, translate("HintBar", "Options"))
+_CLOSE_MENU = ButtonHint(Button.Y, translate("HintBar", "Close menu"))
+_FOLDER_UP  = ButtonHint(Button.Y, translate("HintBar", "Folder up"))
+_HOME_MENU  = ButtonHint(Button.HOME, translate("HintBar", "Show/Hide menu"))
+
 _SECTION = ButtonHint(Button.LB, translate("HintBar", "Section")), \
            ButtonHint(Button.RB, translate("HintBar", "Section"))
 _VOLUME  = ButtonHint(Button.LT, translate("HintBar", "Volume")), \
            ButtonHint(Button.RT, translate("HintBar", "Volume"))
 
-_HOME_MENU = ButtonHint(Button.HOME, translate("HintBar", "Show/Hide menu"))
 
-TILES = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.UP),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.Y, translate("HintBar", "Actions")),
-    ),
-)
+def _hints(directions: tuple[Direction, ...], *actions: ButtonHint, nav_label: str = _NAVIGATE) -> Hints:
+    return Hints(directions, _HOME_MENU, actions, nav_label=nav_label)
 
-TILES_ADD = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.UP),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-    ),
-)
 
-LIBRARY = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Launch")),
-        ButtonHint(Button.Y, translate("HintBar", "Actions")),
-    ),
-    bumpers=_SECTION,
-)
+def _in_sections(hints: Hints) -> Hints:
+    return replace(hints, bumpers=_SECTION)
+
+
+def _in_the_home_menu(hints: Hints) -> Hints:
+    return replace(_in_sections(hints), triggers=_VOLUME)
+
+
+def _slider(*actions: ButtonHint) -> Hints:
+    return replace(_hints(_UP_DOWN, *actions), adjust=_LEFT_RIGHT, adjust_label=_ADJUST)
 
 
 def with_shelves_below(tiles: Hints) -> Hints:
-    return replace(tiles, directions=(*tiles.directions, Direction.DOWN), bumpers=_SECTION)
+    return _in_sections(replace(tiles, directions=(*tiles.directions, Direction.DOWN)))
 
 
-MOVE = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Confirm")),
-        ButtonHint(Button.B, translate("HintBar", "Cancel")),
-    ),
-    nav_label=_MOVE,
-)
+TILES        = _hints(_LEFT_RIGHT_UP, _SELECT, _ACTIONS)
+TILES_ADD    = _hints(_LEFT_RIGHT_UP, _SELECT)
+LIBRARY      = _in_sections(_hints((*_LEFT_RIGHT, *_UP_DOWN), _LAUNCH, _ACTIONS))
+MOVE         = _hints(_LEFT_RIGHT, _CONFIRM, _CANCEL, nav_label=_MOVE)
+TOPBAR       = _hints(_LEFT_RIGHT_DOWN, _SELECT)
+TOPBAR_POWER = _hints(_LEFT_RIGHT_DOWN, _SELECT, _OPTIONS)
 
-TOPBAR = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-    ),
-)
+OVERLAY_MENU  = _hints(_UP_DOWN, _SELECT, _BACK)
+TILE_POPOVER  = _hints(_UP_DOWN, _SELECT, _CLOSE_MENU, _BACK)
+TILE_SETTINGS = _in_sections(_hints((*_LEFT_RIGHT, *_UP_DOWN), _SELECT, _CLOSE))
+ADD_APP       = _in_sections(_hints(_UP_DOWN, _SELECT, _CLOSE))
+CONFIRM       = _hints(_LEFT_RIGHT, _SELECT, _CANCEL)
+NOTIFICATIONS = _hints(_UP_DOWN, _SELECT, _CLOSE)
+NETWORK       = _hints(_NOWHERE, _SELECT, _CLOSE)
 
-TOPBAR_POWER = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.Y, translate("HintBar", "Options")),
-    ),
-)
-
-OVERLAY_MENU = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-)
-
-TILE_POPOVER = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.Y, translate("HintBar", "Close menu")),
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-)
-
-TILE_SETTINGS = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-    bumpers=_SECTION,
-)
-
-ADD_APP = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-    bumpers=_SECTION,
-)
-
-CONFIRM = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Cancel")),
-    ),
-)
-
-NOTIFICATIONS = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-)
-
-CONFIGURATION_SECTIONS = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-)
-
-CONFIGURATION = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-    bumpers=_SECTION,
-)
-
-CONFIGURATION_WITH_OPTIONS = Hints(
-    directions=(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.Y, translate("HintBar", "Options")),
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-    bumpers=_SECTION,
-)
-
+CONFIGURATION_SECTIONS     = _hints(_UP_DOWN, _SELECT, _CLOSE)
+CONFIGURATION              = _in_sections(_hints(_UP_DOWN, _SELECT, _BACK))
+CONFIGURATION_WITH_OPTIONS = _in_sections(_hints((*_UP_DOWN, *_LEFT_RIGHT), _SELECT, _OPTIONS, _BACK))
 CONFIGURATION_SWITCH_WITH_OPTIONS = replace(
-    CONFIGURATION_WITH_OPTIONS,
-    actions=tuple(replace(hint, pad_only=hint.button is Button.Y)
-                  for hint in CONFIGURATION_WITH_OPTIONS.actions),
-)
+    CONFIGURATION_WITH_OPTIONS, actions=(_SELECT, replace(_OPTIONS, pad_only=True), _BACK))
+CONFIGURATION_WITH_BUTTONS = _in_sections(_hints((*_UP_DOWN, *_LEFT_RIGHT), _SELECT, _BACK))
+CONFIGURATION_SLIDER       = _in_sections(_slider(_BACK))
+ANIMATION_SETTINGS         = _hints((*_UP_DOWN, *_LEFT_RIGHT), _SELECT, _BACK)
+ANIMATION_SLIDER           = _slider(_BACK)
 
-CONFIGURATION_WITH_BUTTONS = Hints(
-    directions=(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-    bumpers=_SECTION,
-)
+FILE_PICKER       = _hints(_UP_DOWN, _SELECT, _CLOSE, _FOLDER_UP)
+SOUND_CREDITS     = _hints(_NOWHERE, _CLOSE)
+SHORTCUT_RECORDER = replace(_hints(_NOWHERE, _CANCEL), overlay=None)
 
-ANIMATION_SETTINGS = Hints(
-    directions=(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-)
-
-ANIMATION_SLIDER = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-    nav_label=_NAVIGATE,
-    adjust=(Direction.LEFT, Direction.RIGHT),
-    adjust_label=_ADJUST,
-)
-
-CONFIGURATION_SLIDER = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.B, translate("HintBar", "Back")),
-    ),
-    nav_label=_NAVIGATE,
-    adjust=(Direction.LEFT, Direction.RIGHT),
-    adjust_label=_ADJUST,
-    bumpers=_SECTION,
-)
-
-FILE_PICKER = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-        ButtonHint(Button.Y, translate("HintBar", "Folder up")),
-    ),
-)
-
-SOUND_CREDITS = Hints(
-    directions=(),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-)
-
-SHORTCUT_RECORDER = Hints(
-    directions=(),
-    overlay=None,
-    actions=(
-        ButtonHint(Button.B, translate("HintBar", "Cancel")),
-    ),
-)
-
-NETWORK = Hints(
-    directions=(),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-)
-
-# ── Home Overlay — zoned hint bars ───────────────────────────────────────────
-
-# No A: sliders commit live.
-OVERLAY_QUICK = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-    nav_label=_NAVIGATE,
-    adjust=(Direction.LEFT, Direction.RIGHT),
-    adjust_label=_ADJUST,
-    bumpers=_SECTION,
-    triggers=_VOLUME,
-)
-
-OVERLAY_ACTIONS = Hints(
-    directions=(Direction.UP, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-    bumpers=_SECTION,
-    triggers=_VOLUME,
-)
-
-OVERLAY_HEADER = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-    bumpers=_SECTION,
-    triggers=_VOLUME,
-)
-
-# Only the header's Power button opens a chooser on Y — the other header
-# buttons (Network, Notifications) have no such secondary action.
-OVERLAY_HEADER_POWER = Hints(
-    directions=(Direction.LEFT, Direction.RIGHT, Direction.DOWN),
-    overlay=_HOME_MENU,
-    actions=(
-        ButtonHint(Button.A, translate("HintBar", "Select")),
-        ButtonHint(Button.Y, translate("HintBar", "Options")),
-        ButtonHint(Button.B, translate("HintBar", "Close")),
-    ),
-    bumpers=_SECTION,
-    triggers=_VOLUME,
-)
+OVERLAY_QUICK        = _in_the_home_menu(_slider(_CLOSE))
+OVERLAY_ACTIONS      = _in_the_home_menu(_hints(_UP_DOWN, _SELECT, _CLOSE))
+OVERLAY_HEADER       = _in_the_home_menu(_hints(_LEFT_RIGHT_DOWN, _SELECT, _CLOSE))
+OVERLAY_HEADER_POWER = _in_the_home_menu(_hints(_LEFT_RIGHT_DOWN, _SELECT, _OPTIONS, _CLOSE))
