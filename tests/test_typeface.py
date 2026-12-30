@@ -1,10 +1,10 @@
 """Tests for wearing the chosen typeface across the widgets already shown."""
 
 import pytest
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QRawFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from domain.appearance.font import INTER, OUTFIT, SYSTEM_FONT
+from domain.appearance.font import INTER, OUTFIT, PLUS_JAKARTA_SANS, SYSTEM_FONT
 from infrastructure.common.qt.ui import styles
 from infrastructure.common.qt.ui.typeface import Typeface, worn_folder
 from kasual_kit.typeface import TYPEFACE_FOLDER_ENV, wear_the_typeface_of_kasual_desktop
@@ -57,6 +57,21 @@ def test_the_system_font_comes_back(qapp, typeface, labels):
     system = qapp.font().family()
     _wear(qapp, typeface, OUTFIT, SYSTEM_FONT)
     assert _families(labels) == [system, system]
+
+
+@pytest.mark.parametrize("font", [INTER, OUTFIT, PLUS_JAKARTA_SANS])
+def test_ordinary_text_is_drawn_in_the_regular_weight(qapp, typeface, font):
+    typeface.wear(font)
+    assert QRawFont.fromFont(qapp.font()).styleName() == "Regular"
+
+
+@pytest.mark.parametrize("weight, style", [
+    (QFont.Weight.DemiBold, "SemiBold"), (QFont.Weight.Bold, "Bold")])
+def test_heavier_outfit_is_drawn_from_its_own_file(qapp, typeface, weight, style):
+    typeface.wear(OUTFIT)
+    heavier = QFont(qapp.font())
+    heavier.setWeight(weight)
+    assert QRawFont.fromFont(heavier).styleName() == style
 
 
 def test_an_app_writes_with_the_same_font(qapp, typeface, monkeypatch):
