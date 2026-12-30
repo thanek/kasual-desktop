@@ -26,7 +26,7 @@ def _save_video_settings(settings: dict) -> None:
 
 import qtawesome as qta
 from PyQt6.QtCore import Qt, QRect, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPixmap
+from PyQt6.QtGui import QColor, QFont, QPainter, QPixmap
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import QFrame, QGraphicsScene, QGraphicsView, QVBoxLayout, QWidget
@@ -35,15 +35,15 @@ from kasual_kit.app_colors import kasual_desktop_colors
 from kasual_kit.corners import kasual_desktop_corners
 from kasual_kit.hint_bar_geometry import BAR_HEIGHT, kasual_desktop_bottom_margin
 
+from screen_title import ScreenTitle
+
 
 _BAR_COLOR = QColor(0, 0, 0, 200)
 _BAR_H = 90
 _MARGIN = 64
+_GAP_ABOVE_THE_HINT_BAR = 12
 _AUDIO_CIRCLE_COLOR = QColor(70, 70, 70)
 _AUDIO_ICON_COLOR = QColor(25, 25, 25)
-_TITLE_BAR_H = 58
-_TITLE_BG = QColor(0, 0, 0, 170)
-_TITLE_FG = QColor(236, 239, 244)
 
 
 def _fmt_time(ms: int) -> str:
@@ -55,8 +55,6 @@ def _fmt_time(ms: int) -> str:
     return f"{m}:{s:02d}"
 
 
-_TITLE_PAD_X = 28
-_TITLE_PAD_Y = 12
 _CTRL_ICON_SIZE = 28
 _CTRL_ICON_CLR = "#eceff4"
 _ctrl_icon_cache: dict = {}
@@ -68,28 +66,8 @@ def _ctrl_icon(name: str):
     return _ctrl_icon_cache[name]
 
 
-def _paint_title(painter: QPainter, w: int, text: str) -> None:
-    f = QFont()
-    f.setPointSize(15)
-    painter.setFont(f)
-    fm = QFontMetrics(f)
-    text_w = fm.horizontalAdvance(text)
-    text_h = fm.height()
-    box_w = text_w + 2 * _TITLE_PAD_X
-    box_h = text_h + 2 * _TITLE_PAD_Y
-    x = (w - box_w) // 2
-    y = _TITLE_PAD_Y
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setBrush(_TITLE_BG)
-    painter.setPen(Qt.PenStyle.NoPen)
-    radius = kasual_desktop_corners().control(box_h)
-    painter.drawRoundedRect(x, y, box_w, box_h, radius, radius)
-    painter.setPen(_TITLE_FG)
-    painter.drawText(QRect(x, y, box_w, box_h), Qt.AlignmentFlag.AlignCenter, text)
-
-
 def _controls_top(h: int) -> int:
-    above_the_hint_bar = BAR_HEIGHT + kasual_desktop_bottom_margin() + _TITLE_PAD_Y
+    above_the_hint_bar = BAR_HEIGHT + kasual_desktop_bottom_margin() + _GAP_ABOVE_THE_HINT_BAR
     return h - above_the_hint_bar - _BAR_H
 
 
@@ -141,8 +119,8 @@ class _VideoView(QGraphicsView):
         self._player = player
         self._audio = audio
         self._controls_visible = False
-        self._title_text = ""
-        self._title_visible = False
+        self.title = ScreenTitle(self)
+        self.title.changed.connect(self.viewport().update)
         self._is_audio = is_audio
         self._audio_pixmap: QPixmap | None = None
         if is_audio:
@@ -203,8 +181,7 @@ class _VideoView(QGraphicsView):
         painter.resetTransform()
         if self._is_audio:
             self._draw_audio_bg(painter)
-        if self._title_visible and self._title_text:
-            _paint_title(painter, self.viewport().width(), self._title_text)
+        self.title.paint(painter, self.viewport().width())
         if self._controls_visible:
             _paint_controls(painter, self.viewport().width(), self.viewport().height(),
                             self._player, self._audio)
@@ -237,16 +214,10 @@ class VideoMode(QWidget):
         self._player.setSource(qurl)
         self._player.play()
 
-        self._title = ""
         self._hide_timer = QTimer(self)
         self._hide_timer.setSingleShot(True)
         self._hide_timer.setInterval(3000)
         self._hide_timer.timeout.connect(self._hide_controls)
-
-        self._title_timer = QTimer(self)
-        self._title_timer.setSingleShot(True)
-        self._title_timer.setInterval(3000)
-        self._title_timer.timeout.connect(self._hide_title)
 
         self._player.positionChanged.connect(
             lambda _: self._view.viewport().update() if self._view._controls_visible else None
@@ -328,7 +299,7 @@ class VideoMode(QWidget):
             self._player.pause()
             self._show_controls()
             self._hide_timer.stop()
-            self.show_title("")
+            self._view.title.show_again()
         else:
             self._player.play()
             self._show_controls()
@@ -347,16 +318,7 @@ class VideoMode(QWidget):
         self._restart_hide_timer_if_playing()
 
     def show_title(self, name: str) -> None:
-        if name:
-            self._title = name
-        self._view._title_text = self._title
-        self._view._title_visible = True
-        self._view.viewport().update()
-        self._title_timer.start()
-
-    def _hide_title(self) -> None:
-        self._view._title_visible = False
-        self._view.viewport().update()
+        self._view.title.show(name)
 
     def _show_controls(self) -> None:
         self._view._controls_visible = True

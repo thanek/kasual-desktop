@@ -4,11 +4,11 @@ import threading
 from pathlib import Path
 from urllib.request import urlopen
 
-from PyQt6.QtCore import Qt, QBuffer, QIODeviceBase, QRect, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QImageReader, QPainter, QPixmap, QTransform
+from PyQt6.QtCore import Qt, QBuffer, QIODeviceBase, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QImageReader, QPainter, QPixmap, QTransform
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from kasual_kit.corners import kasual_desktop_corners
+from screen_title import ScreenTitle
 
 
 _PAN_SPEED = 12.0
@@ -16,10 +16,6 @@ _ZOOM_SPEED = 0.015
 _LARGEST_IN_SCREENS = 4
 _SMALLEST_SHARE_OF_OPENED = 0.25
 _ACTUAL_SIZE = 1.0
-_TITLE_BG = QColor(0, 0, 0, 170)
-_TITLE_FG = QColor(236, 239, 244)
-_TITLE_PAD_X = 28
-_TITLE_PAD_Y = 12
 
 
 class ImageMode(QWidget):
@@ -45,12 +41,8 @@ class ImageMode(QWidget):
             self._image_ready.connect(self._on_image_data)
             threading.Thread(target=self._fetch_url, args=(source,), daemon=True).start()
 
-        self._title_text = ""
-        self._title_visible = False
-        self._title_timer = QTimer(self)
-        self._title_timer.setSingleShot(True)
-        self._title_timer.setInterval(3000)
-        self._title_timer.timeout.connect(self._hide_title)
+        self._title = ScreenTitle(self)
+        self._title.changed.connect(self.update)
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
@@ -79,15 +71,7 @@ class ImageMode(QWidget):
         self.update()
 
     def show_title(self, name: str) -> None:
-        if name:
-            self._title_text = name
-        self._title_visible = True
-        self.update()
-        self._title_timer.start()
-
-    def _hide_title(self) -> None:
-        self._title_visible = False
-        self.update()
+        self._title.show(name)
 
     def set_listener(self, listener) -> None:
         self._listener = listener
@@ -208,22 +192,4 @@ class ImageMode(QWidget):
         x = (self.width() - self._scaled.width()) // 2 + int(self._offset_x)
         y = (self.height() - self._scaled.height()) // 2 + int(self._offset_y)
         painter.drawPixmap(x, y, self._scaled)
-        if self._title_visible and self._title_text:
-            f = QFont()
-            f.setPointSize(15)
-            painter.setFont(f)
-            fm = QFontMetrics(f)
-            text_w = fm.horizontalAdvance(self._title_text)
-            text_h = fm.height()
-            box_w = text_w + 2 * _TITLE_PAD_X
-            box_h = text_h + 2 * _TITLE_PAD_Y
-            x = (self.width() - box_w) // 2
-            y = _TITLE_PAD_Y
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setBrush(_TITLE_BG)
-            painter.setPen(Qt.PenStyle.NoPen)
-            radius = kasual_desktop_corners().control(box_h)
-            painter.drawRoundedRect(x, y, box_w, box_h, radius, radius)
-            painter.setPen(_TITLE_FG)
-            painter.drawText(QRect(x, y, box_w, box_h), Qt.AlignmentFlag.AlignCenter,
-                             self._title_text)
+        self._title.paint(painter, self.width())
