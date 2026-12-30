@@ -1,5 +1,6 @@
 """The games of each scanned library, one titled grid of tiles per launcher."""
 
+import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -19,6 +20,8 @@ from infrastructure.common.qt.ui.scenery import Scenery
 from .app_tile import AppTile, tile_for_app
 from .heartbeat import Heartbeat
 from .tile_ground import TileGround
+
+logger = logging.getLogger(__name__)
 
 _TITLE_PX = 32
 _SHELF_SPACING = 12
@@ -77,6 +80,10 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
     def columns(self) -> int:
         return self._columns
 
+    @property
+    def focused(self) -> int | None:
+        return self._focused
+
     def size(self, shelf: int) -> int:
         return len(self._shelves[shelf].tiles)
 
@@ -122,10 +129,17 @@ class LibraryShelves(QWidget, ShelvesFocusView, metaclass=ProtocolQtMeta):
         if signature == self._signature:
             return
         self._signature = signature
+        logger.info("Libraries shown: %s", ", ".join(f"{s.launcher} ({len(s.games)})" for s in shown) or "none")
+        focused_launcher = None if self._focused is None else self.launcher(self._focused)
         cursors = {held.shelf.launcher: held.shelf.games[held.cursor].key for held in self._shelves}
         self._clear()
         for shelf in shown:
             self._shelves.append(self._build(shelf, cursors.get(shelf.launcher)))
+        self._focused = next(
+            (number for number, shelf in enumerate(shown) if shelf.launcher == focused_launcher), None)
+        tiles_replaced_under_the_pointer = bool(cursors)
+        if tiles_replaced_under_the_pointer:
+            self._hover_gate.block_until_moved()
         self._place_tiles()
         self._render()
 

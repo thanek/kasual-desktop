@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 
 from PyQt6.QtCore import Qt, QTimer, QEvent
@@ -35,6 +35,7 @@ from domain.menu.dispatcher import TileMenuDispatcher
 from domain.navigation.focus_navigator import FocusNavigator
 from domain.navigation.tile_mover import TileMover
 from domain.provisioning.add_apps import AppAdder
+from domain.provisioning.game_library import GameShelf
 from domain.shared.feedback import Feedback
 from domain.shell.desktop_view import DesktopView
 from domain.shell.desktop_control import DesktopControl
@@ -63,6 +64,7 @@ from .setup_check_controller import GamepadAccessCheck, SetupCheckController
 from .shell_snapshots import ShellSnapshots
 from .heartbeat import Heartbeat
 from .home_surface import HomeSurface
+from .library_watch import LibraryWatch
 from .power_popover_controller import PowerPopoverController
 
 
@@ -123,6 +125,9 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
         # The add-app use-case behind the [＋] tile. Optional so offscreen test
         # builds can omit it — the [＋] tile then simply does nothing.
         self._app_adder      = app_adder
+        self._library_watch = (
+            LibraryWatch(app_adder.shelves, self._show_rescanned_libraries, parent=self)
+            if app_adder is not None else None)
         self._state      = parts.state
         self._surface    = parts.surface
         self._scenery    = parts.scenery
@@ -278,9 +283,18 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._shelves.show_statuses(self._library_games.status)
 
     def _refresh_libraries(self) -> None:
-        self._shelves.show_shelves(self._app_adder.shelves() if self._app_adder is not None else [])
+        if self._library_watch is not None:
+            self._library_watch.drop_scan_under_way()
+        self._show_libraries(self._app_adder.shelves() if self._app_adder is not None else [])
+
+    def _show_rescanned_libraries(self, shelves: Sequence[GameShelf]) -> None:
+        if not self._overlays.any_open:
+            self._show_libraries(shelves)
+
+    def _show_libraries(self, shelves: Sequence[GameShelf]) -> None:
+        self._shelves.show_shelves(shelves)
         self._shelf_page.sync_shelves(self._app_adder is None or self._app_adder.library_titles_shown())
-        self._nav.forget_missing_shelves()
+        self._nav.follow_focused_shelf()
 
     def snapshot(self) -> ShellSnapshot:
         return self._snapshots.take()
@@ -362,7 +376,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def show_fullscreen(self) -> None:
         self._refresh_libraries()
         self._surface.show_fullscreen()
-        self._play_scenery_only_while_in_sight()
+        self._run_only_while_in_sight()
         self._chrome.sync()
         # Coming back from drop_below() re-raises without remapping, so
         # showEvent never fires — apply its cursor guard here as well.
@@ -378,20 +392,20 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
     def hide_view(self) -> None:
         self._surface.drop_below()
-        self._play_scenery_only_while_in_sight()
+        self._run_only_while_in_sight()
         self._chrome.sync()
 
     def sink_view(self, under_windows: bool) -> None:
         self._surface.sink(under_windows)
-        self._play_scenery_only_while_in_sight()
+        self._run_only_while_in_sight()
 
     def reveal_view(self, revealed: bool) -> None:
         self._revealed_by_app = revealed
-        self._play_scenery_only_while_in_sight()
+        self._run_only_while_in_sight()
 
     def withdraw_view(self) -> None:
         self._surface.hide()
-        self._play_scenery_only_while_in_sight()
+        self._run_only_while_in_sight()
         self._chrome.sync()
 
     def take_input(self) -> None:
@@ -465,7 +479,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
             self._show_still(wallpaper.still if self._backdrop is None else None)
         else:
             self._show_still(wallpaper)
-        self._play_scenery_only_while_in_sight()
+        self._run_only_while_in_sight()
 
     def _plays_the_animation_of(self, wallpaper: AnyWallpaper | None) -> bool:
         return (isinstance(wallpaper, AnimatedWallpaper) and isinstance(self._backdrop, AnimatedBackdrop)
@@ -486,14 +500,15 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
     def hear_background_sound(self) -> None:
         if self._background_sound_player is not None:
             self._background_sound_player.hear(self._background_sound.heard())
-            self._play_scenery_only_while_in_sight()
+            self._run_only_while_in_sight()
 
-    def _play_scenery_only_while_in_sight(self) -> None:
+    def _run_only_while_in_sight(self) -> None:
         in_front = self._surface.is_visible()
         in_sight = in_front or (self._revealed_by_app and self._surface.is_on_screen())
         _play_only_if(in_sight, self._backdrop)
         _play_only_if(in_sight, self._heartbeat)
         _play_only_if(in_front, self._background_sound_player)
+        _play_only_if(in_front, self._library_watch)
 
     def paintEvent(self, _) -> None:
         painter = QPainter(self)
@@ -652,7 +667,7 @@ class Desktop(QWidget, DesktopView, DesktopShell, DesktopControl, metaclass=Prot
 
 
 def _play_only_if(
-        playing: bool, part: AnimatedBackdrop | VideoLoop | BackgroundSoundPlayer | Heartbeat | None,
+        playing: bool, part: AnimatedBackdrop | VideoLoop | BackgroundSoundPlayer | Heartbeat | LibraryWatch | None,
 ) -> None:
     if part is None:
         return

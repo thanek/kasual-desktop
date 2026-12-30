@@ -85,7 +85,8 @@ class _FinishingApps(AppManager):
 
 
 def _make_desktop(mock_gamepad, apps=None, wallpaper=None, pinning=None,
-                  tile_settings=None, process_manager=None, surface=None, background_sound=None):
+                  tile_settings=None, process_manager=None, surface=None, background_sound=None,
+                  app_adder=None):
     wm = MagicMock()
 
     from infrastructure.common.qt.desktop import TileStores, build_desktop
@@ -107,6 +108,7 @@ def _make_desktop(mock_gamepad, apps=None, wallpaper=None, pinning=None,
                                pinning=pinning or MagicMock()),
         surface=surface,
         background_sound=background_sound,
+        app_adder=app_adder,
     )
 
 
@@ -548,3 +550,53 @@ class TestOneTopBarOverlayAtATime:
         assert desktop._dialogs.active_topbar_overlay is None
         getattr(desktop, opener)()
         assert desktop._dialogs.active_topbar_overlay not in (None, first)
+
+
+class _GrowingLibrary:
+    launcher = "Steam"
+
+    def __init__(self, *names):
+        self.names = list(names)
+
+    def shelf(self):
+        from domain.provisioning.candidate import CandidateApp
+        from domain.provisioning.game_library import GameShelf
+        return GameShelf(self.launcher, [
+            CandidateApp(key=name, app=App(name=name, command="x"), order=0, default_selected=False)
+            for name in self.names])
+
+
+class TestGamesInstalledWhileTheDesktopIsShown:
+    @pytest.fixture
+    def library(self):
+        return _GrowingLibrary("Portal")
+
+    @pytest.fixture
+    def desktop(self, qtbot, mock_gamepad, library, monkeypatch):
+        from domain.provisioning.add_apps import AppAdder
+        from infrastructure.common.qt.desktop import library_watch
+        monkeypatch.setattr(library_watch.LibraryWatch.__init__, "__defaults__", (10, None))
+        desktop = _make_desktop(mock_gamepad, app_adder=AppAdder(None, MagicMock(), libraries=[library]))
+        qtbot.addWidget(desktop)
+        desktop.show_desktop()
+        yield desktop
+        desktop.withdraw_view()
+
+    def test_a_new_game_gets_its_tile(self, qtbot, desktop, library):
+        library.names.append("Doom")
+        qtbot.waitUntil(lambda: desktop._shelves.size(0) == 2)
+
+    def test_the_tiles_wait_until_an_open_overlay_closes(self, qtbot, desktop, library):
+        overlay = MagicMock()
+        desktop._overlays.register(overlay)
+        library.names.append("Doom")
+        qtbot.wait(100)
+        assert desktop._shelves.size(0) == 1
+        desktop._overlays.forget(overlay)
+        qtbot.waitUntil(lambda: desktop._shelves.size(0) == 2)
+
+    def test_a_desktop_out_of_sight_does_not_look_for_games(self, qtbot, desktop, library):
+        desktop.withdraw_view()
+        library.names.append("Doom")
+        qtbot.wait(100)
+        assert desktop._shelves.size(0) == 1

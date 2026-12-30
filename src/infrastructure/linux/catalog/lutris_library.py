@@ -46,7 +46,7 @@ class LutrisLibrary(GameLibrary):
         for place in (p for p in self._places if (p.data / "pga.db").is_file()):
             for install in _installs(place):
                 by_slug.setdefault(install.slug, install)
-        logger.info("Found %d Lutris install(s)", len(by_slug))
+        logger.debug("Found %d Lutris install(s)", len(by_slug))
         return lutris_shelf(by_slug.values())
 
 

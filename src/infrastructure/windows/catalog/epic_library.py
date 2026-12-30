@@ -20,5 +20,5 @@ class EpicLibrary(GameLibrary):
 
     def shelf(self) -> GameShelf:
         installs = epic_installs(self._manifests)
-        logger.info("Found %d Epic Games install(s)", len(installs))
+        logger.debug("Found %d Epic Games install(s)", len(installs))
         return epic_shelf(installed.install for installed in installs)

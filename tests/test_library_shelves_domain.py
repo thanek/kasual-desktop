@@ -345,8 +345,16 @@ class TestShelfNavigation:
         nav.handle_pad("section_next")
         nav.handle_pad("section_next")
         shelves._sizes = [10]
-        nav.forget_missing_shelves()
+        shelves.focused = None
+        nav.follow_focused_shelf()
         assert nav.in_tiles
+
+    def test_the_focus_follows_its_library_to_a_new_place(self):
+        nav, shelves, *_ = _navigator()
+        nav.handle_pad("down")
+        shelves.focused = 1
+        nav.follow_focused_shelf()
+        assert nav.shelf == 1
 
 
 class TestRunningLibraryGames:

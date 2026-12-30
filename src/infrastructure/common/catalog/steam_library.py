@@ -39,7 +39,7 @@ class SteamLibrary(GameLibrary):
         for root in _distinct(r for r in self._roots if r.is_dir()):
             for install in _installs(root):
                 by_app_id.setdefault(install.app_id, install)
-        logger.info("Found %d Steam install(s)", len(by_app_id))
+        logger.debug("Found %d Steam install(s)", len(by_app_id))
         return steam_shelf(by_app_id.values())
 
 

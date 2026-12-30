@@ -149,7 +149,7 @@ Home menu. In Steam, hold it instead, as Steam uses a short press itself.
 - **Y** on a tile opens its actions: move, unpin, settings.
 - An app you started elsewhere gets a tile while it runs; **Pin to menu** keeps it.
 - Your game libraries are listed under the favourites. Choose which ones, and in what
-  order, in **Configuration → Libraries**.
+  order, in **Configuration → Libraries**. Newly installed games show up on their own.
 
 You can also [make a tile by hand](doc/tiles.md), for a script, an emulator or a web
 page.

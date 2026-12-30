@@ -75,7 +75,7 @@ class HeroicLibrary(GameLibrary):
         for config in (c for c in self._configs if c.path.is_dir()):
             for install in _installs(config):
                 by_store_id.setdefault((install.runner, install.app_name), install)
-        logger.info("Found %d Heroic install(s)", len(by_store_id))
+        logger.debug("Found %d Heroic install(s)", len(by_store_id))
         return heroic_shelf(by_store_id.values())
 
 

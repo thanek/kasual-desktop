@@ -27,6 +27,7 @@ _SCROLL_DIRECTIONS = {Event.SCROLL_UP: -1, Event.SCROLL_DOWN: +1}
 class _NoShelves:
     count = 0
     columns = 1
+    focused = None
 
     def set_focused(self, _shelf: int | None) -> None:
         pass
@@ -239,7 +240,11 @@ class FocusNavigator:
         self._mode = _Mode.TOPBAR
         self._topbar_index = idx
 
-    def forget_missing_shelves(self) -> None:
-        if self._mode == _Mode.LIBRARY and self._shelf >= self._shelves.count:
+    def follow_focused_shelf(self) -> None:
+        if self._mode != _Mode.LIBRARY:
+            return
+        if self._shelves.focused is None:
             self._mode = _Mode.TILES
             self.render()
+        else:
+            self._shelf = self._shelves.focused

@@ -18,6 +18,10 @@ class OpenOverlays:
     def __init__(self) -> None:
         self._open: list[Overlay] = []
 
+    @property
+    def any_open(self) -> bool:
+        return bool(self._open)
+
     def register(self, overlay: Overlay) -> None:
         self._open.append(overlay)
 

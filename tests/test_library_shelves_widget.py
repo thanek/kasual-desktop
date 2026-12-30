@@ -42,6 +42,21 @@ def test_a_rescan_keeps_the_cursor_on_the_same_game(qapp):
     assert widget.current_game(0).app.name == "C"
 
 
+def test_the_focus_stays_on_its_library_when_another_appears_above(qapp):
+    widget = _shelves(qapp, _shelf("Heroic", "Portal"))
+    widget.set_focused(0)
+    widget.show_shelves([_shelf("Steam", "Doom"), _shelf("Heroic", "Portal")])
+    assert widget.focused == 1
+    assert widget._shelves[1].tiles[0]._is_selected
+
+
+def test_the_focus_is_given_up_when_its_library_disappears(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "Doom"), _shelf("Heroic", "Portal"))
+    widget.set_focused(1)
+    widget.show_shelves([_shelf("Steam", "Doom")])
+    assert widget.focused is None
+
+
 def test_selecting_asks_to_play_the_game_under_the_cursor(qapp):
     widget = _shelves(qapp, _shelf("Steam", "Portal", "Doom"))
     played = []
@@ -66,6 +81,13 @@ def test_hovering_a_tile_moves_the_cursor_and_reports_the_shelf(qapp):
     widget._shelves[0].tiles[1].hovered.emit()
     assert widget.cursor(0) == 1
     assert hovered == [0]
+
+
+def test_tiles_replaced_under_a_parked_cursor_do_not_take_the_focus(qapp):
+    widget = _shelves(qapp, _shelf("Steam", "Portal"))
+    widget.show_shelves([_shelf("Steam", "Doom", "Portal")])
+    widget._shelves[0].tiles[0].hovered.emit()
+    assert widget.current_game(0).app.name == "Portal"
 
 
 def test_a_hover_under_a_parked_cursor_is_ignored(qapp):
