@@ -33,7 +33,8 @@ Typefaces the user can choose in Configuration → Personalization → Fonts
 
 - **Inter** (`ui/Inter/`): © The Inter Project Authors, [SIL OFL 1.1](ui/Inter/LICENSE.txt).
 - **Outfit** (`ui/Outfit/`): © The Outfit Project Authors, [SIL OFL 1.1](ui/Outfit/LICENSE.txt).
-  One file per weight, because Qt draws a variable font only in its default weight, and
-  Outfit's is Thin.
 - **Plus Jakarta Sans** (`ui/PlusJakartaSans/`): © The Plus Jakarta Sans Project Authors,
   [SIL OFL 1.1](ui/PlusJakartaSans/OFL.txt).
+
+Each comes as one file per weight, not as a variable font: Qt draws a variable font only in
+its default weight, and makes up the bold.

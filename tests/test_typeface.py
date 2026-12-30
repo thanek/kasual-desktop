@@ -65,10 +65,11 @@ def test_ordinary_text_is_drawn_in_the_regular_weight(qapp, typeface, font):
     assert QRawFont.fromFont(qapp.font()).styleName() == "Regular"
 
 
+@pytest.mark.parametrize("font", [INTER, OUTFIT, PLUS_JAKARTA_SANS])
 @pytest.mark.parametrize("weight, style", [
     (QFont.Weight.DemiBold, "SemiBold"), (QFont.Weight.Bold, "Bold")])
-def test_heavier_outfit_is_drawn_from_its_own_file(qapp, typeface, weight, style):
-    typeface.wear(OUTFIT)
+def test_heavier_text_is_drawn_from_its_own_file(qapp, typeface, font, weight, style):
+    typeface.wear(font)
     heavier = QFont(qapp.font())
     heavier.setWeight(weight)
     assert QRawFont.fromFont(heavier).styleName() == style
