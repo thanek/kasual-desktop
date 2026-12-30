@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 
 from PyQt6.QtCore import Qt, QPoint, QPointF, QSize, QCoreApplication, QLocale, QObject, QStandardPaths, QTranslator, QT_TRANSLATE_NOOP, pyqtSignal
-from PyQt6.QtGui import QColor, QKeyEvent, QIcon, QPainter, QPixmap
+from PyQt6.QtGui import QColor, QKeyEvent, QIcon, QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
     QListWidget, QListWidgetItem, QListView, QLabel, QToolButton, QScrollArea,
@@ -45,7 +45,8 @@ from kasual_kit.pad_controls import PadFamily
 from kasual_kit.screen import show_fullscreen_where_kasual_is
 from kasual_kit.typeface import wear_the_typeface_of_kasual_desktop
 import screen_hints
-from thumbnails import Thumbnailer, find_thumbnail, is_image
+from thumbnail_cache import find_thumbnail
+from thumbnails import Thumbnailer, is_pictured
 from video_mode import VideoMode
 
 # ── Stałe ─────────────────────────────────────────────────────────────────────
@@ -109,11 +110,13 @@ _SORT_ROW_INSET = 4
 _SORT_MENU_WIDTH = 380
 _SORT_FONT = 20
 
+_HAS_THUMBNAIL = Qt.ItemDataRole.UserRole + 1
+
 FOLDER_CLR = "#ebcb8b"
 FILE_CLR = "#81a1c1"
 
 
-def _dlna_file_icon(mime: str) -> QIcon:
+def _file_icon(mime: str) -> QIcon:
     if mime.startswith("image/"):
         return qta.icon("fa5s.file-image", color=FILE_CLR)
     if mime.startswith("video/"):
@@ -323,10 +326,9 @@ class FileBrowserWindow(QMainWindow):
         self._media_mode = None
         self._media_file_idx = 0
 
-        # Thumbnails: URI → number of row in the current listing
-        self._pending_thumbs: dict[str, int] = {}
+        self._rows_awaiting_thumbnails: dict[Path, int] = {}
         self._thumbnailer = Thumbnailer(self)
-        self._thumbnailer.ready.connect(self._on_thumbnails_ready)
+        self._thumbnailer.ready.connect(self._on_thumbnail_ready)
 
         # DLNA thumbnails
         self._dlna_browse_gen = 0
@@ -789,6 +791,7 @@ class FileBrowserWindow(QMainWindow):
             self._refresh_sort_overlay_items()
 
     def _refresh_listing(self) -> None:
+        self._forget_awaited_thumbnails()
         self._file_list.clear()
         sort_key, folders_first = self._effective_sort()
         try:
@@ -798,33 +801,19 @@ class FileBrowserWindow(QMainWindow):
             self._status_lbl.setText(self.tr("Cannot read this directory"))
             return
 
-        self._pending_thumbs.clear()
-        needs_thumb: list[tuple[str, str, int]] = []  # (uri, mime, row)
-
         for row, entry in enumerate(entries):
             if entry.is_dir():
                 icon = qta.icon("fa5s.folder", color=FOLDER_CLR)
-            elif is_image(entry):
-                thumb = find_thumbnail(entry)
-                if thumb:
-                    icon = _make_thumb_icon(QPixmap(str(thumb)), self.devicePixelRatioF())
-                else:
-                    icon = qta.icon("fa5s.file-image", color=FILE_CLR)
-                    mime, _ = mimetypes.guess_type(str(entry))
-                    needs_thumb.append((entry.as_uri(), mime or "image/jpeg", row))
             else:
-                icon = qta.icon("fa5s.file-alt", color=FILE_CLR)
+                icon = _file_icon(mimetypes.guess_type(entry.name)[0] or "")
+                if is_pictured(entry):
+                    self._rows_awaiting_thumbnails[entry] = row
 
             item = QListWidgetItem(icon, entry.name)
             item.setData(Qt.ItemDataRole.UserRole, entry)
             self._file_list.addItem(item)
 
-        if needs_thumb and self._thumbnailer.available:
-            uris = [u for u, _, _ in needs_thumb]
-            mimes = [m for _, m, _ in needs_thumb]
-            self._pending_thumbs = {u: r for u, _, r in needs_thumb}
-            self._thumbnailer.request(uris, mimes)
-
+        self._thumbnailer.request(list(self._rows_awaiting_thumbnails))
         self._finalize_listing(lambda d: isinstance(d, Path) and d.name == self._focus_after)
         self._update_statusbar()
 
@@ -865,7 +854,7 @@ class FileBrowserWindow(QMainWindow):
     def _begin_dlna_browse(self, loc: DlnaLocation, breadcrumb_text: str,
                            status_text: str) -> None:
         self._current = loc
-        self._pending_thumbs.clear()
+        self._forget_awaited_thumbnails()
         self._breadcrumb.set_label(breadcrumb_text)
         self._refresh_nav_button_state()
         self._refresh_sidebar_style()
@@ -873,20 +862,16 @@ class FileBrowserWindow(QMainWindow):
         self._add_placeholder_item(self.tr("Loading..."))
         self._status_lbl.setText(status_text)
 
-    def _on_thumbnails_ready(self, uris: list) -> None:
-        for uri in uris:
-            row = self._pending_thumbs.pop(uri, None)
-            if row is None:
-                continue
+    def _forget_awaited_thumbnails(self) -> None:
+        self._rows_awaiting_thumbnails.clear()
+        self._thumbnailer.request([])
+
+    def _on_thumbnail_ready(self, path: Path, image: QImage) -> None:
+        row = self._rows_awaiting_thumbnails.pop(path, None)
+        if row is not None:
             item = self._file_list.item(row)
-            if item is None:
-                continue
-            path: Path = item.data(Qt.ItemDataRole.UserRole)
-            if path is None:
-                continue
-            thumb = find_thumbnail(path)
-            if thumb:
-                item.setIcon(_make_thumb_icon(QPixmap(str(thumb)), self.devicePixelRatioF()))
+            item.setIcon(_make_thumb_icon(QPixmap.fromImage(image), self.devicePixelRatioF()))
+            item.setData(_HAS_THUMBNAIL, True)
 
     def _refresh_nav_button_state(self) -> None:
         self._topbar_buttons[1].setEnabled(bool(self._history))
@@ -940,7 +925,12 @@ class FileBrowserWindow(QMainWindow):
             'entries': self._file_list.count(),
             'zone': self._focus,
             'bookmark': self._sidebar_idx,
+            'thumbnails': self._entries_with_thumbnails(),
         }
+
+    def _entries_with_thumbnails(self) -> list[str]:
+        items = map(self._file_list.item, range(self._file_list.count()))
+        return [item.text() for item in items if item.data(_HAS_THUMBNAIL)]
 
     def shows(self, name: str) -> bool:
         return bool(self._file_list.findItems(name, Qt.MatchFlag.MatchExactly))
@@ -1052,7 +1042,7 @@ class FileBrowserWindow(QMainWindow):
             self._future.clear()
         self._current = _DLNA
         self._dlna_browse_gen += 1
-        self._pending_thumbs.clear()
+        self._forget_awaited_thumbnails()
         self._breadcrumb.set_label(
             QCoreApplication.translate("FileBrowser", "Network")
         )
@@ -1204,7 +1194,7 @@ class FileBrowserWindow(QMainWindow):
                 item = QListWidgetItem(icon, entry.title)
                 item.setData(Qt.ItemDataRole.UserRole, child_loc)
             else:
-                item = QListWidgetItem(_dlna_file_icon(entry.mime_type), entry.title)
+                item = QListWidgetItem(_file_icon(entry.mime_type), entry.title)
                 item.setData(Qt.ItemDataRole.UserRole, entry)
             self._file_list.addItem(item)
             if entry.thumbnail_url:

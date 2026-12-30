@@ -47,6 +47,11 @@ def test_playing_video_hides_the_bar_until_the_controls_show(window, video):
     assert not window._hint_bar.isVisible()
 
 
+def test_a_video_leaves_up_and_down_to_moving_between_files(video):
+    assert not video.handle_key(Qt.Key.Key_Up)
+    assert not video.handle_key(Qt.Key.Key_Down)
+
+
 def test_audio_keeps_the_bar(window, tmp_path):
     from video_mode import VideoMode
     window._open_media_mode(VideoMode(tmp_path / "missing.mp3", is_audio=True), "missing.mp3")

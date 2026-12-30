@@ -392,7 +392,8 @@ first draft of this suite "passed" through.
   the user's folders from the sidebar → Home menu → Close → back on the Desktop. The run
   puts a temporary file in each of those folders (Desktop to Downloads), asks the system
   itself where they are (`user_folders.py`), and removes the files afterwards. The folder is the run's own, made in the home
-  directory and removed afterwards: 14 files, because up and down once missed the column
+  directory and removed afterwards, a picture and a short video (`samples/`) among its files,
+  each of which has to get a thumbnail. It holds 14 files, because up and down once missed the column
   only in a folder that fits without scrolling. The run finds where the second row starts
   by pressing right until the cursor wraps, then demands that up and down travel exactly
   between that icon and the first. The full life of a bundled app, and the one scenario

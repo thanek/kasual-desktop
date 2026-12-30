@@ -7,7 +7,7 @@ from PyQt6.QtTest import QTest
 
 from file_browser import FileBrowserWindow
 
-FIRST, MIDDLE, LAST = "a.png", "b.png", "d.mp4"
+FIRST, MIDDLE, LAST = "a.png", "b.png", "d.txt"
 
 
 @pytest.fixture

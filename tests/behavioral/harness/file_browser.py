@@ -19,6 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEventLoop
+from PyQt6.QtGui import QColor, QImage
 
 from tests.behavioral.harness import processes, timeouts, user_folders
 from tests.behavioral.harness.kd_transport import KasualDesktopUnavailable, build_transport
@@ -28,7 +29,10 @@ from tests.behavioral.harness.pads import VirtualPad
 APP_ID = 'pythonw' if sys.platform == 'win32' else 'kasual-file-browser'
 
 MAX_ENTRIES_WALKED = 40
-FILES_FILLING_A_FEW_ROWS_WITHOUT_SCROLLING = 14
+TEXT_FILES_FILLING_A_FEW_ROWS_WITHOUT_SCROLLING = 12
+PICTURE = '98.png'
+VIDEO = '99.webm'
+_SAMPLE_VIDEO = Path(__file__).parents[1] / 'samples' / 'video.webm'
 _SORTS_NEAR_THE_TOP = '0 Kasual Desktop test '
 
 
@@ -121,9 +125,17 @@ def _prove_the_pad_arrives(browser: FileBrowserClient, pad: VirtualPad) -> None:
 
 def make_folder_to_browse() -> Path:
     folder = Path(tempfile.mkdtemp(prefix=_SORTS_NEAR_THE_TOP, dir=Path.home()))
-    for number in range(FILES_FILLING_A_FEW_ROWS_WITHOUT_SCROLLING):
+    for number in range(TEXT_FILES_FILLING_A_FEW_ROWS_WITHOUT_SCROLLING):
         (folder / f'{number:02}.txt').touch()
+    _paint_a_picture(folder / PICTURE)
+    shutil.copyfile(_SAMPLE_VIDEO, folder / VIDEO)
     return folder
+
+
+def _paint_a_picture(path: Path) -> None:
+    picture = QImage(640, 360, QImage.Format.Format_RGB32)
+    picture.fill(QColor('teal'))
+    picture.save(str(path))
 
 
 def remove_folder(folder: Path) -> None:
@@ -201,6 +213,7 @@ def browse_folder(browser: FileBrowserClient, pad: VirtualPad, folder: Path) -> 
     _return_to_the_first_entry(browser, pad)
     _walk_to(browser, pad, folder.name)
     _walk_into(browser, pad, folder)
+    _expect_thumbnails_of_the_picture_and_the_video(browser)
     _check_vertical_moves_keep_the_column(browser, pad)
     _walk_back_out(browser, pad, folder)
 
@@ -243,6 +256,17 @@ def _walk_into(browser: FileBrowserClient, pad: VirtualPad, folder: Path) -> Non
                f'A pressed, now in {browser.snapshot()["current_dir"]}')
         raise ScenarioAborted('the File Browser did not open the folder') from exc
     report('walked into a folder', 'PASS', str(folder))
+
+
+def _expect_thumbnails_of_the_picture_and_the_video(browser: FileBrowserClient) -> None:
+    for name in (PICTURE, VIDEO):
+        step = f'a thumbnail is made of {name}'
+        try:
+            browser.wait_until(lambda s, n=name: n in s['thumbnails'], timeouts.THUMBNAIL, step)
+        except TimeoutError:
+            report(step, 'FAIL', f'thumbnails shown: {browser.snapshot()["thumbnails"]}')
+        else:
+            report(step, 'PASS', 'the file is new, so it was not waiting in the cache')
 
 
 def _walk_to_the_second_row(browser: FileBrowserClient, pad: VirtualPad) -> int | None:

@@ -1,4 +1,4 @@
-"""Tile → File Browser → walk a folder's icon grid → the sidebar's folders → BTN_MODE → Close it → back on the Desktop.
+"""Tile → File Browser → walk a folder's icon grid, its picture and video turning into thumbnails → the sidebar's folders → BTN_MODE → Close it → back on the Desktop.
 
 The full life of a bundled app, and the one scenario where both ends of the pad's
 journey can be read: Kasual Desktop says the press left its hands, the browser says it
