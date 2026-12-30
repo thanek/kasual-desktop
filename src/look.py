@@ -13,10 +13,11 @@ from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import InterfaceSizeSelection
 from domain.appearance.roundness import RoundnessSelection
 from domain.appearance.settings import AppearanceSettings, SettingsBookmark
-from domain.appearance.theme import SYSTEM, AskToConfirm, Restart, ThemeSelection
+from domain.appearance.theme import SYSTEM, AskToConfirm, ThemeSelection
 from domain.appearance.wallpaper import WallpaperSelection
 from domain.audio.background_sound import BackgroundSoundSelection
 from domain.menu.palette import TILE_COLORS
+from domain.shared.restart import SessionRestart
 from domain.shell.wallpaper import SystemWallpaper
 from infrastructure.common.bundled import asset_dir
 from infrastructure.common.catalog.preferences import (
@@ -84,7 +85,7 @@ def frost_what_lies_behind(theme: Theme, backdrop_for: BackdropFor) -> None:
 
 
 def appearance_settings(look: ChosenLook, interface_size: InterfaceSizeSelection,
-                        system_wallpaper: SystemWallpaper, restart: Restart,
+                        system_wallpaper: SystemWallpaper, restart: SessionRestart,
                         ask_to_restart: AskToConfirm, bookmark: SettingsBookmark,
                         ) -> AppearanceSettings:
     accent = AccentSelection(look.accent, TILE_COLORS, restart, ask=ask_to_restart)

@@ -1,22 +1,9 @@
-"""Rendering the system actions from the catalog into menu items / a confirm."""
+"""Asking the user to confirm a system action."""
 
 from collections.abc import Callable
 
-from domain.menu.item import MenuItem
 from domain.system.actions import ACTIONS
 from domain.shared.i18n import translate
-
-
-def system_action_items() -> list[MenuItem]:
-    """The system actions as menu items, in catalog order, labels localized here."""
-    return [
-        MenuItem(
-            label=translate("Kasual Desktop", action.label),
-            action=key,
-            icon=action.icon,
-        )
-        for key, action in ACTIONS.items()
-    ]
 
 
 def make_action_confirm(

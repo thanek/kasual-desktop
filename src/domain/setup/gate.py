@@ -8,7 +8,7 @@ blocking gate has nothing to continue to, and leads to ``on_abort`` instead.
 from collections.abc import Callable, Mapping
 
 from domain.setup.plan import Readiness, Remedy
-from domain.setup.ports import SetupView, VerificationProbe
+from domain.setup.ports import SetupView
 from domain.setup.readiness import SetupReadiness
 
 
@@ -18,13 +18,11 @@ class SetupGate:
         readiness: SetupReadiness,
         view: SetupView,
         *,
-        probe: VerificationProbe | None = None,
         remedies: Mapping[str, Callable[[], None]] | None = None,
         on_abort: Callable[[], None] | None = None,
     ) -> None:
         self._readiness = readiness
         self._view = view
-        self._probe = probe
         self._remedies = remedies or {}
         self._on_abort = on_abort
 
@@ -51,7 +49,6 @@ class SetupGate:
             on_done=on_done,
             on_abort=self._on_abort or on_done,
             on_remedy=self._run,
-            probe=self._probe,
             leave_once_met=report.subject.blocking or user_only_waits_to_get_past,
         )
 

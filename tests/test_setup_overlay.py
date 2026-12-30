@@ -9,31 +9,22 @@ from unittest.mock import MagicMock
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtWidgets import QApplication, QLabel
+from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
 
 from domain.setup.gate import SetupGate
 from kasual_kit.navigation import Event
 from domain.setup.plan import (
     GOAL_REACHED, Assessment, MachineProfile, Recipe, Remedy, StatusLine, Step,
-    Subject, Verification,
+    Subject,
 )
 from domain.setup.readiness import SetupReadiness
 from infrastructure.common.qt.overlays import setup_overlay
 from infrastructure.common.qt.overlays.setup_overlay import QtSetupView
 
-_WORDING = Verification(
-    unchecked="not checked yet",
-    running="checking…",
-    confirmed="it works",
-    failed="it does not work",
-    detail_unchecked="a short test runs",
-    detail_failed="reinstall and try again",
-)
-
 
 class _Facts:
     def machine(self):
-        return MachineProfile(arch="x86_64")
+        return MachineProfile()
 
     def has_command(self, name):
         return False
@@ -43,17 +34,15 @@ class _Facts:
 
 
 class _Requirement:
-    def __init__(self, statuses, *, blocking=False, verification=None):
+    def __init__(self, statuses, *, blocking=False):
         self._statuses = statuses
         self._blocking = blocking
-        self._verification = verification
 
     def subject(self):
         return Subject(
             title="Something is needed",
             unsupported="No recipe for this system.",
             blocking=self._blocking,
-            verification=self._verification,
         )
 
     def assess(self):
@@ -72,26 +61,12 @@ def _recipe(command="sudo do-it"):
     )
 
 
-class _Probe:
-    def __init__(self):
-        self.cancelled = False
-        self.on_result = None
-
-    def verify(self, on_result):
-        self.on_result = on_result
-
-    def cancel(self):
-        self.cancelled = True
-
-
 def _card(
     mock_gamepad,
     statuses,
     *,
     recipes=None,
     blocking=False,
-    verification=None,
-    probe=None,
     on_done=None,
     on_abort=None,
     remedies=None,
@@ -99,13 +74,13 @@ def _card(
 ):
     view = QtSetupView(mock_gamepad, MagicMock())
     readiness = SetupReadiness(
-        _Requirement(statuses, blocking=blocking, verification=verification),
+        _Requirement(statuses, blocking=blocking),
         _Facts(),
         (_recipe(),) if recipes is None else recipes,
     )
     needs_a_way_out = blocking and on_abort is None
     SetupGate(
-        readiness, view, probe=probe, remedies=remedies,
+        readiness, view, remedies=remedies,
         on_abort=(lambda: None) if needs_a_way_out else on_abort,
     ).ensure(on_done or (lambda: None), force=force)
     return view.current
@@ -182,13 +157,13 @@ class TestCommands:
 
     def test_copying_puts_it_on_the_clipboard(self, mock_gamepad):
         card = _card(mock_gamepad, _UNMET)
-        copy = card._steps_container.findChildren(type(card._check_button))[0]
+        copy = card._steps_container.findChildren(QPushButton)[0]
         copy.click()
         assert QApplication.clipboard().text() == "sudo do-it"
 
     def test_a_step_without_one_gets_no_field(self, mock_gamepad):
         card = _card(mock_gamepad, _UNMET, recipes=(_recipe(command=""),))
-        assert card._steps_container.findChildren(type(card._check_button)) == []
+        assert card._steps_container.findChildren(QPushButton) == []
 
 
 class TestLeaving:
@@ -247,60 +222,6 @@ class TestRemedies:
         ran = []
         self._card_with_remedy(mock_gamepad, ran)._activate(0)
         assert ran == ["fix"]
-
-
-class TestVerification:
-    """The seam an asynchronous confirmation plugs into: the parts being in place
-    is not the same as the thing working."""
-
-    def test_nothing_is_claimed_without_a_probe(self, mock_gamepad):
-        card = _card(mock_gamepad, _MET, verification=_WORDING)
-        assert not card._confirmation_status.isVisible()
-
-    def test_nor_without_wording_to_show(self, mock_gamepad):
-        card = _card(mock_gamepad, _MET, probe=_Probe())
-        assert not card._confirmation_status.isVisible()
-
-    def test_it_starts_out_unchecked(self, mock_gamepad):
-        card = _card(mock_gamepad, _MET, probe=_Probe(), verification=_WORDING)
-        assert "not checked yet" in card._confirmation_status.text()
-
-    def test_checking_runs_the_probe_and_says_so(self, mock_gamepad):
-        probe = _Probe()
-        card = _card(mock_gamepad, _MET, probe=probe, verification=_WORDING)
-        card._run_checks()
-        assert probe.on_result is not None
-        assert "checking" in card._confirmation_status.text()
-        assert not card._check_button.isEnabled()
-
-    def test_a_confirmed_result_ticks_it(self, mock_gamepad):
-        probe = _Probe()
-        card = _card(mock_gamepad, _MET, probe=probe, verification=_WORDING)
-        card._run_checks()
-        probe.on_result(True)
-        assert card._confirmation_status.text().startswith("✓")
-        assert card._check_button.isEnabled()
-
-    def test_a_failure_explains_itself(self, mock_gamepad):
-        probe = _Probe()
-        card = _card(mock_gamepad, _MET, probe=probe, verification=_WORDING)
-        card._run_checks()
-        probe.on_result(False)
-        assert card._confirmation_detail.text() == "reinstall and try again"
-
-    def test_leaving_drops_a_check_still_in_flight(self, mock_gamepad):
-        probe = _Probe()
-        card = _card(mock_gamepad, _MET, probe=probe, verification=_WORDING)
-        card._run_checks()
-        card._activate(len(card._buttons) - 1)
-        assert probe.cancelled
-
-    def test_a_result_after_the_card_closed_is_ignored(self, mock_gamepad):
-        probe = _Probe()
-        card = _card(mock_gamepad, _MET, probe=probe, verification=_WORDING)
-        card._run_checks()
-        card._activate(len(card._buttons) - 1)
-        probe.on_result(True)
 
 
 class _LateAccess(_Requirement):

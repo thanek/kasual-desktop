@@ -1,7 +1,6 @@
 """The theme Kasual Desktop wears, and the one it will wear after a restart."""
 
 from collections.abc import Callable
-from typing import Protocol
 
 from domain.appearance.look_choices import LookPreference
 from domain.appearance.worn_after_restart import WornAfterRestart
@@ -15,10 +14,6 @@ THEMES = (SIMPLE, GLASS, SYSTEM)
 AskToConfirm = Callable[[str, Callable[[], None]], None]
 
 ThemePreference = LookPreference
-
-
-class Restart(Protocol):
-    def restart(self) -> None: ...
 
 
 def theme_label(theme: str) -> str:

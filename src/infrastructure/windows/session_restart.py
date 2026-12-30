@@ -8,7 +8,7 @@ from typing import NoReturn
 
 from PyQt6.QtCore import QCoreApplication
 
-from domain.display.relaunch import SessionRestart
+from domain.shared.restart import SessionRestart
 
 logger = logging.getLogger(__name__)
 

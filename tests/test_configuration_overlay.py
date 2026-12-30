@@ -625,7 +625,7 @@ class FakeHud:
 class NoFacts:
     def machine(self):
         from domain.setup.plan import MachineProfile
-        return MachineProfile(arch="x86_64")
+        return MachineProfile()
 
     def has_command(self, name):
         return False

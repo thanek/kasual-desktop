@@ -15,7 +15,7 @@ class _Facts:
         self._paths = paths
 
     def machine(self) -> MachineProfile:
-        return MachineProfile(arch="x86_64", distro_id="fedora")
+        return MachineProfile(distro_id="fedora")
 
     def has_command(self, name: str) -> bool:
         return name in self._commands

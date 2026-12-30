@@ -1,16 +1,11 @@
 """A restart the user hears about before Kasual Desktop vanishes from the screen."""
 
-from typing import Protocol
-
 from domain.notifications.notifier import DesktopNotifier
 from domain.shared.i18n import translate
+from domain.shared.restart import SessionRestart
 from domain.shared.scheduler import Scheduler
 
 _TIME_TO_READ_THE_NOTICE_MS = 3000
-
-
-class SessionRestart(Protocol):
-    def restart(self) -> None: ...
 
 
 class AnnouncedRelaunch:

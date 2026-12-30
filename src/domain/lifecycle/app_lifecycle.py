@@ -233,12 +233,11 @@ class AppLifecycle(AppControl):
         if isinstance(target, AppTarget):
             app = self._apps[target.index]
             return any(
-                (w.pid != 0 and self._owns(w, app))
-                and (w.fullscreen or w.covers_screen)
+                w.pid != 0 and w.holds_screen and self._owns(w, app)
                 for w in windows
             )
         return any(
-            w.id == target.window_id and (w.fullscreen or w.covers_screen)
+            w.id == target.window_id and w.holds_screen
             for w in windows
         )
 

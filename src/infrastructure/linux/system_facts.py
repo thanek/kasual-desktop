@@ -5,7 +5,6 @@ from __future__ import annotations
 import glob
 import logging
 import os
-import platform
 import shutil
 from pathlib import Path
 
@@ -26,7 +25,6 @@ class LinuxSystemFacts(SystemFacts):
     def machine(self) -> MachineProfile:
         os_release = self._os_release()
         return MachineProfile(
-            arch=platform.machine(),
             distro_id=os_release.get("ID", ""),
             like=tuple(os_release.get("ID_LIKE", "").split()),
             traits=self._traits(),

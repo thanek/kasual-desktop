@@ -27,7 +27,7 @@ def _recipe(key="only", steps=(), **kwargs):
 
 class _Facts:
     def __init__(self, machine=None, commands=(), paths=()):
-        self._machine = machine or MachineProfile(arch="x86_64")
+        self._machine = machine or MachineProfile()
         self._commands = set(commands)
         self._paths = set(paths)
 
@@ -67,44 +67,42 @@ class _View:
     def __init__(self):
         self.report = None
 
-    def present(self, report, on_recheck, on_done, on_abort, on_remedy, probe=None,
-                leave_once_met=False):
+    def present(self, report, on_recheck, on_done, on_abort, on_remedy, leave_once_met=False):
         self.report = report
         self.recheck = on_recheck
         self.done = on_done
         self.abort = on_abort
         self.remedy = on_remedy
-        self.probe = probe
         self.leave_once_met = leave_once_met
 
 
 class TestRecipeSelection:
     def test_first_match_wins(self):
-        specific = _recipe(key="specific", arch=("aarch64",))
+        specific = _recipe(key="specific", distros=("nixos",))
         catch_all = _recipe(key="catch-all")
-        machine = MachineProfile(arch="aarch64")
+        machine = MachineProfile(distro_id="nixos")
         assert recipe_for(machine, (specific, catch_all)).key == "specific"
 
     def test_empty_fields_match_any_machine(self):
-        machine = MachineProfile(arch="riscv64", distro_id="nixos")
+        machine = MachineProfile(distro_id="nixos")
         assert recipe_for(machine, (_recipe(),)).key == "only"
 
     def test_a_recipe_needs_every_trait_it_names(self):
         recipe = _recipe(traits=("ostree", "raspberrypi"))
-        half = MachineProfile(arch="aarch64", traits=("ostree",))
-        both = MachineProfile(arch="aarch64", traits=("ostree", "raspberrypi"))
+        half = MachineProfile(traits=("ostree",))
+        both = MachineProfile(traits=("ostree", "raspberrypi"))
         assert recipe_for(half, (recipe,)) is None
         assert recipe_for(both, (recipe,)) is recipe
 
     def test_id_like_counts_as_the_distro(self):
         """Pop!_OS reports `ubuntu debian`, so a Debian recipe already covers it."""
         recipe = _recipe(distros=("debian",))
-        machine = MachineProfile(arch="x86_64", distro_id="pop", like=("ubuntu", "debian"))
+        machine = MachineProfile(distro_id="pop", like=("ubuntu", "debian"))
         assert recipe_for(machine, (recipe,)) is recipe
 
     def test_no_match_leaves_the_choice_open(self):
-        machine = MachineProfile(arch="x86_64")
-        assert recipe_for(machine, (_recipe(arch=("aarch64",)),)) is None
+        machine = MachineProfile()
+        assert recipe_for(machine, (_recipe(distros=("nixos",)),)) is None
 
 
 class TestReadinessReport:
@@ -122,7 +120,7 @@ class TestReadinessReport:
 
     def test_unmet_without_a_recipe_is_unsupported(self):
         readiness = SetupReadiness(
-            _Requirement(met=False), _Facts(), (_recipe(arch=("aarch64",)),))
+            _Requirement(met=False), _Facts(), (_recipe(distros=("nixos",)),))
         assert readiness.report().state is Readiness.UNSUPPORTED
 
     def test_met_without_a_recipe_is_still_ready(self):
@@ -135,7 +133,7 @@ class TestReadinessReport:
         recipe = _recipe(steps=(_step(check=Check(PATH, "/nowhere")),))
         report = SetupReadiness(_Requirement(met=True), _Facts(), (recipe,)).report()
         assert report.state is Readiness.READY
-        assert report.remaining == 1
+        assert not report.steps[0].done
 
     def test_one_pass_over_the_system_per_report(self):
         """Probing can mean a subprocess with a timeout; the report must not pay
@@ -146,28 +144,27 @@ class TestReadinessReport:
 
 
 class TestStepChecks:
-    def _remaining(self, check, facts, **requirement):
+    def _is_ticked(self, check, facts, **requirement):
         recipe = _recipe(steps=(_step(check=check),))
         report = SetupReadiness(
             _Requirement(met=False, **requirement), facts, (recipe,)).report()
-        return report.remaining
+        return report.steps[0].done
 
     def test_command_check_reads_the_machine(self):
-        assert self._remaining(Check(COMMAND, "udevadm"), _Facts()) == 1
-        assert self._remaining(
-            Check(COMMAND, "udevadm"), _Facts(commands=("udevadm",))) == 0
+        assert not self._is_ticked(Check(COMMAND, "udevadm"), _Facts())
+        assert self._is_ticked(Check(COMMAND, "udevadm"), _Facts(commands=("udevadm",)))
 
     def test_path_check_reads_the_machine(self):
-        assert self._remaining(Check(PATH, "/etc/x"), _Facts(paths=("/etc/x",))) == 0
+        assert self._is_ticked(Check(PATH, "/etc/x"), _Facts(paths=("/etc/x",)))
 
     def test_goal_check_follows_the_requirement_itself(self):
         recipe = _recipe(steps=(_step(check=GOAL_REACHED),))
         met = SetupReadiness(_Requirement(met=True), _Facts(), (recipe,)).report()
-        assert met.remaining == 0
+        assert met.steps[0].done
 
     def test_an_unknown_kind_is_the_requirement_s_own_to_answer(self):
-        assert self._remaining(CUSTOM, _Facts(), custom=True) == 0
-        assert self._remaining(CUSTOM, _Facts(), custom=False) == 1
+        assert self._is_ticked(CUSTOM, _Facts(), custom=True)
+        assert not self._is_ticked(CUSTOM, _Facts(), custom=False)
 
 
 class TestGate:

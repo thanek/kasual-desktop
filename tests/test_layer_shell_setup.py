@@ -11,7 +11,7 @@ from domain.setup.readiness import SetupReadiness
 
 class _Facts:
     def __init__(self, distro: str, like: tuple[str, ...]) -> None:
-        self._machine = MachineProfile(arch="x86_64", distro_id=distro, like=like)
+        self._machine = MachineProfile(distro_id=distro, like=like)
 
     def machine(self) -> MachineProfile:
         return self._machine
@@ -27,8 +27,7 @@ class _View:
     def __init__(self) -> None:
         self.reports = []
 
-    def present(self, report, on_recheck, on_done, on_abort, on_remedy, probe=None,
-                leave_once_met=False):
+    def present(self, report, on_recheck, on_done, on_abort, on_remedy, leave_once_met=False):
         self.reports.append(report)
         self.on_done = on_done
         self.on_abort = on_abort

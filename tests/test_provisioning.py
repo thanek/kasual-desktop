@@ -5,7 +5,7 @@ from domain.provisioning.add_apps import AppAdder, AppOffer
 from domain.provisioning.game_library import GameShelf
 from domain.provisioning.recommended_apps import RECOMMENDED, RecommendedApps
 from domain.provisioning.heroic_games import HeroicInstall, heroic_shelf
-from domain.provisioning.steam_games import SteamInstall, steam_game
+from domain.provisioning.steam_games import SteamInstall, steam_shelf
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.catalog import (
     is_pinned, order_for_adding, pinned_index, starter_candidates, with_bundled_identity,
@@ -346,7 +346,7 @@ class FakeLibrary:
 
 
 def _game(app_id, name):
-    return steam_game(SteamInstall(app_id, name, state_flags=4))
+    return steam_shelf([SteamInstall(app_id, name, state_flags=4)]).games[0]
 
 
 def _installed(key, name, command, args=(), wm_class=None):

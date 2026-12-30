@@ -7,6 +7,7 @@ from pathlib import PurePath
 from typing import Protocol
 
 from domain.shared.choice import Choice
+from domain.shared.event_emitter import Changes
 from domain.shared.i18n import translate
 
 DEFAULT_VOLUME = 50
@@ -99,7 +100,7 @@ class BackgroundSoundSelection:
         self._sound_exists = sound_exists
         self._library = library
         self._auditioned: str | None = None
-        self._listeners: list[Callable[[], None]] = []
+        self._changes = Changes()
 
     def heard(self) -> HeardSound:
         path = self._auditioned or self._worn_path()
@@ -125,14 +126,14 @@ class BackgroundSoundSelection:
     def play_nothing(self) -> None:
         if self._worn_choice() is not SoundSource.NONE:
             self._preference.set_source(SoundSource.NONE)
-            self._announce()
+            self._changes.announce()
 
     def play_from_library(self, sound: LibrarySound) -> None:
         if self._worn_choice() == sound:
             return
         self._preference.set_library_sound(sound.file)
         self._preference.set_source(SoundSource.LIBRARY)
-        self._announce()
+        self._changes.announce()
 
     def play_own(self, path: str) -> None:
         already_heard = self.heard().path
@@ -140,12 +141,12 @@ class BackgroundSoundSelection:
         self._preference.set_own_sound(path)
         self._preference.set_source(SoundSource.OWN)
         if already_heard != path:
-            self._announce()
+            self._changes.announce()
 
     def audition(self, path: str | None) -> None:
         if path != self._auditioned:
             self._auditioned = path
-            self._announce()
+            self._changes.announce()
 
     def end_audition(self) -> None:
         self.audition(None)
@@ -158,11 +159,11 @@ class BackgroundSoundSelection:
         if volume == self.volume():
             return False
         self._preference.set_volume(volume)
-        self._announce()
+        self._changes.announce()
         return True
 
     def on_change(self, listener: Callable[[], None]) -> None:
-        self._listeners.append(listener)
+        self._changes.subscribe(listener)
 
     def _resume_point_in(self, path: str | None) -> int:
         point = self._preference.playback_point()
@@ -198,10 +199,6 @@ class BackgroundSoundSelection:
         if own is None:
             return translate("Kasual Desktop", "Own sound…")
         return translate("Kasual Desktop", "Own sound: {0}").format(PurePath(own).name)
-
-    def _announce(self) -> None:
-        for listener in self._listeners:
-            listener()
 
 
 def volume_label(volume: int) -> str:

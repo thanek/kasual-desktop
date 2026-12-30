@@ -51,13 +51,12 @@ class Step:
 
 @dataclass(frozen=True)
 class Recipe:
-    """Empty ``arch``/``distros``/``traits`` match any machine; a recipe that
+    """Empty ``distros``/``traits`` match any machine; a recipe that
     names traits needs all of them."""
 
     key: str
     notice: str
     steps: tuple[Step, ...]
-    arch: tuple[str, ...] = ()
     distros: tuple[str, ...] = ()
     traits: tuple[str, ...] = ()
     remedies: tuple[Remedy, ...] = ()
@@ -70,7 +69,6 @@ class MachineProfile:
     deployment, a Raspberry Pi board, or whatever the requirement itself
     contributes about the state it found."""
 
-    arch: str
     distro_id: str = ""
     like: tuple[str, ...] = ()
     traits: tuple[str, ...] = ()
@@ -80,21 +78,7 @@ class MachineProfile:
         return (self.distro_id, *self.like) if self.distro_id else self.like
 
     def with_traits(self, extra: tuple[str, ...]) -> MachineProfile:
-        return MachineProfile(
-            self.arch, self.distro_id, self.like, (*self.traits, *extra))
-
-
-@dataclass(frozen=True)
-class Verification:
-    """Wording for a confirmation only an asynchronous probe can give — the
-    requirement may hold on disk yet still not work."""
-
-    unchecked: str
-    running: str
-    confirmed: str
-    failed: str
-    detail_unchecked: str = ""
-    detail_failed: str = ""
+        return MachineProfile(self.distro_id, self.like, (*self.traits, *extra))
 
 
 @dataclass(frozen=True)
@@ -108,7 +92,6 @@ class Subject:
     unsupported: str
     blocking: bool = False
     may_resolve_itself: bool = False
-    verification: Verification | None = None
 
 
 @dataclass(frozen=True)
@@ -148,10 +131,6 @@ class ReadinessReport:
     timeline: bool = False
 
     @property
-    def remaining(self) -> int:
-        return sum(1 for status in self.steps if not status.done)
-
-    @property
     def current(self) -> StepStatus | None:
         return next((status for status in self.steps if not status.done), None)
 
@@ -162,13 +141,7 @@ def recipe_for(machine: MachineProfile, recipes: tuple[Recipe, ...]) -> Recipe |
 
 
 def _matches(recipe: Recipe, machine: MachineProfile) -> bool:
-    return (_matches_arch(recipe, machine)
-            and _matches_distro(recipe, machine)
-            and _matches_traits(recipe, machine))
-
-
-def _matches_arch(recipe: Recipe, machine: MachineProfile) -> bool:
-    return not recipe.arch or machine.arch in recipe.arch
+    return _matches_distro(recipe, machine) and _matches_traits(recipe, machine)
 
 
 def _matches_distro(recipe: Recipe, machine: MachineProfile) -> bool:

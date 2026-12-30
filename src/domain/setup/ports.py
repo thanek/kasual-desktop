@@ -35,19 +35,6 @@ class Requirement(Protocol):
         ...
 
 
-class VerificationProbe(Protocol):
-    """Confirms the requirement actually works, which its parts being in place
-    does not."""
-
-    def verify(self, on_result: Callable[[bool], None]) -> None:
-        """The outcome reaches *on_result* tens of seconds later at worst."""
-        ...
-
-    def cancel(self) -> None:
-        """Drops a check in flight — its ``on_result`` is then never called."""
-        ...
-
-
 class SetupView(Protocol):
     def present(
         self,
@@ -56,6 +43,5 @@ class SetupView(Protocol):
         on_done: Callable[[], None],
         on_abort: Callable[[], None],
         on_remedy: Callable[[Remedy], None],
-        probe: VerificationProbe | None = None,
         leave_once_met: bool = False,
     ) -> None: ...

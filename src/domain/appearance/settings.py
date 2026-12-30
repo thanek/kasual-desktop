@@ -8,8 +8,9 @@ from domain.appearance.interface_effect import InterfaceEffectSelection
 from domain.appearance.interface_size import InterfaceSizeSelection
 from domain.appearance.font import FontSelection
 from domain.appearance.roundness import RoundnessSelection
-from domain.appearance.theme import Restart, ThemeSelection
+from domain.appearance.theme import ThemeSelection
 from domain.appearance.wallpaper import WallpaperSelection
+from domain.shared.restart import SessionRestart
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,7 @@ class _Worn(Protocol):
 
 
 class AppearanceSettings:
-    def __init__(self, restart: Restart, bookmark: SettingsBookmark, *,
+    def __init__(self, restart: SessionRestart, bookmark: SettingsBookmark, *,
                  theme: ThemeSelection | None = None,
                  font: FontSelection | None = None,
                  accent: AccentSelection | None = None,

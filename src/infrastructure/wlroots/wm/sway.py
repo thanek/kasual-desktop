@@ -21,10 +21,6 @@ _FOLLOW_INTERVAL_MS = 200
 _FOLLOW_BUDGET_S = 12.0
 
 
-def _covers_screen(window: Window) -> bool:
-    return window.fullscreen or window.covers_screen
-
-
 @dataclass(frozen=True)
 class _Place:
     workspace: str
@@ -152,7 +148,7 @@ class SwayWindowManager(WlrootsWindowManager):
             self._stop_follow()
             return
         owned = self._windows_for_pids(self._follow_pids)
-        if not any(w.active and _covers_screen(w) for w in owned):
+        if not any(w.active and w.holds_screen for w in owned):
             self._stop_follow()
             return
         target = self._launcher_to_focus(owned)
@@ -160,7 +156,7 @@ class SwayWindowManager(WlrootsWindowManager):
             self.activate_window(target.id)
 
     def _launcher_to_focus(self, owned: list[Window]) -> Window | None:
-        candidates = [w for w in owned if not w.active and not _covers_screen(w)]
+        candidates = [w for w in owned if not w.active and not w.holds_screen]
         if not candidates:
             return None
         return max(candidates, key=lambda w: int(w.id))

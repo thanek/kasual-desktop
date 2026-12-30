@@ -10,7 +10,7 @@ from domain.input.vocabulary import (
     HOME_ALONE, GlobalTrigger, OwnTrigger, Shortcut, TileTrigger, Trigger,
 )
 from domain.shared.choice import Choice
-from domain.shared.event_emitter import EventEmitter, Unsubscribe
+from domain.shared.event_emitter import Changes, Unsubscribe
 from domain.shared.i18n import translate
 from kasual_kit.pad_controls import PadFamily
 
@@ -98,7 +98,7 @@ class RecallShortcut:
     def __init__(self, preference: RecallShortcutPreference) -> None:
         self._preference = preference
         self._chosen = preference.chosen()
-        self._changes = EventEmitter[None]()
+        self._changes = Changes()
         self._family = PadFamily.XBOX
 
     @property
@@ -124,10 +124,10 @@ class RecallShortcut:
     def choose(self, shortcut: Shortcut) -> None:
         self._preference.set_chosen(shortcut)
         self._chosen = shortcut
-        self._changes.emit(None)
+        self._changes.announce()
 
     def on_changed(self, handler: Callable[[], None]) -> Unsubscribe:
-        return self._changes.subscribe(lambda _nothing: handler())
+        return self._changes.subscribe(handler)
 
     def over(self, tile_trigger: TileTrigger) -> Shortcut:
         if isinstance(tile_trigger, Trigger):

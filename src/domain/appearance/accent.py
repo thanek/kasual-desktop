@@ -3,9 +3,10 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from domain.appearance.theme import AskToConfirm, Restart
+from domain.appearance.theme import AskToConfirm
 from domain.menu.palette import palette_label
 from domain.shared.i18n import translate
+from domain.shared.restart import SessionRestart
 
 SYSTEM_ACCENT = "system"
 DEFAULT_ACCENT = "default"
@@ -31,7 +32,7 @@ def accent_label(accent: str) -> str:
 
 class AccentSelection:
     def __init__(self, preference: AccentPreference, palette: Sequence[str],
-                 restart: Restart, ask: AskToConfirm) -> None:
+                 restart: SessionRestart, ask: AskToConfirm) -> None:
         self._preference = preference
         self._palette = tuple(palette)
         self._restart = restart

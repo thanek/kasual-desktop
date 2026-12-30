@@ -4,6 +4,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import Protocol
 
+from domain.shared.event_emitter import Changes
 from domain.shared.i18n import translate
 
 
@@ -40,7 +41,7 @@ class ClockDisplay:
     def __init__(self, preference: ClockPreference) -> None:
         self._preference = preference
         self._on = {option for option in ClockOption if preference.is_on(option)}
-        self._listeners: list[Callable[[], None]] = []
+        self._changes = Changes()
 
     def is_on(self, option: ClockOption) -> bool:
         return option in self._on
@@ -48,8 +49,7 @@ class ClockDisplay:
     def flip(self, option: ClockOption) -> None:
         self._on ^= {option}
         self._preference.set_on(option, self.is_on(option))
-        for changed in self._listeners:
-            changed()
+        self._changes.announce()
 
     def on_change(self, listener: Callable[[], None]) -> None:
-        self._listeners.append(listener)
+        self._changes.subscribe(listener)

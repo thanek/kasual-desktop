@@ -57,3 +57,14 @@ class EventEmitter(Generic[T]):
     def clear(self) -> None:
         """Remove all handlers (convenience for shutdown)."""
         self._handlers.clear()
+
+
+class Changes:
+    def __init__(self) -> None:
+        self._emitter = EventEmitter[None]()
+
+    def subscribe(self, handler: Callable[[], None]) -> Unsubscribe:
+        return self._emitter.subscribe(lambda _nothing: handler())
+
+    def announce(self) -> None:
+        self._emitter.emit(None)

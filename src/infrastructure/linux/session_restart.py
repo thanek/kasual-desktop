@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from PyQt6.QtCore import QCoreApplication
 
-from domain.display.relaunch import SessionRestart
+from domain.shared.restart import SessionRestart
 from infrastructure.linux.restart_curtain import curtain_fd_held_in
 
 logger = logging.getLogger(__name__)

@@ -42,7 +42,6 @@ class SystemAction:
     effect:             Callable[[ActionDeps], None]
     label:              str          # source string, re-translated at render
     icon:               str
-    color:              str
     needs_confirmation: bool        = False
     confirm_question:   str | None  = None   # source string, None for immediate actions
 
@@ -54,49 +53,49 @@ ACTIONS: dict[str, SystemAction] = {
     VOLUME: SystemAction(
         # Presentation-only: adjusted live, never dispatched through the runner.
         lambda d: None,
-        translate("Kasual Desktop", "Volume"), "fa5s.volume-up", "#3b4252",
+        translate("Kasual Desktop", "Volume"), "fa5s.volume-up",
     ),
     BRIGHTNESS: SystemAction(
         # Presentation-only; shown only where the backlight is controllable.
         lambda d: None,
-        translate("Kasual Desktop", "Brightness"), "fa5s.sun", "#434c5e",
+        translate("Kasual Desktop", "Brightness"), "fa5s.sun",
     ),
     SLEEP: SystemAction(
         lambda d: d.power.suspend(),
-        translate("Kasual Desktop", "Sleep"), "fa5s.moon", "#4c566a",
+        translate("Kasual Desktop", "Sleep"), "fa5s.moon",
         needs_confirmation=True,
         confirm_question=translate("Kasual Desktop", "Are you sure you want to sleep?"),
     ),
     RESTART: SystemAction(
         lambda d: d.power.reboot(),
-        translate("Kasual Desktop", "Restart"), "fa5s.redo-alt", "#5e81ac",
+        translate("Kasual Desktop", "Restart"), "fa5s.redo-alt",
         needs_confirmation=True,
         confirm_question=translate("Kasual Desktop", "Are you sure you want to restart?"),
     ),
     SHUTDOWN: SystemAction(
         lambda d: d.power.poweroff(),
-        translate("Kasual Desktop", "Shut Down"), "fa5s.power-off", "#bf616a",
+        translate("Kasual Desktop", "Shut Down"), "fa5s.power-off",
         needs_confirmation=True,
         confirm_question=translate("Kasual Desktop", "Are you sure you want to shut down?"),
     ),
     NOTIFICATIONS: SystemAction(
         lambda d: d.desktop.open_notifications_overlay(),
-        translate("Kasual Desktop", "Notifications"), "fa5s.bell", "#ebcb8b",
+        translate("Kasual Desktop", "Notifications"), "fa5s.bell",
     ),
     CONFIGURATION: SystemAction(
         lambda d: d.desktop.open_configuration_overlay(),
-        translate("Kasual Desktop", "Configuration"), "fa5s.cog", "#88c0d0",
+        translate("Kasual Desktop", "Configuration"), "fa5s.cog",
     ),
     NETWORK: SystemAction(
         lambda d: d.desktop.open_network_overlay(),
-        translate("Kasual Desktop", "Network"), "fa5s.wifi", "#81a1c1",  # icon overridden live
+        translate("Kasual Desktop", "Network"), "fa5s.wifi",  # icon overridden live
     ),
     HIDE_DESKTOP: SystemAction(
         lambda d: d.desktop.pause(),
-        translate("Kasual Desktop", "Minimize Kasual Desktop"), "fa5s.window-minimize", "#d580ff",
+        translate("Kasual Desktop", "Minimize Kasual Desktop"), "fa5s.window-minimize",
     ),
     GAMEPAD_ACCESS: SystemAction(
         lambda d: d.desktop.open_gamepad_access_check(),
-        translate("Kasual Desktop", "Check gamepad access"), "fa5s.gamepad", "#8fbcbb",
+        translate("Kasual Desktop", "Check gamepad access"), "fa5s.gamepad",
     ),
 }

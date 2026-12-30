@@ -67,7 +67,7 @@ class ManualClock:
 
 class BareFedora:
     def machine(self):
-        return MachineProfile(arch="x86_64", distro_id="fedora")
+        return MachineProfile(distro_id="fedora")
 
     def has_command(self, name):
         return False

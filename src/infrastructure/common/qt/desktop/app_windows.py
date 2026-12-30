@@ -55,7 +55,7 @@ def app_window_fullscreen(
     Keyboard.NONE) keeps the app visible without hiding the Desktop."""
     owned = _owned_pids(app, app_manager)
     return any(
-        _owns(w, app, owned) and (w.fullscreen or w.covers_screen)
+        _owns(w, app, owned) and w.holds_screen
         for w in windows
     )
 
@@ -71,7 +71,7 @@ def app_holds_screen(
     fullscreen windows fall under the ceded Desktop, which then hides them."""
     owned = _owned_pids(app, app_manager)
     return any(
-        _owns(w, app, owned) and w.active and (w.fullscreen or w.covers_screen)
+        _owns(w, app, owned) and w.active and w.holds_screen
         for w in windows
     )
 

@@ -5,7 +5,6 @@ installer is involved, the user's own answers. The buttons a recipe contributes
 are the exception — those are things Kasual Desktop can do on its own behalf.
 """
 
-import enum
 from collections.abc import Callable
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
@@ -18,9 +17,9 @@ from PyQt6.QtWidgets import (
 from domain.input.pad_control import PadControl
 from domain.menu.cursor import MenuCursor
 from domain.setup.plan import (
-    Readiness, ReadinessReport, Remedy, StatusLine, StepStatus, Verification,
+    Readiness, ReadinessReport, Remedy, StatusLine, StepStatus,
 )
-from domain.setup.ports import SetupView, VerificationProbe
+from domain.setup.ports import SetupView
 from domain.shared.feedback import Cue, Feedback
 from domain.shared.i18n import translate
 from infrastructure.common.qt.ui import styles
@@ -55,13 +54,6 @@ _NODE_MARK_PX = 18
 _NODE_LABEL_SIDE_GAP = 8
 
 
-class _Confirmation(enum.Enum):
-    UNKNOWN = "unknown"
-    RUNNING = "running"
-    CONFIRMED = "confirmed"
-    FAILED = "failed"
-
-
 class _SetupDialog(BaseOverlay):
     """Leaving resumes startup, so only the last button — Continue, or Quit where
     the requirement blocks — and Escape do it; the backdrop keeps BaseOverlay's
@@ -74,7 +66,6 @@ class _SetupDialog(BaseOverlay):
         on_done: Callable[[], None],
         on_abort: Callable[[], None],
         on_remedy: Callable[[Remedy], None],
-        probe: VerificationProbe | None,
         leave_once_met: bool,
         gamepad: PadControl,
         feedback: Feedback,
@@ -86,9 +77,7 @@ class _SetupDialog(BaseOverlay):
         self._on_done = on_done
         self._on_abort = on_abort
         self._on_remedy = on_remedy
-        self._probe = probe
         self._leave_once_met = leave_once_met
-        self._confirmation = _Confirmation.UNKNOWN
         self._buttons: list[QPushButton] = []
         self._actions: list[Callable[[], None]] = []
 
@@ -121,10 +110,6 @@ class _SetupDialog(BaseOverlay):
         self._notice = self._build_detail_label(muted=True)
         layout.addWidget(self._notice)
         layout.addWidget(self._build_steps_area())
-        self._confirmation_status = self._build_status_label()
-        layout.addWidget(self._confirmation_status)
-        self._confirmation_detail = self._build_detail_label()
-        layout.addWidget(self._confirmation_detail)
         layout.addLayout(self._build_buttons(report))
 
         self._apply(report)
@@ -190,8 +175,7 @@ class _SetupDialog(BaseOverlay):
         row.setSpacing(16)
         for remedy in report.remedies:
             self._add_button(row, remedy.label, lambda r=remedy: self._remedy(r))
-        self._check_button = self._add_button(
-            row, translate("Kasual Desktop", "Check again"), self._run_checks)
+        self._add_button(row, translate("Kasual Desktop", "Check again"), self._run_checks)
         self._add_button(row, self._leave_label(report), self._leave)
         return row
 
@@ -243,7 +227,6 @@ class _SetupDialog(BaseOverlay):
         _set_text(self._notice, notice)
         self._notice.setVisible(bool(notice))
         self._rebuild_steps(() if ready else report.steps, report.timeline)
-        self._render_confirmation()
         self._render_buttons(self._cursor.index)
 
     @staticmethod
@@ -283,28 +266,6 @@ class _SetupDialog(BaseOverlay):
             self._statuses_layout.addWidget(holder)
             _visible_before_measuring(holder)
         self._statuses_container.setVisible(bool(statuses))
-
-    def _render_confirmation(self) -> None:
-        wording = self._report.subject.verification
-        if self._probe is None or wording is None:
-            self._confirmation_status.setVisible(False)
-            self._confirmation_detail.setVisible(False)
-            return
-        text, detail = self._confirmation_text(wording)
-        self._set_status(self._confirmation_status, text,
-                         met=self._confirmation is _Confirmation.CONFIRMED)
-        self._confirmation_status.setVisible(True)
-        _set_text(self._confirmation_detail, detail)
-        self._confirmation_detail.setVisible(bool(detail))
-
-    def _confirmation_text(self, wording: Verification) -> tuple[str, str]:
-        if self._confirmation is _Confirmation.CONFIRMED:
-            return wording.confirmed, ""
-        if self._confirmation is _Confirmation.RUNNING:
-            return wording.running, ""
-        if self._confirmation is _Confirmation.FAILED:
-            return wording.failed, wording.detail_failed
-        return wording.unchecked, wording.detail_unchecked
 
     def _rebuild_steps(
         self, steps: tuple[StepStatus, ...], timeline: bool = False
@@ -393,15 +354,8 @@ class _SetupDialog(BaseOverlay):
 
     def _run_checks(self) -> None:
         report = self._on_recheck()
-        if self._resolved(report):
-            return
-        if self._probe is None or report.subject.verification is None:
+        if not self._resolved(report):
             self._apply(report)
-            return
-        self._confirmation = _Confirmation.RUNNING
-        self._check_button.setEnabled(False)
-        self._apply(report)
-        self._probe.verify(self._verified)
 
     def _watch_the_requirement(self) -> None:
         watch = QTimer(self, interval=_WATCH_INTERVAL_MS)
@@ -420,18 +374,10 @@ class _SetupDialog(BaseOverlay):
             return True
         return False
 
-    def _verified(self, works: bool) -> None:
-        if self._closed:
-            return
-        self._confirmation = (
-            _Confirmation.CONFIRMED if works else _Confirmation.FAILED)
-        self._render_confirmation()
-        self._check_button.setEnabled(True)
-
     def _activate(self, index: int) -> None:
         if index == len(self._actions) - 1:
             self._leave()
-        elif self._buttons[index].isEnabled():
+        else:
             self._actions[index]()
 
     def _leave(self) -> None:
@@ -445,16 +391,7 @@ class _SetupDialog(BaseOverlay):
 
     def _close_with(self, action: Callable[[], None]) -> None:
         if self._dismiss(sound=Cue.SELECT):
-            self._drop_check()
             action()
-
-    def cancel(self) -> None:
-        self._drop_check()
-        super().cancel()
-
-    def _drop_check(self) -> None:
-        if self._probe is not None:
-            self._probe.cancel()
 
     # ── Navigation ───────────────────────────────────────────────────────────
 
@@ -618,11 +555,10 @@ class QtSetupView(SetupView):
         on_done: Callable[[], None],
         on_abort: Callable[[], None],
         on_remedy: Callable[[Remedy], None],
-        probe: VerificationProbe | None = None,
         leave_once_met: bool = False,
     ) -> None:
         dialog = _SetupDialog(
-            report, on_recheck, on_done, on_abort, on_remedy, probe,
+            report, on_recheck, on_done, on_abort, on_remedy,
             leave_once_met, self._gamepad, self._feedback,
         )
         dialog.destroyed.connect(self._forget)

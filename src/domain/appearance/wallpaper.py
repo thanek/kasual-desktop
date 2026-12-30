@@ -9,6 +9,7 @@ from typing import Protocol
 from domain.appearance.animation_tuning import Setting, Tuning
 from domain.appearance.palette import Palette, Rgb, palette_of
 from domain.shared.choice import Choice
+from domain.shared.event_emitter import Changes
 from domain.shared.i18n import translate
 from domain.shell.wallpaper import SystemWallpaper, Wallpaper
 
@@ -82,7 +83,7 @@ class WallpaperSelection:
         self._system = system
         self._file_exists = file_exists
         self._pixels_of = pixels_of
-        self._listeners: list[Callable[[], None]] = []
+        self._changes = Changes()
 
     def current(self) -> AnyWallpaper | None:
         worn = self._worn_source()
@@ -123,21 +124,21 @@ class WallpaperSelection:
             return
         self._preference.set_animation(animation)
         self._preference.set_source(WallpaperSource.ANIMATED)
-        self._announce()
+        self._changes.announce()
 
     def wear_own(self, path: str) -> None:
         if self._worn_source() is WallpaperSource.OWN and self._preference.own_picture() == path:
             return
         self._preference.set_own_picture(path)
         self._preference.set_source(WallpaperSource.OWN)
-        self._announce()
+        self._changes.announce()
 
     def wear_own_video(self, path: str) -> None:
         if self._worn_source() is WallpaperSource.VIDEO and self._preference.own_video() == path:
             return
         self._preference.set_own_video(path)
         self._preference.set_source(WallpaperSource.VIDEO)
-        self._announce()
+        self._changes.announce()
 
     def colors_of(self, animation: Animation) -> Palette:
         return self._preference.animation_palette(animation) or self._system_palette()
@@ -161,20 +162,20 @@ class WallpaperSelection:
             return
         self._preference.set_animation_tuning(animation, tuning)
         if self._worn_choice() is animation:
-            self._announce()
+            self._changes.announce()
 
     def on_change(self, listener: Callable[[], None]) -> None:
-        self._listeners.append(listener)
+        self._changes.subscribe(listener)
 
     def _paint(self, animation: Animation, palette: Palette | None) -> None:
         self._preference.set_animation_palette(animation, palette)
         if self._worn_choice() is animation:
-            self._announce()
+            self._changes.announce()
 
     def _wear(self, source: WallpaperSource) -> None:
         if self._worn_source() is not source:
             self._preference.set_source(source)
-            self._announce()
+            self._changes.announce()
 
     def _worn_choice(self) -> WallpaperChoice:
         worn = self._worn_source()
@@ -211,10 +212,6 @@ class WallpaperSelection:
         if own is None:
             return translate("Kasual Desktop", "Own video…")
         return translate("Kasual Desktop", "Own video: {0}").format(PurePath(own).name)
-
-    def _announce(self) -> None:
-        for listener in self._listeners:
-            listener()
 
 
 def _folder_of(path: str | None) -> str | None:

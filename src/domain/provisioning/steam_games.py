@@ -6,8 +6,7 @@ from pathlib import PureWindowsPath
 
 from domain.catalog.app import App
 from domain.input.vocabulary import GlobalTrigger
-from domain.provisioning.candidate import CandidateApp
-from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf, game_tile
+from domain.provisioning.game_library import GameShelf, InstalledGame, Launcher, game_shelf
 
 STEAM = Launcher("Steam", "fa5b.steam", "#1b2838", "steam://rungameid/")
 
@@ -57,10 +56,6 @@ def opening_big_picture(app: App) -> App:
 
 def steam_shelf(installs: Iterable[SteamInstall]) -> GameShelf:
     return game_shelf(STEAM, (_installed_game(i) for i in installs if i.is_playable_game))
-
-
-def steam_game(install: SteamInstall) -> CandidateApp:
-    return game_tile(STEAM, _installed_game(install))
 
 
 def _installed_game(install: SteamInstall) -> InstalledGame:

@@ -1,10 +1,13 @@
 """Games a launcher has installed, offered as a shelf of their own when adding apps."""
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 from domain.catalog.app import App, ORDER_DEFAULT
 from domain.provisioning.candidate import CandidateApp
+
+_UNSAFE_IN_FILENAME = re.compile(r"[^A-Za-z0-9_.-]")
 
 
 @dataclass(frozen=True)
@@ -30,12 +33,16 @@ class InstalledGame:
     artwork: str | None = None
 
 
+def safe_in_filename(text: str) -> str:
+    return _UNSAFE_IN_FILENAME.sub("_", text)
+
+
 def game_shelf(launcher: Launcher, games: Iterable[InstalledGame]) -> GameShelf:
     alphabetically = sorted(games, key=lambda game: game.name.casefold())
-    return GameShelf(launcher.name, [game_tile(launcher, game) for game in alphabetically])
+    return GameShelf(launcher.name, [_game_tile(launcher, game) for game in alphabetically])
 
 
-def game_tile(launcher: Launcher, game: InstalledGame) -> CandidateApp:
+def _game_tile(launcher: Launcher, game: InstalledGame) -> CandidateApp:
     return CandidateApp(
         key=game.key,
         app=App(

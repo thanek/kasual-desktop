@@ -12,17 +12,20 @@ PAD_EXTENSION_VARIABLE = "KASUAL_DESKTOP_PAD_EXTENSION"
 _NOT_A_CLASS_CHARACTER = re.compile(r"[^a-z0-9]+")
 
 
-_LAUNCHER = "web.sh"
+WEB_KIOSK_LAUNCHER = "web.sh"
 _WINDOWS_SCRIPT = "web.py"
 _WINDOWS_INTERPRETERS = frozenset({"python.exe", "pythonw.exe"})
 
 
+def runs_windows_python(command: str) -> bool:
+    return PureWindowsPath(command).name.lower() in _WINDOWS_INTERPRETERS
+
+
 def kiosk_arguments(command: str, args: tuple[str, ...]) -> tuple[str, ...] | None:
     """What the tile hands the web kiosk, or None when it opens something else."""
-    program = PureWindowsPath(command).name.lower()
-    if program == _LAUNCHER:
+    if PureWindowsPath(command).name.lower() == WEB_KIOSK_LAUNCHER:
         return args
-    if program in _WINDOWS_INTERPRETERS and args and PureWindowsPath(args[0]).name == _WINDOWS_SCRIPT:
+    if runs_windows_python(command) and args and PureWindowsPath(args[0]).name == _WINDOWS_SCRIPT:
         return args[1:]
     return None
 

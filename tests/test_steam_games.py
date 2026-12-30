@@ -3,7 +3,7 @@ import pytest
 from domain.catalog.app import App
 from domain.input.vocabulary import Trigger
 from domain.provisioning.steam_games import (
-    STEAM_IN_BIG_PICTURE, SteamInstall, opening_big_picture, steam_game, steam_shelf,
+    STEAM_IN_BIG_PICTURE, SteamInstall, opening_big_picture, steam_shelf,
 )
 
 _INSTALLED = 4
@@ -33,7 +33,7 @@ def test_a_game_still_downloading_is_not_offered():
 
 
 def test_a_game_tile_launches_the_game_through_steam_and_shows_its_header():
-    candidate = steam_game(SteamInstall("1091500", "Cyberpunk 2077", _INSTALLED, "/cache/header.jpg"))
+    [candidate] = steam_shelf([SteamInstall("1091500", "Cyberpunk 2077", _INSTALLED, "/cache/header.jpg")]).games
     assert candidate.key == "steam_1091500"
     assert candidate.app.steam_app_id == "1091500"
     assert candidate.app.icon_theme == "/cache/header.jpg"
@@ -42,7 +42,7 @@ def test_a_game_tile_launches_the_game_through_steam_and_shows_its_header():
 
 
 def test_a_game_without_artwork_falls_back_to_the_steam_glyph():
-    app = steam_game(SteamInstall("1", "Fable", _INSTALLED)).app
+    app = steam_shelf([SteamInstall("1", "Fable", _INSTALLED)]).games[0].app
     assert app.icon_theme is None
     assert app.icon == "fa5b.steam"
 

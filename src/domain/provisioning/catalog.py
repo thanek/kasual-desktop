@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from pathlib import PurePath, PurePosixPath, PureWindowsPath
 
 from domain.catalog.app import App
-from domain.catalog.web_kiosk import kiosk_window_class
+from domain.catalog.web_kiosk import WEB_KIOSK_LAUNCHER, kiosk_window_class, runs_windows_python
 from domain.provisioning.candidate import CandidateApp
 from domain.provisioning.ports import AppDiscovery
 from domain.provisioning.heroic_games import HEROIC_FULLSCREEN
@@ -19,11 +19,10 @@ from domain.provisioning.steam_games import STEAM_IN_BIG_PICTURE
 BUNDLED_WM_CLASS = {
     "file_browser.sh": "kasual-file-browser",
 }
-BUNDLED_LAUNCHERS = frozenset({*BUNDLED_WM_CLASS, "web.sh"})
+BUNDLED_LAUNCHERS = frozenset({*BUNDLED_WM_CLASS, WEB_KIOSK_LAUNCHER})
 BUNDLED_SCRIPT_WM_CLASS = {
     "file_browser.py": BUNDLED_WM_CLASS["file_browser.sh"],
 }
-_WINDOWS_INTERPRETERS = frozenset({"python.exe", "pythonw.exe"})
 
 
 @dataclass(frozen=True)
@@ -59,7 +58,7 @@ STREAMING_SERVICES = (
 
 
 _EARLIER_WEB_KIOSK = PurePosixPath("vod", "vod.sh")
-_WEB_KIOSK = PurePosixPath("web", "web.sh")
+_WEB_KIOSK = PurePosixPath("web", WEB_KIOSK_LAUNCHER)
 _WEB_KIOSK_ON_WINDOWS = PureWindowsPath("web", "web.py")
 _EARLIER_YOUTUBE = PurePosixPath("yt", "yt.sh")
 _EARLIER_YOUTUBE_ON_WINDOWS = PureWindowsPath("yt", "src", "yt.py")
@@ -94,7 +93,7 @@ def script_wm_class(arguments: Sequence[str]) -> str | None:
 
 
 def _bundled_wm_class(app: App) -> str | None:
-    if PureWindowsPath(app.command).name.lower() in _WINDOWS_INTERPRETERS:
+    if runs_windows_python(app.command):
         return script_wm_class(app.args)
     return BUNDLED_WM_CLASS.get(app.command_basename)
 
