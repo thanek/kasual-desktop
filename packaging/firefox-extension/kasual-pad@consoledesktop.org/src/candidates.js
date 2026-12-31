@@ -48,6 +48,9 @@
 
   KasualPad.isReachable = isReachable;
 
+  KasualPad.firstReachable = (selector, scope = document) =>
+    Array.from(scope.querySelectorAll(selector)).find(isReachable) ?? null;
+
   KasualPad.interactiveElementsIn = (scope, { actsOnItsOwn = () => false } = {}) => {
     const reachable = Array.from(scope.querySelectorAll(INTERACTIVE_SELECTOR)).filter(isReachable);
     return reachable.filter((element) => actsOnItsOwn(element) || !isAroundAnother(element, reachable));
@@ -106,6 +109,9 @@
 
   KasualPad.renderedVideos = () =>
     renderedElementsIn(document).filter((element) => element instanceof HTMLVideoElement);
+
+  KasualPad.firstRendered = (selector, scope = document) =>
+    renderedElementsIn(scope).find((element) => element.matches(selector) && hasArea(element.getBoundingClientRect())) ?? null;
 
   KasualPad.framesIn = (scope) =>
     renderedElementsIn(scope).filter((element) => element instanceof HTMLIFrameElement && isReachable(element));

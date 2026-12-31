@@ -65,13 +65,19 @@
       .sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left)
       .at(0)?.element ?? null;
 
+  const scrollsTheWholeWindow = (element) =>
+    element === document.body && getComputedStyle(document.documentElement).overflowY === "visible";
+
   const canScrollVertically = (element) => {
+    if (scrollsTheWholeWindow(element)) return false;
     const { overflowY } = getComputedStyle(element);
     return (overflowY === "auto" || overflowY === "scroll") && element.scrollHeight > element.clientHeight;
   };
 
+  const parentAcrossShadows = (node) => node.parentElement ?? node.getRootNode().host ?? null;
+
   const verticalScrollerOf = (element) => {
-    for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    for (let ancestor = parentAcrossShadows(element); ancestor; ancestor = parentAcrossShadows(ancestor)) {
       if (canScrollVertically(ancestor)) return ancestor;
     }
     return document.scrollingElement;
@@ -108,8 +114,6 @@
 
   const startOfMiddleRow = () => ({ x: 0, y: innerHeight / 2 });
 
-  const parentAcrossShadows = (node) => node.parentElement ?? node.getRootNode().host ?? null;
-
   const staysPutWhenScrolled = (element) => {
     for (let node = element; node; node = parentAcrossShadows(node)) {
       if (getComputedStyle(node).position === "fixed") return true;
@@ -118,7 +122,10 @@
   };
 
   const keepComfortablyVisible = (element) => {
-    if (staysPutWhenScrolled(element)) return;
+    if (staysPutWhenScrolled(element)) {
+      element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      return;
+    }
     const rect = element.getBoundingClientRect();
     const margin = innerHeight * COMFORT_MARGIN_RATIO;
     const tooCloseToEdge = rect.top < margin || rect.bottom > innerHeight - margin;

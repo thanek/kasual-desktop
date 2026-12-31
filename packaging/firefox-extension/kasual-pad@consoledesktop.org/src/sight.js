@@ -52,6 +52,9 @@
 
   KasualPad.containsAcrossShadows = (container, element) => selfAndAncestors(element).includes(container);
 
+  KasualPad.closestAcrossShadows = (element, selector) =>
+    selfAndAncestors(element).find((node) => node.matches(selector)) ?? null;
+
   KasualPad.closestAround = (elements) => {
     const [first, ...others] = elements.map(selfAndAncestors);
     return first.find((ancestor) => others.every((chain) => chain.includes(ancestor)));

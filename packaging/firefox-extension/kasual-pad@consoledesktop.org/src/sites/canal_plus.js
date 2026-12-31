@@ -1,5 +1,5 @@
 {
-  const { Intent } = KasualPad;
+  const { Intent, firstReachable } = KasualPad;
 
   const MENU = "#header";
   const MENU_BAR = `${MENU} [role="menubar"]:not([aria-hidden="true"])`;
@@ -44,18 +44,11 @@
     MENU,
     CURRENT_TAB: `${MENU_BAR} a[aria-current="page"]`,
     TOP_OF_A_PAGE: `${BIG_PICTURE}, header[class*="detailV5__header"]`,
+    PICTURE_SHOWN,
     MAIN_BUTTON: `${PICTURE_SHOWN}, ${PLAY}`,
     HOME_LINK: `${MENU_BAR} a[href]`,
     SEARCH_LAUNCHER: "#application-header-search",
     SEARCH_INPUT: "input#headerSearch",
-  };
-
-  const firstReachable = (selector, scope = document) =>
-    Array.from(scope.querySelectorAll(selector)).find(KasualPad.isReachable) ?? null;
-
-  const STEP_TOWARDS = {
-    [Intent.LEFT]: -1,
-    [Intent.RIGHT]: +1,
   };
 
   const showThePictureNextTo = (shown, step) => {
@@ -86,10 +79,7 @@
     }
 
     landingFor(from, to) {
-      const tabs = to.closest(TABS);
-      const comesFromOutside = tabs !== from.closest(TABS);
-      const selected = comesFromOutside ? tabs?.querySelector('[aria-selected="true"]') : null;
-      return super.landingFor(from, selected ?? to);
+      return super.landingFor(from, this.selectedTabOnEntering(from, to));
     }
 
     isOutOfThePadsWay(widget) {
@@ -102,11 +92,6 @@
     }
 
     handle(intent, focus) {
-      const step = STEP_TOWARDS[intent];
-      if (step && this.focusScope() === document && focus.current?.matches(PICTURE_SHOWN)) {
-        this.scrollRow(focus.current, step);
-        return true;
-      }
       if (intent === Intent.CANCEL && (this.#stepsBackInThePlayerPanel() || this.#closesTheTitleOverThePage())) return true;
       return super.handle(intent, focus);
     }

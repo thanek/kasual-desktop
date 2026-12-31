@@ -1,0 +1,28 @@
+[data-kasual-pad-focus]:not([data-testid="set-item"], [data-testid="select-profile"] main button) {
+  outline: 3px solid #f9f9f9 !important;
+  outline-offset: 2px;
+}
+
+[data-testid="account-dropdown"] [data-kasual-pad-focus],
+button[role="tab"][data-kasual-pad-focus] {
+  outline-offset: -3px !important;
+}
+
+button[role="tab"][aria-selected="true"][data-kasual-pad-focus] {
+  outline-color: #1a1d29 !important;
+  outline-offset: -6px !important;
+}
+
+[data-testid="details-page-tablist"] {
+  margin: -8px -12px !important;
+  padding: 8px 12px !important;
+}
+
+[data-testid="details-page-tab"][data-kasual-pad-focus] {
+  outline-offset: 5px !important;
+}
+
+#dplus-app-element footer,
+[data-testid="add-profile-banner"] {
+  display: none !important;
+}

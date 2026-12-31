@@ -1,8 +1,9 @@
 {
-  const { Intent, Hints } = KasualPad;
+  const { Intent, Hints, firstReachable } = KasualPad;
 
   const SEARCH_REVEAL_TIMEOUT_MS = 1500;
   const MOVES_WITHIN_MS = 1200;
+  const TABS = '[role="tablist"]';
 
   const browsingHints = (cancel) => Hints.screen({
     directions: Hints.ALL_WAYS,
@@ -20,10 +21,12 @@
     [Intent.RIGHT]: (tile) => tile.nextElementSibling,
   };
 
-  const isTheTopFrame = window === top;
+  const STEP_TOWARDS = {
+    [Intent.LEFT]: -1,
+    [Intent.RIGHT]: +1,
+  };
 
-  const firstReachable = (selector) =>
-    Array.from(document.querySelectorAll(selector)).find(KasualPad.isReachable) ?? null;
+  const isTheTopFrame = window === top;
 
   const enters = (area, from, to) => to.closest(area) !== null && from.closest(area) === null;
 
@@ -98,8 +101,15 @@
       return (passesTheTop && mainButton) || to;
     }
 
+    selectedTabOnEntering(from, to) {
+      const tabs = to.closest(TABS);
+      const comesFromOutside = tabs !== from.closest(TABS);
+      return (comesFromOutside && tabs?.querySelector('[aria-selected="true"]')) || to;
+    }
+
     handle(intent, focus) {
       this.#arrival.settle();
+      if (this.#turnsThePicture(intent, focus)) return true;
       if (KasualPad.isDirection(intent)) this.#movingPart = null;
       return super.handle(intent, focus) || this.#bringsInTheNextTile(intent, focus);
     }
@@ -151,6 +161,15 @@
       else if (this.isOnHome()) this.#returnToTheMenu(focus);
       else if (canGoBack()) history.back();
       else location.assign(this.#homeLink()?.href ?? "/");
+    }
+
+    #turnsThePicture(intent, focus) {
+      const { PICTURE_SHOWN } = this.#selector;
+      const step = STEP_TOWARDS[intent];
+      const isOnAPicture = PICTURE_SHOWN !== undefined && focus.current?.matches(PICTURE_SHOWN) === true;
+      if (!step || !isOnAPicture || this.focusScope() !== document) return false;
+      this.scrollRow(focus.current, step);
+      return true;
     }
 
     #bringsInTheNextTile(intent, focus) {

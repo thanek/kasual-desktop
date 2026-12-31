@@ -8,6 +8,7 @@
   const APPLE_TV_HOST = "tv.apple.com";
   const HBO_MAX_HOST = "www.hbomax.com";
   const CANAL_PLUS_HOST = "www.canalplus.com";
+  const DISNEY_PLUS_HOST = "www.disneyplus.com";
   const YOUTUBE_FOR_TVS = "*://www.youtube.com/tv*";
   const HOSTS_WITH_THEIR_OWN_ADAPTER = [
     "www.netflix.com",
@@ -15,6 +16,7 @@
     APPLE_TV_HOST,
     HBO_MAX_HOST,
     CANAL_PLUS_HOST,
+    DISNEY_PLUS_HOST,
     TEST_PAGE_HOST,
   ];
 
@@ -58,6 +60,7 @@
     })],
     [HBO_MAX_HOST, streamingSite(HBO_MAX_HOST, "hbo_max")],
     [CANAL_PLUS_HOST, streamingSite(CANAL_PLUS_HOST, "canal_plus")],
+    [DISNEY_PLUS_HOST, streamingSite(DISNEY_PLUS_HOST, "disney_plus")],
   ]);
 
   const YOUTUBE = {

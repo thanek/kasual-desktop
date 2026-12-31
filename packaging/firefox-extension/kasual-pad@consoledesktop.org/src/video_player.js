@@ -41,7 +41,7 @@
     return width * height <= innerWidth * innerHeight * LARGEST_BUTTON_SHARE_OF_THE_SCREEN;
   };
 
-  const widgetsInSight = () => KasualPad.widgetsIn(document)
+  const widgetsInSight = (isOutOfThePadsWay) => KasualPad.widgetsIn(document, { isOutOfThePadsWay })
     .filter((widget) => isSmallEnoughToBeAButton(widget) && KasualPad.isInSight(widget));
 
   const belongToAWebPage = (widgets) =>
@@ -55,6 +55,10 @@
   KasualPad.VideoPlayer = class {
     #uncoverTheControls;
     #closeThePanelOpenedBy;
+    #findThePanelOfTheSite;
+    #leavesTheWayOfTheSite;
+    #isOutOfThePadsWay;
+    #panelOfTheSite = null;
     #video = null;
     #isOpen = false;
     #heard = new WeakSet();
@@ -89,9 +93,12 @@
       [Intent.CANCEL]: () => this.#closeThePanelOrTheControls(),
     };
 
-    constructor({ uncoverTheControls, closeThePanelOpenedBy }) {
+    constructor({ uncoverTheControls, closeThePanelOpenedBy, findThePanel, leave, isOutOfThePadsWay }) {
       this.#uncoverTheControls = uncoverTheControls;
       this.#closeThePanelOpenedBy = closeThePanelOpenedBy;
+      this.#findThePanelOfTheSite = findThePanel;
+      this.#leavesTheWayOfTheSite = leave;
+      this.#isOutOfThePadsWay = isOutOfThePadsWay;
     }
 
     get isOpen() {
@@ -107,11 +114,12 @@
       this.#lookedAt = now;
       this.#video = videoCoveringTheScreen(modal);
       if (this.#video && !this.#video.muted) this.#heard.add(this.#video);
-      const widgets = this.#isToBeWatched(this.#video) ? widgetsInSight() : [];
+      const widgets = this.#isToBeWatched(this.#video) ? widgetsInSight(this.#isOutOfThePadsWay) : [];
       this.#isOpen = this.#isToBeWatched(this.#video) && !belongToAWebPage(widgets) && !isInFrontOf(this.#video, modal);
       this.#buttons = this.#isOpen ? widgets.filter(PlayerButtons.isOfUseWithAPad) : [];
       this.#noticeWhetherTheControlsAreGone(now);
       this.#noticeWhetherThePanelOpened(now);
+      this.#panelOfTheSite = this.#controlsOpen ? this.#findThePanelOfTheSite() : null;
     }
 
     focusScope() {
@@ -120,6 +128,7 @@
     }
 
     navigableIn(scope) {
+      if (scope === this.#panelOfTheSite) return KasualPad.widgetsIn(scope);
       return this.#buttons.filter((button) => button.isConnected && KasualPad.containsAcrossShadows(scope, button));
     }
 
@@ -172,6 +181,7 @@
     }
 
     #panel() {
+      if (this.#panelOfTheSite?.isConnected) return this.#panelOfTheSite;
       const opener = this.#panelOpener;
       if (!opener?.button.isConnected) return null;
       const appeared = this.#buttons.filter((button) => button.isConnected && !opener.buttonsBefore.has(button));
@@ -186,9 +196,10 @@
     }
 
     #closeThePanelOrTheControls() {
-      const opener = this.#panel() && this.#panelOpener;
+      const hasAPanel = this.#panel() !== null;
+      const opener = this.#panelOpener;
       this.#panelOpener = null;
-      if (opener) this.#closeThePanelOpenedBy(opener.button);
+      if (hasAPanel) this.#closeThePanelOpenedBy(opener?.button ?? null);
       else this.#forgetTheControls();
     }
 
@@ -227,6 +238,7 @@
     }
 
     async #closeThePlayer() {
+      if (this.#leavesTheWayOfTheSite()) return;
       this.#wakeControls();
       const button = await KasualPad.waitFor(
         () => PlayerButtons.leaveAmong(this.#buttons), LEAVE_BUTTON_SHOWS_WITHIN_MS);

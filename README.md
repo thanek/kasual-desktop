@@ -73,7 +73,7 @@ No keyboard or mouse needed.
   notifications or turn on the [performance overlay](doc/hud.md) without leaving
   the game.
 - **Streaming and the web.** YouTube, Netflix, Prime Video, Apple TV, HBO Max,
-  Canal+ and any web page, all with the pad.
+  Canal+, Disney+ and any web page, all with the pad.
 - **Made for the TV.** The interface fits any resolution, and you choose the screen
   and the speakers it uses.
 - **Your look and sound.** Themes, animated wallpapers, fonts, effects and
@@ -163,8 +163,8 @@ from your everyday Firefox. If you have no Firefox, the Windows installer can ad
 > **Note:** The streaming tiles are not official apps. They open the services' public
 > websites, so they may look and behave differently from the official apps. Kasual
 > Desktop is not affiliated with, endorsed by or supported by Netflix, Amazon,
-> Apple, HBO, Canal+ or Google; all names and trademarks belong to their respective
-> owners. Please report problems with these tiles to
+> Apple, HBO, Canal+, Disney or Google; all names and trademarks belong to their
+> respective owners. Please report problems with these tiles to
 > [Kasual Desktop](https://github.com/thanek/kasual-desktop/issues), not to the
 > services.
 

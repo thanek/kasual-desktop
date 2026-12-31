@@ -55,6 +55,9 @@ STREAMING_SERVICES = (
     StreamingService("canal_plus", "Canal+", "https://www.canalplus.com",
                      glyph="fa5s.plus", color="#000000", order=39,
                      icon_names=("canalplus", "canal-plus", "mycanal"), earlier_color="#111111"),
+    StreamingService("disney_plus", "Disney+", "https://www.disneyplus.com",
+                     glyph="fa5s.magic", color="#113ccf", order=40,
+                     icon_names=("disneyplus", "disney-plus")),
 )
 
 
@@ -152,7 +155,7 @@ def web_kiosk_candidates(discovery: AppDiscovery, command: str,
             icon="fa5b.firefox",
             color="#e66000",
         ), ("firefox", "internet-web-browser", "internet")),
-        order=40,
+        order=41,
         default_selected=True,
         stands_in_for=("firefox",),
     )
@@ -174,7 +177,7 @@ def starter_candidates(discovery: AppDiscovery, bundled_base: str) -> list[Candi
                 icon="fa5s.folder-open",
                 color="#5e81ac",
             ),
-            order=41,
+            order=42,
             default_selected=True,
         ),
     ]

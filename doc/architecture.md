@@ -47,7 +47,8 @@ in-game HUD, …) live behind platform adapters.
 - `packaging/gnome-extension/`: the Kasual Helper GNOME Shell extension.
 - `packaging/cinnamon-extension/`: the Kasual Helper Cinnamon extension.
 - `packaging/firefox-extension/`: the `kasual-pad` Firefox extension behind the
-  YouTube, Netflix, Prime Video, Apple TV, HBO Max, Canal+ and Firefox tiles.
+  YouTube, Netflix, Prime Video, Apple TV, HBO Max, Canal+, Disney+ and Firefox
+  tiles.
 
 ## Rules between the layers
 

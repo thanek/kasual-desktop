@@ -59,6 +59,9 @@
     #player = new KasualPad.VideoPlayer({
       uncoverTheControls: () => this.uncoverThePlayerControls(),
       closeThePanelOpenedBy: (button) => this.closeThePlayerPanelOpenedBy(button),
+      findThePanel: () => this.playerPanel(),
+      leave: () => this.leaveThePlayer(),
+      isOutOfThePadsWay: (widget) => this.isOutOfThePadsWay(widget),
     });
     #focused = null;
     #modal = null;
@@ -161,6 +164,14 @@
 
     closeThePlayerPanelOpenedBy(button) {
       button.click();
+    }
+
+    playerPanel() {
+      return null;
+    }
+
+    leaveThePlayer() {
+      return NOT_HANDLED;
     }
 
     isSearchLauncher() {
