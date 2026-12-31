@@ -117,6 +117,8 @@ const FOCUS_RETRY_MS = 100;
 
 const POINTER_POLL_MS = 100;
 const POINTER_IDLE_MS = 1000;
+const X11_FOCUS_SETTLE_MS = 500;
+const POINTER_NUDGE_MS = 100;
 const US_PER_MS = 1000;
 const FOCUS_ATTEMPTS = 20;
 
@@ -180,7 +182,7 @@ function showCursor(tracker) {
     else tracker.set_pointer_visible(true);
 }
 
-function hidingWouldUnfocusAnX11Window() {
+function anX11WindowHasFocus() {
     return global.display.focus_window?.get_client_type() === Meta.WindowClientType.X11;
 }
 
@@ -224,7 +226,7 @@ class IdlePointerHider {
 
     _poll() {
         const now = nowMs();
-        if (this._userActedSincePoll(now) || hidingWouldUnfocusAnX11Window()) {
+        if (this._userActedSincePoll(now) || this._hidingWouldUnfocusTheWindow()) {
             this._activeSince = now;
             this._reveal();
         } else if (!this._hidden && now - this._activeSince >= POINTER_IDLE_MS) {
@@ -233,6 +235,10 @@ class IdlePointerHider {
         }
         this._polledAt = now;
         this._padActedSincePoll = false;
+    }
+
+    _hidingWouldUnfocusTheWindow() {
+        return anX11WindowHasFocus();
     }
 
     _userActedSincePoll(now) {
@@ -245,6 +251,50 @@ class IdlePointerHider {
             return;
         showCursor(this._tracker);
         this._hidden = false;
+    }
+}
+
+// Wine shows an arrow when its window loses focus and restores the game's own
+// cursor only once the pointer moves, which a gamepad never makes it do.
+class StaleX11CursorRefresher {
+    constructor(movePointerBy) {
+        this._movePointerBy = movePointerBy;
+        this._settleId = 0;
+        this._returnId = 0;
+    }
+
+    refreshOnceFocusSettles() {
+        this._forgetPendingRefresh();
+        this._settleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, X11_FOCUS_SETTLE_MS, () => {
+            this._settleId = 0;
+            if (anX11WindowHasFocus())
+                this._nudgePointer();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    destroy() {
+        this._forgetPendingRefresh();
+        if (this._returnId)
+            GLib.source_remove(this._returnId);
+        this._returnId = 0;
+    }
+
+    _forgetPendingRefresh() {
+        if (this._settleId)
+            GLib.source_remove(this._settleId);
+        this._settleId = 0;
+    }
+
+    _nudgePointer() {
+        if (this._returnId)
+            return;
+        this._movePointerBy(1);
+        this._returnId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POINTER_NUDGE_MS, () => {
+            this._returnId = 0;
+            this._movePointerBy(-1);
+            return GLib.SOURCE_REMOVE;
+        });
     }
 }
 
@@ -440,6 +490,7 @@ class Helper {
         this._realGetRunning = null;
         this._chromeSettleIds = [];
         this._idlePointer = new IdlePointerHider();
+        this._staleCursor = new StaleX11CursorRefresher(dx => this._movePointerBy(dx));
         this._glass = new BackdropGlass(win => this._isOurs(win));
 
         this._hideFromAppLists();
@@ -458,6 +509,8 @@ class Helper {
             this._rememberOverlayHoldingFocus();
             this._scheduleSync();
             this._emitWindows('activated');
+            if (this._gamepadDrives)
+                this._staleCursor.refreshOnceFocusSettles();
         });
         for (const win of mappedWindows())
             this._trackWindow(win);
@@ -485,6 +538,7 @@ class Helper {
         this._windowSignals.clear();
         this._showFromAppLists();
         this.ReclaimPrimaryMonitor();
+        this._staleCursor.destroy();
         this._virtualPointer = null;
         this._glass.destroy();
         this._returnOursToWindowGroup();
@@ -1410,12 +1464,14 @@ class Helper {
     // session idle time and fires user-active watches (screen wake, unblank)
     // without moving the cursor — see mutter's handle_idletime_for_event().
     SimulateUserActivity() {
-        if (!this._virtualPointer) {
-            this._virtualPointer = defaultSeat().create_virtual_device(
-                Clutter.InputDeviceType.POINTER_DEVICE);
-        }
         this._idlePointer.attributeNextInputToThePad();
-        this._virtualPointer.notify_relative_motion(Clutter.CURRENT_TIME, 0, 0);
+        this._movePointerBy(0);
+    }
+
+    _movePointerBy(dx) {
+        this._virtualPointer ??= defaultSeat().create_virtual_device(
+            Clutter.InputDeviceType.POINTER_DEVICE);
+        this._virtualPointer.notify_relative_motion(Clutter.CURRENT_TIME, dx, 0);
     }
 
     SetGlassAsync([title, glassJson], invocation) {
