@@ -94,11 +94,11 @@ Desktop's grab, so Steam would react to Home menu navigation too. The rule makes
 that node root-only, leaving Steam the grabbed pad's `kasual-vpad`.
 
 `99-kasual-desktop-held-pad.rules` moves the grabbed pad's nodes (evdev, joystick
-and hidraw) to the root-only `/dev/kasual-desktop` for as long as `kasual-vpad`
-exists, so Steam lists one controller instead of two. The nodes come back when
-Kasual Desktop quits or crashes. Other pads stay visible. Without this rule
-everything works, but Steam also sees the grabbed, silent pad and hands it to some
-games.
+and hidraw) to the root-only `/dev/kasual-desktop` for as long as the
+`kasual-held-pad` device marking it exists, so Steam lists one controller instead
+of two. The nodes come back when Kasual Desktop quits or crashes. Other pads stay
+visible. Without this rule everything works, but Steam also sees the grabbed, silent
+pad and hands it to some games.
 
 A blunter alternative is adding your user to the `input` group
 (`sudo usermod -aG input $USER`, then log out and back in), which opens every

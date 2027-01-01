@@ -143,26 +143,21 @@ def _physical_gamepads() -> list[str]:
     from evdev import InputDevice, list_devices
 
     from infrastructure.linux.input.gamepad_watcher import grabbable_layout
-    from infrastructure.linux.input.held_pad import name_of_pad_held_by
-    from infrastructure.linux.input.virtual_pad import VIRTUAL_DEVICE_NAME
+    from infrastructure.linux.input.held_pad import names_of_held_pads
     from tests.behavioral.harness.virtual_pad import NAMES as TEST_PAD_NAMES
 
-    found = []
+    found = names_of_held_pads()
     for path in list_devices():
         try:
             device = InputDevice(path)
         except OSError:
             continue
         try:
-            if device.name == VIRTUAL_DEVICE_NAME:
-                name = name_of_pad_held_by(device.phys)
-            else:
-                name = device.name if grabbable_layout(device) is not None else ''
-            if name and name not in TEST_PAD_NAMES:
-                found.append(name)
+            if grabbable_layout(device) is not None:
+                found.append(device.name)
         finally:
             device.close()
-    return found
+    return [name for name in found if name not in TEST_PAD_NAMES]
 
 
 def no_physical_gamepad() -> Requirement:

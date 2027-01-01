@@ -125,6 +125,64 @@ def test_unplugged_pad_does_not_break_the_relay(ask, motors):
     ask(_upload(0), _play(0))
 
 
+class TestPadThatComesBack:
+    @pytest.fixture
+    def relay(self, uinput, motors):
+        return RumbleRelay(uinput, motors)
+
+    @pytest.fixture
+    def returned(self):
+        returned = MagicMock()
+        returned.upload_effect.return_value = 3
+        return returned
+
+    @staticmethod
+    def _ask(relay, uinput, *requests):
+        uinput.requests = list(requests)
+        relay.relay_pending()
+
+    def test_app_gets_its_answers_while_the_pad_is_away(self, relay, uinput, motors):
+        relay.unplug()
+        self._ask(relay, uinput, _upload(0), _play(0), _play(e.FF_GAIN, 9), _erase(0))
+        assert [answer.retval for answer in uinput.answered] == [0, 0]
+        assert motors.method_calls == []
+
+    def test_effect_uploaded_earlier_plays_on_the_returned_pad(self, relay, uinput, returned):
+        self._ask(relay, uinput, _upload(0))
+        relay.unplug()
+        relay.plug_into(returned)
+        self._ask(relay, uinput, _play(0))
+        returned.write.assert_called_once_with(e.EV_FF, 3, 1)
+
+    def test_effect_uploaded_meanwhile_plays_too(self, relay, uinput, returned):
+        relay.unplug()
+        self._ask(relay, uinput, _upload(0))
+        relay.plug_into(returned)
+        self._ask(relay, uinput, _play(0))
+        returned.write.assert_called_once_with(e.EV_FF, 3, 1)
+
+    def test_effect_erased_meanwhile_is_not_restored(self, relay, uinput, returned):
+        self._ask(relay, uinput, _upload(0))
+        relay.unplug()
+        self._ask(relay, uinput, _erase(0))
+        relay.plug_into(returned)
+        returned.upload_effect.assert_not_called()
+
+    def test_strength_is_restored(self, relay, uinput, returned):
+        self._ask(relay, uinput, _play(e.FF_GAIN, 0x8000))
+        relay.unplug()
+        relay.plug_into(returned)
+        returned.write.assert_called_once_with(e.EV_FF, e.FF_GAIN, 0x8000)
+
+    def test_upload_to_a_pad_just_gone_is_kept_for_its_return(self, relay, uinput, motors, returned):
+        motors.upload_effect.side_effect = OSError(19, "No such device")
+        self._ask(relay, uinput, _upload(0))
+        assert uinput.answered[0].retval == 0
+        relay.unplug()
+        relay.plug_into(returned)
+        returned.upload_effect.assert_called_once()
+
+
 class TestUnannouncedRequests:
     @pytest.fixture
     def now(self):

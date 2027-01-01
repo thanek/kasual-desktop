@@ -62,9 +62,11 @@ them. Within Linux, the compositor-specific packages build on the DE-independent
 On Linux Kasual Desktop reads the physical pad through `evdev`, grabs it
 exclusively and re-emits it on a virtual `kasual-vpad` device (through
 `/dev/uinput`), so the applications it launches still see a controller. A udev
-rule hides the physical pad's nodes meanwhile, so they see only that one. Buttons
-are normalized by position for every driver (`xpad`, `playstation`, `nintendo`,
-generic HID), and the pad's family decides which glyphs the hint bars show.
+rule hides the physical pad's nodes meanwhile, so they see only that one. A pad that
+disconnects and returns within 30 seconds is plugged back into the same `kasual-vpad`,
+so a running game keeps its controller. Buttons are normalized by position for every
+driver (`xpad`, `playstation`, `nintendo`, generic HID), and the pad's family decides
+which glyphs the hint bars show.
 
 The bundled apps do not read `kasual-vpad`: they receive the already normalized
 pad from Kasual Desktop over the session bus, through `kasual_kit`. On Windows

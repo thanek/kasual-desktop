@@ -36,7 +36,7 @@ def uinput():
 
 @pytest.fixture
 def pad(uinput):
-    return VirtualPad(uinput, pad_layout(DUALSHOCK_4, "playstation"), MagicMock(), HELD_PAD)
+    return VirtualPad(uinput, pad_layout(DUALSHOCK_4, "playstation"), MagicMock(), MagicMock(), MagicMock())
 
 
 def _forward(pad, event_type, code, value):
@@ -89,16 +89,63 @@ class TestLettingGo:
 
 
 class TestClosing:
+    @staticmethod
+    def _closed(uinput):
+        mark = MagicMock()
+        VirtualPad(uinput, pad_layout(DUALSHOCK_4, "playstation"), MagicMock(), mark, MagicMock()).close()
+        return mark
+
     def test_failure_to_close_is_not_fatal(self):
         broken = MagicMock()
         broken.close.side_effect = OSError("gone")
-        VirtualPad(broken, pad_layout(DUALSHOCK_4, "playstation"), MagicMock(), HELD_PAD).close()
+        self._closed(broken).take_off.assert_called_once()
+
+    def test_device_is_destroyed_before_its_node_is_closed(self):
+        order = []
+
+        class _UInput:
+            device = MagicMock()
+            device.close.side_effect = lambda: order.append("node closed")
+
+            def close(self):
+                if self.device is not None:
+                    self.device.close()
+                order.append("device destroyed")
+
+        self._closed(_UInput())
+        assert order == ["device destroyed", "node closed"]
+
+
+class TestReturningPad:
+    @staticmethod
+    def _device(capabilities=DUALSHOCK_4, product=0x05C4):
+        device = MagicMock(ff_effects_count=0, path=HELD_PAD)
+        device.info = types.SimpleNamespace(vendor=0x054C, product=product)
+        device.capabilities.return_value = capabilities
+        return device
+
+    @pytest.fixture
+    def pad(self):
+        with patch("infrastructure.linux.input.virtual_pad.UInput.from_device"), \
+             patch("infrastructure.linux.input.virtual_pad.HeldPadMark"):
+            yield VirtualPad.mirroring(self._device(), pad_layout(DUALSHOCK_4, "playstation"))
+
+    def test_same_model_is_recognized_with_its_sticks_elsewhere(self, pad):
+        tilted = {**DUALSHOCK_4, e.EV_ABS: [(axis, info._replace(value=7)) for axis, info in DUALSHOCK_4[e.EV_ABS]]}
+        assert pad.mirrors(self._device(tilted))
+
+    def test_another_model_is_not_taken_for_it(self, pad):
+        assert not pad.mirrors(self._device(product=0x09CC))
+
+    def test_pad_with_other_buttons_is_not_taken_for_it(self, pad):
+        assert not pad.mirrors(self._device({**DUALSHOCK_4, e.EV_KEY: [e.BTN_SOUTH]}))
 
 
 class TestMirroring:
     @staticmethod
     def _mirrored_with(device):
-        with patch("infrastructure.linux.input.virtual_pad.UInput.from_device") as from_device:
+        with patch("infrastructure.linux.input.virtual_pad.UInput.from_device") as from_device, \
+             patch("infrastructure.linux.input.virtual_pad.HeldPadMark"):
             VirtualPad.mirroring(device, pad_layout(DUALSHOCK_4, "playstation"))
         return from_device.call_args.kwargs
 
@@ -111,10 +158,6 @@ class TestMirroring:
     def test_steam_does_not_take_it_for_another_pad_of_the_physical_model(self):
         mirrored = self._mirrored_with(self._device(DUALSHOCK_4, effects=0))
         assert not {"vendor", "product"} & mirrored.keys()
-
-    def test_udev_learns_which_pad_to_hide(self):
-        mirrored = self._mirrored_with(self._device(DUALSHOCK_4, effects=0))
-        assert mirrored["phys"] == "kasual-desktop/event987654"
 
     def test_vibrating_pad_offers_vibrations(self):
         device = self._device({**DUALSHOCK_4, e.EV_FF: [e.FF_RUMBLE]}, effects=16)

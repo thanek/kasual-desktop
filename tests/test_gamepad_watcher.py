@@ -371,6 +371,138 @@ class TestGrabbableLayout:
         assert [device.name for device, _ in pads] == ["ds4", "generic"]
 
 
+class TestPadThatDisconnects:
+    OWN_PATH = "/dev/input/event50"
+
+    @pytest.fixture
+    def now(self, monkeypatch):
+        from infrastructure.linux.input import gamepad_watcher
+        now = types.SimpleNamespace(seconds=1000.0)
+        monkeypatch.setattr(gamepad_watcher.time, "monotonic", lambda: now.seconds)
+        return now
+
+    @pytest.fixture
+    def connected_devices(self, monkeypatch, now):
+        from infrastructure.linux.input import gamepad_watcher
+        devices = {}
+
+        def nothing_happens(_read, _write, _error, timeout):
+            now.seconds += timeout
+            return [], [], []
+
+        monkeypatch.setattr(gamepad_watcher, "list_devices", lambda: list(devices))
+        monkeypatch.setattr(gamepad_watcher, "InputDevice", devices.__getitem__)
+        monkeypatch.setattr(gamepad_watcher.select, "select", nothing_happens)
+        monkeypatch.setattr(gamepad_watcher.time, "sleep", lambda s: nothing_happens([], [], [], s))
+        return devices
+
+    @pytest.fixture
+    def virtual_pads(self, monkeypatch):
+        from infrastructure.linux.input import gamepad_watcher
+        created = []
+
+        def mirroring(device, _layout):
+            pad = MagicMock(path=self.OWN_PATH)
+            pad.let_go.return_value = []
+            pad.mirrors.side_effect = lambda other: other.name == device.name
+            created.append(pad)
+            return pad
+
+        monkeypatch.setattr(gamepad_watcher.VirtualPad, "mirroring", mirroring)
+        return created
+
+    @pytest.fixture
+    def announced(self, mock_gamepad):
+        announced = []
+        mock_gamepad.on_connected(lambda _event: announced.append("connected"))
+        mock_gamepad.on_disconnected(lambda _event: announced.append("disconnected"))
+        return announced
+
+    @pytest.fixture
+    def playing(self, mock_gamepad, connected_devices, virtual_pads, announced):
+        connected_devices["/dev/input/event1"] = _device(DUALSHOCK_4, "ds4", "/dev/input/event1")
+        mock_gamepad._step()
+        assert announced == ["connected"]
+        return mock_gamepad
+
+    @staticmethod
+    def _unplug(watcher, connected_devices):
+        device = connected_devices.pop("/dev/input/event1")
+        device.read.side_effect = OSError(19, "No such device")
+        watcher._lose_the_pad()
+
+    @staticmethod
+    def _plug(connected_devices, name="ds4", path="/dev/input/event7"):
+        connected_devices[path] = _device(DUALSHOCK_4, name, path)
+        return connected_devices[path]
+
+    def test_returned_pad_is_plugged_into_the_same_virtual_one(
+            self, playing, connected_devices, virtual_pads, announced):
+        self._unplug(playing, connected_devices)
+        playing._step()
+        returned = self._plug(connected_devices)
+        playing._step()
+        virtual_pads[0].unplug.assert_called_once()
+        virtual_pads[0].plug_into.assert_called_once_with(returned)
+        assert len(virtual_pads) == 1
+        assert announced == ["connected"]
+
+    def test_own_virtual_pad_is_never_opened_while_waiting(self, playing, connected_devices, virtual_pads):
+        self._unplug(playing, connected_devices)
+        connected_devices[self.OWN_PATH] = None
+        playing._step()
+        virtual_pads[0].answer_unannounced_rumble.assert_called()
+
+    def test_pad_that_stays_away_is_announced_and_its_virtual_one_closed(
+            self, playing, connected_devices, virtual_pads, announced, now):
+        self._unplug(playing, connected_devices)
+        now.seconds += 31
+        playing._step()
+        virtual_pads[0].close.assert_called_once()
+        assert announced == ["connected", "disconnected"]
+
+    def test_another_pad_gets_a_virtual_one_of_its_own(self, playing, connected_devices, virtual_pads, announced):
+        self._unplug(playing, connected_devices)
+        self._plug(connected_devices, name="another")
+        playing._step()
+        virtual_pads[0].close.assert_called_once()
+        assert len(virtual_pads) == 2
+        assert announced == ["connected", "disconnected", "connected"]
+
+    def test_awaited_pad_is_preferred_over_another(self, playing, connected_devices, virtual_pads):
+        self._unplug(playing, connected_devices)
+        self._plug(connected_devices, name="another", path="/dev/input/event6")
+        returned = self._plug(connected_devices)
+        playing._step()
+        virtual_pads[0].plug_into.assert_called_once_with(returned)
+
+    def test_loss_over_kasual_desktop_is_announced_at_once(
+            self, playing, connected_devices, virtual_pads, announced):
+        playing.push_handler(lambda _event: None)
+        self._unplug(playing, connected_devices)
+        assert announced == ["connected", "disconnected"]
+        self._plug(connected_devices)
+        playing._step()
+        assert len(virtual_pads) == 1
+        assert announced == ["connected", "disconnected", "connected"]
+
+    def test_bundled_app_sees_the_held_controls_let_go(self, playing, connected_devices, virtual_pads):
+        frames = []
+        playing.on_app_frame(frames.append)
+        virtual_pads[0].let_go.return_value = [key(ecodes.BTN_SOUTH, 0), axis(ecodes.ABS_X, 128)]
+        self._unplug(playing, connected_devices)
+        assert [frame.released for frame in frames] == [[PadButton.SOUTH]]
+        assert frames[0].analogs[PadAnalog.LEFT_X] == pytest.approx(0, abs=0.01)
+
+    def test_refresh_still_starts_over(self, playing, connected_devices, virtual_pads, announced):
+        playing.refresh()
+        playing._step()
+        playing._step()
+        virtual_pads[0].close.assert_called_once()
+        assert len(virtual_pads) == 2
+        assert announced == ["connected"]
+
+
 # ── Skróty przywołujące Home Menu ─────────────────────────────────────────────────
 
 class TestRecallShortcuts:

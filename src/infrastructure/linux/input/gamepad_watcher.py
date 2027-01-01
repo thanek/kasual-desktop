@@ -25,6 +25,11 @@ logger = logging.getLogger(__name__)
 VALVE_VENDOR_ID                  = 0x28DE
 STEAM_VIRTUAL_GAMEPAD_PRODUCT_ID = 0x11FF
 
+_RETURN_WINDOW_S  = 30.0
+_REFRESH_WINDOW_S = 3.0
+_RESCAN_S         = 1.0
+_SELECT_TIMEOUT_S = 0.25
+
 
 def is_steam_virtual_gamepad(device: InputDevice) -> bool:
     return (device.info.vendor, device.info.product) == (VALVE_VENDOR_ID, STEAM_VIRTUAL_GAMEPAD_PRODUCT_ID)
@@ -44,7 +49,8 @@ class GamepadWatcher(BaseGamepadWatcher):
 
     The gamepad is always grabbed exclusively. Its events are forwarded to a virtual
     gamepad (UInput, name: VIRTUAL_DEVICE_NAME), which external applications (e.g.
-    Steam) consume, except for the buttons that recall the Home menu.
+    Steam) consume, except for the buttons that recall the Home menu. A gamepad that
+    disconnects has _RETURN_WINDOW_S to come back to the same virtual one.
     """
 
     _app_frame_hop = pyqtSignal(object)
@@ -61,6 +67,9 @@ class GamepadWatcher(BaseGamepadWatcher):
         self._device: InputDevice | None              = None
         self._refresh_requested: bool                 = False
         self._layout: PadLayout                       = NO_PAD
+        self._virtual_pad: VirtualPad | None          = None
+        self._announced_as_connected                  = False
+        self._awaited_until                           = 0.0
 
         threading.Thread(target=self._loop, daemon=True, name="gamepad-watcher").start()
 
@@ -97,119 +106,116 @@ class GamepadWatcher(BaseGamepadWatcher):
         return self._interpreter.repeat_timeout(default)
 
     def _loop(self) -> None:
-        device: InputDevice | None = None
-        virtual_pad: VirtualPad | None = None
-        was_connected = False
-        # Set when a refresh is in progress; if no new device is found
-        # within REFRESH_GRACE_SECONDS we fall back to a real disconnect.
-        refresh_started_at: float | None = None
-
-        REFRESH_GRACE_SECONDS = 3.0
-        SELECT_TIMEOUT        = 0.25
-
         while True:
-            # ── Search for gamepad ────────────────────────────────────────
-            if device is None:
-                self._forget_the_pad_state()
+            self._step()
 
-                if virtual_pad is not None:
-                    virtual_pad.close()
-                    virtual_pad = None
+    def _step(self) -> None:
+        if self._device is None:
+            if not self._grab_preferred_pad():
+                self._wait_for_a_pad()
+        elif self._is_refresh_requested():
+            self._let_go_of_the_pad_to_rescan()
+        else:
+            try:
+                self._read_the_pad()
+            except OSError:
+                self._lose_the_pad()
 
-                grabbed = self._grab_preferred_pad()
-                found = grabbed is not None
-                if found:
-                    device, virtual_pad = grabbed
-                    with self._lock:
-                        self._device = device
-                        self._refresh_requested = False
-                    if not was_connected:
-                        was_connected = True
-                        self._hop_connected(self._layout.family)
-                    refresh_started_at = None
+    def _is_refresh_requested(self) -> bool:
+        with self._lock:
+            return self._refresh_requested
 
-                if not found and refresh_started_at is not None and was_connected:
-                    # Give up the optimistic "still connected" state after a grace period.
-                    if time.monotonic() - refresh_started_at > REFRESH_GRACE_SECONDS:
-                        logger.info("Gamepad refresh — no device after %.1fs, signalling disconnect",
-                                    REFRESH_GRACE_SECONDS)
-                        was_connected = False
-                        self._hop_disconnected()
-                        refresh_started_at = None
+    def _hold(self, device: InputDevice | None) -> None:
+        with self._lock:
+            self._device = device
+            self._refresh_requested = False
 
-            # ── Read events ───────────────────────────────────────────────
-            if device and virtual_pad:
-                try:
-                    while True:
-                        # Honour refresh requests from other threads.
-                        with self._lock:
-                            if self._refresh_requested:
-                                self._refresh_requested = False
-                                refresh_now = True
-                            else:
-                                refresh_now = False
-                        if refresh_now:
-                            logger.info("Gamepad refresh — closing %s and rescanning", device.path)
-                            self._forget_the_pad_state()
-                            refresh_started_at = time.monotonic()
-                            try:
-                                device.close()
-                            except Exception as exc:
-                                logger.debug("Closing %s failed: %s", device.path, exc)
-                            device = None
-                            with self._lock:
-                                self._device = None
-                            break
+    def _read_the_pad(self) -> None:
+        if self._stack.suppressed:
+            self._virtual_pad.let_go()
 
-                        if self._stack.suppressed:
-                            virtual_pad.let_go()
+        timeout = self._read_timeout_with_repeat_due(_SELECT_TIMEOUT_S)
+        readable = self._relay_rumble_until_readable([self._device], timeout)
+        if self._device in readable:
+            for ev in self._device.read():
+                if ev.type == ecodes.EV_SYN:
+                    self._finish_frame()
+                    self._virtual_pad.end_frame()
+                else:
+                    self._take(ev, self._virtual_pad)
+        self._emit_due_repeat_while_kasual_owns_the_pad()
 
-                        timeout = self._read_timeout_with_repeat_due(SELECT_TIMEOUT)
-                        readable, _, _ = select.select([device, virtual_pad], [], [], timeout)
-                        if virtual_pad in readable:
-                            virtual_pad.relay_rumble()
-                        else:
-                            virtual_pad.answer_unannounced_rumble()
-                        if device not in readable:
-                            self._emit_due_repeat_while_kasual_owns_the_pad()
-                            continue
+    def _relay_rumble_until_readable(self, devices: list[InputDevice], timeout: float) -> list:
+        readable, _, _ = select.select([*devices, self._virtual_pad], [], [], timeout)
+        if self._virtual_pad in readable:
+            self._virtual_pad.relay_rumble()
+        else:
+            self._virtual_pad.answer_unannounced_rumble()
+        return readable
 
-                        for ev in device.read():
-                            if ev.type == ecodes.EV_SYN:
-                                self._finish_frame()
-                                virtual_pad.end_frame()
+    def _let_go_of_the_pad_to_rescan(self) -> None:
+        logger.info("Gamepad refresh — closing %s and rescanning", self._device.path)
+        self._forget_the_pad_state()
+        self._close(self._device)
+        self._hold(None)
+        self._close_the_virtual_pad()
+        self._awaited_until = time.monotonic() + _REFRESH_WINDOW_S
 
-                            else:
-                                self._take(ev, virtual_pad)
+    def _lose_the_pad(self) -> None:
+        logger.info("Gamepad disconnected")
+        app_owns_the_pad = not self._stack.suppressed
+        self._let_go_in_the_app()
+        self._forget_the_pad_state()
+        self._close(self._device)
+        self._hold(None)
+        self._virtual_pad.unplug()
+        self._awaited_until = time.monotonic() + _RETURN_WINDOW_S
+        if not app_owns_the_pad:
+            self._announce_the_loss()
 
-                        self._emit_due_repeat_while_kasual_owns_the_pad()
+    def _let_go_in_the_app(self) -> None:
+        for ev in self._virtual_pad.let_go():
+            self._translate(ev)
+        self._finish_frame()
 
-                except OSError:
-                    self._forget_the_pad_state()
-                    logger.info("Gamepad disconnected")
-                    device = None
-                    with self._lock:
-                        self._device = None
-                        self._refresh_requested = False
-                    was_connected = False
-                    refresh_started_at = None
-                    self._hop_disconnected()
+    def _wait_for_a_pad(self) -> None:
+        if time.monotonic() >= self._awaited_until:
+            self._close_the_virtual_pad()
+            self._announce_the_loss()
+        next_scan = time.monotonic() + _RESCAN_S
+        while (left := next_scan - time.monotonic()) > 0:
+            if self._virtual_pad is None:
+                time.sleep(left)
             else:
-                time.sleep(1)
+                self._relay_rumble_until_readable([], min(left, _SELECT_TIMEOUT_S))
 
-    def _grab_preferred_pad(self) -> tuple[InputDevice, VirtualPad] | None:
-        grabbed = None
+    def _announce_the_loss(self) -> None:
+        if self._announced_as_connected:
+            self._announced_as_connected = False
+            self._hop_disconnected()
+
+    def _announce_the_connection(self) -> None:
+        if not self._announced_as_connected:
+            self._announced_as_connected = True
+            self._hop_connected(self._layout.family)
+
+    def _close_the_virtual_pad(self) -> None:
+        if self._virtual_pad is not None:
+            self._virtual_pad.close()
+            self._virtual_pad = None
+
+    def _grab_preferred_pad(self) -> bool:
+        grabbed = False
         for device, layout in self._pads_by_preference():
-            if grabbed is None:
-                grabbed = self._grab(device, layout)
-            else:
+            if grabbed:
                 device.close()
+            else:
+                grabbed = self._grab(device, layout)
         return grabbed
 
-    @staticmethod
-    def _pads_by_preference() -> list[tuple[InputDevice, PadLayout]]:
+    def _pads_by_preference(self) -> list[tuple[InputDevice, PadLayout]]:
         pads = []
-        for path in list_devices():
+        for path in self._paths_safe_to_open():
             try:
                 device = InputDevice(path)
             except OSError as exc:
@@ -220,30 +226,50 @@ class GamepadWatcher(BaseGamepadWatcher):
                 device.close()
             else:
                 pads.append((device, layout))
-        return sorted(pads, key=lambda pad: pad[1].generic)
+        return sorted(pads, key=lambda pad: (not self._is_awaited(pad[0]), pad[1].generic))
 
-    def _grab(self, device: InputDevice, layout: PadLayout) -> tuple[InputDevice, VirtualPad] | None:
+    def _paths_safe_to_open(self) -> list[str]:
+        """Opening our own virtual pad blocks while an app waits for us to answer its vibration request."""
+        own_path = self._virtual_pad.path if self._virtual_pad is not None else None
+        return [path for path in list_devices() if path != own_path]
+
+    def _is_awaited(self, device: InputDevice) -> bool:
+        return self._virtual_pad is not None and self._virtual_pad.mirrors(device)
+
+    def _grab(self, device: InputDevice, layout: PadLayout) -> bool:
         try:
             device.grab()
-            virtual_pad = VirtualPad.mirroring(device, layout)
+            if self._is_awaited(device):
+                self._virtual_pad.plug_into(device)
+            else:
+                self._replace_the_virtual_pad(device, layout)
         except Exception as exc:
             logger.debug("Omitted device %s: %s", device.path, exc)
-            self._release_grab_and_close(device)
-            return None
+            self._close(device)
+            return False
         self._layout = layout
+        self._hold(device)
         logger.info(
             "Grabbed: %s [driver %s, %s layout]  →  virtual: %s",
             device.name, layout.driver or "unknown",
-            "generic" if layout.generic else "gamepad", virtual_pad.path,
+            "generic" if layout.generic else "gamepad", self._virtual_pad.path,
         )
-        return device, virtual_pad
+        self._announce_the_connection()
+        return True
+
+    def _replace_the_virtual_pad(self, device: InputDevice, layout: PadLayout) -> None:
+        another_pad_came_instead = self._virtual_pad is not None
+        if another_pad_came_instead:
+            self._close_the_virtual_pad()
+            self._announce_the_loss()
+        self._virtual_pad = VirtualPad.mirroring(device, layout)
 
     @staticmethod
-    def _release_grab_and_close(device: InputDevice) -> None:
+    def _close(device: InputDevice) -> None:
         try:
             device.close()
         except Exception as exc:
-            logger.debug("Releasing %s failed: %s", device.path, exc)
+            logger.debug("Closing %s failed: %s", device.path, exc)
 
     def _take(self, ev: InputEvent, virtual_pad: VirtualPad) -> None:
         if self._is_listened_to():
