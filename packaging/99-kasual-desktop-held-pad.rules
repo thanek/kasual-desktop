@@ -1,0 +1,13 @@
+# Kasual Desktop holds the physical gamepad exclusively and re-emits it as
+# kasual-vpad, naming the held event node in the virtual pad's phys attribute.
+# Steam would still list the held pad and hand some games that dead controller,
+# so its nodes are out of reach for as long as kasual-vpad exists. The kernel
+# removes kasual-vpad when Kasual Desktop quits or crashes, which brings them back.
+
+SUBSYSTEM!="input", GOTO="kasual_held_pad_end"
+KERNEL!="event*", GOTO="kasual_held_pad_end"
+
+ACTION=="add", ATTRS{name}=="kasual-vpad", ATTRS{phys}=="kasual-desktop/event[0-9]*", ENV{KASUAL_HELD_PAD}="$attr{phys}", RUN+="/usr/lib/udev/kasual-desktop-held-pad hide %k $env{KASUAL_HELD_PAD}"
+ACTION=="remove", ENV{KASUAL_HELD_PAD}=="?*", RUN+="/usr/lib/udev/kasual-desktop-held-pad restore %k"
+
+LABEL="kasual_held_pad_end"

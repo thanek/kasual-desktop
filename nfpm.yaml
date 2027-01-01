@@ -28,10 +28,8 @@ contents:
     dst: /usr/lib64/mozilla/native-messaging-hosts/org.consoledesktop.kasual_desktop.json
     packager: rpm
 
-# Reload udev after install/upgrade so the bundled gamepad access rules
-# (packaging/99-kasual-desktop.rules, packaging/61-kasual-desktop-sunshine.rules)
-# apply without a reboot. The same
-# script runs as %post (rpm), postinst (deb) and post_install (Arch); pacman
+# Reload udev after install/upgrade so the bundled gamepad rules (packaging/*.rules)
+# apply without a reboot. The same script runs as %post (rpm), postinst (deb) and post_install (Arch); pacman
 # additionally needs post_upgrade to reload on upgrades (the shared postinstall
 # runs on install for all three formats, but on upgrade only for deb/rpm).
 scripts:

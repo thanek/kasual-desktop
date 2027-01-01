@@ -73,6 +73,8 @@ The packages ship udev rules that grant the active user access through
 ```bash
 sudo install -Dm644 packaging/99-kasual-desktop.rules /etc/udev/rules.d/99-kasual-desktop.rules
 sudo install -Dm644 packaging/61-kasual-desktop-sunshine.rules /etc/udev/rules.d/61-kasual-desktop-sunshine.rules
+sudo install -Dm644 packaging/99-kasual-desktop-held-pad.rules /etc/udev/rules.d/99-kasual-desktop-held-pad.rules
+sudo install -Dm755 packaging/kasual-desktop-held-pad /usr/lib/udev/kasual-desktop-held-pad
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=input --subsystem-match=misc --subsystem-match=hidraw
 ```
@@ -90,6 +92,13 @@ KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", TAG+="uaccess",
 its virtual pad also exposes a hidraw node that Steam reads directly, past Kasual
 Desktop's grab, so Steam would react to Home menu navigation too. The rule makes
 that node root-only, leaving Steam the grabbed pad's `kasual-vpad`.
+
+`99-kasual-desktop-held-pad.rules` moves the grabbed pad's nodes (evdev, joystick
+and hidraw) to the root-only `/dev/kasual-desktop` for as long as `kasual-vpad`
+exists, so Steam lists one controller instead of two. The nodes come back when
+Kasual Desktop quits or crashes. Other pads stay visible. Without this rule
+everything works, but Steam also sees the grabbed, silent pad and hands it to some
+games.
 
 A blunter alternative is adding your user to the `input` group
 (`sudo usermod -aG input $USER`, then log out and back in), which opens every

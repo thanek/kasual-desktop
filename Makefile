@@ -78,6 +78,9 @@ stage:
 	install -Dm644 packaging/99-kasual-desktop.rules $(STAGE)/usr/lib/udev/rules.d/99-kasual-desktop.rules
 	# Keeps Steam off Sunshine's virtual-pad hidraw node, which bypasses the grab.
 	install -Dm644 packaging/61-kasual-desktop-sunshine.rules $(STAGE)/usr/lib/udev/rules.d/61-kasual-desktop-sunshine.rules
+	# Hides the grabbed pad from Steam for as long as kasual-vpad stands in for it.
+	install -Dm644 packaging/99-kasual-desktop-held-pad.rules $(STAGE)/usr/lib/udev/rules.d/99-kasual-desktop-held-pad.rules
+	install -Dm755 packaging/kasual-desktop-held-pad $(STAGE)/usr/lib/udev/kasual-desktop-held-pad
 	# GNOME Shell companion extension; inert on other compositors, and each user
 	# still has to `gnome-extensions enable $(EXT_UUID)`.
 	install -Dm644 packaging/gnome-extension/$(EXT_UUID)/metadata.json $(EXTROOT)/metadata.json

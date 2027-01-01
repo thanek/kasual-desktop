@@ -6,6 +6,7 @@ import logging
 
 from evdev import InputDevice, InputEvent, UInput, ecodes
 
+from infrastructure.linux.input.held_pad import mark_of_held_pad, wait_for_return_of
 from infrastructure.linux.input.pad_layout import PadLayout
 from infrastructure.linux.input.rumble_relay import RumbleRelay, can_rumble
 
@@ -15,8 +16,9 @@ VIRTUAL_DEVICE_NAME = "kasual-vpad"
 
 
 class VirtualPad:
-    def __init__(self, uinput: UInput, layout: PadLayout, rumble: RumbleRelay) -> None:
+    def __init__(self, uinput: UInput, layout: PadLayout, rumble: RumbleRelay, stands_in_for: str) -> None:
         self._uinput = uinput
+        self._stands_in_for = stands_in_for
         self._rumble = rumble
         self._layout = layout
         self._held_keys: set[int] = set()
@@ -25,7 +27,7 @@ class VirtualPad:
     @classmethod
     def mirroring(cls, device: InputDevice, layout: PadLayout) -> VirtualPad:
         uinput = _reemitter_of(device)
-        return cls(uinput, layout, RumbleRelay(uinput, device))
+        return cls(uinput, layout, RumbleRelay(uinput, device), device.path)
 
     def fileno(self) -> int:
         return self._uinput.fileno()
@@ -69,6 +71,7 @@ class VirtualPad:
             self._uinput.close()
         except Exception as exc:
             logger.debug("Closing virtual pad failed: %s", exc)
+        wait_for_return_of(self._stands_in_for)
 
     def _remember_what_to_let_go_of(self, event: InputEvent) -> None:
         if event.type == ecodes.EV_KEY:
@@ -82,4 +85,5 @@ class VirtualPad:
 
 def _reemitter_of(device: InputDevice) -> UInput:
     unmirrored_types = (ecodes.EV_SYN,) if can_rumble(device) else (ecodes.EV_SYN, ecodes.EV_FF)
-    return UInput.from_device(device, filtered_types=unmirrored_types, name=VIRTUAL_DEVICE_NAME)
+    return UInput.from_device(device, filtered_types=unmirrored_types, name=VIRTUAL_DEVICE_NAME,
+                              phys=mark_of_held_pad(device.path))

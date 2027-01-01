@@ -14,6 +14,8 @@ from infrastructure.linux.input.pad_layout import pad_layout
 from infrastructure.linux.input.virtual_pad import VirtualPad
 from real_pads import DUALSHOCK_4
 
+HELD_PAD = "/dev/input/event987654"
+
 
 class _RecordedUInput:
     def __init__(self):
@@ -34,7 +36,7 @@ def uinput():
 
 @pytest.fixture
 def pad(uinput):
-    return VirtualPad(uinput, pad_layout(DUALSHOCK_4, "playstation"), MagicMock())
+    return VirtualPad(uinput, pad_layout(DUALSHOCK_4, "playstation"), MagicMock(), HELD_PAD)
 
 
 def _forward(pad, event_type, code, value):
@@ -90,7 +92,7 @@ class TestClosing:
     def test_failure_to_close_is_not_fatal(self):
         broken = MagicMock()
         broken.close.side_effect = OSError("gone")
-        VirtualPad(broken, pad_layout(DUALSHOCK_4, "playstation"), MagicMock()).close()
+        VirtualPad(broken, pad_layout(DUALSHOCK_4, "playstation"), MagicMock(), HELD_PAD).close()
 
 
 class TestMirroring:
@@ -102,13 +104,17 @@ class TestMirroring:
 
     @staticmethod
     def _device(capabilities, effects):
-        device = MagicMock(ff_effects_count=effects)
+        device = MagicMock(ff_effects_count=effects, path=HELD_PAD)
         device.capabilities.return_value = capabilities
         return device
 
     def test_steam_does_not_take_it_for_another_pad_of_the_physical_model(self):
         mirrored = self._mirrored_with(self._device(DUALSHOCK_4, effects=0))
         assert not {"vendor", "product"} & mirrored.keys()
+
+    def test_udev_learns_which_pad_to_hide(self):
+        mirrored = self._mirrored_with(self._device(DUALSHOCK_4, effects=0))
+        assert mirrored["phys"] == "kasual-desktop/event987654"
 
     def test_vibrating_pad_offers_vibrations(self):
         device = self._device({**DUALSHOCK_4, e.EV_FF: [e.FF_RUMBLE]}, effects=16)

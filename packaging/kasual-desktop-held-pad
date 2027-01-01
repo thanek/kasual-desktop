@@ -1,0 +1,60 @@
+#!/bin/sh
+# Run by udev: 99-kasual-desktop-held-pad.rules says when and why.
+# Nodes are moved, never recreated: devtmpfs cleans up only the nodes it made itself.
+
+set -u
+
+action=$1
+hidden=/dev/kasual-desktop/$2
+
+is_gamepad() {
+	udevadm info --query=property --name="/dev/input/$1" \
+		| grep -qxE 'ID_INPUT_(JOYSTICK|GAMEPAD)=1'
+}
+
+nodes_of_the_pad() {
+	pad=/sys/class/input/$1/device
+	echo "input/$1"
+	for js in "$pad"/js[0-9]*; do
+		[ -e "$js" ] && echo "input/${js##*/}"
+	done
+	for hidraw in "$pad"/device/hidraw/hidraw[0-9]*; do
+		[ -e "$hidraw" ] && echo "${hidraw##*/}"
+	done
+}
+
+hide() {
+	event=${1#kasual-desktop/}
+	case ${event#event} in
+		''|*[!0-9]*) exit 1 ;;
+	esac
+	is_gamepad "$event" || exit 1
+	install -d -m 0700 /dev/kasual-desktop "$hidden" "$hidden/input"
+	for node in $(nodes_of_the_pad "$event"); do
+		[ -c "/dev/$node" ] && mv "/dev/$node" "$hidden/$node"
+	done
+}
+
+still_connected() {
+	[ -e "/sys/dev/char/$(stat -c '%Hr:%Lr' "$1")" ]
+}
+
+restore() {
+	for node in "$hidden"/input/* "$hidden"/hidraw*; do
+		[ -c "$node" ] || continue
+		original=/dev/${node#"$hidden"/}
+		if still_connected "$node" && [ ! -e "$original" ]; then
+			mv "$node" "$original"
+			udevadm trigger --action=change --name-match="$original"
+		else
+			rm -f "$node"
+		fi
+	done
+	rmdir "$hidden/input" "$hidden"
+}
+
+case $action in
+	hide) hide "$3" ;;
+	restore) restore ;;
+	*) exit 1 ;;
+esac

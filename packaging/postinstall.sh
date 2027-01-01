@@ -1,9 +1,8 @@
 #!/bin/sh
 # Post-install hook shared by the .deb, .rpm and Arch packages.
-# Reloads udev so the freshly installed 99-kasual-desktop.rules and
-# 61-kasual-desktop-sunshine.rules take effect
-# immediately — controllers plugged in after install (and already-plugged ones
-# once retriggered) become readable by the active user without a reboot.
+# Reloads udev so the freshly installed rules take effect immediately: controllers
+# plugged in after install (and already-plugged ones once retriggered) become
+# readable by the active user without a reboot.
 #
 # Gamepads are `input`, /dev/uinput is `misc`, and Sunshine's virtual-pad
 # nodes taken back from the user are `hidraw`.
