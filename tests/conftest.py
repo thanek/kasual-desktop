@@ -10,16 +10,16 @@ from unittest.mock import MagicMock, patch
 # real platform instead.
 os.environ["QT_QPA_PLATFORM"] = os.environ.get("KD_TEST_PLATFORM", "offscreen")
 
-# Mock evdev on platforms where it's not available (Windows). The Linux gamepad
-# watcher imports evdev at module level; many tests use the mock_gamepad fixture
-# which imports GamepadWatcher. Without this mock, every test using mock_gamepad
-# would fail with ModuleNotFoundError on Windows. The apps' conftest.py files
-# already do the same thing.
-try:
-    import evdev  # noqa: F401
-except ImportError:
-    sys.modules['evdev'] = MagicMock()
-    sys.modules['evdev.eventio'] = MagicMock()
+
+def _stand_in_for_evdev_where_it_is_missing():
+    try:
+        import evdev  # noqa: F401
+    except ImportError:
+        for module in ("evdev", "evdev.eventio", "evdev.ff"):
+            sys.modules[module] = MagicMock()
+
+
+_stand_in_for_evdev_where_it_is_missing()
 
 # Add the project root to the import path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
