@@ -563,3 +563,27 @@ class TestHyprlandForeignWindows:
             "movetoworkspacesilent special:kasual,address:0x1",
             "movetoworkspacesilent 3,address:0x1",
         ]
+
+
+@pytest.mark.parametrize("manager", [SwayWindowManager, HyprlandWindowManager])
+class TestSteamFocus:
+    def test_is_watched_while_an_app_has_the_screen(self, qapp, manager):
+        wm = manager()
+        wm.screen_given_to_app()
+        assert wm._steam_focus.is_watching()
+        wm.raise_self()
+        assert not wm._steam_focus.is_watching()
+
+    def test_is_watched_again_once_the_menu_closes(self, qapp, manager):
+        wm = manager()
+        wm.screen_given_to_app()
+        wm.keyboard_lent_to_menu()
+        assert not wm._steam_focus.is_watching()
+        wm.keyboard_back_from_menu()
+        assert wm._steam_focus.is_watching()
+
+    def test_is_left_alone_once_the_manager_closes(self, qapp, manager):
+        wm = manager()
+        wm.screen_given_to_app()
+        wm.close()
+        assert not wm._steam_focus.is_watching()
