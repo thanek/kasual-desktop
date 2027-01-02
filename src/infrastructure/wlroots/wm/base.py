@@ -5,38 +5,13 @@ from __future__ import annotations
 import json
 import logging
 
-from PyQt6.QtCore import QObject
-
 from infrastructure.linux import cli
-from infrastructure.linux.wm.base import LinuxPollingWindowManager
-from infrastructure.linux.wm.steam_focus import SteamFocusRecovery, XWaylandSteamFocus
+from infrastructure.linux.wm.steam_aware import SteamAwareWindowManager
 
 logger = logging.getLogger(__name__)
 
 
-class WlrootsWindowManager(LinuxPollingWindowManager):
-    def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
-        self._steam_focus = SteamFocusRecovery(
-            self.cached_windows, XWaylandSteamFocus(), parent=self)
-
-    def screen_given_to_app(self) -> None:
-        self._steam_focus.start()
-
-    def keyboard_lent_to_menu(self) -> None:
-        self._steam_focus.stop()
-
-    def keyboard_back_from_menu(self) -> None:
-        self._steam_focus.start()
-
-    def raise_self(self) -> None:
-        super().raise_self()
-        self._steam_focus.stop()
-
-    def close(self) -> None:
-        super().close()
-        self._steam_focus.stop()
-
+class WlrootsWindowManager(SteamAwareWindowManager):
     def _run(self, args: list[str]) -> None:
         cli.run(args)
 

@@ -16,8 +16,7 @@ from PyQt6.QtDBus import QDBusConnection
 
 from domain.catalog.window import Window
 from infrastructure.kde.kwin_scripts import KWinScripts
-from infrastructure.linux.wm.base import LinuxPollingWindowManager
-from infrastructure.linux.wm.steam_focus import SteamFocusRecovery, XWaylandSteamFocus
+from infrastructure.linux.wm.steam_aware import SteamAwareWindowManager
 
 logger = logging.getLogger(__name__)
 
@@ -164,7 +163,7 @@ class _WindowListHost(QObject):
         bus.unregisterObject(_WL_PATH)
 
 
-class KWinWindowManager(LinuxPollingWindowManager):
+class KWinWindowManager(SteamAwareWindowManager):
     """Operations on whole processes go past the window cache, which leaves out the
     fullscreen and kiosk windows that KWin keeps off the taskbar."""
 
@@ -174,9 +173,6 @@ class KWinWindowManager(LinuxPollingWindowManager):
         self._scripts.start_engine()
         self._host: _WindowListHost | None = None
         self._listing: str | None = None
-
-        self._steam_focus = SteamFocusRecovery(
-            self.cached_windows, XWaylandSteamFocus(), parent=self)
 
         self._timeout_guard = QTimer(self)
         self._timeout_guard.setSingleShot(True)
@@ -220,17 +216,8 @@ class KWinWindowManager(LinuxPollingWindowManager):
         if owned:
             self._scripts.run_once(act_on_processes(owned, action), tag)
 
-    def screen_given_to_app(self) -> None:
-        self._steam_focus.start()
-
-    def keyboard_lent_to_menu(self) -> None:
-        self._steam_focus.stop()
-
-    def keyboard_back_from_menu(self) -> None:
-        self._steam_focus.start()
-
     def raise_self(self) -> None:
-        self._steam_focus.stop()
+        super().raise_self()
         self._scripts.run_once(
             act_on_processes({self._our_pid}, _RAISE_WITHOUT_ACTIVATION_ANIMATION), 'raise_self')
 
@@ -238,7 +225,6 @@ class KWinWindowManager(LinuxPollingWindowManager):
         super().close()
         self._changed_debounce.stop()
         self._timeout_guard.stop()
-        self._steam_focus.stop()
         self._scripts.unload_all()
         if self._host is not None:
             self._host.cleanup()
